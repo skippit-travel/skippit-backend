@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
  *
  * Handle database operations for User table
  *
- * @author ato
+ * @author TnT
  *
  */
 @Repository

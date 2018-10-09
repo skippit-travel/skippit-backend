@@ -1,0 +1,45 @@
+package com.tnt.skipper.model.account.business;
+
+import com.tnt.skipper.model.BaseModel;
+import com.tnt.skipper.model.user.User;
+
+import javax.persistence.*;
+
+/**
+ *
+ * @author TnT
+ *
+ */
+@Entity
+@Table(name = "skpr_user_business_account_assoc", indexes = {
+        @Index(columnList = "id", name = "skpr_user_business_account_assoc_id_idx"),
+        @Index(columnList = "user_fk", name = "skpr_user_business_account_assoc_user_fk_idx"),
+        @Index(columnList = "account_fk", name = "skpr_user_business_account_assoc_account_fk_idx")
+})
+@SequenceGenerator(name = "SEQ_STORE", sequenceName = "skpr_user_business_account_assoc_id_seq", allocationSize = 1)
+public class UserBusinessAccountAssoc extends BaseModel {
+
+    @ManyToOne
+    @JoinColumn(name = "user_fk")
+    private User user;
+
+    @ManyToOne
+    @JoinColumn(name = "account_fk")
+    private BusinessAccount account;
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
+    }
+
+    public BusinessAccount getAccount() {
+        return account;
+    }
+
+    public void setAccount(BusinessAccount account) {
+        this.account = account;
+    }
+}
