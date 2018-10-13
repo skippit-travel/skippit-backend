@@ -50,6 +50,7 @@ public class SkipperSecurityConfig extends WebSecurityConfigurerAdapter {
                 .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS).and()
                 .anonymous().and()
                 .authorizeRequests()
+                .antMatchers("/oauth/**").permitAll()
                 .antMatchers("/api-docs/**").permitAll()
                 .anyRequest().authenticated();
     }
