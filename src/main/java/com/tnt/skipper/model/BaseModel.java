@@ -28,6 +28,10 @@ public class BaseModel implements Serializable {
     @Column(name = "active")
     protected Boolean active = Boolean.TRUE;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status")
+    protected Status status = Status.ACTIVE;
+
     @Column(name = "code")
     protected String code;
 
@@ -62,6 +66,14 @@ public class BaseModel implements Serializable {
 
     public void setActive(Boolean active) {
         this.active = active;
+    }
+
+    public Status getStatus() {
+        return status;
+    }
+
+    public void setStatus(Status status) {
+        this.status = status;
     }
 
     public String getCode() {
