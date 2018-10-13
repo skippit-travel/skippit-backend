@@ -9,6 +9,6 @@ import org.springframework.web.bind.annotation.RestController;
  *
  */
 @RestController
-@RequestMapping(value = "/api/roles")
+@RequestMapping(value = "${skipper.rest.base-url}/roles")
 public class RoleRest {
 }

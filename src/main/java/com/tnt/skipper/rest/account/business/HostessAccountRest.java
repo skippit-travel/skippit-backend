@@ -9,6 +9,6 @@ import org.springframework.web.bind.annotation.RestController;
  *
  */
 @RestController
-@RequestMapping(value = "/api/account/hostesses")
+@RequestMapping(value = "${skipper.rest.base-url}/account/hostesses")
 public class HostessAccountRest {
 }

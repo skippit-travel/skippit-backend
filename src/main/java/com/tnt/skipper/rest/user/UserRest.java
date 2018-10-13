@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
  *
  */
 @RestController
-@RequestMapping(value = "/api/users")
+@RequestMapping(value = "${skipper.rest.base-url}/users")
 public class UserRest {
 
     @Autowired

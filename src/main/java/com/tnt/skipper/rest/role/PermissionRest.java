@@ -9,6 +9,6 @@ import org.springframework.web.bind.annotation.RestController;
  *
  */
 @RestController
-@RequestMapping(value = "/api/permissions")
+@RequestMapping(value = "${skipper.rest.base-url}/permissions")
 public class PermissionRest {
 }
