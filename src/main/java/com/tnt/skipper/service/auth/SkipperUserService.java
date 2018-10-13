@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 @Service(value = SkipperUserService.SPRING_KEY)
 public class SkipperUserService implements UserDetailsService {
 
-    public static final String SPRING_KEY = "com.tnt.skipper.service.auth.SkipperUserService";
+    public static final String SPRING_KEY = "com.tnt.skipper.service.oauth.SkipperUserService";
 
     @Autowired
     private UserRepository userRepo;

@@ -8,7 +8,7 @@ import java.util.Collection;
 
 /**
  *
- * @author ato
+ * @author TnT
  *
  */
 @Entity
@@ -35,6 +35,10 @@ public class User extends BaseModel implements org.springframework.security.core
     @ManyToOne(cascade = {CascadeType.REMOVE})
     @JoinColumn(name = "user_details_fk")
     private UserDetails userDetails;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "social_provider")
+    private SocialProvider socialProvider;
 
     /**
      * Default Constructor
@@ -67,6 +71,14 @@ public class User extends BaseModel implements org.springframework.security.core
 
     public void setUserDetails(UserDetails userDetails) {
         this.userDetails = userDetails;
+    }
+
+    public SocialProvider getSocialProvider() {
+        return socialProvider;
+    }
+
+    public void setSocialProvider(SocialProvider socialProvider) {
+        this.socialProvider = socialProvider;
     }
 
     //

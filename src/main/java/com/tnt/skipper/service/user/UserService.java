@@ -24,4 +24,14 @@ public class UserService extends AbstractService<User, UserRepository> {
     public UserService(UserRepository repo) {
         super(repo);
     }
+
+    /**
+     * Find user by email
+     *
+     * @param email
+     * @return
+     */
+    public User findByEmail(String email) {
+        return getRepo().findByEmail(email);
+    }
 }

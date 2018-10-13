@@ -4,6 +4,7 @@ import org.hibernate.validator.constraints.Email;
 import org.hibernate.validator.constraints.NotEmpty;
 
 import javax.validation.constraints.AssertTrue;
+import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 
 /**
@@ -12,18 +13,20 @@ import java.io.Serializable;
  *
  */
 public class RegisterDto implements Serializable {
+    private static final long serialVersionUID = 1L;
 
-    @Email
-    @NotEmpty
+    @Email(message = "validation.error.email")
+    @NotEmpty(message = "validation.error.param.null")
     private String email;
 
-    @NotEmpty
+    @NotEmpty(message = "validation.error.param.null")
     private String password;
 
-    @NotEmpty
+    @NotEmpty(message = "validation.error.param.null")
     private String passwordRepeat;
 
-    @AssertTrue
+    @NotNull(message = "validation.error.param.null")
+    @AssertTrue(message = "validation.error.terms")
     private Boolean acceptTerms;
 
     public String getEmail() {
@@ -48,5 +51,13 @@ public class RegisterDto implements Serializable {
 
     public void setPasswordRepeat(String passwordRepeat) {
         this.passwordRepeat = passwordRepeat;
+    }
+
+    public Boolean getAcceptTerms() {
+        return acceptTerms;
+    }
+
+    public void setAcceptTerms(Boolean acceptTerms) {
+        this.acceptTerms = acceptTerms;
     }
 }
