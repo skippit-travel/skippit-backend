@@ -1,4 +1,4 @@
-package com.tnt.skipper.config.auth;
+package com.tnt.skipper.config.oauth;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
