@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 /**
  * Service that handles logins for native Users
  *
- * @author ato
+ * @author TnT
  *
  */
 @Service(value = SkipperUserService.SPRING_KEY)

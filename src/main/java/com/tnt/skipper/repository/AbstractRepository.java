@@ -11,7 +11,7 @@ import java.util.List;
  * Abstract Repository interface for implementing Spring Data JPA.
  * Every model's repository interface should implement this.
  *
- * @author ato
+ * @author TnT
  *
  * @param <T>
  */

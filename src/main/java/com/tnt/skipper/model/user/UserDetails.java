@@ -7,7 +7,7 @@ import java.time.LocalDate;
 
 /**
  *
- * @author ato
+ * @author TnT
  *
  */
 @Entity
