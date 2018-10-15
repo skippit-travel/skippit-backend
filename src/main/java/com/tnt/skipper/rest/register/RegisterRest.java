@@ -23,7 +23,7 @@ import java.util.Collections;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.oauth-url}")
+@RequestMapping(value = "${skipper.rest.oauth-url}/register")
 public class RegisterRest {
 
     private UserService userService;
@@ -55,7 +55,7 @@ public class RegisterRest {
      * @param dto
      * @return
      */
-    @PostMapping(value = "/register")
+    @PostMapping
     public ResponseEntity<?> register(@Valid @RequestBody RegisterDto dto) {
 
         // Lookup user in database by e-mail

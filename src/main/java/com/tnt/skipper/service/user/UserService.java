@@ -34,4 +34,14 @@ public class UserService extends AbstractService<User, UserRepository> {
     public User findByEmail(String email) {
         return getRepo().findByEmail(email);
     }
+
+    /**
+     * Find user by confirmation token
+     *
+     * @param token
+     * @return
+     */
+    public User findByConfirmationToken(String token) {
+        return getRepo().findByConfirmationToken(token);
+    }
 }
