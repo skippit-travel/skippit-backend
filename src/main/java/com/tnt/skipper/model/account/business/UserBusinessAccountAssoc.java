@@ -27,6 +27,23 @@ public class UserBusinessAccountAssoc extends BaseModel {
     @JoinColumn(name = "account_fk")
     private BusinessAccount account;
 
+    /**
+     * Default Constructor
+     *
+     */
+    public UserBusinessAccountAssoc() {}
+
+    /**
+     * Constructor
+     *
+     * @param user
+     * @param account
+     */
+    public UserBusinessAccountAssoc(User user, BusinessAccount account) {
+        this.user = user;
+        this.account = account;
+    }
+
     public User getUser() {
         return user;
     }

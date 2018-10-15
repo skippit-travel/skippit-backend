@@ -17,6 +17,28 @@ import javax.persistence.*;
         })
 @SequenceGenerator(name = "SEQ_STORE", sequenceName = "skpr_business_account_id_seq", allocationSize = 1)
 public class BusinessAccount extends BaseModel {
+
+    @Column(name = "phone")
+    private String phone;
+
+    @Column(name = "bio", columnDefinition="TEXT")
+    private String bio;
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getBio() {
+        return bio;
+    }
+
+    public void setBio(String bio) {
+        this.bio = bio;
+    }
 }
 
 
