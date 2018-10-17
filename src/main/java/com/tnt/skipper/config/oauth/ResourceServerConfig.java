@@ -28,8 +28,8 @@ public class ResourceServerConfig extends ResourceServerConfigurerAdapter {
 
     @Override
     public void configure(HttpSecurity http) throws Exception {
-        http.
-                anonymous().and()
+        http
+                .anonymous().and()
                 .authorizeRequests()
                 .antMatchers("/users/**").access("hasRole('ADMIN')")
                 .anyRequest().authenticated()

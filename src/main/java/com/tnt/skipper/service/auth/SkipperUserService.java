@@ -8,6 +8,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Service that handles logins for native Users
@@ -15,9 +17,9 @@ import org.springframework.stereotype.Service;
  * @author TnT
  *
  */
+@Transactional(propagation= Propagation.REQUIRED)
 @Service(value = SkipperUserService.SPRING_KEY)
 public class SkipperUserService implements UserDetailsService {
-
     public static final String SPRING_KEY = "com.tnt.skipper.service.oauth.SkipperUserService";
 
     @Autowired
@@ -58,7 +60,7 @@ public class SkipperUserService implements UserDetailsService {
 //                .map(role -> new SimpleGrantedAuthority(role.getCode()))
 //                .collect(Collectors.toSet());
 
-        new AccountStatusUserDetailsChecker().check(user);
+//        new AccountStatusUserDetailsChecker().check(user);
 
         return user;
     }
