@@ -7,6 +7,8 @@ import com.tnt.skipper.service.email.EmailTemplateService;
 import com.tnt.skipper.service.message.ErrorMessageService;
 import com.tnt.skipper.service.register.RegisterService;
 import com.tnt.skipper.service.user.UserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,6 +27,8 @@ import java.util.Collections;
 @RestController
 @RequestMapping(value = "${skipper.rest.oauth-url}/register")
 public class RegisterRest {
+
+    private Logger logger = LoggerFactory.getLogger(RegisterRest.class);
 
     private UserService userService;
     private RegisterService registerService;
@@ -57,19 +61,23 @@ public class RegisterRest {
      */
     @PostMapping
     public ResponseEntity<?> register(@Valid @RequestBody RegisterDto dto) {
+        logger.info("Register request from: " + dto.getEmail());
 
         // Lookup user in database by e-mail
         User userExists = userService.findByEmail(dto.getEmail());
         if ( userExists != null ) {
+            logger.info("User: " + dto.getEmail() + " already registered");
             ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorMsgService.getError("error.register.email-conflict")));
             return new ResponseEntity(veDto, HttpStatus.CONFLICT);
         }
 
         // Create new User
         User user = registerService.createNativeUser(dto);
+        logger.info("Create native user: " + user.getEmail() + " with id: " + user.getId());
 
         // Send confirmation email
         emailTemplateService.sendRegisterConfirmationEmail(user.getEmail(), user.getConfirmationToken());
+        logger.info("Register confirmation email sent to user: " + user.getEmail());
 
         // Create rest response
         return new ResponseEntity(HttpStatus.CREATED);

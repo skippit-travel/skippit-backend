@@ -2,8 +2,9 @@ package com.tnt.skipper.service.auth;
 
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.user.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.authentication.AccountStatusUserDetailsChecker;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -22,24 +23,20 @@ import org.springframework.transaction.annotation.Transactional;
 public class SkipperUserService implements UserDetailsService {
     public static final String SPRING_KEY = "com.tnt.skipper.service.oauth.SkipperUserService";
 
-    @Autowired
+    private Logger logger = LoggerFactory.getLogger(SkipperUserService.class);
+
     private UserRepository userRepo;
 
-//    private UserService userService;
-//    private ArUserService arUserService;
-//    private UserRoleAssocService userRoleAssocService;
-//
-//    /**
-//     * Constructor
-//     *
-//     * @param userService
-//     */
-//    @Autowired
-//    public ExperlyUserService(UserService userService, ArUserService arUserService, UserRoleAssocService userRoleAssocService) {
-//        this.userService = userService;
-//        this.arUserService = arUserService;
-//        this.userRoleAssocService = userRoleAssocService;
-//    }
+    /**
+     * Constructor
+     *
+     * @param userRepo
+     */
+    @Autowired
+    public SkipperUserService(UserRepository userRepo) {
+        this.userRepo = userRepo;
+    }
+
 
     /**
      *
@@ -48,9 +45,12 @@ public class SkipperUserService implements UserDetailsService {
      */
     @Override
     public UserDetails loadUserByUsername(String email) {
+        logger.info("User " + email + " authentication request");
+
         // Find the postgres User
         User user = userRepo.findByEmail(email);
         if ( user == null ) {
+            logger.info("Could not find user: " + email);
             throw new BadCredentialsException("Bad credentials!");
         }
 
