@@ -28,6 +28,23 @@ public class BusinessAccountLanguageAssoc extends BaseModel {
     @JoinColumn(name = "language_fk")
     private Language language;
 
+    /**
+     * Constructor
+     *
+     */
+    public BusinessAccountLanguageAssoc() {}
+
+    /**
+     * Constructor
+     *
+     * @param account
+     * @param language
+     */
+    public BusinessAccountLanguageAssoc(BusinessAccount account, Language language) {
+        this.account = account;
+        this.language = language;
+    }
+
     public BusinessAccount getAccount() {
         return account;
     }

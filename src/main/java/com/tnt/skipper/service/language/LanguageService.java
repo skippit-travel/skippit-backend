@@ -6,6 +6,8 @@ import com.tnt.skipper.service.AbstractService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  *
  * @author TnT
@@ -23,5 +25,15 @@ public class LanguageService extends AbstractService<Language, LanguageRepositor
     @Autowired
     public LanguageService(LanguageRepository repo) {
         super(repo);
+    }
+
+    /**
+     * Get Languages by ids
+     *
+     * @param ids
+     * @return
+     */
+    public List<Language> findByIdIn(List<Long> ids) {
+        return getRepo().findByIdIn(ids);
     }
 }

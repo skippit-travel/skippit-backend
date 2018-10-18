@@ -1,10 +1,9 @@
 package com.tnt.skipper.rest.account.business;
 
+import com.tnt.skipper.dto.account.business.SkipperAccountDto;
 import com.tnt.skipper.model.account.business.SkipperAccount;
-import com.tnt.skipper.model.account.business.UserBusinessAccountAssoc;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.business.SkipperAccountService;
-import com.tnt.skipper.service.account.business.UserBusinessAccountAssocService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +27,6 @@ public class SkipperAccountRest {
     private Logger logger = LoggerFactory.getLogger(SkipperAccountRest.class);
 
     private SkipperAccountService skipperAccountService;
-    private UserBusinessAccountAssocService userAccountAssocService;
 
     /**
      * Constructor
@@ -37,28 +35,22 @@ public class SkipperAccountRest {
      */
     @Autowired
     public SkipperAccountRest(
-            SkipperAccountService skipperAccountService,
-            UserBusinessAccountAssocService userAccountAssocService) {
+            SkipperAccountService skipperAccountService) {
         this.skipperAccountService = skipperAccountService;
-        this.userAccountAssocService = userAccountAssocService;
     }
 
     /**
      *
      * @param user
-     * @param account
+     * @param dto
      * @return
      */
     @PostMapping
-    public ResponseEntity<?> post(@AuthenticationPrincipal User user, @RequestBody SkipperAccount account) {
+    public ResponseEntity<?> post(@AuthenticationPrincipal User user, @RequestBody SkipperAccountDto dto) {
         logger.info("Creating account for user: " + user.getEmail());
 
-        // Save new Skipper account
-        account = skipperAccountService.save(account);
-
-        // Save new User - Skipper association
-        UserBusinessAccountAssoc assoc = new UserBusinessAccountAssoc(user, account);
-        userAccountAssocService.save(assoc);
+        // Create new account with associations
+        SkipperAccount account = skipperAccountService.createAccount(user, dto);
 
         // Send the response
         return new ResponseEntity<>(account.getId(), HttpStatus.CREATED);
