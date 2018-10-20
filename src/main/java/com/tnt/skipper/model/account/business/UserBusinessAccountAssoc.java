@@ -2,6 +2,8 @@ package com.tnt.skipper.model.account.business;
 
 import com.tnt.skipper.model.BaseModel;
 import com.tnt.skipper.model.user.User;
+import org.hibernate.annotations.GenericGenerator;
+import org.hibernate.annotations.Parameter;
 
 import javax.persistence.*;
 
@@ -16,7 +18,15 @@ import javax.persistence.*;
         @Index(columnList = "user_fk", name = "skpr_user_business_account_assoc_user_fk_idx"),
         @Index(columnList = "account_fk", name = "skpr_user_business_account_assoc_account_fk_idx")
 })
-@SequenceGenerator(name = "SEQ_STORE", sequenceName = "skpr_user_business_account_assoc_id_seq", allocationSize = 1)
+@GenericGenerator(
+        name = "SEQ_STORE",
+        strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
+        parameters = {
+                @Parameter(name = "sequence_name", value = "skpr_user_business_account_assoc_id_seq"),
+                @Parameter(name = "initial_value", value = "1"),
+                @Parameter(name = "increment_size", value = "1")
+        }
+)
 public class UserBusinessAccountAssoc extends BaseModel {
 
     @ManyToOne

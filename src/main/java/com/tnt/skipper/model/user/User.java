@@ -1,6 +1,8 @@
 package com.tnt.skipper.model.user;
 
 import com.tnt.skipper.model.BaseModel;
+import org.hibernate.annotations.GenericGenerator;
+import org.hibernate.annotations.Parameter;
 import org.springframework.security.core.GrantedAuthority;
 
 import javax.persistence.*;
@@ -20,7 +22,15 @@ import java.util.Collection;
             @Index(columnList = "id", name = "skpr_user_id_idx"),
             @Index(columnList = "user_details_fk", name = "skpr_user_login_user_details_fk_idx")
 })
-@SequenceGenerator(name = "SEQ_STORE", sequenceName = "skpr_user_id_seq", allocationSize = 1)
+@GenericGenerator(
+        name = "SEQ_STORE",
+        strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
+        parameters = {
+                @Parameter(name = "sequence_name", value = "skpr_user_id_seq"),
+                @Parameter(name = "initial_value", value = "1"),
+                @Parameter(name = "increment_size", value = "1")
+        }
+)
 public class User extends BaseModel implements org.springframework.security.core.userdetails.UserDetails {
 
     @Column(name = "email")
