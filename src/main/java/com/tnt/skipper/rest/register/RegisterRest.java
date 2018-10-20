@@ -80,6 +80,6 @@ public class RegisterRest {
         logger.info("Register confirmation email sent to user: " + user.getEmail());
 
         // Create rest response
-        return new ResponseEntity(HttpStatus.CREATED);
+        return new ResponseEntity(user.getId(), HttpStatus.CREATED);
     }
 }
