@@ -1,5 +1,7 @@
 package com.tnt.skipper.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import org.hibernate.annotations.Type;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -16,6 +18,7 @@ import java.time.LocalDateTime;
  *
  */
 @MappedSuperclass
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class BaseModel implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -25,9 +28,11 @@ public class BaseModel implements Serializable {
     @GeneratedValue(strategy = GenerationType.AUTO, generator = "SEQ_STORE")
     protected Long id;
 
+    @JsonIgnore
     @Column(name = "active")
     protected Boolean active = Boolean.TRUE;
 
+    @JsonIgnore
     @Enumerated(EnumType.STRING)
     @Column(name = "status")
     protected Status status = Status.ACTIVE;
@@ -38,10 +43,12 @@ public class BaseModel implements Serializable {
     @Column(name = "descr")
     protected String descr;
 
+    @JsonIgnore
     @CreatedDate
     @Column(name = "inserted_at")
     protected LocalDateTime insertedAt;
 
+    @JsonIgnore
     @LastModifiedDate
     @Column(name = "updated_at")
     protected LocalDateTime updatedAt;

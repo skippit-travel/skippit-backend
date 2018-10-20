@@ -10,10 +10,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import javax.validation.Valid;
+import java.util.List;
 
 /**
  *
@@ -40,13 +40,25 @@ public class SkipperAccountRest {
     }
 
     /**
+     * Get all Skipper accounts
+     *
+     * @return
+     */
+    @GetMapping
+    public ResponseEntity<?> getAll() {
+        List<SkipperAccount> accounts = skipperAccountService.findAll();
+
+        return new ResponseEntity<>(accounts, HttpStatus.OK);
+    }
+
+    /**
      *
      * @param user
      * @param dto
      * @return
      */
     @PostMapping
-    public ResponseEntity<?> post(@AuthenticationPrincipal User user, @RequestBody SkipperAccountDto dto) {
+    public ResponseEntity<?> post(@AuthenticationPrincipal User user, @Valid @RequestBody SkipperAccountDto dto) {
         logger.info("Creating account for user: " + user.getEmail());
 
         // Create new account with associations

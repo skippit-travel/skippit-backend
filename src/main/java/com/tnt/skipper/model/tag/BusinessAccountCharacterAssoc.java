@@ -2,6 +2,7 @@ package com.tnt.skipper.model.tag;
 
 import com.tnt.skipper.model.BaseModel;
 import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.tag.Character;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -36,6 +37,23 @@ public class BusinessAccountCharacterAssoc extends BaseModel {
 	@ManyToOne
 	@JoinColumn(name = "character_fk")
 	private Character character;
+
+	/**
+	 * Constructor
+	 *
+	 */
+	public BusinessAccountCharacterAssoc() {}
+
+	/**
+	 * Constructor
+	 *
+	 * @param account
+	 * @param character
+	 */
+	public BusinessAccountCharacterAssoc(BusinessAccount account, Character character) {
+		this.account = account;
+		this.character = character;
+	}
 
 	public BusinessAccount getAccount() {
 		return account;

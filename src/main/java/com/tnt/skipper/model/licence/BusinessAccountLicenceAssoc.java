@@ -37,6 +37,23 @@ public class BusinessAccountLicenceAssoc extends BaseModel {
 	@JoinColumn(name = "licence_fk")
 	private Licence licence;
 
+	/**
+	 * Constructor
+	 *
+	 */
+	public BusinessAccountLicenceAssoc() {}
+
+	/**
+	 * Constructor
+	 *
+	 * @param account
+	 * @param licence
+	 */
+	public BusinessAccountLicenceAssoc(BusinessAccount account, Licence licence) {
+		this.account = account;
+		this.licence = licence;
+	}
+
 	public BusinessAccount getAccount() {
 		return account;
 	}

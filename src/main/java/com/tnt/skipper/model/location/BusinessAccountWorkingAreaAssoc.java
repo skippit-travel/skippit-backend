@@ -37,6 +37,23 @@ public class BusinessAccountWorkingAreaAssoc extends BaseModel {
     @JoinColumn(name = "working_area_fk")
     private WorkingArea workingArea;
 
+	/**
+	 * Constructor
+	 *
+	 */
+	public BusinessAccountWorkingAreaAssoc() {}
+
+	/**
+	 * Constructor
+	 *
+	 * @param account
+	 * @param workingArea
+	 */
+    public BusinessAccountWorkingAreaAssoc(BusinessAccount account, WorkingArea workingArea) {
+    	this.account = account;
+    	this.workingArea = workingArea;
+	}
+
     public BusinessAccount getAccount() {
         return account;
     }
