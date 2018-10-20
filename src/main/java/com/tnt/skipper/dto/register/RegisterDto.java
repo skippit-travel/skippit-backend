@@ -15,18 +15,18 @@ import java.io.Serializable;
 public class RegisterDto implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    @Email(message = "validation.error.email")
-    @NotEmpty(message = "validation.error.param.null")
+    @Email(message = "validation.error.email.invalid")
+    @NotEmpty(message = "validation.error.email.null")
     private String email;
 
-    @NotEmpty(message = "validation.error.param.null")
+    @NotEmpty(message = "validation.error.password.null")
     private String password;
 
-    @NotEmpty(message = "validation.error.param.null")
+    @NotEmpty(message = "validation.error.passwordRepeat.null")
     private String passwordRepeat;
 
-    @NotNull(message = "validation.error.param.null")
-    @AssertTrue(message = "validation.error.terms")
+    @NotNull(message = "validation.error.terms.null")
+    @AssertTrue(message = "validation.error.terms.not-accepted")
     private Boolean acceptTerms;
 
     public String getEmail() {
