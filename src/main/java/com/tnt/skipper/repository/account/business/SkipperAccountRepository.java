@@ -10,5 +10,5 @@ import org.springframework.stereotype.Repository;
  *
  */
 @Repository
-public interface SkipperAccountRepository extends AbstractRepository<SkipperAccount> {
+public interface SkipperAccountRepository extends BusinessAccountRepository<SkipperAccount> {
 }

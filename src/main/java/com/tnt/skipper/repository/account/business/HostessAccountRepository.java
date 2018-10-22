@@ -10,5 +10,5 @@ import org.springframework.stereotype.Repository;
  *
  */
 @Repository
-public interface HostessAccountRepository extends AbstractRepository<HostessAccount> {
+public interface HostessAccountRepository extends BusinessAccountRepository<HostessAccount> {
 }

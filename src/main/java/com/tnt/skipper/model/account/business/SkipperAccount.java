@@ -34,8 +34,7 @@ public class SkipperAccount extends BusinessAccount {
      * @param dto
      */
     public SkipperAccount(SkipperAccountDto dto) {
-        this.bio = dto.getBio();
-        this.phone = dto.getPhone();
+    	super(dto);
     }
 
 	public Set<Licence> getLicences() {

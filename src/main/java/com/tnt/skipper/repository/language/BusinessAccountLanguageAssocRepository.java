@@ -2,6 +2,9 @@ package com.tnt.skipper.repository.language;
 
 import com.tnt.skipper.model.language.BusinessAccountLanguageAssoc;
 import com.tnt.skipper.repository.AbstractRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -11,4 +14,8 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface BusinessAccountLanguageAssocRepository extends AbstractRepository<BusinessAccountLanguageAssoc> {
+
+	@Modifying
+	@Query("UPDATE #{#entityName} set status = 'DELETED' WHERE account_fk = :accountId")
+	void markDeleteByAccountId(@Param("accountId") Long accountId);
 }

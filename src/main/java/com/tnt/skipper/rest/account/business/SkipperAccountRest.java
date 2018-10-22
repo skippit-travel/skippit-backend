@@ -67,4 +67,19 @@ public class SkipperAccountRest {
         // Send the response
         return new ResponseEntity<>(account.getId(), HttpStatus.CREATED);
     }
+
+	/**
+	 *
+	 * @param user
+	 * @param dto
+	 * @return
+	 */
+    public ResponseEntity put(@AuthenticationPrincipal User user, @Valid @RequestBody SkipperAccountDto dto) {
+
+    	// Update account values and associations
+    	skipperAccountService.updateAccount(user, dto);
+
+        // Send the response
+        return new ResponseEntity<>(HttpStatus.OK);
+    }
 }

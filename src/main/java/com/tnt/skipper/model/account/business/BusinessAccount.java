@@ -2,11 +2,11 @@ package com.tnt.skipper.model.account.business;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.model.BaseModel;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.location.WorkingArea;
 import com.tnt.skipper.model.tag.Character;
-import com.tnt.skipper.model.account.business.BusinessAccount;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -35,7 +35,6 @@ import java.util.Set;
     }
 )
 public class BusinessAccount extends BaseModel {
-
 
 	@Column(name = "bio", columnDefinition="TEXT")
     protected String bio;
@@ -79,6 +78,33 @@ public class BusinessAccount extends BaseModel {
 	@Override
 	public LocalDateTime getUpdatedAt() {
 		return super.getUpdatedAt();
+	}
+
+	/**
+	 * Constructor
+	 *
+	 */
+	public BusinessAccount() {}
+
+	/**
+	 * Constructor
+	 *
+	 * @param dto
+	 */
+	public BusinessAccount(BusinessAccountDto dto) {
+		fromDto(dto);
+	}
+
+	/**
+	 * Copy from BusinessAccountDto
+	 *
+	 * @param dto
+	 */
+	public void fromDto(BusinessAccountDto dto) {
+		if ( dto == null ) return;
+		this.bio = dto.getBio();
+		this.phone = dto.getPhone();
+		this.birthday = dto.getBirthday();
 	}
 
     public String getPhone() {
