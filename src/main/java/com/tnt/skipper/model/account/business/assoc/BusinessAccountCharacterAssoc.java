@@ -1,4 +1,4 @@
-package com.tnt.skipper.model.tag;
+package com.tnt.skipper.model.account.business.assoc;
 
 import com.tnt.skipper.model.BaseModel;
 import com.tnt.skipper.model.account.business.BusinessAccount;

@@ -1,6 +1,6 @@
-package com.tnt.skipper.repository.tag;
+package com.tnt.skipper.repository.account.business.assoc;
 
-import com.tnt.skipper.model.tag.BusinessAccountCharacterAssoc;
+import com.tnt.skipper.model.account.business.assoc.BusinessAccountCharacterAssoc;
 import com.tnt.skipper.repository.AbstractRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
