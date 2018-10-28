@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.model.BaseModel;
 import com.tnt.skipper.model.language.Language;
+import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.location.WorkingArea;
 import com.tnt.skipper.model.tag.Character;
 import org.hibernate.annotations.GenericGenerator;
@@ -21,7 +22,6 @@ import java.util.Set;
  *
  */
 @Entity
-@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @Table(name = "skpr_business_account", indexes = {
     @Index(columnList = "id", name = "skpr_business_account_id_idx")
 })
@@ -36,6 +36,14 @@ import java.util.Set;
 )
 public class BusinessAccount extends BaseModel {
 
+	@Column(name = "type")
+	@Enumerated(EnumType.STRING)
+	@ElementCollection(targetClass = BusinessAccountType.class)
+	@CollectionTable(
+			name = "skpr_business_account_type_assoc",
+			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"))
+	private Set<BusinessAccountType> types;
+
 	@Column(name = "bio", columnDefinition="TEXT")
     protected String bio;
 
@@ -44,6 +52,13 @@ public class BusinessAccount extends BaseModel {
 
 	@Column(name = "birthday")
 	protected LocalDate birthday;
+
+	@ManyToMany(cascade = CascadeType.DETACH)
+	@JoinTable(
+			name = "skpr_business_account_licence_assoc",
+			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
+			inverseJoinColumns = @JoinColumn(name = "licence_fk", referencedColumnName = "id"))
+	private Set<Licence> licences;
 
 	@ManyToMany(cascade = CascadeType.DETACH)
 	@JoinTable(
@@ -107,7 +122,15 @@ public class BusinessAccount extends BaseModel {
 		this.birthday = dto.getBirthday();
 	}
 
-    public String getPhone() {
+	public Set<BusinessAccountType> getTypes() {
+		return types;
+	}
+
+	public void setTypes(Set<BusinessAccountType> types) {
+		this.types = types;
+	}
+
+	public String getPhone() {
         return phone;
     }
 
@@ -129,6 +152,14 @@ public class BusinessAccount extends BaseModel {
 
 	public void setBirthday(LocalDate birthday) {
 		this.birthday = birthday;
+	}
+
+	public Set<Licence> getLicences() {
+		return licences;
+	}
+
+	public void setLicences(Set<Licence> licences) {
+		this.licences = licences;
 	}
 
 	public Set<Language> getLanguages() {

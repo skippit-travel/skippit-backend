@@ -2,14 +2,13 @@ package com.tnt.skipper.repository.account.business;
 
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.repository.AbstractRepository;
-import org.springframework.data.repository.NoRepositoryBean;
+import org.springframework.stereotype.Repository;
 
 /**
  *
  * @author TnT
  *
- * @param <T>
  */
-@NoRepositoryBean
-public interface BusinessAccountRepository<T extends BusinessAccount> extends AbstractRepository<T> {
+@Repository
+public interface BusinessAccountRepository extends AbstractRepository<BusinessAccount> {
 }

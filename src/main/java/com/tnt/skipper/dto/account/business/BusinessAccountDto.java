@@ -1,5 +1,6 @@
 package com.tnt.skipper.dto.account.business;
 
+import com.tnt.skipper.model.account.business.BusinessAccountType;
 import org.hibernate.validator.constraints.NotEmpty;
 
 import javax.validation.constraints.NotNull;
@@ -17,6 +18,9 @@ public class BusinessAccountDto implements Serializable {
 
 	private Long id;
 
+	@NotEmpty(message = "validation.error.types.null")
+	private List<BusinessAccountType> types;
+
 	@NotEmpty(message = "validation.error.bio.null")
 	private String bio;
 
@@ -25,6 +29,9 @@ public class BusinessAccountDto implements Serializable {
 
 	@NotNull(message = "validation.error.birthday.null")
 	private LocalDate birthday;
+
+	@NotEmpty(message = "validation.error.licences.null")
+	private List<Long> licences;
 
 	@NotEmpty(message = "validation.error.languages.null")
 	private List<Long> languages;
@@ -41,6 +48,14 @@ public class BusinessAccountDto implements Serializable {
 
 	public void setId(Long id) {
 		this.id = id;
+	}
+
+	public List<BusinessAccountType> getTypes() {
+		return types;
+	}
+
+	public void setTypes(List<BusinessAccountType> types) {
+		this.types = types;
 	}
 
 	public String getBio() {
@@ -65,6 +80,14 @@ public class BusinessAccountDto implements Serializable {
 
 	public void setBirthday(LocalDate birthday) {
 		this.birthday = birthday;
+	}
+
+	public List<Long> getLicences() {
+		return licences;
+	}
+
+	public void setLicences(List<Long> licences) {
+		this.licences = licences;
 	}
 
 	public List<Long> getLanguages() {

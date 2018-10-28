@@ -1,10 +1,9 @@
 package com.tnt.skipper.rest.account.business;
 
-import com.tnt.skipper.dto.account.business.DeckhandAccountDto;
-import com.tnt.skipper.dto.account.business.SkipperAccountDto;
-import com.tnt.skipper.model.account.business.DeckhandAccount;
+import com.tnt.skipper.dto.account.business.BusinessAccountDto;
+import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.account.business.DeckhandAccountService;
+import com.tnt.skipper.service.account.business.BusinessAccountService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,20 +21,21 @@ import java.util.List;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/account/deckhand")
-public class DeckhandAccountRest {
-	private Logger logger = LoggerFactory.getLogger(DeckhandAccountRest.class);
+@RequestMapping(value = "${skipper.rest.base-url}/account")
+public class BusinessAccountRest {
 
-	private DeckhandAccountService deckhandAccountService;
+	private Logger logger = LoggerFactory.getLogger(BusinessAccountRest.class);
+
+	private BusinessAccountService businessAccountService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param deckhandAccountService
+	 * @param businessAccountService
 	 */
 	@Autowired
-	public DeckhandAccountRest(DeckhandAccountService deckhandAccountService) {
-		this.deckhandAccountService = deckhandAccountService;
+	public BusinessAccountRest(BusinessAccountService businessAccountService) {
+		this.businessAccountService = businessAccountService;
 	}
 
 	/**
@@ -45,7 +45,7 @@ public class DeckhandAccountRest {
 	 */
 	@GetMapping
 	public ResponseEntity<?> getAll() {
-		List<DeckhandAccount> accounts = deckhandAccountService.findAll();
+		List<BusinessAccount> accounts = businessAccountService.findAll();
 
 		return new ResponseEntity<>(accounts, HttpStatus.OK);
 	}
@@ -57,11 +57,11 @@ public class DeckhandAccountRest {
 	 * @return
 	 */
 	@PostMapping
-	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @Valid @RequestBody DeckhandAccountDto dto) {
+	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @Valid @RequestBody BusinessAccountDto dto) {
 		logger.info("Creating account for user: " + user.getEmail());
 
 		// Create new account with associations
-		DeckhandAccount account = deckhandAccountService.createAccount(user, dto);
+		BusinessAccount account = businessAccountService.createAccount(user, dto);
 
 		// Send the response
 		return new ResponseEntity<>(account.getId(), HttpStatus.CREATED);
@@ -73,10 +73,10 @@ public class DeckhandAccountRest {
 	 * @param dto
 	 * @return
 	 */
-	public ResponseEntity put(@AuthenticationPrincipal User user, @Valid @RequestBody SkipperAccountDto dto) {
+	public ResponseEntity<?> put(@AuthenticationPrincipal User user, @Valid @RequestBody BusinessAccountDto dto) {
 
 		// Update account values and associations
-		deckhandAccountService.updateAccount(user, dto);
+		businessAccountService.updateAccount(user, dto);
 
 		// Send the response
 		return new ResponseEntity<>(HttpStatus.OK);

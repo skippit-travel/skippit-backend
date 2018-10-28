@@ -1,7 +1,7 @@
-package com.tnt.skipper.service.account.business;
+package com.tnt.skipper.service.account.business.assoc;
 
-import com.tnt.skipper.model.account.business.UserBusinessAccountAssoc;
-import com.tnt.skipper.repository.account.business.UserBusinessAccountAssocRepository;
+import com.tnt.skipper.model.account.business.assoc.UserBusinessAccountAssoc;
+import com.tnt.skipper.repository.account.business.assoc.UserBusinessAccountAssocRepository;
 import com.tnt.skipper.service.AbstractService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
  */
 @Service(UserBusinessAccountAssocService.SPRING_KEY)
 public class UserBusinessAccountAssocService extends AbstractService<UserBusinessAccountAssoc, UserBusinessAccountAssocRepository> {
-    public static final String SPRING_KEY = "com.tnt.skipper.service.account.business.UserBusinessAccountAssocService";
+    public static final String SPRING_KEY = "com.tnt.skipper.service.account.business.assoc.UserBusinessAccountAssocService";
 
     /**
      * Constructor
