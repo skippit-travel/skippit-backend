@@ -82,23 +82,34 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
      * @param id
      */
     public void delete(Long id) {
-        repo.delete(id);
+//        repo.delete(id);
+        repo.markDeleted(id);
     }
+
+	/**
+	 *
+	 * @param ids
+	 */
+	public void delete(List<Long> ids) {
+		repo.markDeleted(ids);
+	}
 
     /**
      *
      * @param rec
      */
     public void delete(T rec) {
-        repo.delete(rec);
+//        repo.delete(rec);
+        repo.markDeleted(rec.getId());
     }
 
     /**
      *
      * @param recs
      */
-    public void delete(List<T> recs) {
-        repo.delete(recs);
+    public void deleteRecords(List<T> recs) {
+//        repo.delete(recs);
+        repo.markDeleted(recs.stream().map(BaseModel::getId).collect(Collectors.toList()));
     }
 
     /**

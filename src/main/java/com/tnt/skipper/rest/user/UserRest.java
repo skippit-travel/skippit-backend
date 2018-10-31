@@ -1,16 +1,16 @@
 package com.tnt.skipper.rest.user;
 
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.repository.user.UserRepository;
+import com.tnt.skipper.service.account.business.BusinessAccountService;
+import com.tnt.skipper.service.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import javax.xml.ws.Response;
 
 /**
  *
@@ -21,12 +21,46 @@ import javax.xml.ws.Response;
 @RequestMapping(value = "${skipper.rest.base-url}/users")
 public class UserRest {
 
-    @Autowired
-    private UserRepository userRepo;
+    private UserService userService;
+    private BusinessAccountService businessAccountService;
 
-    @GetMapping(value = "/user")
+	/**
+	 * Constructor
+	 *
+	 * @param userService
+	 * @param businessAccountService
+	 */
+	@Autowired
+	public UserRest(
+    		UserService userService,
+			BusinessAccountService businessAccountService) {
+    	this.userService = userService;
+    	this.businessAccountService = businessAccountService;
+	}
+
+	/**
+	 *
+	 * @return
+	 */
+    @GetMapping
     public ResponseEntity<?> get() {
-        Iterable<User> users = userRepo.findAll();
+        Iterable<User> users = userService.findAll();
         return new ResponseEntity<>(users, HttpStatus.OK);
     }
+
+	/**
+	 *
+	 * @param user
+	 * @return
+	 */
+	@DeleteMapping
+    public ResponseEntity<?> delete(@AuthenticationPrincipal User user) {
+
+		// Delete account with associations and user
+		businessAccountService.deleteAccount(user);
+    	userService.delete(user.getId());
+
+    	// Send the response
+		return new ResponseEntity<>(HttpStatus.OK, HttpStatus.OK);
+	}
 }

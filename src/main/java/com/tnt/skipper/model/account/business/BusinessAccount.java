@@ -10,6 +10,8 @@ import com.tnt.skipper.model.location.WorkingArea;
 import com.tnt.skipper.model.tag.Character;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
+import org.hibernate.annotations.Where;
+import org.hibernate.annotations.WhereJoinTable;
 
 import javax.persistence.*;
 import java.time.LocalDate;
@@ -36,14 +38,6 @@ import java.util.Set;
 )
 public class BusinessAccount extends BaseModel {
 
-	@Column(name = "type")
-	@Enumerated(EnumType.STRING)
-	@ElementCollection(targetClass = BusinessAccountType.class)
-	@CollectionTable(
-			name = "skpr_business_account_type_assoc",
-			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"))
-	private Set<BusinessAccountType> types;
-
 	@Column(name = "bio", columnDefinition="TEXT")
     protected String bio;
 
@@ -53,11 +47,21 @@ public class BusinessAccount extends BaseModel {
 	@Column(name = "birthday")
 	protected LocalDate birthday;
 
+	@Column(name = "type")
+	@Enumerated(EnumType.STRING)
+	@ElementCollection(targetClass = BusinessAccountType.class)
+	@CollectionTable(
+			name = "skpr_business_account_type_assoc",
+			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"))
+	@Where(clause = "status = 'ACTIVE'")
+	private Set<BusinessAccountType> types;
+
 	@ManyToMany(cascade = CascadeType.DETACH)
 	@JoinTable(
 			name = "skpr_business_account_licence_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "licence_fk", referencedColumnName = "id"))
+	@WhereJoinTable(clause = "status = 'ACTIVE'")
 	private Set<Licence> licences;
 
 	@ManyToMany(cascade = CascadeType.DETACH)
@@ -65,6 +69,7 @@ public class BusinessAccount extends BaseModel {
 			name = "skpr_business_account_language_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "language_fk", referencedColumnName = "id"))
+	@WhereJoinTable(clause = "status = 'ACTIVE'")
 	protected Set<Language> languages;
 
 	@ManyToMany(cascade = CascadeType.DETACH)
@@ -72,6 +77,7 @@ public class BusinessAccount extends BaseModel {
 			name = "skpr_business_account_working_area_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "working_area_fk", referencedColumnName = "id"))
+	@WhereJoinTable(clause = "status = 'ACTIVE'")
 	protected Set<WorkingArea> workingAreas;
 
 	@ManyToMany(cascade = CascadeType.DETACH)
@@ -79,6 +85,7 @@ public class BusinessAccount extends BaseModel {
 			name = "skpr_business_account_character_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "character_fk", referencedColumnName = "id"))
+	@WhereJoinTable(clause = "status = 'ACTIVE'")
 	protected Set<Character> characters;
 
 	@JsonProperty
@@ -122,14 +129,6 @@ public class BusinessAccount extends BaseModel {
 		this.birthday = dto.getBirthday();
 	}
 
-	public Set<BusinessAccountType> getTypes() {
-		return types;
-	}
-
-	public void setTypes(Set<BusinessAccountType> types) {
-		this.types = types;
-	}
-
 	public String getPhone() {
         return phone;
     }
@@ -152,6 +151,14 @@ public class BusinessAccount extends BaseModel {
 
 	public void setBirthday(LocalDate birthday) {
 		this.birthday = birthday;
+	}
+
+	public Set<BusinessAccountType> getTypes() {
+		return types;
+	}
+
+	public void setTypes(Set<BusinessAccountType> types) {
+		this.types = types;
 	}
 
 	public Set<Licence> getLicences() {

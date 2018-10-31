@@ -32,4 +32,8 @@ public interface AbstractRepository<T extends BaseModel> extends CrudRepository<
     @Modifying
     @Query("UPDATE #{#entityName} set status = 'DELETED' WHERE id = :id")
     void markDeleted(@Param("id") Long id);
+
+    @Modifying
+    @Query("UPDATE #{#entityName} set status = 'DELETED' WHERE id IN (:ids)")
+    void markDeleted(@Param("ids") List<Long> ids);
 }

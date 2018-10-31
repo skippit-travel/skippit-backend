@@ -46,7 +46,6 @@ public class BusinessAccountRest {
 	@GetMapping
 	public ResponseEntity<?> getAll() {
 		List<BusinessAccount> accounts = businessAccountService.findAll();
-
 		return new ResponseEntity<>(accounts, HttpStatus.OK);
 	}
 
@@ -73,12 +72,44 @@ public class BusinessAccountRest {
 	 * @param dto
 	 * @return
 	 */
+	@PutMapping
 	public ResponseEntity<?> put(@AuthenticationPrincipal User user, @Valid @RequestBody BusinessAccountDto dto) {
 
 		// Update account values and associations
-		businessAccountService.updateAccount(user, dto);
+		businessAccountService.updateAccount(dto);
 
 		// Send the response
-		return new ResponseEntity<>(HttpStatus.OK);
+		return new ResponseEntity<>(HttpStatus.OK, HttpStatus.OK);
+	}
+
+	/**
+	 *
+	 * @param user
+	 * @return
+	 */
+	@DeleteMapping
+	public ResponseEntity<?> delete(@AuthenticationPrincipal User user) {
+
+		// Delete account, associations and user
+		businessAccountService.deleteAccount(user);
+
+		// Send the response
+		return new ResponseEntity<>(HttpStatus.OK, HttpStatus.OK);
+	}
+
+	/**
+	 *
+	 * @param user
+	 * @param id
+	 * @return
+	 */
+	@DeleteMapping(value = "/{id}")
+	public ResponseEntity<?> delete(@AuthenticationPrincipal User user, @PathVariable Long id) {
+
+		// Delete account and associations
+		businessAccountService.deleteAccount(id);
+
+		// Send the response
+		return new ResponseEntity<>(HttpStatus.OK, HttpStatus.OK);
 	}
 }
