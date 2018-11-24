@@ -12,10 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.common.OAuth2AccessToken;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
 
@@ -48,12 +45,12 @@ public class ConfirmRest {
     }
 
     /**
-     *Deve
+     *
      * @param token
      * @return
      */
     @PutMapping
-    public ResponseEntity<?> put(@RequestParam("token") String token) {
+    public ResponseEntity<?> put(@RequestBody String token) {
         logger.info("Confirm register request with token: " + token);
 
         User user = userService.findByConfirmationToken(token);
