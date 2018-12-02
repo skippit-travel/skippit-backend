@@ -1,0 +1,115 @@
+package com.tnt.skipper.rest.account.business;
+
+import com.tnt.skipper.dto.account.business.BusinessAccountDto;
+import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.service.account.business.BusinessAccountService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import javax.validation.Valid;
+import java.util.List;
+
+/**
+ *
+ * @author TnT
+ *
+ */
+@RestController
+@RequestMapping(value = "${skipper.rest.base-url}/account")
+public class BusinessAccountRest {
+
+	private Logger logger = LoggerFactory.getLogger(BusinessAccountRest.class);
+
+	private BusinessAccountService businessAccountService;
+
+	/**
+	 * Constructor
+	 *
+	 * @param businessAccountService
+	 */
+	@Autowired
+	public BusinessAccountRest(BusinessAccountService businessAccountService) {
+		this.businessAccountService = businessAccountService;
+	}
+
+	/**
+	 * Get all Skipper accounts
+	 *
+	 * @return
+	 */
+	@GetMapping
+	public ResponseEntity<?> getAll() {
+		List<BusinessAccount> accounts = businessAccountService.findAll();
+		return new ResponseEntity<>(accounts, HttpStatus.OK);
+	}
+
+	/**
+	 *
+	 * @param user
+	 * @param dto
+	 * @return
+	 */
+	@PostMapping
+	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @Valid @RequestBody BusinessAccountDto dto) {
+		logger.info("Creating account for user: " + user.getEmail());
+
+		// Create new account with associations
+		BusinessAccount account = businessAccountService.createAccount(user, dto);
+
+		// Send the response
+		return new ResponseEntity<>(account.getId(), HttpStatus.CREATED);
+	}
+
+	/**
+	 *
+	 * @param user
+	 * @param dto
+	 * @return
+	 */
+	@PutMapping
+	public ResponseEntity<?> put(@AuthenticationPrincipal User user, @Valid @RequestBody BusinessAccountDto dto) {
+
+		// Update account values and associations
+		businessAccountService.updateAccount(dto);
+
+		// Send the response
+		return new ResponseEntity<>(HttpStatus.OK, HttpStatus.OK);
+	}
+
+	/**
+	 *
+	 * @param user
+	 * @return
+	 */
+	@DeleteMapping
+	public ResponseEntity<?> delete(@AuthenticationPrincipal User user) {
+
+		// Delete account, associations and user
+		businessAccountService.deleteAccount(user);
+
+		// Send the response
+		return new ResponseEntity<>(HttpStatus.OK, HttpStatus.OK);
+	}
+
+	/**
+	 *
+	 * @param user
+	 * @param id
+	 * @return
+	 */
+	@DeleteMapping(value = "/{id}")
+	public ResponseEntity<?> delete(@AuthenticationPrincipal User user, @PathVariable Long id) {
+
+		// Delete account and associations
+		businessAccountService.deleteAccount(id);
+
+		// Send the response
+		return new ResponseEntity<>(HttpStatus.OK, HttpStatus.OK);
+	}
+}
