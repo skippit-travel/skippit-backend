@@ -76,8 +76,14 @@ public class RegisterRest {
         logger.info("Create native user: " + user.getEmail() + " with id: " + user.getId());
 
         // Send confirmation email
-        emailTemplateService.sendRegisterConfirmationEmail(user.getEmail(), user.getConfirmationToken());
-        logger.info("Register confirmation email sent to user: " + user.getEmail());
+        try {
+            emailTemplateService.sendRegisterConfirmationEmail(user.getEmail(), user.getConfirmationToken());
+            logger.info("Register confirmation email sent to user: " + user.getEmail());
+        }
+        catch (Exception e) {
+            logger.error("Could not send email");
+            e.printStackTrace();
+        }
 
         // Create rest response
         return new ResponseEntity(user.getId(), HttpStatus.CREATED);
