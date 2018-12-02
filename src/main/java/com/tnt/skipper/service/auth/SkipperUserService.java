@@ -1,16 +1,23 @@
 package com.tnt.skipper.service.auth;
 
+import com.tnt.skipper.model.role.Role;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.user.UserRepository;
+import com.tnt.skipper.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Service that handles logins for native Users
@@ -37,7 +44,6 @@ public class SkipperUserService implements UserDetailsService {
         this.userRepo = userRepo;
     }
 
-
     /**
      *
      * @param email
@@ -55,10 +61,13 @@ public class SkipperUserService implements UserDetailsService {
         }
 
         // Find user Roles
-//        List<Role> roles = userRoleAssocService.getRolesByUser(user);
-//        Set<GrantedAuthority> grantedAuthorities = roles.stream()
-//                .map(role -> new SimpleGrantedAuthority(role.getCode()))
-//                .collect(Collectors.toSet());
+        Set<Role> roles = user.getRoles();
+        if ( !ListUtils.isEmpty(roles) ) {
+            Set<GrantedAuthority> grantedAuthorities = roles.stream()
+                    .map(role -> new SimpleGrantedAuthority(role.getCode()))
+                    .collect(Collectors.toSet());
+            user.setAuthorities(grantedAuthorities);
+        }
 
 //        new AccountStatusUserDetailsChecker().check(user);
 
