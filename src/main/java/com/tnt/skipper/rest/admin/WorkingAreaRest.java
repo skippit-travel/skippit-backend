@@ -72,11 +72,11 @@ public class WorkingAreaRest {
 	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @RequestBody List<WorkingArea> workingAreas) {
 		logger.info("Admin: Creating new working areas");
 
-//		if ( !RestUtils.isAdmin(user) ) {
-//			logger.info("Forbidden action post licences");
-//			ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorMessageService.getError("error.forbidden")));
-//			return new ResponseEntity<>(veDto, HttpStatus.FORBIDDEN);
-//		}
+		if ( !RestUtils.isAdmin(user) ) {
+			logger.info("Forbidden action post licences");
+			ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorMessageService.getError("error.forbidden")));
+			return new ResponseEntity<>(veDto, HttpStatus.FORBIDDEN);
+		}
 
 		if ( ListUtils.isEmpty(workingAreas) ) {
 			return new ResponseEntity<>(workingAreas, HttpStatus.OK);

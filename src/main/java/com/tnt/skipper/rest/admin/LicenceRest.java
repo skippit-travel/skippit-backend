@@ -71,11 +71,11 @@ public class LicenceRest {
 	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @RequestBody List<Licence> licences) {
 		logger.info("Admin: Creating new licences");
 
-//		if ( !RestUtils.isAdmin(user) ) {
-//			logger.info("Forbidden action post licences");
-//			ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorMessageService.getError("error.forbidden")));
-//			return new ResponseEntity<>(veDto, HttpStatus.FORBIDDEN);
-//		}
+		if ( !RestUtils.isAdmin(user) ) {
+			logger.info("Forbidden action post licences");
+			ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorMessageService.getError("error.forbidden")));
+			return new ResponseEntity<>(veDto, HttpStatus.FORBIDDEN);
+		}
 
 		if ( ListUtils.isEmpty(licences) ) {
 			return new ResponseEntity<>(licences, HttpStatus.OK);

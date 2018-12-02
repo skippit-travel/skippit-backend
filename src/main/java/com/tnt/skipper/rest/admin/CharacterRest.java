@@ -72,11 +72,11 @@ public class CharacterRest {
 	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @RequestBody List<Character> characters) {
 		logger.info("Admin: Creating new characters");
 
-//		if ( !RestUtils.isAdmin(user) ) {
-//			logger.info("Forbidden action post licences");
-//			ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorMessageService.getError("error.forbidden")));
-//			return new ResponseEntity<>(veDto, HttpStatus.FORBIDDEN);
-//		}
+		if ( !RestUtils.isAdmin(user) ) {
+			logger.info("Forbidden action post licences");
+			ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorMessageService.getError("error.forbidden")));
+			return new ResponseEntity<>(veDto, HttpStatus.FORBIDDEN);
+		}
 
 		if ( ListUtils.isEmpty(characters) ) {
 			return new ResponseEntity<>(characters, HttpStatus.OK);

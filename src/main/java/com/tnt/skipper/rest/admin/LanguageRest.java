@@ -72,11 +72,11 @@ public class LanguageRest {
 	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @RequestBody List<Language> languages) {
 		logger.info("Admin: Creating new languages");
 
-//		if ( !RestUtils.isAdmin(user) ) {
-//			logger.info("Forbidden action post licences");
-//			ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorMessageService.getError("error.forbidden")));
-//			return new ResponseEntity<>(veDto, HttpStatus.FORBIDDEN);
-//		}
+		if ( !RestUtils.isAdmin(user) ) {
+			logger.info("Forbidden action post licences");
+			ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorMessageService.getError("error.forbidden")));
+			return new ResponseEntity<>(veDto, HttpStatus.FORBIDDEN);
+		}
 
 		if ( ListUtils.isEmpty(languages) ) {
 			return new ResponseEntity<>(languages, HttpStatus.OK);
