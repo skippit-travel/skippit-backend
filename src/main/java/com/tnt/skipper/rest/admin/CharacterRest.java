@@ -50,6 +50,7 @@ public class CharacterRest {
 	 */
 	@GetMapping
 	public ResponseEntity<?> get(@AuthenticationPrincipal User user) {
+		logger.info("Admin: Fetching all characters");
 
 		if ( !RestUtils.isAdmin(user) ) {
 			logger.info("Forbidden action post licences");
@@ -69,6 +70,7 @@ public class CharacterRest {
 	 */
 	@PostMapping
 	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @RequestBody List<Character> characters) {
+		logger.info("Admin: Creating new characters");
 
 		if ( !RestUtils.isAdmin(user) ) {
 			logger.info("Forbidden action post licences");

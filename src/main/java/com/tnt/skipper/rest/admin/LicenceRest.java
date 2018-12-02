@@ -50,6 +50,7 @@ public class LicenceRest {
 	 */
 	@GetMapping
 	public ResponseEntity<?> get(@AuthenticationPrincipal User user) {
+		logger.info("Admin: Fetching all licences");
 
 		if ( !RestUtils.isAdmin(user) ) {
 			ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorMessageService.getError("error.forbidden")));
@@ -68,6 +69,7 @@ public class LicenceRest {
 	 */
 	@PostMapping
 	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @RequestBody List<Licence> licences) {
+		logger.info("Admin: Creating new licences");
 
 		if ( !RestUtils.isAdmin(user) ) {
 			logger.info("Forbidden action post licences");

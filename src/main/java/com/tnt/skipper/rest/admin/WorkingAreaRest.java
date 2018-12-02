@@ -50,6 +50,7 @@ public class WorkingAreaRest {
 	 */
 	@GetMapping
 	public ResponseEntity<?> get(@AuthenticationPrincipal User user) {
+		logger.info("Admin: Fetching all working areas");
 
 		if ( !RestUtils.isAdmin(user) ) {
 			logger.info("Forbidden action post licences");
@@ -69,6 +70,7 @@ public class WorkingAreaRest {
 	 */
 	@PostMapping
 	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @RequestBody List<WorkingArea> workingAreas) {
+		logger.info("Admin: Creating new working areas");
 
 		if ( !RestUtils.isAdmin(user) ) {
 			logger.info("Forbidden action post licences");

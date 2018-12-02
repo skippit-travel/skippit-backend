@@ -50,6 +50,7 @@ public class LanguageRest {
 	 */
 	@GetMapping
 	public ResponseEntity<?> get(@AuthenticationPrincipal User user) {
+		logger.info("Admin: Fetching all languages");
 
 		if ( !RestUtils.isAdmin(user) ) {
 			logger.info("Forbidden action post licences");
@@ -69,6 +70,7 @@ public class LanguageRest {
 	 */
 	@PostMapping
 	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @RequestBody List<Language> languages) {
+		logger.info("Admin: Creating new languages");
 
 		if ( !RestUtils.isAdmin(user) ) {
 			logger.info("Forbidden action post licences");
