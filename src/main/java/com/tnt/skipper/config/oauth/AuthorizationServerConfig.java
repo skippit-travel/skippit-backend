@@ -1,5 +1,6 @@
 package com.tnt.skipper.config.oauth;
 
+import com.tnt.skipper.repository.account.business.assoc.UserBusinessAccountAssocRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -54,9 +55,11 @@ public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdap
     static final String TRUST = "trust";
 
     @Autowired
+    private UserDetailsService userDetailsService;
+    @Autowired
     private AuthenticationManager authenticationManager;
     @Autowired
-    private UserDetailsService userDetailsService;
+    private UserBusinessAccountAssocRepository userBusinessAccountAssocRepository;
 
     @Override
     public void configure(AuthorizationServerEndpointsConfigurer endpoints) throws Exception {
@@ -96,7 +99,7 @@ public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdap
 
     @Bean
     public JwtAccessTokenConverter accessTokenConverter() {
-        JwtAccessTokenConverter converter = new JwtAccessTokenConverter();
+        JwtAccessTokenConverter converter = new CustomJwtAccessTokenConverter(userBusinessAccountAssocRepository);
         converter.setSigningKey(signingKey);
         // This is needed in order for @AuthenticationPrincipal annotation to work
         ((DefaultAccessTokenConverter) converter.getAccessTokenConverter()).setUserTokenConverter(userAuthenticationConverter());

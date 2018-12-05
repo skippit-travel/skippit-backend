@@ -15,6 +15,8 @@ import java.io.Serializable;
 public class RegisterDto implements Serializable {
     private static final long serialVersionUID = 1L;
 
+    private String role;
+
     @Email(message = "validation.error.email.invalid")
     @NotEmpty(message = "validation.error.email.null")
     private String email;
@@ -28,6 +30,14 @@ public class RegisterDto implements Serializable {
     @NotNull(message = "validation.error.terms.null")
     @AssertTrue(message = "validation.error.terms.not-accepted")
     private Boolean acceptTerms;
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
+    }
 
     public String getEmail() {
         return email;

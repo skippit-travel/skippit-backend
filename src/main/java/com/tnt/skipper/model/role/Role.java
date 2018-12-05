@@ -27,6 +27,7 @@ import javax.persistence.*;
 public class Role extends BaseModel {
 
         public static final String ADMIN = "role.admin";
+        public static final String BUSINESS_ACCOUNT = "role.business.account";
 
 //    @ManyToMany(fetch = FetchType.EAGER)
 //    @JoinTable(name = "permission_role", joinColumns = {

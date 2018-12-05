@@ -53,8 +53,8 @@ public class RegisterService {
         user.setConfirmationToken(UUID.randomUUID().toString()); // Generate random 36-character string token for confirmation link
         user = userService.save(user);
 
-//        // Add role to the new user
-//        userService.addRole(user, regDto.getRole());
+        // Add role to the new user
+        userService.addRole(user, dto.getRole());
 
         return user;
     }
