@@ -10,6 +10,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.common.exceptions.OAuth2Exception;
 import org.springframework.security.oauth2.config.annotation.configurers.ClientDetailsServiceConfigurer;
 import org.springframework.security.oauth2.config.annotation.web.configuration.AuthorizationServerConfigurerAdapter;
@@ -55,6 +56,8 @@ public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdap
     static final String TRUST = "trust";
 
     @Autowired
+    private PasswordEncoder passwordEncoder;
+    @Autowired
     private UserDetailsService userDetailsService;
     @Autowired
     private AuthenticationManager authenticationManager;
@@ -73,11 +76,11 @@ public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdap
     @Override
     public void configure(ClientDetailsServiceConfigurer clients) throws Exception {
 
-        clients
-                .inMemory()
-                .withClient(clienId)
+        clients.inMemory()
+            .withClient(clienId)
                 .resourceIds(resourceId)
-                .authorizedGrantTypes(GRANT_TYPE_PASSWORD, REFRESH_TOKEN )
+                .secret(passwordEncoder.encode("secret"))
+                .authorizedGrantTypes(GRANT_TYPE_PASSWORD, REFRESH_TOKEN, "implicit")
                 .scopes(SCOPE_READ, SCOPE_WRITE)
                 .accessTokenValiditySeconds(accessTokenValiditySeconds)
                 .refreshTokenValiditySeconds(refreshTokenValiditySeconds);

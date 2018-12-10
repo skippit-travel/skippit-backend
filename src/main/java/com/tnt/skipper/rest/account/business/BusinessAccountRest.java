@@ -44,7 +44,7 @@ public class BusinessAccountRest {
 	 * @return
 	 */
 	@GetMapping
-	public ResponseEntity<?> getAll() {
+	public ResponseEntity<?> getAll(@AuthenticationPrincipal User user) {
 		List<BusinessAccount> accounts = businessAccountService.findAll();
 		return new ResponseEntity<>(accounts, HttpStatus.OK);
 	}

@@ -7,11 +7,13 @@ import com.tnt.skipper.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Primary;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,7 @@ import java.util.stream.Collectors;
  * @author TnT
  *
  */
+@Primary
 @Transactional(propagation= Propagation.REQUIRED)
 @Service(value = SkipperUserService.SPRING_KEY)
 public class SkipperUserService implements UserDetailsService {
@@ -33,6 +36,7 @@ public class SkipperUserService implements UserDetailsService {
     private Logger logger = LoggerFactory.getLogger(SkipperUserService.class);
 
     private UserRepository userRepo;
+    @Autowired private PasswordEncoder passwordEncoder;
 
     /**
      * Constructor
@@ -68,8 +72,6 @@ public class SkipperUserService implements UserDetailsService {
                     .collect(Collectors.toSet());
             user.setAuthorities(grantedAuthorities);
         }
-
-//        new AccountStatusUserDetailsChecker().check(user);
 
         return user;
     }

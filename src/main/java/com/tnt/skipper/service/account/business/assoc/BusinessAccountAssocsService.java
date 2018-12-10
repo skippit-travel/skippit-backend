@@ -122,7 +122,7 @@ public class BusinessAccountAssocsService {
 	 */
 	public void createTypeAssociations(BusinessAccount account, List<BusinessAccountType> types) {
 		List<BusinessAccountTypeAssoc> typeAssocs = types.stream().map(type -> new BusinessAccountTypeAssoc(account, type)).collect(Collectors.toList());
-		businessAccountTypeAssocRepo.save(typeAssocs);
+		businessAccountTypeAssocRepo.saveAll(typeAssocs);
 		logger.info("Created association between account: " + account.getId() +
 				" and types: " + types.stream().map(Object::toString).collect(Collectors.joining(",")));
 	}
@@ -135,7 +135,7 @@ public class BusinessAccountAssocsService {
 	public void createLicenceAssociations(BusinessAccount account, List<Long> licenceIds) {
 		List<Licence> licences = licenceRepo.findByIdIn(licenceIds);
 		List<BusinessAccountLicenceAssoc> licenceAssocs = licences.stream().map(licence -> new BusinessAccountLicenceAssoc(account, licence)).collect(Collectors.toList());
-		businessAccountLicenceAssocRepo.save(licenceAssocs);
+		businessAccountLicenceAssocRepo.saveAll(licenceAssocs);
 		logger.info("Created association between account: " + account.getId() +
 				" and licences: " + String.join(",", licences.stream().map(BaseModel::getId).map(Object::toString).collect(Collectors.toList())));
 	}
@@ -148,7 +148,7 @@ public class BusinessAccountAssocsService {
 	public void createLanguageAssociations(BusinessAccount account, List<Long> langIds) {
 		List<Language> langs = languageRepo.findByIdIn(langIds);
 		List<BusinessAccountLanguageAssoc> langAssocs = langs.stream().map(lang -> new BusinessAccountLanguageAssoc(account, lang)).collect(Collectors.toList());
-		businessAccountLanguageAssocRepo.save(langAssocs);
+		businessAccountLanguageAssocRepo.saveAll(langAssocs);
 		logger.info("Created association between account: " + account.getId() +
 				" and languages: " + String.join(",", langs.stream().map(BaseModel::getId).map(Object::toString).collect(Collectors.toList())));
 	}
@@ -161,7 +161,7 @@ public class BusinessAccountAssocsService {
 	public void createWorkingAreaAssociations(BusinessAccount account, List<Long> workingAreaIds) {
 		List<WorkingArea> workingAreas = workingAreaRepo.findByIdIn(workingAreaIds);
 		List<BusinessAccountWorkingAreaAssoc> workingAreaAssocs = workingAreas.stream().map(workingArea -> new BusinessAccountWorkingAreaAssoc(account, workingArea)).collect(Collectors.toList());
-		businessAccountWorkingAreaAssocRepo.save(workingAreaAssocs);
+		businessAccountWorkingAreaAssocRepo.saveAll(workingAreaAssocs);
 		logger.info("Created association between account: " + account.getId() +
 				" and working areas: " + String.join(",", workingAreas.stream().map(BaseModel::getId).map(Object::toString).collect(Collectors.toList())));
 	}
@@ -174,7 +174,7 @@ public class BusinessAccountAssocsService {
 	public void createCharacterAssociations(BusinessAccount account, List<Long> characterIds) {
 		List<Character> characters = characterRepo.findByIdIn(characterIds);
 		List<BusinessAccountCharacterAssoc> characterAssocs = characters.stream().map(character -> new BusinessAccountCharacterAssoc(account, character)).collect(Collectors.toList());
-		businessAccountCharacterAssocRepo.save(characterAssocs);
+		businessAccountCharacterAssocRepo.saveAll(characterAssocs);
 		logger.info("Created association between account: " + account.getId() +
 				" and characters: " + String.join(",", characters.stream().map(BaseModel::getId).map(Object::toString).collect(Collectors.toList())));
 	}

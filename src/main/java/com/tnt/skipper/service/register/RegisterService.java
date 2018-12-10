@@ -5,6 +5,7 @@ import com.tnt.skipper.model.Status;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.user.UserService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,17 +22,17 @@ public class RegisterService {
     public static final String SPRING_KEY = "com.tnt.skipper.service.register.RegisterService";
 
     private UserService userService;
-    private BCryptPasswordEncoder bCryptPasswordEncoder;
+    private PasswordEncoder passwordEncoder;
 
     /**
      * Constructor
      *
      * @param userService
-     * @param bCryptPasswordEncoder
+     * @param passwordEncoder
      */
-    public RegisterService(UserService userService, BCryptPasswordEncoder bCryptPasswordEncoder) {
+    public RegisterService(UserService userService, PasswordEncoder passwordEncoder) {
         this.userService = userService;
-        this.bCryptPasswordEncoder = bCryptPasswordEncoder;
+        this.passwordEncoder = passwordEncoder;
     }
 
     /**
@@ -49,7 +50,7 @@ public class RegisterService {
         User user = new User();
         user.setStatus(Status.PENDING); // Make status PENDING until user confirms his account
         user.setEmail(dto.getEmail());
-        user.setPassword(bCryptPasswordEncoder.encode(dto.getPassword()));
+        user.setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setConfirmationToken(UUID.randomUUID().toString()); // Generate random 36-character string token for confirmation link
         user = userService.save(user);
 

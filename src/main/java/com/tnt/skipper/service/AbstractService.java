@@ -26,7 +26,6 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
      *
      * @param repo
      */
-    @Autowired
     public AbstractService(R repo) {
         this.repo = repo;
     }
@@ -74,7 +73,7 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
             }
         });
 
-        return repo.save(recs);
+        return repo.saveAll(recs);
     }
 
     /**
@@ -119,7 +118,7 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
      * @return
      */
     public T findOne(Long id) {
-        return repo.findOne(id);
+        return repo.findById(id).orElseGet(null);
     }
 
     /**
