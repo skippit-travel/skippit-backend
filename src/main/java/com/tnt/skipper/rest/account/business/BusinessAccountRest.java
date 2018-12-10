@@ -21,7 +21,7 @@ import java.util.List;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/account")
+@RequestMapping(value = "${skipper.rest.base-url}/business-account")
 public class BusinessAccountRest {
 
 	private Logger logger = LoggerFactory.getLogger(BusinessAccountRest.class);
