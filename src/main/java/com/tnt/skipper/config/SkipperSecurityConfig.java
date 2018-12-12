@@ -1,14 +1,11 @@
 package com.tnt.skipper.config;
 
-import com.tnt.skipper.service.auth.SkipperUserService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -19,18 +16,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
  */
 @EnableWebSecurity
 public class SkipperSecurityConfig extends WebSecurityConfigurerAdapter {
-
-    private UserDetailsService userDetailsService;
-
-    /**
-     * Constructor
-     *
-     * @param userDetailsService
-     */
-    @Autowired
-    public SkipperSecurityConfig(SkipperUserService userDetailsService) {
-        this.userDetailsService = userDetailsService;
-    }
 
     @Bean
     @Override

@@ -22,8 +22,7 @@ public class ResourceServerConfig extends ResourceServerConfigurerAdapter {
 
     @Override
     public void configure(ResourceServerSecurityConfigurer resources) {
-        resources
-                .resourceId(resourceId);
+        resources.resourceId(resourceId);
     }
 
     @Override

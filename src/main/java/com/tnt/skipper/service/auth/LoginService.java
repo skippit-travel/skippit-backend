@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 public class LoginService {
     public static final String SPRING_KEY = "com.tnt.skipper.service.auth.LoginService";
 
-    @Value("${skipper.auth.web.cliend-id}")
+    @Value("${skipper.auth.web.client-id}")
     private String clientId;
 
     private DefaultTokenServices tokenServices;

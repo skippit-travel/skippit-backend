@@ -35,8 +35,11 @@ public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdap
     @Value("${skipper.rest.api.resource-id}")
     private String resourceId;
 
-    @Value("${skipper.auth.web.cliend-id}")
-    private String clienId;
+    @Value("${skipper.auth.web.client-id}")
+    private String clientId;
+
+    @Value("${skipper.auth.web.client-secret}")
+    private String clientSecret;
 
     @Value("${skipper.auth.jwt.signing-key}")
     private String signingKey;
@@ -77,9 +80,9 @@ public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdap
     public void configure(ClientDetailsServiceConfigurer clients) throws Exception {
 
         clients.inMemory()
-            .withClient(clienId)
+            .withClient(clientId)
                 .resourceIds(resourceId)
-                .secret(passwordEncoder.encode("secret"))
+                .secret(passwordEncoder.encode(clientSecret))
                 .authorizedGrantTypes(GRANT_TYPE_PASSWORD, REFRESH_TOKEN, "implicit")
                 .scopes(SCOPE_READ, SCOPE_WRITE)
                 .accessTokenValiditySeconds(accessTokenValiditySeconds)
