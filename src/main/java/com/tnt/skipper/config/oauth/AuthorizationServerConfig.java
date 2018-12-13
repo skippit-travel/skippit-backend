@@ -83,7 +83,7 @@ public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdap
             .withClient(clientId)
                 .resourceIds(resourceId)
                 .secret(passwordEncoder.encode(clientSecret))
-                .authorizedGrantTypes(GRANT_TYPE_PASSWORD, REFRESH_TOKEN, "implicit")
+                .authorizedGrantTypes(GRANT_TYPE_PASSWORD, REFRESH_TOKEN)
                 .scopes(SCOPE_READ, SCOPE_WRITE)
                 .accessTokenValiditySeconds(accessTokenValiditySeconds)
                 .refreshTokenValiditySeconds(refreshTokenValiditySeconds);
