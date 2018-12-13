@@ -4,16 +4,17 @@ import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.business.BusinessAccountService;
+import com.tnt.skipper.service.auth.LoginService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
-import java.util.List;
 
 /**
  *
@@ -26,6 +27,7 @@ public class BusinessAccountRest {
 
 	private Logger logger = LoggerFactory.getLogger(BusinessAccountRest.class);
 
+	private LoginService loginService;
 	private BusinessAccountService businessAccountService;
 
 	/**
@@ -34,19 +36,20 @@ public class BusinessAccountRest {
 	 * @param businessAccountService
 	 */
 	@Autowired
-	public BusinessAccountRest(BusinessAccountService businessAccountService) {
+	public BusinessAccountRest(LoginService loginService, BusinessAccountService businessAccountService) {
+		this.loginService = loginService;
 		this.businessAccountService = businessAccountService;
 	}
 
 	/**
-	 * Get all Skipper accounts
 	 *
+	 * @param user
 	 * @return
 	 */
 	@GetMapping
-	public ResponseEntity<?> getAll(@AuthenticationPrincipal User user) {
-		List<BusinessAccount> accounts = businessAccountService.findAll();
-		return new ResponseEntity<>(accounts, HttpStatus.OK);
+	public ResponseEntity<?> get(@AuthenticationPrincipal User user) {
+		BusinessAccount account = businessAccountService.findBusinessAccountByUser(user.getId());
+		return ResponseEntity.ok(account.toDto());
 	}
 
 	/**
@@ -62,8 +65,11 @@ public class BusinessAccountRest {
 		// Create new account with associations
 		BusinessAccount account = businessAccountService.createAccount(user, dto);
 
+		// Create new access token after completing profile
+		OAuth2AccessToken jwtToken = loginService.nativeWebLogin(user);
+
 		// Send the response
-		return new ResponseEntity<>(account.getId(), HttpStatus.CREATED);
+		return new ResponseEntity<>(jwtToken, HttpStatus.CREATED);
 	}
 
 	/**

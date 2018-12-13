@@ -17,6 +17,7 @@ import javax.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  *
@@ -127,6 +128,24 @@ public class BusinessAccount extends BaseModel {
 		this.bio = dto.getBio();
 		this.phone = dto.getPhone();
 		this.birthday = dto.getBirthday();
+	}
+
+	/**
+	 *
+	 * @return
+	 */
+	public BusinessAccountDto toDto() {
+		BusinessAccountDto dto = new BusinessAccountDto();
+		dto.setId(id);
+		dto.setBio(bio);
+		dto.setPhone(phone);
+		dto.setBirthday(birthday);
+		dto.setTypes(types.stream().collect(Collectors.toList()));
+		dto.setLicences(licences.stream().map(BaseModel::getId).collect(Collectors.toList()));
+		dto.setLanguages(languages.stream().map(BaseModel::getId).collect(Collectors.toList()));
+		dto.setWorkingAreas(workingAreas.stream().map(BaseModel::getId).collect(Collectors.toList()));
+		dto.setCharacters(characters.stream().map(BaseModel::getId).collect(Collectors.toList()));
+		return dto;
 	}
 
 	public String getPhone() {

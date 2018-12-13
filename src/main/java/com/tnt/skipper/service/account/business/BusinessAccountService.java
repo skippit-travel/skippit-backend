@@ -66,6 +66,17 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	}
 
 	/**
+	 *
+	 * @param id
+	 * @return
+	 */
+	public BusinessAccount findBusinessAccountByUser(Long id) {
+		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
+		if ( assoc != null ) return assoc.getAccount();
+		return null;
+	}
+
+	/**
 	 * Create new BusinessAccount with associations
 	 *
 	 * @param user

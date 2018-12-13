@@ -1,8 +1,8 @@
 package com.tnt.skipper.dto.account.business;
 
 import com.tnt.skipper.model.account.business.BusinessAccountType;
-import org.hibernate.validator.constraints.NotEmpty;
 
+import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.time.LocalDate;
