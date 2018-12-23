@@ -55,7 +55,6 @@ public class SkipperUserService implements UserDetailsService {
      */
     @Override
     public UserDetails loadUserByUsername(String email) {
-        logger.info("User " + email + " authentication request");
 
         // Find the postgres User
         User user = userRepo.findByEmail(email);

@@ -1,11 +1,13 @@
 package com.tnt.skipper.config;
 
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -33,6 +35,7 @@ public class SkipperSecurityConfig extends WebSecurityConfigurerAdapter {
             .authorizeRequests()
                 .antMatchers("/oauth/**").permitAll()
                 .antMatchers("/api/search/**").permitAll()
+                .antMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
                 .anyRequest().authenticated();
 //                .and()
 //			.oauth2ResourceServer()
