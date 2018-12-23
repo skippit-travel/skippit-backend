@@ -12,6 +12,7 @@ import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.Where;
 import org.hibernate.annotations.WhereJoinTable;
+import org.springframework.util.StringUtils;
 
 import javax.persistence.*;
 import java.time.LocalDate;
@@ -38,6 +39,12 @@ import java.util.stream.Collectors;
     }
 )
 public class BusinessAccount extends BaseModel {
+
+	@Column(name = "first_name")
+	protected String firstName;
+
+	@Column(name = "last_name")
+	protected String lastName;
 
 	@Column(name = "bio", columnDefinition="TEXT")
     protected String bio;
@@ -125,9 +132,11 @@ public class BusinessAccount extends BaseModel {
 	 */
 	public void fromDto(BusinessAccountDto dto) {
 		if ( dto == null ) return;
-		this.bio = dto.getBio();
-		this.phone = dto.getPhone();
-		this.birthday = dto.getBirthday();
+		firstName = StringUtils.trimWhitespace(dto.getFirstName());
+		lastName = StringUtils.trimWhitespace(dto.getLastName());
+		bio = StringUtils.trimWhitespace(dto.getBio());
+		phone = StringUtils.trimWhitespace(dto.getPhone());
+		birthday = dto.getBirthday();
 	}
 
 	/**
@@ -137,6 +146,8 @@ public class BusinessAccount extends BaseModel {
 	public BusinessAccountDto toDto() {
 		BusinessAccountDto dto = new BusinessAccountDto();
 		dto.setId(id);
+		dto.setFirstName(firstName);
+		dto.setLastName(lastName);
 		dto.setBio(bio);
 		dto.setPhone(phone);
 		dto.setBirthday(birthday);
@@ -146,6 +157,22 @@ public class BusinessAccount extends BaseModel {
 		dto.setWorkingAreas(workingAreas.stream().map(BaseModel::getId).collect(Collectors.toList()));
 		dto.setCharacters(characters.stream().map(BaseModel::getId).collect(Collectors.toList()));
 		return dto;
+	}
+
+	public String getFirstName() {
+		return firstName;
+	}
+
+	public void setFirstName(String firstName) {
+		this.firstName = firstName;
+	}
+
+	public String getLastName() {
+		return lastName;
+	}
+
+	public void setLastName(String lastName) {
+		this.lastName = lastName;
 	}
 
 	public String getPhone() {

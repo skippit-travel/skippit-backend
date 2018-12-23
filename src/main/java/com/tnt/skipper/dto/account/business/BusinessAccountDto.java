@@ -21,6 +21,12 @@ public class BusinessAccountDto implements Serializable {
 	@NotEmpty(message = "validation.error.types.null")
 	private List<BusinessAccountType> types;
 
+	@NotEmpty(message = "validation.error.firstName.null")
+	private String firstName;
+
+	@NotEmpty(message = "validation.error.lastName.null")
+	private String lastName;
+
 	@NotEmpty(message = "validation.error.bio.null")
 	private String bio;
 
@@ -56,6 +62,22 @@ public class BusinessAccountDto implements Serializable {
 
 	public void setTypes(List<BusinessAccountType> types) {
 		this.types = types;
+	}
+
+	public String getFirstName() {
+		return firstName;
+	}
+
+	public void setFirstName(String firstName) {
+		this.firstName = firstName;
+	}
+
+	public String getLastName() {
+		return lastName;
+	}
+
+	public void setLastName(String lastName) {
+		this.lastName = lastName;
 	}
 
 	public String getBio() {
