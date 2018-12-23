@@ -3,8 +3,9 @@ package com.tnt.skipper.service.register;
 import com.tnt.skipper.dto.register.RegisterDto;
 import com.tnt.skipper.model.Status;
 import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.model.user.UserDetails;
+import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ public class RegisterService {
 
     private UserService userService;
     private PasswordEncoder passwordEncoder;
+    private UserDetailsService userDetailsService;
 
     /**
      * Constructor
@@ -30,9 +32,10 @@ public class RegisterService {
      * @param userService
      * @param passwordEncoder
      */
-    public RegisterService(UserService userService, PasswordEncoder passwordEncoder) {
+    public RegisterService(UserService userService, PasswordEncoder passwordEncoder, UserDetailsService userDetailsService) {
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
+        this.userDetailsService = userDetailsService;
     }
 
     /**
@@ -46,8 +49,15 @@ public class RegisterService {
      */
     public User createNativeUser(RegisterDto dto) {
 
+        // Create user details for new user
+        UserDetails userDetails = new UserDetails();
+        userDetails.setFirstName(dto.getFirstName());
+        userDetails.setLastName(dto.getLastName());
+        userDetails = userDetailsService.save(userDetails);
+
         // Create new user
         User user = new User();
+        user.setUserDetails(userDetails);
         user.setStatus(Status.PENDING); // Make status PENDING until user confirms his account
         user.setEmail(dto.getEmail());
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
