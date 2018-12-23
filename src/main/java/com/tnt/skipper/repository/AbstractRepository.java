@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.NoRepositoryBean;
+import org.springframework.data.repository.PagingAndSortingRepository;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
@@ -20,7 +21,7 @@ import java.util.List;
  * @param <T>
  */
 @NoRepositoryBean
-public interface AbstractRepository<T extends BaseModel> extends CrudRepository<T, Long> {
+public interface AbstractRepository<T extends BaseModel> extends PagingAndSortingRepository<T, Long> {
 
     T findOneByCode(String code);
     T findOneByDescr(String descr);
