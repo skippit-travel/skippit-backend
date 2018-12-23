@@ -1,7 +1,6 @@
 package com.tnt.skipper.service.account.business;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
-import com.tnt.skipper.model.Status;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.account.business.assoc.UserBusinessAccountAssoc;
 import com.tnt.skipper.model.user.User;
@@ -13,9 +12,11 @@ import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsServi
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 /**
  *
@@ -61,8 +62,13 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 *
 	 * @return
 	 */
-	public List<BusinessAccount> getAllActive() {
-		return getRepo().findAllByStatus(Status.ACTIVE);
+	public Page<BusinessAccount> getAllActive(int page, int size) {
+//		return getRepo().findAllByStatus(Status.ACTIVE);
+
+		Sort sort = Sort.by(Sort.Direction.ASC, "insertedAt");
+		Pageable pageable = PageRequest.of(page, size, sort);
+
+		return getRepo().findAll(pageable);
 	}
 
 	/**

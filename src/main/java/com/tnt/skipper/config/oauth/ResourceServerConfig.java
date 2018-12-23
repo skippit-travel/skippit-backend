@@ -28,9 +28,10 @@ public class ResourceServerConfig extends ResourceServerConfigurerAdapter {
     @Override
     public void configure(HttpSecurity http) throws Exception {
         http
-                .anonymous().and()
-                .authorizeRequests()
+            .anonymous().and()
+            .authorizeRequests()
                 .antMatchers("/oauth/**").permitAll()
+                .antMatchers("/api/search/**").permitAll()
                 .anyRequest().authenticated()
                 .and().exceptionHandling().accessDeniedHandler(new OAuth2AccessDeniedHandler());
     }
