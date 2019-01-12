@@ -1,6 +1,6 @@
 package com.tnt.skipper.model.role;
 
-import com.tnt.skipper.model.BaseModel;
+import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.user.User;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;

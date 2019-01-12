@@ -1,6 +1,6 @@
 package com.tnt.skipper.model.review;
 
-import com.tnt.skipper.model.BaseModel;
+import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;

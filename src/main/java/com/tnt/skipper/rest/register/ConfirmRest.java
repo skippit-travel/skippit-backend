@@ -1,7 +1,7 @@
 package com.tnt.skipper.rest.register;
 
 import com.tnt.skipper.dto.validation.ValidationErrorDto;
-import com.tnt.skipper.model.Status;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.auth.LoginService;
 import com.tnt.skipper.service.message.ErrorMessageService;

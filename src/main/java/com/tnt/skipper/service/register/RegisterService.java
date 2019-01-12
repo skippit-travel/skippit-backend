@@ -1,7 +1,7 @@
 package com.tnt.skipper.service.register;
 
 import com.tnt.skipper.dto.register.RegisterDto;
-import com.tnt.skipper.model.Status;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.service.user.UserDetailsService;

@@ -1,8 +1,7 @@
 package com.tnt.skipper.service;
 
-import com.tnt.skipper.model.BaseModel;
+import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.repository.AbstractRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 

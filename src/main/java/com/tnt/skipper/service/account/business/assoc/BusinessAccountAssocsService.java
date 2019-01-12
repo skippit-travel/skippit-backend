@@ -1,8 +1,8 @@
 package com.tnt.skipper.service.account.business.assoc;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
-import com.tnt.skipper.model.BaseModel;
-import com.tnt.skipper.model.Status;
+import com.tnt.skipper.model.base.BaseModel;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
 import com.tnt.skipper.model.account.business.assoc.*;

@@ -3,7 +3,7 @@ package com.tnt.skipper.model.account.business;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
-import com.tnt.skipper.model.BaseModel;
+import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;

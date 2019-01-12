@@ -1,4 +1,4 @@
-package com.tnt.skipper.model;
+package com.tnt.skipper.model.base;
 
 public enum Status {
 

@@ -1,6 +1,6 @@
 package com.tnt.skipper.specifications.base;
 
-import com.tnt.skipper.model.Status;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import org.springframework.data.jpa.domain.Specification;
 

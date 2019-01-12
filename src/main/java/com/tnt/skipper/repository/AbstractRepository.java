@@ -1,7 +1,7 @@
 package com.tnt.skipper.repository;
 
-import com.tnt.skipper.model.BaseModel;
-import com.tnt.skipper.model.Status;
+import com.tnt.skipper.model.base.BaseModel;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;

@@ -1,6 +1,6 @@
 package com.tnt.skipper.model.account.business.assoc;
 
-import com.tnt.skipper.model.BaseModel;
+import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.licence.Licence;
 import org.hibernate.annotations.GenericGenerator;
