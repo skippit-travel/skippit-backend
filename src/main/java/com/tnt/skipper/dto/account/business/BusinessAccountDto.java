@@ -20,8 +20,6 @@ public class BusinessAccountDto implements Serializable {
 
 	private Long id;
 
-	private String test = "test";
-
 	@NotEmpty(message = "validation.error.types.null")
 	private List<BusinessAccountType> types;
 
@@ -51,14 +49,6 @@ public class BusinessAccountDto implements Serializable {
 
 	@NotEmpty(message = "validation.error.characters.null")
 	private List<Long> characters;
-
-	public String getTest() {
-		return test;
-	}
-
-	public void setTest(String test) {
-		this.test = test;
-	}
 
 	public Long getId() {
 		return id;

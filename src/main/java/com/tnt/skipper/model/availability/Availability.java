@@ -1,0 +1,47 @@
+package com.tnt.skipper.model.availability;
+
+import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.base.BaseModel;
+import lombok.Data;
+import org.hibernate.annotations.GenericGenerator;
+import org.hibernate.annotations.Parameter;
+
+import javax.persistence.*;
+import java.time.LocalDate;
+
+/**
+ *
+ * @author TnT
+ *
+ */
+@Data
+@Entity
+@Table(name = "skpr_availability",
+		indexes = {
+				@Index(columnList = "id", name = "skpr_availability_id_idx"),
+				@Index(columnList = "account_fk", name = "skpr_availability_account_fk_idx")
+		})
+@GenericGenerator(
+		name = "SEQ_STORE",
+		strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
+		parameters = {
+				@Parameter(name = "sequence_name", value = "skpr_availability_id_seq"),
+				@Parameter(name = "initial_value", value = "1"),
+				@Parameter(name = "increment_size", value = "1")
+		}
+)
+public class Availability extends BaseModel {
+
+	@Column(name = "date_from")
+	private LocalDate from;
+
+	@Column(name = "date_to")
+	private LocalDate to;
+
+	@Column(name = "price")
+	private Double price;
+
+	@ManyToOne
+	@JoinColumn(name = "account_fk")
+	private BusinessAccount account;
+}

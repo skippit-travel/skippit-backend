@@ -3,12 +3,14 @@ package com.tnt.skipper.model.account.business;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
-import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
+import com.tnt.skipper.model.availability.Availability;
+import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.location.WorkingArea;
 import com.tnt.skipper.model.tag.Character;
+import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.Where;
@@ -27,6 +29,7 @@ import java.util.stream.Collectors;
  * @author TnT
  *
  */
+@Data
 @Entity
 @Table(name = "skpr_business_account", indexes = {
     @Index(columnList = "id", name = "skpr_business_account_id_idx")
@@ -57,14 +60,14 @@ public class BusinessAccount extends BaseModel {
 	@Column(name = "birthday")
 	protected LocalDate birthday;
 
-	@Column(name = "type")
-	@Enumerated(EnumType.STRING)
-	@ElementCollection(targetClass = BusinessAccountType.class)
-	@CollectionTable(
-			name = "skpr_business_account_type_assoc",
-			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"))
-	@Where(clause = "status = 'ACTIVE'")
-	private Set<BusinessAccountType> types;
+//	@Column(name = "type")
+//	@Enumerated(EnumType.STRING)
+//	@ElementCollection(targetClass = BusinessAccountType.class)
+//	@CollectionTable(
+//			name = "skpr_business_account_type_assoc",
+//			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"))
+//	@Where(clause = "status = 'ACTIVE'")
+//	private Set<BusinessAccountType> types;
 
 	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
@@ -101,6 +104,10 @@ public class BusinessAccount extends BaseModel {
 			inverseJoinColumns = @JoinColumn(name = "character_fk", referencedColumnName = "id"))
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
 	protected Set<Character> characters;
+
+	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
+	@Where(clause = "status = 'ACTIVE'")
+	protected List<Availability> availabilities;
 
 	@JsonProperty
 	@JsonInclude
@@ -170,96 +177,8 @@ public class BusinessAccount extends BaseModel {
 		dto.setBio(bio);
 		dto.setPhone(phone);
 		dto.setBirthday(birthday);
-		dto.setTypes(types.stream().collect(Collectors.toList()));
+		dto.setTypes(typeAssocs.stream().map(ta -> ta.getType()).collect(Collectors.toList()));
 		return dto;
-	}
-
-	public String getFirstName() {
-		return firstName;
-	}
-
-	public void setFirstName(String firstName) {
-		this.firstName = firstName;
-	}
-
-	public String getLastName() {
-		return lastName;
-	}
-
-	public void setLastName(String lastName) {
-		this.lastName = lastName;
-	}
-
-	public String getPhone() {
-        return phone;
-    }
-
-    public void setPhone(String phone) {
-        this.phone = phone;
-    }
-
-    public String getBio() {
-        return bio;
-    }
-
-    public void setBio(String bio) {
-        this.bio = bio;
-    }
-
-	public LocalDate getBirthday() {
-		return birthday;
-	}
-
-	public void setBirthday(LocalDate birthday) {
-		this.birthday = birthday;
-	}
-
-	public Set<BusinessAccountType> getTypes() {
-		return types;
-	}
-
-	public void setTypes(Set<BusinessAccountType> types) {
-		this.types = types;
-	}
-
-	public List<BusinessAccountTypeAssoc> getTypeAssocs() {
-		return typeAssocs;
-	}
-
-	public void setTypeAssocs(List<BusinessAccountTypeAssoc> typeAssocs) {
-		this.typeAssocs = typeAssocs;
-	}
-
-	public Set<Licence> getLicences() {
-		return licences;
-	}
-
-	public void setLicences(Set<Licence> licences) {
-		this.licences = licences;
-	}
-
-	public Set<Language> getLanguages() {
-		return languages;
-	}
-
-	public void setLanguages(Set<Language> languages) {
-		this.languages = languages;
-	}
-
-	public Set<WorkingArea> getWorkingAreas() {
-		return workingAreas;
-	}
-
-	public void setWorkingAreas(Set<WorkingArea> workingAreas) {
-		this.workingAreas = workingAreas;
-	}
-
-	public Set<Character> getCharacters() {
-		return characters;
-	}
-
-	public void setCharacters(Set<Character> characters) {
-		this.characters = characters;
 	}
 }
 
