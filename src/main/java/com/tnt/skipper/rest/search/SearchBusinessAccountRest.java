@@ -1,5 +1,7 @@
 package com.tnt.skipper.rest.search;
 
+import com.tnt.skipper.dto.account.business.BusinessAccountDto;
+import com.tnt.skipper.dto.search.Filters;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.service.account.business.BusinessAccountService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,14 +31,18 @@ public class SearchBusinessAccountRest {
 	}
 
 	@GetMapping
-	public ResponseEntity<?> search(@RequestParam(name = "page", required = false) Integer page, @RequestParam(name = "size", required = false) Integer size) {
-		Page<BusinessAccount> accounts = businessAccountService.getAllActive(page != null ? page : 0, size != null ? size : 5);
+	public ResponseEntity<?> search(
+			Filters filters,
+			@RequestParam(name = "page", required = false) Integer page,
+			@RequestParam(name = "size", required = false) Integer size) {
+		Page<BusinessAccountDto> accounts = businessAccountService.search(filters, page != null ? page : 0, size != null ? size : 5);
 		return ResponseEntity.ok(accounts);
 	}
 
 	@GetMapping(value = "/{id}")
 	public ResponseEntity<?> searchById(@PathVariable Long id) {
+		// TODO: Add first and last names
 		BusinessAccount account = businessAccountService.findOne(id);
-		return ResponseEntity.ok(account);
+		return ResponseEntity.ok(account.toDto());
 	}
 }

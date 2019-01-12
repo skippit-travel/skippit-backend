@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.model.BaseModel;
+import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.location.WorkingArea;
@@ -17,6 +18,7 @@ import org.springframework.util.StringUtils;
 import javax.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -63,6 +65,10 @@ public class BusinessAccount extends BaseModel {
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"))
 	@Where(clause = "status = 'ACTIVE'")
 	private Set<BusinessAccountType> types;
+
+	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
+	@Where(clause = "status = 'ACTIVE'")
+	private List<BusinessAccountTypeAssoc> typeAssocs;
 
 	@ManyToMany(cascade = CascadeType.DETACH)
 	@JoinTable(
@@ -144,6 +150,19 @@ public class BusinessAccount extends BaseModel {
 	 * @return
 	 */
 	public BusinessAccountDto toDto() {
+		BusinessAccountDto dto = toDtoMin();
+		dto.setLicences(licences.stream().map(BaseModel::getId).collect(Collectors.toList()));
+		dto.setLanguages(languages.stream().map(BaseModel::getId).collect(Collectors.toList()));
+		dto.setWorkingAreas(workingAreas.stream().map(BaseModel::getId).collect(Collectors.toList()));
+		dto.setCharacters(characters.stream().map(BaseModel::getId).collect(Collectors.toList()));
+		return dto;
+	}
+
+	/**
+	 *
+	 * @return
+	 */
+	public BusinessAccountDto toDtoMin() {
 		BusinessAccountDto dto = new BusinessAccountDto();
 		dto.setId(id);
 		dto.setFirstName(firstName);
@@ -152,10 +171,6 @@ public class BusinessAccount extends BaseModel {
 		dto.setPhone(phone);
 		dto.setBirthday(birthday);
 		dto.setTypes(types.stream().collect(Collectors.toList()));
-		dto.setLicences(licences.stream().map(BaseModel::getId).collect(Collectors.toList()));
-		dto.setLanguages(languages.stream().map(BaseModel::getId).collect(Collectors.toList()));
-		dto.setWorkingAreas(workingAreas.stream().map(BaseModel::getId).collect(Collectors.toList()));
-		dto.setCharacters(characters.stream().map(BaseModel::getId).collect(Collectors.toList()));
 		return dto;
 	}
 
@@ -205,6 +220,14 @@ public class BusinessAccount extends BaseModel {
 
 	public void setTypes(Set<BusinessAccountType> types) {
 		this.types = types;
+	}
+
+	public List<BusinessAccountTypeAssoc> getTypeAssocs() {
+		return typeAssocs;
+	}
+
+	public void setTypeAssocs(List<BusinessAccountTypeAssoc> typeAssocs) {
+		this.typeAssocs = typeAssocs;
 	}
 
 	public Set<Licence> getLicences() {

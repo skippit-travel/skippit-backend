@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 /**
  *
  * @author TnT
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface UserBusinessAccountAssocRepository extends AbstractRepository<UserBusinessAccountAssoc> {
 	UserBusinessAccountAssoc findByUserId(Long id);
+	List<UserBusinessAccountAssoc> findAllByAccountIdIn(List<Long> ids);
 
 	@Modifying
 	@Query("UPDATE #{#entityName} set status = 'DELETED' WHERE account_fk = :accountId")

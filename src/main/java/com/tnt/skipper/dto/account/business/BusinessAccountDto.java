@@ -1,5 +1,6 @@
 package com.tnt.skipper.dto.account.business;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
 
 import javax.validation.constraints.NotEmpty;
@@ -13,10 +14,13 @@ import java.util.List;
  * @author TnT
  *
  */
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class BusinessAccountDto implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	private Long id;
+
+	private String test = "test";
 
 	@NotEmpty(message = "validation.error.types.null")
 	private List<BusinessAccountType> types;
@@ -47,6 +51,14 @@ public class BusinessAccountDto implements Serializable {
 
 	@NotEmpty(message = "validation.error.characters.null")
 	private List<Long> characters;
+
+	public String getTest() {
+		return test;
+	}
+
+	public void setTest(String test) {
+		this.test = test;
+	}
 
 	public Long getId() {
 		return id;

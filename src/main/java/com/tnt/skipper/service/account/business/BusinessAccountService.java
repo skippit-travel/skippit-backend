@@ -1,6 +1,7 @@
 package com.tnt.skipper.service.account.business;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
+import com.tnt.skipper.dto.search.Filters;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.account.business.assoc.UserBusinessAccountAssoc;
 import com.tnt.skipper.model.user.User;
@@ -9,6 +10,9 @@ import com.tnt.skipper.repository.account.business.assoc.UserBusinessAccountAsso
 import com.tnt.skipper.repository.user.UserRepository;
 import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsService;
+import com.tnt.skipper.specifications.base.BaseModelSpecs;
+import com.tnt.skipper.specifications.search.account.business.SearchBusinessAccountSpecs;
+import com.tnt.skipper.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,7 +20,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  *
@@ -60,15 +69,70 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 
 	/**
 	 *
+	 * @param page
+	 * @param size
 	 * @return
 	 */
-	public Page<BusinessAccount> getAllActive(int page, int size) {
-//		return getRepo().findAllByStatus(Status.ACTIVE);
-
-		Sort sort = Sort.by(Sort.Direction.ASC, "insertedAt");
+	public Page<BusinessAccountDto> search(Filters filters, Integer page, Integer size) {
+		Sort sort = Sort.by(Sort.Direction.DESC, "insertedAt");
 		Pageable pageable = PageRequest.of(page, size, sort);
 
-		return getRepo().findAll(pageable);
+		// TODO: implement searching
+
+//		Page<Object[]> idsPage = getRepo().searchIds(pageable, Arrays.asList(BusinessAccountType.SKIPPER));
+//		List<Long> ids = idsPage.getContent().stream().map(o -> Long.valueOf(o[0].toString())).collect(Collectors.toList());
+//		List<BusinessAccount> accounts = getRepo().findAllByIdIn(ids);
+//		List<UserBusinessAccountAssoc> userAssocs = userAccountAssocRepo.findAllByAccountIdIn(ids);
+//
+//		return idsPage
+//				.map(idPage -> idPage[0])
+//				.map(id -> accounts.stream().filter(a -> id.equals(a.getId())).findFirst().get())
+//				.map(BusinessAccount::toDtoMin)
+//				.map(dto -> {
+//					Optional<UserBusinessAccountAssoc> assoc = userAssocs
+//							.stream()
+//							.filter(ua -> dto.getId().equals(ua.getAccount().getId()))
+//							.findFirst();
+//					if ( assoc.isPresent() && assoc.get().getUser().getUserDetails()!= null ) {
+//						dto.setFirstName(assoc.get().getUser().getUserDetails().getFirstName());
+//						dto.setLastName(assoc.get().getUser().getUserDetails().getLastName());
+//					}
+//					return dto;
+//				});
+
+		Specification<BusinessAccount> specs = Specification.where(BaseModelSpecs.isActive());
+		if ( filters != null ) {
+			if ( !ListUtils.isEmpty(filters.getTypes()) ) {
+				specs = specs.and(SearchBusinessAccountSpecs.hasTypes(filters.getTypes()));
+			}
+			if ( !ListUtils.isEmpty(filters.getLanguages()) ) {
+				specs = specs.and(SearchBusinessAccountSpecs.speaks(filters.getLanguages()));
+			}
+			if ( !ListUtils.isEmpty(filters.getCharacters()) ) {
+				specs = specs.and(SearchBusinessAccountSpecs.withCharacters(filters.getCharacters()));
+			}
+			if ( !ListUtils.isEmpty(filters.getWorkingAreas()) ) {
+				specs = specs.and(SearchBusinessAccountSpecs.worksIn(filters.getWorkingAreas()));
+			}
+		}
+
+		Page<BusinessAccount> baPage = getRepo().findAll(specs, pageable);
+		List<Long> ids = baPage.getContent().stream().map(ba -> ba.getId()).collect(Collectors.toList());
+		List<UserBusinessAccountAssoc> userAssocs = userAccountAssocRepo.findAllByAccountIdIn(ids);
+
+		return baPage
+				.map(BusinessAccount::toDtoMin)
+				.map(dto -> {
+					Optional<UserBusinessAccountAssoc> assoc = userAssocs
+							.stream()
+							.filter(ua -> dto.getId().equals(ua.getAccount().getId()))
+							.findFirst();
+					if ( assoc.isPresent() && assoc.get().getUser().getUserDetails()!= null ) {
+						dto.setFirstName(assoc.get().getUser().getUserDetails().getFirstName());
+						dto.setLastName(assoc.get().getUser().getUserDetails().getLastName());
+					}
+					return dto;
+				});
 	}
 
 	/**

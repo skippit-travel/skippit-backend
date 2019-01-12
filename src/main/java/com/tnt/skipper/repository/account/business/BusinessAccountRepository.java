@@ -1,8 +1,11 @@
 package com.tnt.skipper.repository.account.business;
 
-import com.tnt.skipper.model.Status;
 import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.BusinessAccountType;
 import com.tnt.skipper.repository.AbstractRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -15,5 +18,14 @@ import java.util.List;
  */
 @Repository
 public interface BusinessAccountRepository extends AbstractRepository<BusinessAccount> {
-	public List<BusinessAccount> findAllByStatus(@Param("status") Status status);
+
+	String SearchIds =
+			"SELECT DISTINCT ba.id, ba.insertedAt " +
+			"FROM BusinessAccount ba " +
+			"LEFT JOIN BusinessAccountTypeAssoc bata ON bata.account = ba.id " +
+			"WHERE ba.status = 'ACTIVE' " +
+			"AND bata.type IN (:types) ";
+
+	@Query(value = SearchIds)
+	Page<Object[]> searchIds(Pageable pageable, @Param("types") List<BusinessAccountType> types);
 }

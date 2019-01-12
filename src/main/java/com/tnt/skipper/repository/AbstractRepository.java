@@ -2,10 +2,11 @@ package com.tnt.skipper.repository;
 
 import com.tnt.skipper.model.BaseModel;
 import com.tnt.skipper.model.Status;
+import com.tnt.skipper.model.account.business.BusinessAccount;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.NoRepositoryBean;
 import org.springframework.data.repository.PagingAndSortingRepository;
 import org.springframework.data.repository.query.Param;
@@ -21,7 +22,7 @@ import java.util.List;
  * @param <T>
  */
 @NoRepositoryBean
-public interface AbstractRepository<T extends BaseModel> extends PagingAndSortingRepository<T, Long> {
+public interface AbstractRepository<T extends BaseModel> extends PagingAndSortingRepository<T, Long>, JpaSpecificationExecutor<BusinessAccount> {
 
     T findOneByCode(String code);
     T findOneByDescr(String descr);
