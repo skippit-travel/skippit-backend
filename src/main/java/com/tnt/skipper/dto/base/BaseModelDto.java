@@ -1,0 +1,23 @@
+package com.tnt.skipper.dto.base;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.io.Serializable;
+
+/**
+ *
+ * @author TnT
+ *
+ */
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
+public class BaseModelDto implements Serializable {
+	private static final long serialVersionUID = 1L;
+
+	private Long id;
+}
