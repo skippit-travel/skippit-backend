@@ -2,7 +2,6 @@ package com.tnt.skipper.rest.search;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.search.Filters;
-import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.service.account.business.BusinessAccountService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -41,8 +40,6 @@ public class SearchBusinessAccountRest {
 
 	@GetMapping(value = "/{id}")
 	public ResponseEntity<?> searchById(@PathVariable Long id) {
-		// TODO: Add first and last names
-		BusinessAccount account = businessAccountService.findOne(id);
-		return ResponseEntity.ok(account.toDto());
+		return ResponseEntity.ok(businessAccountService.getDtoById(id));
 	}
 }

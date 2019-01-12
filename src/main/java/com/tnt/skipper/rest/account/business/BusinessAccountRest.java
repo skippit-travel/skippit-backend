@@ -48,9 +48,7 @@ public class BusinessAccountRest {
 	 */
 	@GetMapping
 	public ResponseEntity<?> get(@AuthenticationPrincipal User user) {
-		// TODO: Add first and last names
-		BusinessAccount account = businessAccountService.findByUser(user.getId());
-		return ResponseEntity.ok(account.toDto());
+		return ResponseEntity.ok(businessAccountService.getDtoByUser(user.getId()));
 	}
 
 	/**

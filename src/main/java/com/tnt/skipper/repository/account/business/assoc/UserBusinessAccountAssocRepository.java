@@ -17,6 +17,7 @@ import java.util.List;
 @Repository
 public interface UserBusinessAccountAssocRepository extends AbstractRepository<UserBusinessAccountAssoc> {
 	UserBusinessAccountAssoc findByUserId(Long id);
+	UserBusinessAccountAssoc findByAccountId(Long id);
 	List<UserBusinessAccountAssoc> findAllByAccountIdIn(List<Long> ids);
 
 	@Modifying

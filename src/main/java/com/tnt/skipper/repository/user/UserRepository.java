@@ -13,7 +13,6 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface UserRepository extends AbstractRepository<User> {
-
     User findByEmail(String email);
     User findByConfirmationToken(String confirmationToken);
 }

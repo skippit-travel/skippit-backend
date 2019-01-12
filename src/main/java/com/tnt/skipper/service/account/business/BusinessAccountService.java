@@ -5,8 +5,10 @@ import com.tnt.skipper.dto.search.Filters;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.account.business.assoc.UserBusinessAccountAssoc;
 import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.repository.account.business.BusinessAccountRepository;
 import com.tnt.skipper.repository.account.business.assoc.UserBusinessAccountAssocRepository;
+import com.tnt.skipper.repository.user.UserDetailsRepository;
 import com.tnt.skipper.repository.user.UserRepository;
 import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsService;
@@ -39,6 +41,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	private Logger logger = LoggerFactory.getLogger(this.getClass());
 
 	private UserRepository userRepo;
+	private UserDetailsRepository userDetailsRepo;
 	private BusinessAccountRepository businessAccountRepo;
 	private UserBusinessAccountAssocRepository userAccountAssocRepo;
 	private BusinessAccountAssocsService businessAccountAssocsService;
@@ -49,6 +52,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 *
 	 * @param repo
 	 * @param userRepo
+	 * @param userDetailsRepo
 	 * @param businessAccountRepo
 	 * @param userAccountAssocRepo
 	 * @param businessAccountAssocsService
@@ -57,11 +61,13 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	public BusinessAccountService(
 			BusinessAccountRepository repo,
 			UserRepository userRepo,
+			UserDetailsRepository userDetailsRepo,
 			BusinessAccountRepository businessAccountRepo,
 			UserBusinessAccountAssocRepository userAccountAssocRepo,
 			BusinessAccountAssocsService businessAccountAssocsService) {
 		super(repo);
 		this.userRepo = userRepo;
+		this.userDetailsRepo = userDetailsRepo;
 		this.businessAccountRepo = businessAccountRepo;
 		this.userAccountAssocRepo = userAccountAssocRepo;
 		this.businessAccountAssocsService = businessAccountAssocsService;
@@ -76,8 +82,6 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	public Page<BusinessAccountDto> search(Filters filters, Integer page, Integer size) {
 		Sort sort = Sort.by(Sort.Direction.DESC, "insertedAt");
 		Pageable pageable = PageRequest.of(page, size, sort);
-
-		// TODO: implement searching
 
 //		Page<Object[]> idsPage = getRepo().searchIds(pageable, Arrays.asList(BusinessAccountType.SKIPPER));
 //		List<Long> ids = idsPage.getContent().stream().map(o -> Long.valueOf(o[0].toString())).collect(Collectors.toList());
@@ -140,10 +144,46 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param id
 	 * @return
 	 */
+	public BusinessAccountDto getDtoById(Long id) {
+		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByAccountId(id);
+		BusinessAccount account = findOne(id);
+		BusinessAccountDto dto = account.toDto();
+		if ( assoc != null && assoc.getUser() != null && assoc.getUser().getUserDetails() != null ) {
+			dto.setFirstName(assoc.getUser().getUserDetails().getFirstName());
+			dto.setLastName(assoc.getUser().getUserDetails().getLastName());
+		}
+		return dto;
+	}
+
+	/**
+	 *
+	 * @param id
+	 * @return
+	 */
 	public BusinessAccount findByUser(Long id) {
 		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
-		if ( assoc != null ) return assoc.getAccount();
-		return null;
+		if ( assoc == null ) return null;
+		return assoc.getAccount();
+	}
+
+	/**
+	 *
+	 * @param id
+	 * @return
+	 */
+	public BusinessAccountDto getDtoByUser(Long id) {
+		Optional<User> user = userRepo.findById(id);
+		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
+
+		if ( assoc == null ) return null;
+
+		BusinessAccountDto dto = assoc.getAccount().toDto();
+		if ( user.isPresent() && user.get().getUserDetails() != null ) {
+			dto.setFirstName(user.get().getUserDetails().getFirstName());
+			dto.setLastName(user.get().getUserDetails().getLastName());
+		}
+
+		return dto;
 	}
 
 	/**
@@ -177,6 +217,20 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param dto
 	 */
 	public void updateAccount(BusinessAccountDto dto) {
+
+		// Save first and last name to UserDetails
+		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByAccountId(dto.getId());
+		User user = assoc.getUser();
+		UserDetails userDetails = user.getUserDetails();
+		if ( userDetails == null ) {
+			userDetails = new UserDetails();
+		}
+		userDetails.setFirstName(dto.getFirstName());
+		userDetails.setLastName(dto.getLastName());
+		userDetails = userDetailsRepo.save(userDetails);
+
+		user.setUserDetails(userDetails);
+		userRepo.save(user);
 
 		// Get the account by id and copy values from dto
 		BusinessAccount account = findOne(dto.getId());
