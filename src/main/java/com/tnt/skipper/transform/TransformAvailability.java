@@ -4,6 +4,8 @@ import com.tnt.skipper.dto.availability.AvailabilityDto;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.availability.Availability;
 
+import java.util.stream.Collectors;
+
 /**
  *
  * @author TnT
@@ -25,6 +27,7 @@ public class TransformAvailability {
 		ent.setTo(dto.getTo());
 		ent.setPrice(dto.getPrice());
 		ent.setAccount(account);
+		ent.setItems(dto.getItems().stream().map(item -> TransformAvailabilityItem.fromDto(ent, item)).collect(Collectors.toList()));
 		return ent;
 	}
 
@@ -38,7 +41,8 @@ public class TransformAvailability {
 		AvailabilityDto dto = new AvailabilityDto(
 				ent.getFrom(),
 				ent.getTo(),
-				ent.getPrice()
+				ent.getPrice(),
+				ent.getItems().stream().map(TransformAvailabilityItem::toDto).collect(Collectors.toList())
 		);
 		dto.setId(ent.getId());
 		return dto;

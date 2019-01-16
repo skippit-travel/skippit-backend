@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import javax.validation.constraints.NotNull;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  *
@@ -17,10 +18,12 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AvailabilityDto extends BaseModelDto {
-	@NotNull(message = "error.availability.from.null")
+//	@NotNull(message = "error.availability.from.null")
 	private LocalDate from;
-	@NotNull(message = "error.availability.to.null")
+//	@NotNull(message = "error.availability.to.null")
 	private LocalDate to;
 	@NotNull(message = "error.availability.price.null")
 	private Double price;
+	@NotNull(message = "error.availability.items.null")
+	private List<AvailabilityItemDto> items;
 }

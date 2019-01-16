@@ -5,9 +5,11 @@ import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
+import org.hibernate.annotations.Where;
 
 import javax.persistence.*;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  *
@@ -44,4 +46,8 @@ public class Availability extends BaseModel {
 	@ManyToOne
 	@JoinColumn(name = "account_fk")
 	private BusinessAccount account;
+
+	@OneToMany(cascade = CascadeType.PERSIST, fetch = FetchType.LAZY, mappedBy = "availability")
+	@Where(clause = "status = 'ACTIVE'")
+	private List<AvailabilityItem> items;
 }
