@@ -1,0 +1,27 @@
+package com.tnt.skipper.service.order;
+
+import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.repository.order.OrderRepository;
+import com.tnt.skipper.service.AbstractService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+/**
+ *
+ * @author TnT
+ *
+ */
+@Service
+public class OrderService extends AbstractService<Order, OrderRepository> {
+	public static final String SPRING_KEY = "com.tnt.skipper.service.order.OrderService";
+
+	/**
+	 * Constructor
+	 *
+	 * @param repo
+	 */
+	@Autowired
+	public OrderService(OrderRepository repo) {
+		super(repo);
+	}
+}
