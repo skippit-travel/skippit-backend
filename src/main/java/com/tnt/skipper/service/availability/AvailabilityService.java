@@ -3,6 +3,7 @@ package com.tnt.skipper.service.availability;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.repository.availability.AvailabilityRepository;
 import com.tnt.skipper.service.AbstractService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -19,6 +20,7 @@ public class AvailabilityService extends AbstractService<Availability, Availabil
 	 *
 	 * @param repo
 	 */
+	@Autowired
 	public AvailabilityService(AvailabilityRepository repo) {
 		super(repo);
 	}
