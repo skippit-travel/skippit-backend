@@ -3,6 +3,7 @@ package com.tnt.skipper.model.account.business.assoc;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.user.User;
+import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -13,6 +14,7 @@ import javax.persistence.*;
  * @author TnT
  *
  */
+@Data
 @Entity
 @Table(name = "skpr_user_business_account_assoc", indexes = {
         @Index(columnList = "id", name = "skpr_user_business_account_assoc_id_idx"),
@@ -52,22 +54,6 @@ public class UserBusinessAccountAssoc extends BaseModel {
      */
     public UserBusinessAccountAssoc(User user, BusinessAccount account) {
         this.user = user;
-        this.account = account;
-    }
-
-    public User getUser() {
-        return user;
-    }
-
-    public void setUser(User user) {
-        this.user = user;
-    }
-
-    public BusinessAccount getAccount() {
-        return account;
-    }
-
-    public void setAccount(BusinessAccount account) {
         this.account = account;
     }
 }

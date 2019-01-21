@@ -3,6 +3,7 @@ package com.tnt.skipper.model.account.business.assoc;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.location.WorkingArea;
+import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -13,6 +14,7 @@ import javax.persistence.*;
  * @author TnT
  *
  */
+@Data
 @Entity
 @Table(name = "skpr_business_account_working_area_assoc", indexes = {
 		@Index(columnList = "id", name = "skpr_business_account_working_area_assoc_id_idx"),
@@ -54,20 +56,4 @@ public class BusinessAccountWorkingAreaAssoc extends BaseModel {
     	this.account = account;
     	this.workingArea = workingArea;
 	}
-
-    public BusinessAccount getAccount() {
-        return account;
-    }
-
-    public void setAccount(BusinessAccount account) {
-        this.account = account;
-    }
-
-    public WorkingArea getWorkingArea() {
-        return workingArea;
-    }
-
-    public void setWorkingArea(WorkingArea workingArea) {
-        this.workingArea = workingArea;
-    }
 }

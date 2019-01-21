@@ -1,6 +1,7 @@
 package com.tnt.skipper.model.user;
 
 import com.tnt.skipper.model.base.BaseModel;
+import lombok.Data;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.GenericGenerator;
 
@@ -12,6 +13,7 @@ import java.time.LocalDate;
  * @author TnT
  *
  */
+@Data
 @Entity
 @Table(name = "skpr_user_details", indexes = {
     @Index(columnList = "id", name = "skpr_user_details_id_idx")
@@ -47,44 +49,4 @@ public class UserDetails extends BaseModel {
      * Default Constructor
      */
     public UserDetails() {}
-
-    public String getFirstName() {
-        return firstName;
-    }
-
-    public void setFirstName(String firstName) {
-        this.firstName = firstName;
-    }
-
-    public String getLastName() {
-        return lastName;
-    }
-
-    public void setLastName(String lastName) {
-        this.lastName = lastName;
-    }
-
-    public LocalDate getBirthdate() {
-        return birthdate;
-    }
-
-    public void setBirthdate(LocalDate birthdate) {
-        this.birthdate = birthdate;
-    }
-
-//    public Gender getGender() {
-//        return gender;
-//    }
-//
-//    public void setGender(Gender gender) {
-//        this.gender = gender;
-//    }
-//
-//    public Location getLocation() {
-//        return location;
-//    }
-//
-//    public void setLocation(Location location) {
-//        this.location = location;
-//    }
 }

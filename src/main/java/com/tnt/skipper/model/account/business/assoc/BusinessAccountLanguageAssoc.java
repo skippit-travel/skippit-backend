@@ -3,6 +3,7 @@ package com.tnt.skipper.model.account.business.assoc;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.language.Language;
+import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -13,6 +14,7 @@ import javax.persistence.*;
  * @author TnT
  *
  */
+@Data
 @Entity
 @Table(name = "skpr_business_account_language_assoc", indexes = {
         @Index(columnList = "id", name = "skpr_business_account_language_assoc_id_idx"),
@@ -52,22 +54,6 @@ public class BusinessAccountLanguageAssoc extends BaseModel {
      */
     public BusinessAccountLanguageAssoc(BusinessAccount account, Language language) {
         this.account = account;
-        this.language = language;
-    }
-
-    public BusinessAccount getAccount() {
-        return account;
-    }
-
-    public void setAccount(BusinessAccount account) {
-        this.account = account;
-    }
-
-    public Language getLanguage() {
-        return language;
-    }
-
-    public void setLanguage(Language language) {
         this.language = language;
     }
 }

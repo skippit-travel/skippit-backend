@@ -4,6 +4,7 @@ import com.tnt.skipper.UserDto;
 import com.tnt.skipper.dto.review.ReviewDto;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.user.User;
+import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.springframework.util.StringUtils;
@@ -15,6 +16,7 @@ import javax.persistence.*;
  * @author TnT
  *
  */
+@Data
 @Entity
 @Table(name = "skpr_review", indexes = {
 		@Index(columnList = "id", name = "skpr_review_id_idx"),
@@ -76,21 +78,5 @@ public class Review extends BaseModel {
 		dto.setDescr(descr);
 		dto.setUser(new UserDto(user.getUserDetails().getFirstName(), user.getUserDetails().getLastName()));
 		return dto;
-	}
-
-	public Integer getRating() {
-		return rating;
-	}
-
-	public void setRating(Integer rating) {
-		this.rating = rating;
-	}
-
-	public User getUser() {
-		return user;
-	}
-
-	public void setUser(User user) {
-		this.user = user;
 	}
 }

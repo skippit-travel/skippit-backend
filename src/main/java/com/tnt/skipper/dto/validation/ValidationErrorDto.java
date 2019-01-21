@@ -1,5 +1,7 @@
 package com.tnt.skipper.dto.validation;
 
+import lombok.Data;
+
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
@@ -9,6 +11,7 @@ import java.util.List;
  * @author TnT
  *
  */
+@Data
 public class ValidationErrorDto implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -38,13 +41,5 @@ public class ValidationErrorDto implements Serializable {
             validationErrors = new ArrayList<>();
         }
         validationErrors.add(error);
-    }
-
-    public List<ErrorDto> getValidationErrors() {
-        return validationErrors;
-    }
-
-    public void setValidationErrors(List<ErrorDto> validationErrors) {
-        this.validationErrors = validationErrors;
     }
 }

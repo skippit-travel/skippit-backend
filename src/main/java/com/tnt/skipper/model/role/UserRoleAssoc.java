@@ -2,6 +2,7 @@ package com.tnt.skipper.model.role;
 
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.user.User;
+import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -12,6 +13,7 @@ import javax.persistence.*;
  * @author TnT
  *
  */
+@Data
 @Entity
 @Table(name = "skpr_user_role_assoc", indexes = {
         @Index(columnList = "id", name = "skpr_user_role_assoc_id_idx"),
@@ -36,20 +38,4 @@ public class UserRoleAssoc extends BaseModel {
     @ManyToOne
     @JoinColumn(name = "role_fk")
     private Role role;
-
-    public User getUser() {
-        return user;
-    }
-
-    public void setUser(User user) {
-        this.user = user;
-    }
-
-    public Role getRole() {
-        return role;
-    }
-
-    public void setRole(Role role) {
-        this.role = role;
-    }
 }

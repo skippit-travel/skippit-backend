@@ -1,6 +1,7 @@
 package com.tnt.skipper.model.role;
 
 import com.tnt.skipper.model.base.BaseModel;
+import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -11,6 +12,7 @@ import javax.persistence.*;
  * @author TnT
  *
  */
+@Data
 @Entity
 @Table(name = "skpr_role_permission_assoc", indexes = {
 		@Index(columnList = "id", name = "skpr_role_permission_assoc_id_idx"),
@@ -34,20 +36,4 @@ public class RolePermissionAssoc extends BaseModel {
 	@Enumerated(EnumType.STRING)
 	@Column(name = "permission")
 	private PermissionEnum permission;
-
-	public Role getRole() {
-		return role;
-	}
-
-	public void setRole(Role role) {
-		this.role = role;
-	}
-
-	public PermissionEnum getPermission() {
-		return permission;
-	}
-
-	public void setPermission(PermissionEnum permission) {
-		this.permission = permission;
-	}
 }

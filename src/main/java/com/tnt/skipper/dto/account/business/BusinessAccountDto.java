@@ -2,6 +2,7 @@ package com.tnt.skipper.dto.account.business;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
+import lombok.Data;
 
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
@@ -14,6 +15,7 @@ import java.util.List;
  * @author TnT
  *
  */
+@Data
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class BusinessAccountDto implements Serializable {
 	private static final long serialVersionUID = 1L;
@@ -49,92 +51,4 @@ public class BusinessAccountDto implements Serializable {
 
 	@NotEmpty(message = "validation.error.characters.null")
 	private List<Long> characters;
-
-	public Long getId() {
-		return id;
-	}
-
-	public void setId(Long id) {
-		this.id = id;
-	}
-
-	public List<BusinessAccountType> getTypes() {
-		return types;
-	}
-
-	public void setTypes(List<BusinessAccountType> types) {
-		this.types = types;
-	}
-
-	public String getFirstName() {
-		return firstName;
-	}
-
-	public void setFirstName(String firstName) {
-		this.firstName = firstName;
-	}
-
-	public String getLastName() {
-		return lastName;
-	}
-
-	public void setLastName(String lastName) {
-		this.lastName = lastName;
-	}
-
-	public String getBio() {
-		return bio;
-	}
-
-	public void setBio(String bio) {
-		this.bio = bio;
-	}
-
-	public String getPhone() {
-		return phone;
-	}
-
-	public void setPhone(String phone) {
-		this.phone = phone;
-	}
-
-	public LocalDate getBirthday() {
-		return birthday;
-	}
-
-	public void setBirthday(LocalDate birthday) {
-		this.birthday = birthday;
-	}
-
-	public List<Long> getLicences() {
-		return licences;
-	}
-
-	public void setLicences(List<Long> licences) {
-		this.licences = licences;
-	}
-
-	public List<Long> getLanguages() {
-		return languages;
-	}
-
-	public void setLanguages(List<Long> languages) {
-		this.languages = languages;
-	}
-
-	public List<Long> getWorkingAreas() {
-		return workingAreas;
-	}
-
-	public void setWorkingAreas(List<Long> workingAreas) {
-		this.workingAreas = workingAreas;
-	}
-
-	public List<Long> getCharacters() {
-		return characters;
-	}
-
-	public void setCharacters(List<Long> characters) {
-		this.characters = characters;
-	}
 }

@@ -1,6 +1,7 @@
 package com.tnt.skipper.model.language;
 
 import com.tnt.skipper.model.base.BaseModel;
+import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -13,6 +14,7 @@ import javax.persistence.Table;
  * @author TnT
  *
  */
+@Data
 @Entity
 @Table(name = "skpr_language", indexes = {
 		@Index(columnList = "id", name = "skpr_language_id_idx")
@@ -28,12 +30,4 @@ import javax.persistence.Table;
 )
 public class Language extends BaseModel {
     private String iso;
-
-	public String getIso() {
-		return iso;
-	}
-
-	public void setIso(String iso) {
-		this.iso = iso;
-	}
 }

@@ -2,6 +2,7 @@ package com.tnt.skipper.model.review;
 
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.account.business.BusinessAccount;
+import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -12,6 +13,7 @@ import javax.persistence.*;
  * @author TnT
  *
  */
+@Data
 @Entity
 @Table(name = "skpr_review_assoc", indexes = {
 		@Index(columnList = "id", name = "skpr_review_assoc_id_idx"),
@@ -36,20 +38,4 @@ public class ReviewAssoc extends BaseModel {
 	@ManyToOne
 	@JoinColumn(name = "review_fk")
 	private Review review;
-
-	public BusinessAccount getAccount() {
-		return account;
-	}
-
-	public void setAccount(BusinessAccount account) {
-		this.account = account;
-	}
-
-	public Review getReview() {
-		return review;
-	}
-
-	public void setReview(Review review) {
-		this.review = review;
-	}
 }

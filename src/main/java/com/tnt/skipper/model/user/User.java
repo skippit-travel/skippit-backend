@@ -2,6 +2,7 @@ package com.tnt.skipper.model.user;
 
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.role.Role;
+import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.WhereJoinTable;
@@ -16,6 +17,7 @@ import java.util.Set;
  * @author TnT
  *
  */
+@Data
 @Entity
 @Table(name = "skpr_user",
     uniqueConstraints = {
@@ -68,54 +70,6 @@ public class User extends BaseModel implements org.springframework.security.core
      * Default Constructor
      */
     public User() {}
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    public String getConfirmationToken() {
-        return confirmationToken;
-    }
-
-    public void setConfirmationToken(String confirmationToken) {
-        this.confirmationToken = confirmationToken;
-    }
-
-    public UserDetails getUserDetails() {
-        return userDetails;
-    }
-
-    public void setUserDetails(UserDetails userDetails) {
-        this.userDetails = userDetails;
-    }
-
-    public SocialProvider getSocialProvider() {
-        return socialProvider;
-    }
-
-    public void setSocialProvider(SocialProvider socialProvider) {
-        this.socialProvider = socialProvider;
-    }
-
-    public Set<Role> getRoles() {
-        return roles;
-    }
-
-    public void setRoles(Set<Role> roles) {
-        this.roles = roles;
-    }
-
-    public void setAuthorities(Collection<GrantedAuthority> authorities) {
-        this.authorities = authorities;
-    }
 
     //
     // Overrides from UserDetails
