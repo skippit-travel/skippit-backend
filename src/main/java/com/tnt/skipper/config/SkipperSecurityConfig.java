@@ -34,6 +34,7 @@ public class SkipperSecurityConfig extends WebSecurityConfigurerAdapter {
             .anonymous().and()
             .authorizeRequests()
                 .antMatchers("/oauth/**").permitAll()
+                .antMatchers(HttpMethod.GET,"/api/commons/**").permitAll()
                 .antMatchers("/api/search/**").permitAll()
                 .antMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
                 .anyRequest().authenticated();
