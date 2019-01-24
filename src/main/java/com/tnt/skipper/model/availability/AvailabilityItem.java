@@ -1,6 +1,7 @@
 package com.tnt.skipper.model.availability;
 
 import com.tnt.skipper.model.base.BaseModel;
+import com.tnt.skipper.model.base.Status;
 import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 
@@ -29,10 +30,20 @@ import java.time.LocalDate;
 		}
 )
 public class AvailabilityItem extends BaseModel {
+
 	@Column(name = "date")
 	private LocalDate date;
 
 	@ManyToOne
 	@JoinColumn(name = "availability_fk")
 	private Availability availability;
+
+	/**
+	 *
+	 * Constructor
+	 *
+	 */
+	public AvailabilityItem() {
+		this.setStatus(Status.AVAILABLE);
+	}
 }

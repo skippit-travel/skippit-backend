@@ -48,6 +48,6 @@ public class Availability extends BaseModel {
 	private BusinessAccount account;
 
 	@OneToMany(cascade = CascadeType.PERSIST, fetch = FetchType.LAZY, mappedBy = "availability")
-	@Where(clause = "status = 'ACTIVE'")
+	@Where(clause = "status = 'AVAILABLE'")
 	private List<AvailabilityItem> items;
 }

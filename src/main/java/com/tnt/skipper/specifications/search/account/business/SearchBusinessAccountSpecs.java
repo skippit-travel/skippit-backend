@@ -3,6 +3,9 @@ package com.tnt.skipper.specifications.search.account.business;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
 import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
+import com.tnt.skipper.model.availability.Availability;
+import com.tnt.skipper.model.availability.AvailabilityItem;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.tag.Character;
 import com.tnt.skipper.model.location.WorkingArea;
@@ -10,6 +13,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 import javax.persistence.criteria.Join;
 import javax.persistence.criteria.JoinType;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -48,6 +52,19 @@ public class SearchBusinessAccountSpecs {
 			query.distinct(true);
 			Join<BusinessAccount, WorkingArea> join = root.join("workingAreas", JoinType.LEFT);
 			return join.<String>get("code").in(workingAreas);
+		};
+	}
+
+	public static Specification<BusinessAccount> available(LocalDate date) {
+		return (root, query, criteriaBuilder) -> {
+			query.distinct(true);
+			Join<BusinessAccount, Availability> join = root.join("availabilities", JoinType.LEFT);
+			Join<Availability, AvailabilityItem> items = join.join("items", JoinType.LEFT);
+
+			return criteriaBuilder.and(
+					criteriaBuilder.equal(items.get("date"), date),
+					criteriaBuilder.equal(items.get("status"), Status.AVAILABLE)
+			);
 		};
 	}
 }

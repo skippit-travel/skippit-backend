@@ -118,6 +118,9 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 			if ( !ListUtils.isEmpty(filters.getWorkingAreas()) ) {
 				specs = specs.and(SearchBusinessAccountSpecs.worksIn(filters.getWorkingAreas()));
 			}
+			if ( filters.getDate() != null ) {
+				specs = specs.and(SearchBusinessAccountSpecs.available(filters.getDate()));
+			}
 		}
 
 		Page<BusinessAccount> baPage = getRepo().findAll(specs, pageable);
