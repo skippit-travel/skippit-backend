@@ -47,7 +47,8 @@ public class Availability extends BaseModel {
 	@JoinColumn(name = "account_fk")
 	private BusinessAccount account;
 
-	@OneToMany(cascade = CascadeType.PERSIST, fetch = FetchType.LAZY, mappedBy = "availability")
+	@OneToMany(cascade = { CascadeType.ALL }, fetch = FetchType.LAZY, mappedBy = "availability")
 	@Where(clause = "status = 'AVAILABLE'")
+	@OrderBy(value = "date ASC")
 	private List<AvailabilityItem> items;
 }

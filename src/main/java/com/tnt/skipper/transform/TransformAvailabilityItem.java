@@ -19,6 +19,7 @@ public class TransformAvailabilityItem {
 	 */
 	public static final AvailabilityItem fromDto(Availability availability, AvailabilityItemDto dto) {
 		AvailabilityItem ent = new AvailabilityItem();
+		ent.setId(dto.getId());
 		ent.setAvailability(availability);
 		ent.setDate(dto.getDate());
 		return ent;
@@ -32,6 +33,7 @@ public class TransformAvailabilityItem {
 	 */
 	public static final AvailabilityItemDto toDto(AvailabilityItem ent) {
 		AvailabilityItemDto dto = new AvailabilityItemDto();
+		dto.setId(ent.getId());
 		dto.setDate(ent.getDate());
 		return dto;
 	}

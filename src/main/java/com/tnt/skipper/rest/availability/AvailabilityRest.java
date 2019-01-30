@@ -78,8 +78,27 @@ public class AvailabilityRest {
 				.map(av -> TransformAvailability.fromDto(account, av))
 				.collect(Collectors.toList());
 
+		// Save the availabilities
+		availabilities = StreamSupport.stream(availabilityService.save(availabilities).spliterator(), false)
+				.collect(Collectors.toList());
+
+		List<Long> availabilityIds = availabilities
+				.stream()
+				.map(BaseModel::getId)
+				.collect(Collectors.toList());
+
+		List<Long> itemIds = availabilities
+				.stream()
+				.flatMap(a -> a.getItems().stream().map(BaseModel::getId))
+				.collect(Collectors.toList());
+
+		// Delete old availabilities and availability items
+		availabilityService.deleteAvailabilities(account.getId(), availabilityIds);
+		availabilityService.deleteAvailabilityItems(availabilityIds, itemIds);
+
 		// Save and setup response
-		List<BaseModelDto> response = StreamSupport.stream(availabilityService.save(availabilities).spliterator(), false)
+		List<BaseModelDto> response = availabilities
+				.stream()
 				.map(BaseModel::getId)
 				.map(BaseModelDto::new)
 				.collect(Collectors.toList());

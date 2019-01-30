@@ -107,6 +107,7 @@ public class BusinessAccount extends BaseModel {
 
 	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
+	@OrderBy(value = "id ASC")
 	protected List<Availability> availabilities;
 
 	@JsonProperty
