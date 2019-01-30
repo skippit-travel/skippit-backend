@@ -2,7 +2,6 @@ package com.tnt.skipper.model.account.business;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.base.BaseModel;
@@ -11,18 +10,17 @@ import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.location.WorkingArea;
 import com.tnt.skipper.model.tag.Character;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.Where;
 import org.hibernate.annotations.WhereJoinTable;
-import org.springframework.util.StringUtils;
 
 import javax.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  *
@@ -30,6 +28,7 @@ import java.util.stream.Collectors;
  *
  */
 @Data
+@NoArgsConstructor
 @Entity
 @Table(name = "skpr_business_account", indexes = {
     @Index(columnList = "id", name = "skpr_business_account_id_idx")
@@ -122,64 +121,6 @@ public class BusinessAccount extends BaseModel {
 	@Override
 	public LocalDateTime getUpdatedAt() {
 		return super.getUpdatedAt();
-	}
-
-	/**
-	 * Constructor
-	 *
-	 */
-	public BusinessAccount() {}
-
-	/**
-	 * Constructor
-	 *
-	 * @param dto
-	 */
-	public BusinessAccount(BusinessAccountDto dto) {
-		fromDto(dto);
-	}
-
-	/**
-	 * Copy from BusinessAccountDto
-	 *
-	 * @param dto
-	 */
-	public void fromDto(BusinessAccountDto dto) {
-		if ( dto == null ) return;
-		firstName = StringUtils.trimWhitespace(dto.getFirstName());
-		lastName = StringUtils.trimWhitespace(dto.getLastName());
-		bio = StringUtils.trimWhitespace(dto.getBio());
-		phone = StringUtils.trimWhitespace(dto.getPhone());
-		birthday = dto.getBirthday();
-	}
-
-	/**
-	 *
-	 * @return
-	 */
-	public BusinessAccountDto toDto() {
-		BusinessAccountDto dto = toDtoMin();
-		dto.setLicences(licences.stream().map(BaseModel::getId).collect(Collectors.toList()));
-		dto.setLanguages(languages.stream().map(BaseModel::getId).collect(Collectors.toList()));
-		dto.setWorkingAreas(workingAreas.stream().map(BaseModel::getId).collect(Collectors.toList()));
-		dto.setCharacters(characters.stream().map(BaseModel::getId).collect(Collectors.toList()));
-		return dto;
-	}
-
-	/**
-	 *
-	 * @return
-	 */
-	public BusinessAccountDto toDtoMin() {
-		BusinessAccountDto dto = new BusinessAccountDto();
-		dto.setId(id);
-		dto.setFirstName(firstName);
-		dto.setLastName(lastName);
-		dto.setBio(bio);
-		dto.setPhone(phone);
-		dto.setBirthday(birthday);
-		dto.setTypes(typeAssocs.stream().map(ta -> ta.getType()).collect(Collectors.toList()));
-		return dto;
 	}
 }
 

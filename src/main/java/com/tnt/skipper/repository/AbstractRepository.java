@@ -22,7 +22,7 @@ import java.util.List;
  * @param <T>
  */
 @NoRepositoryBean
-public interface AbstractRepository<T extends BaseModel> extends PagingAndSortingRepository<T, Long>, JpaSpecificationExecutor<BusinessAccount> {
+public interface AbstractRepository<T extends BaseModel> extends PagingAndSortingRepository<T, Long>, JpaSpecificationExecutor<T> {
 
     T findOneByCode(String code);
     T findOneByDescr(String descr);

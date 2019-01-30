@@ -14,6 +14,7 @@ import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsService;
 import com.tnt.skipper.specifications.base.BaseModelSpecs;
 import com.tnt.skipper.specifications.search.account.business.SearchBusinessAccountSpecs;
+import com.tnt.skipper.transform.TransformBusinessAccount;
 import com.tnt.skipper.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -128,7 +129,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 		List<UserBusinessAccountAssoc> userAssocs = userAccountAssocRepo.findAllByAccountIdIn(ids);
 
 		return baPage
-				.map(BusinessAccount::toDtoMin)
+				.map(TransformBusinessAccount::toDtoMin)
 				.map(dto -> {
 					Optional<UserBusinessAccountAssoc> assoc = userAssocs
 							.stream()
@@ -150,7 +151,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	public BusinessAccountDto getDtoById(Long id) {
 		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByAccountId(id);
 		BusinessAccount account = findOne(id);
-		BusinessAccountDto dto = account.toDto();
+		BusinessAccountDto dto = TransformBusinessAccount.toDto(account);
 		if ( assoc != null && assoc.getUser() != null && assoc.getUser().getUserDetails() != null ) {
 			dto.setFirstName(assoc.getUser().getUserDetails().getFirstName());
 			dto.setLastName(assoc.getUser().getUserDetails().getLastName());
@@ -180,7 +181,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 
 		if ( assoc == null ) return null;
 
-		BusinessAccountDto dto = assoc.getAccount().toDto();
+		BusinessAccountDto dto = TransformBusinessAccount.toDto(assoc.getAccount());
 		if ( user.isPresent() && user.get().getUserDetails() != null ) {
 			dto.setFirstName(user.get().getUserDetails().getFirstName());
 			dto.setLastName(user.get().getUserDetails().getLastName());
@@ -199,7 +200,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	public BusinessAccount createAccount(User user, BusinessAccountDto dto) {
 
 		// Save new BusinessAccount
-		BusinessAccount account = save(new BusinessAccount(dto));
+		BusinessAccount account = save(TransformBusinessAccount.fromDto(dto));
 		logger.info("Created skipper account with id: " + account.getId());
 
 		// Save new User - Skipper association
@@ -236,8 +237,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 		userRepo.save(user);
 
 		// Get the account by id and copy values from dto
-		BusinessAccount account = findOne(dto.getId());
-		account.fromDto(dto);
+		BusinessAccount account = TransformBusinessAccount.fromDto(dto);
 		save(account);
 
 		// Update Associations

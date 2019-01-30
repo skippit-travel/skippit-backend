@@ -21,7 +21,7 @@ public class TransformOrder {
 		ent.setFrom(dto.getFrom());
 		ent.setTo(dto.getTo());
 		ent.setPrice(dto.getPrice());
-		ent.setAccount(new BusinessAccount(dto.getAccount()));
+		ent.setAccount(TransformBusinessAccount.fromDto(dto.getAccount()));
 		return ent;
 	}
 
@@ -36,7 +36,7 @@ public class TransformOrder {
 		dto.setTo(ent.getTo());
 		dto.setPrice(ent.getPrice());
 		dto.setUser(TransformUser.toDto(ent.getUser()));
-		dto.setAccount(ent.getAccount().toDto());
+		dto.setAccount(TransformBusinessAccount.toDto(ent.getAccount()));
 		return dto;
 	}
 }

@@ -1,6 +1,7 @@
 package com.tnt.skipper.dto.account.business;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
 import lombok.Data;
 
@@ -17,10 +18,7 @@ import java.util.List;
  */
 @Data
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public class BusinessAccountDto implements Serializable {
-	private static final long serialVersionUID = 1L;
-
-	private Long id;
+public class BusinessAccountDto extends BaseModelDto {
 
 	@NotEmpty(message = "validation.error.types.null")
 	private List<BusinessAccountType> types;
