@@ -34,7 +34,7 @@ public class SearchBusinessAccountRest {
 			Filters filters,
 			@RequestParam(name = "page", required = false) Integer page,
 			@RequestParam(name = "size", required = false) Integer size) {
-		Page<BusinessAccountDto> accounts = businessAccountService.search(filters, page != null ? page : 0, size != null ? size : 5);
+		Page<BusinessAccountDto> accounts = businessAccountService.search(filters, page != null ? page : 0, size != null ? size : 6);
 		return ResponseEntity.ok(accounts);
 	}
 
