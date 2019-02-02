@@ -1,6 +1,7 @@
 package com.tnt.skipper.service.account.business;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
+import com.tnt.skipper.dto.account.business.EditBusinessAccountDto;
 import com.tnt.skipper.dto.search.Filters;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.account.business.assoc.UserBusinessAccountAssoc;
@@ -80,7 +81,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param size
 	 * @return
 	 */
-	public Page<BusinessAccountDto> search(Filters filters, Integer page, Integer size) {
+	public Page<EditBusinessAccountDto> search(Filters filters, Integer page, Integer size) {
 		Sort sort = Sort.by(Sort.Direction.DESC, "insertedAt");
 		Pageable pageable = PageRequest.of(page, size, sort);
 
@@ -151,7 +152,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	public BusinessAccountDto getDtoById(Long id) {
 		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByAccountId(id);
 		BusinessAccount account = findOne(id);
-		BusinessAccountDto dto = TransformBusinessAccount.toDto(account);
+		BusinessAccountDto dto = TransformBusinessAccount.toDtoPublic(account);
 		if ( assoc != null && assoc.getUser() != null && assoc.getUser().getUserDetails() != null ) {
 			dto.setFirstName(assoc.getUser().getUserDetails().getFirstName());
 			dto.setLastName(assoc.getUser().getUserDetails().getLastName());
@@ -175,13 +176,13 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param id
 	 * @return
 	 */
-	public BusinessAccountDto getDtoByUser(Long id) {
+	public EditBusinessAccountDto getDtoByUser(Long id) {
 		Optional<User> user = userRepo.findById(id);
 		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
 
 		if ( assoc == null ) return null;
 
-		BusinessAccountDto dto = TransformBusinessAccount.toDto(assoc.getAccount());
+		EditBusinessAccountDto dto = TransformBusinessAccount.toDto(assoc.getAccount());
 		if ( user.isPresent() && user.get().getUserDetails() != null ) {
 			dto.setFirstName(user.get().getUserDetails().getFirstName());
 			dto.setLastName(user.get().getUserDetails().getLastName());
@@ -197,7 +198,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param dto
 	 * @return
 	 */
-	public BusinessAccount createAccount(User user, BusinessAccountDto dto) {
+	public BusinessAccount createAccount(User user, EditBusinessAccountDto dto) {
 
 		// Save new BusinessAccount
 		BusinessAccount account = save(TransformBusinessAccount.fromDto(dto));
@@ -220,7 +221,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 *
 	 * @param dto
 	 */
-	public void updateAccount(BusinessAccountDto dto) {
+	public void updateAccount(EditBusinessAccountDto dto) {
 
 		// Save first and last name to UserDetails
 		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByAccountId(dto.getId());

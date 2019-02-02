@@ -1,6 +1,6 @@
 package com.tnt.skipper.service.account.business.assoc;
 
-import com.tnt.skipper.dto.account.business.BusinessAccountDto;
+import com.tnt.skipper.dto.account.business.EditBusinessAccountDto;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.account.business.BusinessAccount;
@@ -89,7 +89,7 @@ public class BusinessAccountAssocsService {
 	 * @param account
 	 * @param dto
 	 */
-	public void createAssociations(BusinessAccount account, BusinessAccountDto dto) {
+	public void createAssociations(BusinessAccount account, EditBusinessAccountDto dto) {
 		createTypeAssociations(account, dto.getTypes());
 		createLicenceAssociations(account, dto.getLicences());
 		createLanguageAssociations(account, dto.getLanguages());
@@ -107,7 +107,7 @@ public class BusinessAccountAssocsService {
 	 * @param account
 	 * @param dto
 	 */
-	public void updateAssociations(BusinessAccount account, BusinessAccountDto dto) {
+	public void updateAssociations(BusinessAccount account, EditBusinessAccountDto dto) {
 		updateTypeAssociations(account, dto.getTypes());
 		updateLicenceAssociations(account, dto.getLicences());
 		updateLanguageAssociations(account, dto.getLanguages());

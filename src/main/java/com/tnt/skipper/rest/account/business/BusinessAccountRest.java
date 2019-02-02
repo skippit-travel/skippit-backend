@@ -1,6 +1,6 @@
 package com.tnt.skipper.rest.account.business;
 
-import com.tnt.skipper.dto.account.business.BusinessAccountDto;
+import com.tnt.skipper.dto.account.business.EditBusinessAccountDto;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.business.BusinessAccountService;
@@ -58,7 +58,7 @@ public class BusinessAccountRest {
 	 * @return
 	 */
 	@PostMapping
-	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @Valid @RequestBody BusinessAccountDto dto) {
+	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @Valid @RequestBody EditBusinessAccountDto dto) {
 		logger.info("Creating account for user: " + user.getEmail());
 
 		// Create new account with associations
@@ -78,7 +78,7 @@ public class BusinessAccountRest {
 	 * @return
 	 */
 	@PutMapping
-	public ResponseEntity<?> put(@AuthenticationPrincipal User user, @Valid @RequestBody BusinessAccountDto dto) {
+	public ResponseEntity<?> put(@AuthenticationPrincipal User user, @Valid @RequestBody EditBusinessAccountDto dto) {
 
 		// Update account values and associations
 		businessAccountService.updateAccount(dto);
