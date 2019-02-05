@@ -46,6 +46,7 @@ public class AvailabilityRest {
 
 	/**
 	 *
+	 * @param user
 	 * @return
 	 */
 	@GetMapping
@@ -53,6 +54,26 @@ public class AvailabilityRest {
 
 		// Find the availabilities for user's account
 		BusinessAccount account = businessAccountService.findByUser(user.getId());
+		List<AvailabilityDto> dtos = account.getAvailabilities()
+				.stream()
+				.map(TransformAvailability::toDto)
+				.collect(Collectors.toList());
+
+		// Send the response
+		return ResponseEntity.ok(dtos);
+
+	}
+
+	/**
+	 *
+	 * @param accountId
+	 * @return
+	 */
+	@GetMapping(params = {"accountId"})
+	public ResponseEntity<?> get(@RequestParam Long accountId) {
+
+		// Find the availabilities for user's account by id
+		BusinessAccount account = businessAccountService.findOne(accountId);
 		List<AvailabilityDto> dtos = account.getAvailabilities()
 				.stream()
 				.map(TransformAvailability::toDto)

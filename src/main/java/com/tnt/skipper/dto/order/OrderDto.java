@@ -1,7 +1,7 @@
 package com.tnt.skipper.dto.order;
 
 import com.tnt.skipper.UserDto;
-import com.tnt.skipper.dto.account.business.EditBusinessAccountDto;
+import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -29,5 +29,5 @@ public class OrderDto extends BaseModelDto {
 	private LocalDate to;
 
 	@NotNull
-	private EditBusinessAccountDto account;
+	private BusinessAccountDto account;
 }
