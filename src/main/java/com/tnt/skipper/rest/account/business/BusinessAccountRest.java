@@ -48,7 +48,7 @@ public class BusinessAccountRest {
 	 */
 	@GetMapping
 	public ResponseEntity<?> get(@AuthenticationPrincipal User user) {
-		return ResponseEntity.ok(businessAccountService.getDtoByUser(user.getId()));
+		return ResponseEntity.ok(businessAccountService.getEditDtoByUser(user.getId()));
 	}
 
 	/**

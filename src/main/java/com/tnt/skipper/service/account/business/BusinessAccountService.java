@@ -130,7 +130,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 		List<UserBusinessAccountAssoc> userAssocs = userAccountAssocRepo.findAllByAccountIdIn(ids);
 
 		return baPage
-				.map(TransformBusinessAccount::toDtoMin)
+				.map(TransformBusinessAccount::toEditDtoMin)
 				.map(dto -> {
 					Optional<UserBusinessAccountAssoc> assoc = userAssocs
 							.stream()
@@ -176,13 +176,13 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param id
 	 * @return
 	 */
-	public EditBusinessAccountDto getDtoByUser(Long id) {
+	public EditBusinessAccountDto getEditDtoByUser(Long id) {
 		Optional<User> user = userRepo.findById(id);
 		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
 
 		if ( assoc == null ) return null;
 
-		EditBusinessAccountDto dto = TransformBusinessAccount.toDto(assoc.getAccount());
+		EditBusinessAccountDto dto = TransformBusinessAccount.toEditDto(assoc.getAccount());
 		if ( user.isPresent() && user.get().getUserDetails() != null ) {
 			dto.setFirstName(user.get().getUserDetails().getFirstName());
 			dto.setLastName(user.get().getUserDetails().getLastName());
@@ -201,7 +201,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	public BusinessAccount createAccount(User user, EditBusinessAccountDto dto) {
 
 		// Save new BusinessAccount
-		BusinessAccount account = save(TransformBusinessAccount.fromDto(dto));
+		BusinessAccount account = save(TransformBusinessAccount.fromEditDto(dto));
 		logger.info("Created skipper account with id: " + account.getId());
 
 		// Save new User - Skipper association
@@ -238,7 +238,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 		userRepo.save(user);
 
 		// Get the account by id and copy values from dto
-		BusinessAccount account = TransformBusinessAccount.fromDto(dto);
+		BusinessAccount account = TransformBusinessAccount.fromEditDto(dto);
 		save(account);
 
 		// Update Associations
