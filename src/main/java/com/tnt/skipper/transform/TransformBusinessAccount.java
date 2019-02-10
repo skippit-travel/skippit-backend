@@ -6,7 +6,6 @@ import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.base.BaseModel;
 import org.springframework.util.StringUtils;
 
-import java.util.Arrays;
 import java.util.stream.Collectors;
 
 /**
@@ -15,6 +14,8 @@ import java.util.stream.Collectors;
  *
  */
 public class TransformBusinessAccount {
+
+	// TODO: Maybe merge EditBusinessAccountDto with BusinessAccountDto
 
 	/**
 	 * Copy from EditBusinessAccountDto
