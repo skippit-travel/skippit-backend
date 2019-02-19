@@ -246,6 +246,41 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	}
 
 	/**
+	 * Update account values and associations
+	 *
+	 * @param dto
+	 */
+	public void updateBasics(EditBusinessAccountDto dto) {
+
+		// Save first and last name to UserDetails
+		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByAccountId(dto.getId());
+		User user = assoc.getUser();
+		UserDetails userDetails = user.getUserDetails();
+		if ( userDetails == null ) {
+			userDetails = new UserDetails();
+		}
+		userDetails.setFirstName(dto.getFirstName());
+		userDetails.setLastName(dto.getLastName());
+		userDetails = userDetailsRepo.save(userDetails);
+
+		user.setUserDetails(userDetails);
+		userRepo.save(user);
+
+		// Get the account by id and copy values from dto
+		BusinessAccount account = TransformBusinessAccount.fromEditDto(dto);
+		save(account);
+	}
+
+	/**
+	 *
+	 * @param dto
+	 */
+	public void updateLicence(EditBusinessAccountDto dto) {
+		BusinessAccount account = TransformBusinessAccount.fromEditDto(dto);
+		businessAccountAssocsService.updateLicenceAssociations(account, dto.getLicences());
+	}
+
+	/**
 	 * 1. Delete account associations
 	 * 2. Delete user - account association
 	 * 3. Delete account

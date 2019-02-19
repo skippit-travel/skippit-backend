@@ -5,6 +5,8 @@ import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.business.BusinessAccountService;
 import com.tnt.skipper.service.auth.LoginService;
+import com.tnt.skipper.validation.account.business.BusinessAccountBasicsValidation;
+import com.tnt.skipper.validation.account.business.BusinessAccountLicenceValidation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.common.OAuth2AccessToken;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
@@ -85,6 +88,38 @@ public class BusinessAccountRest {
 
 		// Send the response
 		return new ResponseEntity<>(HttpStatus.OK, HttpStatus.OK);
+	}
+
+	/**
+	 *
+	 * @param user
+	 * @param dto
+	 * @return
+	 */
+	@PutMapping(value = "/basics")
+	public ResponseEntity<?> basics(@AuthenticationPrincipal User user, @Validated({ BusinessAccountBasicsValidation.class }) @RequestBody EditBusinessAccountDto dto) {
+
+		// Update account basics
+		businessAccountService.updateBasics(dto);
+
+		// Send the response
+		return ResponseEntity.ok(HttpStatus.OK);
+	}
+
+	/**
+	 *
+	 * @param user
+	 * @param dto
+	 * @return
+	 */
+	@PutMapping(value = "/licence")
+	public ResponseEntity<?> licence(@AuthenticationPrincipal User user, @Validated({ BusinessAccountLicenceValidation.class }) @RequestBody EditBusinessAccountDto dto) {
+
+		// Update account licence
+		businessAccountService.updateLicence(dto);
+
+		// Send the response
+		return ResponseEntity.ok(HttpStatus.OK);
 	}
 
 	/**
