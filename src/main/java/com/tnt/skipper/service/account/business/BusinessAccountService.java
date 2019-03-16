@@ -250,34 +250,61 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 *
 	 * @param dto
 	 */
-	public void updateBasics(EditBusinessAccountDto dto) {
+	public void updateBasics(User user, EditBusinessAccountDto dto) {
 
 		// Save first and last name to UserDetails
-		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByAccountId(dto.getId());
-		User user = assoc.getUser();
 		UserDetails userDetails = user.getUserDetails();
 		if ( userDetails == null ) {
 			userDetails = new UserDetails();
 		}
 		userDetails.setFirstName(dto.getFirstName());
 		userDetails.setLastName(dto.getLastName());
-		userDetails = userDetailsRepo.save(userDetails);
-
-		user.setUserDetails(userDetails);
-		userRepo.save(user);
+		userDetailsRepo.save(userDetails);
 
 		// Get the account by id and copy values from dto
 		BusinessAccount account = TransformBusinessAccount.fromEditDto(dto);
-		save(account);
+		account = save(account);
+		logger.info("Update skipper account with id: " + account.getId());
+
+		// If account id null create associate new account with user
+		if ( dto.getId() == null ) {
+			// Save new User - Skipper association
+			UserBusinessAccountAssoc ubaAssoc = new UserBusinessAccountAssoc(user, account);
+			userAccountAssocRepo.save(ubaAssoc);
+			logger.info("Created association between user: " + user.getId() + " and skipper account: " + account.getId() + " with assoc id: " + ubaAssoc.getId());
+		}
 	}
 
 	/**
+	 * Update Characteristics
+	 *
+	 * @param dto
+	 */
+	public void updateCharacteristics(EditBusinessAccountDto dto) {
+		BusinessAccount account = TransformBusinessAccount.fromEditDto(dto);
+		businessAccountAssocsService.updateTypeAssociations(account, dto.getTypes());
+		businessAccountAssocsService.updateLanguageAssociations(account, dto.getLanguages());
+		businessAccountAssocsService.updateWorkingAreaAssociations(account, dto.getWorkingAreas());
+	}
+
+	/**
+	 * Update Licence
 	 *
 	 * @param dto
 	 */
 	public void updateLicence(EditBusinessAccountDto dto) {
 		BusinessAccount account = TransformBusinessAccount.fromEditDto(dto);
 		businessAccountAssocsService.updateLicenceAssociations(account, dto.getLicences());
+	}
+
+	/**
+	 * Update Character
+	 *
+	 * @param dto
+	 */
+	public void updateCharacter(EditBusinessAccountDto dto) {
+		BusinessAccount account = TransformBusinessAccount.fromEditDto(dto);
+		businessAccountAssocsService.updateCharactersAssociations(account, dto.getCharacters());
 	}
 
 	/**

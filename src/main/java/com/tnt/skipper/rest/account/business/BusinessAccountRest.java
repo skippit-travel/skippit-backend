@@ -6,6 +6,8 @@ import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.business.BusinessAccountService;
 import com.tnt.skipper.service.auth.LoginService;
 import com.tnt.skipper.validation.account.business.BusinessAccountBasicsValidation;
+import com.tnt.skipper.validation.account.business.BusinessAccountCharacterValidation;
+import com.tnt.skipper.validation.account.business.BusinessAccountCharacteristicsValidation;
 import com.tnt.skipper.validation.account.business.BusinessAccountLicenceValidation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -91,7 +93,7 @@ public class BusinessAccountRest {
 	}
 
 	/**
-	 *
+	 * Step 1 - Basics
 	 * @param user
 	 * @param dto
 	 * @return
@@ -100,14 +102,31 @@ public class BusinessAccountRest {
 	public ResponseEntity<?> basics(@AuthenticationPrincipal User user, @Validated({ BusinessAccountBasicsValidation.class }) @RequestBody EditBusinessAccountDto dto) {
 
 		// Update account basics
-		businessAccountService.updateBasics(dto);
+		businessAccountService.updateBasics(user, dto);
 
 		// Send the response
 		return ResponseEntity.ok(HttpStatus.OK);
 	}
 
 	/**
+	 * Step 3 - Characteristics
 	 *
+	 * @param user
+	 * @param dto
+	 * @return
+	 */
+	@PutMapping(value = "/characteristics")
+	public ResponseEntity<?> characteristics(@AuthenticationPrincipal User user, @Validated({ BusinessAccountCharacteristicsValidation.class }) @RequestBody EditBusinessAccountDto dto) {
+
+		// Update account characteristics
+		businessAccountService.updateCharacteristics(dto);
+
+		// Send the response
+		return ResponseEntity.ok(HttpStatus.OK);
+	}
+
+	/**
+	 * Step 4 - Licence
 	 * @param user
 	 * @param dto
 	 * @return
@@ -117,6 +136,23 @@ public class BusinessAccountRest {
 
 		// Update account licence
 		businessAccountService.updateLicence(dto);
+
+		// Send the response
+		return ResponseEntity.ok(HttpStatus.OK);
+	}
+
+	/**
+	 * Step 5 - Character
+	 *
+	 * @param user
+	 * @param dto
+	 * @return
+	 */
+	@PutMapping(value = "/character")
+	public ResponseEntity<?> character(@AuthenticationPrincipal User user, @Validated({ BusinessAccountCharacterValidation.class }) @RequestBody EditBusinessAccountDto dto) {
+
+		// Update account character
+		businessAccountService.updateCharacter(dto);
 
 		// Send the response
 		return ResponseEntity.ok(HttpStatus.OK);
