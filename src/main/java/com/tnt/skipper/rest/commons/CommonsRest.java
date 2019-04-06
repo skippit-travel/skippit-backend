@@ -1,5 +1,6 @@
 package com.tnt.skipper.rest.commons;
 
+import com.tnt.skipper.dto.commons.CommonsDto;
 import com.tnt.skipper.dto.account.business.BusinessAccountTypeDto;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
 import com.tnt.skipper.model.language.Language;
@@ -42,6 +43,23 @@ public class CommonsRest {
 		this.languageService = languageService;
 		this.characterService = characterService;
 		this.workingAreaService = workingAreaService;
+	}
+
+	@GetMapping
+	public ResponseEntity<?> get() {
+		List<BusinessAccountTypeDto> types = Arrays.asList(BusinessAccountType.SKIPPER, BusinessAccountType.DECKHAND, BusinessAccountType.HOSTESS)
+				.stream()
+				.map(BusinessAccountTypeDto::new)
+				.collect(Collectors.toList());
+
+		CommonsDto commons = new CommonsDto();
+		commons.setBusinessAccountTypes(types);
+		commons.setLicences(licenceService.findAll());
+		commons.setLanguages(languageService.findAll());
+		commons.setCharacters(characterService.findAll());
+		commons.setWorkingAreas(workingAreaService.findAll());
+
+		return ResponseEntity.ok(commons);
 	}
 
 	@GetMapping(value = "/business-account-types")
