@@ -21,7 +21,7 @@ import java.util.List;
 @Table(name = "skpr_availability",
 		indexes = {
 				@Index(columnList = "id", name = "skpr_availability_id_idx"),
-				@Index(columnList = "account_fk", name = "skpr_availability_account_fk_idx")
+				@Index(columnList = "availability_config_fk", name = "skpr_availability_availability_config_fk_idx")
 		})
 @GenericGenerator(
 		name = "SEQ_STORE",
@@ -44,8 +44,8 @@ public class Availability extends BaseModel {
 	private Double price;
 
 	@ManyToOne
-	@JoinColumn(name = "account_fk")
-	private BusinessAccount account;
+	@JoinColumn(name = "availability_config_fk")
+	private AvailabilityConfig availabilityConfig;
 
 	@OneToMany(cascade = { CascadeType.ALL }, fetch = FetchType.LAZY, mappedBy = "availability")
 	@Where(clause = "status = 'AVAILABLE'")

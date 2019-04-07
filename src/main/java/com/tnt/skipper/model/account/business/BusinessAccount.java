@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
 import com.tnt.skipper.model.availability.Availability;
+import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
@@ -104,10 +105,14 @@ public class BusinessAccount extends BaseModel {
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
 	protected Set<Character> characters;
 
-	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
+//	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
+//	@Where(clause = "status = 'ACTIVE'")
+//	@OrderBy(value = "id ASC")
+//	protected List<Availability> availabilities;
+
+	@OneToOne(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
-	@OrderBy(value = "id ASC")
-	protected List<Availability> availabilities;
+	protected AvailabilityConfig availabilityConfig;
 
 	@JsonProperty
 	@JsonInclude

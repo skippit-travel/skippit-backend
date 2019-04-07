@@ -13,5 +13,5 @@ import java.util.List;
  */
 @Repository
 public interface AvailabilityRepository extends AbstractRepository<Availability> {
-	void deleteByAccountIdAndIdNotIn(Long account, List<Long> ids);
+	void deleteByAvailabilityConfigIdAndIdNotIn(Long availabilityConfigId, List<Long> ids);
 }

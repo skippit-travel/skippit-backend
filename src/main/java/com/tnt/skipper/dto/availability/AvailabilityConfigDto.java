@@ -1,5 +1,6 @@
 package com.tnt.skipper.dto.availability;
 
+import com.tnt.skipper.dto.base.BaseModelDto;
 import lombok.Data;
 
 import javax.validation.Valid;
@@ -12,8 +13,11 @@ import java.util.List;
  *
  */
 @Data
-public class AvailabilitiesDto implements Serializable {
+public class AvailabilityConfigDto extends BaseModelDto {
 	private static final long serialVersionUID = 1L;
+
+	private Integer minDays;
+	private Integer maxDays;
 
 	@Valid
 	private List<AvailabilityDto> availabilities;
