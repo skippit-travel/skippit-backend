@@ -1,6 +1,6 @@
 package com.tnt.skipper.dto.order;
 
-import com.tnt.skipper.UserDto;
+import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import lombok.Data;

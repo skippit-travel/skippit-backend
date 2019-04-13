@@ -9,6 +9,7 @@ import org.hibernate.annotations.WhereJoinTable;
 import org.springframework.security.core.GrantedAuthority;
 
 import javax.persistence.*;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Set;
 
@@ -44,6 +45,9 @@ public class User extends BaseModel implements org.springframework.security.core
     @Column(name = "password")
     private String password;
 
+    @Column(name = "password_last_changed")
+    private LocalDate passwordLastChanged;
+
     @Column(name = "confirmation_token")
     private String confirmationToken;
 
@@ -65,11 +69,6 @@ public class User extends BaseModel implements org.springframework.security.core
 
     @Transient
     private Collection<GrantedAuthority> authorities;
-
-    /**
-     * Default Constructor
-     */
-    public User() {}
 
     //
     // Overrides from UserDetails

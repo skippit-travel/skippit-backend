@@ -1,6 +1,6 @@
 package com.tnt.skipper.dto.review;
 
-import com.tnt.skipper.UserDto;
+import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import lombok.Data;
 

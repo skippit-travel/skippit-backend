@@ -1,6 +1,6 @@
 package com.tnt.skipper.transform;
 
-import com.tnt.skipper.UserDto;
+import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.model.user.UserDetails;
 
 /**

@@ -1,6 +1,6 @@
 package com.tnt.skipper.model.review;
 
-import com.tnt.skipper.UserDto;
+import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.dto.review.ReviewDto;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.user.User;
