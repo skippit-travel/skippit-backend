@@ -36,6 +36,9 @@ public class CustomJwtAccessTokenConverter extends JwtAccessTokenConverter {
         User user = (User) authentication.getPrincipal();
         UserBusinessAccountAssoc assoc = userBusinessAccountAssocRepository.findByUserId(user.getId());
 
+        additionalInfo.put("firstName", user.getUserDetails().getFirstName());
+        additionalInfo.put("lastName", user.getUserDetails().getLastName());
+        additionalInfo.put("passwordLastChanged", user.getPasswordLastChanged().toString());
         if ( user.getRoles().stream().map(Role::getCode).anyMatch(Role.BUSINESS_ACCOUNT::equals) ) {
             additionalInfo.put("accountComplete", assoc != null);
         }
