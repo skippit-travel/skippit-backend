@@ -3,14 +3,15 @@ package com.tnt.skipper.rest.user;
 import com.tnt.skipper.dto.SettingsDto;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
+import com.tnt.skipper.service.auth.LoginService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
 import com.tnt.skipper.transform.TransformUser;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -26,6 +27,7 @@ import java.time.ZoneId;
 public class MeRest {
 
 	private UserService userService;
+	private LoginService loginService;
 	private PasswordEncoder passwordEncoder;
 	private UserDetailsService userDetailsService;
 
@@ -35,9 +37,10 @@ public class MeRest {
 	 * @param userService
 	 */
 	@Autowired
-	public MeRest(UserService userService, PasswordEncoder passwordEncoder, UserDetailsService userDetailsService) {
+	public MeRest(UserService userService, LoginService loginService, PasswordEncoder passwordEncoder, UserDetailsService userDetailsService) {
 		super();
 		this.userService = userService;
+		this.loginService = loginService;
 		this.passwordEncoder = passwordEncoder;
 		this.userDetailsService = userDetailsService;
 	}
@@ -65,8 +68,12 @@ public class MeRest {
 		UserDetails userDetails = userDb.getUserDetails();
 		userDetails.setFirstName(dto.getFirstName());
 		userDetails.setLastName(dto.getLastName());
-		userDetailsService.save(userDetails);
-		return ResponseEntity.ok(HttpStatus.OK);
+		userDetails = userDetailsService.save(userDetails);
+
+		userDb.setUserDetails(userDetails);
+
+		OAuth2AccessToken jwt = loginService.nativeWebLogin(userDb);
+		return ResponseEntity.ok(jwt);
 	}
 
 	/**
@@ -79,8 +86,10 @@ public class MeRest {
 	public ResponseEntity<?> email(@AuthenticationPrincipal User user, @RequestBody SettingsDto dto) {
 		User userDb = userService.findOne(user.getId());
 		userDb.setEmail(dto.getEmail());
-		userService.save(userDb);
-		return ResponseEntity.ok(HttpStatus.OK);
+		userDb = userService.save(userDb);
+
+		OAuth2AccessToken jwt = loginService.nativeWebLogin(userDb);
+		return ResponseEntity.ok(jwt);
 	}
 
 	/**
@@ -94,7 +103,9 @@ public class MeRest {
 		User userDb = userService.findOne(user.getId());
 		userDb.setPassword(passwordEncoder.encode(dto.getPasswordNew()));
 		userDb.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
-		userService.save(userDb);
-		return ResponseEntity.ok(HttpStatus.OK);
+		userDb = userService.save(userDb);
+
+		OAuth2AccessToken jwt = loginService.nativeWebLogin(userDb);
+		return ResponseEntity.ok(jwt);
 	}
 }
