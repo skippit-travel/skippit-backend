@@ -58,8 +58,9 @@ public class SearchBusinessAccountSpecs {
 	public static Specification<BusinessAccount> available(LocalDate date) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
-			Join<BusinessAccount, Availability> join = root.join("availabilities", JoinType.LEFT);
-			Join<Availability, AvailabilityItem> items = join.join("items", JoinType.LEFT);
+			Join<BusinessAccount, Availability> config = root.join("availabilityConfig", JoinType.LEFT);
+			Join<BusinessAccount, Availability> availabilities = config.join("availabilities", JoinType.LEFT);
+			Join<Availability, AvailabilityItem> items = availabilities.join("items", JoinType.LEFT);
 
 			return criteriaBuilder.and(
 					criteriaBuilder.equal(items.get("date"), date),
