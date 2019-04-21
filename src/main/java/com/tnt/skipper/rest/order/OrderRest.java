@@ -2,10 +2,12 @@ package com.tnt.skipper.rest.order;
 
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.order.OrderDto;
+import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityItem;
 import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.service.account.business.BusinessAccountService;
 import com.tnt.skipper.service.availability.AvailabilityService;
 import com.tnt.skipper.service.order.OrderService;
 import com.tnt.skipper.transform.TransformOrder;
@@ -13,12 +15,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  *
@@ -31,6 +32,7 @@ public class OrderRest {
 
 	private OrderService orderService;
 	private AvailabilityService availabilityService;
+	private BusinessAccountService businessAccountService;
 
 	/**
 	 * Constructor
@@ -38,9 +40,28 @@ public class OrderRest {
 	 * @param orderService
 	 */
 	@Autowired
-	public OrderRest(OrderService orderService, AvailabilityService availabilityService) {
+	public OrderRest(OrderService orderService, AvailabilityService availabilityService, BusinessAccountService businessAccountService) {
 		this.orderService = orderService;
 		this.availabilityService = availabilityService;
+		this.businessAccountService = businessAccountService;
+	}
+
+	/**
+	 *
+	 * @param user
+	 * @return
+	 */
+	@GetMapping
+	public ResponseEntity<?> get(@AuthenticationPrincipal User user) {
+
+		BusinessAccount account = businessAccountService.findByUser(user.getId());
+		List<Order> orders = orderService.findForAccount(account.getId());
+
+		if ( orders == null ) {
+			orders = new ArrayList<>();
+		}
+
+		return ResponseEntity.ok(orders.stream().map(TransformOrder::toDto).collect(Collectors.toList()));
 	}
 
 	/**

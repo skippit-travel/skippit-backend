@@ -2,8 +2,8 @@ package com.tnt.skipper.specifications.availability;
 
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.availability.Availability;
+import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.availability.AvailabilityItem;
-import org.apache.tomcat.jni.Local;
 import org.springframework.data.jpa.domain.Specification;
 
 import javax.persistence.criteria.Join;
@@ -20,8 +20,9 @@ public class AvailabilityItemSpec {
 	public static Specification<AvailabilityItem> account(Long account) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
-			Join<AvailabilityItem, Availability> availabilityJoin = root.join("availability", JoinType.LEFT);
-			Join<Availability, BusinessAccount> accountJoin = availabilityJoin.join("account", JoinType.LEFT);
+			Join<BusinessAccount, Availability> availabilityJoin = root.join("availability", JoinType.LEFT);
+			Join<BusinessAccount, AvailabilityConfig> configJoin = availabilityJoin.join("availabilityConfig", JoinType.LEFT);
+			Join<Availability, BusinessAccount> accountJoin = configJoin.join("account", JoinType.LEFT);
 			return criteriaBuilder.equal(accountJoin.<Long>get("id"), account);
 		};
 	}

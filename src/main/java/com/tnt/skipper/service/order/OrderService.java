@@ -6,6 +6,8 @@ import com.tnt.skipper.service.AbstractService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  *
  * @author TnT
@@ -23,5 +25,14 @@ public class OrderService extends AbstractService<Order, OrderRepository> {
 	@Autowired
 	public OrderService(OrderRepository repo) {
 		super(repo);
+	}
+
+	/**
+	 *
+	 * @param account
+	 * @return
+	 */
+	public List<Order> findForAccount(Long account) {
+		return getRepo().findAllByAccountId(account);
 	}
 }
