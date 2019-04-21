@@ -177,18 +177,18 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @return
 	 */
 	public EditBusinessAccountDto getEditDtoByUser(Long id) {
+		EditBusinessAccountDto dto = new EditBusinessAccountDto();
+
 		Optional<User> user = userRepo.findById(id);
-		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
-
-		if ( assoc == null ) return null;
-
-		EditBusinessAccountDto dto = TransformBusinessAccount.toEditDto(assoc.getAccount());
 		if ( user.isPresent() && user.get().getUserDetails() != null ) {
 			dto.setFirstName(user.get().getUserDetails().getFirstName());
 			dto.setLastName(user.get().getUserDetails().getLastName());
 		}
 
-		return dto;
+		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
+		if ( assoc == null ) return dto;
+
+		return TransformBusinessAccount.setDto(dto, assoc.getAccount());
 	}
 
 	/**
