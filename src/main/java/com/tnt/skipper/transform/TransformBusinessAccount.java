@@ -60,7 +60,7 @@ public class TransformBusinessAccount {
 	 * @return
 	 */
 	public static EditBusinessAccountDto setDto(EditBusinessAccountDto dto, BusinessAccount ent) {
-		dto = TransformBusinessAccount.toEditDtoMin(ent);
+		dto = TransformBusinessAccount.setDtoMin(dto, ent);
 		dto.setLicences(ent.getLicences().stream().map(BaseModel::getId).collect(Collectors.toList()));
 		dto.setLanguages(ent.getLanguages().stream().map(BaseModel::getId).collect(Collectors.toList()));
 		dto.setWorkingAreas(ent.getWorkingAreas().stream().map(BaseModel::getId).collect(Collectors.toList()));
