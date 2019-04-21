@@ -4,6 +4,7 @@ import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
 import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
 import com.tnt.skipper.model.availability.Availability;
+import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.availability.AvailabilityItem;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
@@ -58,7 +59,7 @@ public class SearchBusinessAccountSpecs {
 	public static Specification<BusinessAccount> available(LocalDate date) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
-			Join<BusinessAccount, Availability> config = root.join("availabilityConfig", JoinType.LEFT);
+			Join<BusinessAccount, AvailabilityConfig> config = root.join("availabilityConfig", JoinType.LEFT);
 			Join<BusinessAccount, Availability> availabilities = config.join("availabilities", JoinType.LEFT);
 			Join<Availability, AvailabilityItem> items = availabilities.join("items", JoinType.LEFT);
 
