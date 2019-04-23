@@ -32,6 +32,7 @@ public class TransformOrder {
 	 */
 	public static OrderDto toDto(Order ent) {
 		OrderDto dto = new OrderDto();
+		dto.setId(ent.getId());
 		dto.setFrom(ent.getFrom());
 		dto.setTo(ent.getTo());
 		dto.setPrice(ent.getPrice());
