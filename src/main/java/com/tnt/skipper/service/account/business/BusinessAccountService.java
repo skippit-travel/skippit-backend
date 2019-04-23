@@ -253,13 +253,14 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	public void updateBasics(User user, EditBusinessAccountDto dto) {
 
 		// Save first and last name to UserDetails
-		UserDetails userDetails = user.getUserDetails();
-		if ( userDetails == null ) {
-			userDetails = new UserDetails();
-		}
-		userDetails.setFirstName(dto.getFirstName());
-		userDetails.setLastName(dto.getLastName());
-		userDetailsRepo.save(userDetails);
+		// TODO: Decide wether we want first and last name in profile steps
+//		UserDetails userDetails = user.getUserDetails();
+//		if ( userDetails == null ) {
+//			userDetails = new UserDetails();
+//		}
+//		userDetails.setFirstName(dto.getFirstName());
+//		userDetails.setLastName(dto.getLastName());
+//		userDetailsRepo.save(userDetails);
 
 		// Get the account by id and copy values from dto
 		BusinessAccount account = TransformBusinessAccount.fromEditDto(dto);
