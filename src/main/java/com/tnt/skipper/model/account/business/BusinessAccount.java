@@ -3,9 +3,9 @@ package com.tnt.skipper.model.account.business;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
-import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.BaseModel;
+import com.tnt.skipper.model.file.SkipperFile;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.location.WorkingArea;
@@ -113,6 +113,9 @@ public class BusinessAccount extends BaseModel {
 	@OneToOne(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
 	protected AvailabilityConfig availabilityConfig;
+
+	@OneToMany(cascade = CascadeType.DETACH,fetch = FetchType.LAZY, mappedBy = "account")
+	private List<SkipperFile> photos;
 
 	@JsonProperty
 	@JsonInclude
