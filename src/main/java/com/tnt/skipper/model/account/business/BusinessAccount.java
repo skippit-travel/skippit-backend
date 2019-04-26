@@ -115,6 +115,7 @@ public class BusinessAccount extends BaseModel {
 	protected AvailabilityConfig availabilityConfig;
 
 	@OneToMany(cascade = CascadeType.DETACH,fetch = FetchType.LAZY, mappedBy = "account")
+	@Where(clause = "status = 'ACTIVE'")
 	private List<SkipperFile> photos;
 
 	@JsonProperty

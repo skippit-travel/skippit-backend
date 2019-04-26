@@ -2,6 +2,7 @@ package com.tnt.skipper.dto.account.business;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.base.BaseModelDto;
+import com.tnt.skipper.dto.file.FileDto;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
 import com.tnt.skipper.validation.account.business.BusinessAccountBasicsValidation;
 import com.tnt.skipper.validation.account.business.BusinessAccountLicenceValidation;
@@ -50,4 +51,6 @@ public class EditBusinessAccountDto extends BaseModelDto {
 
 	@NotEmpty(message = "validation.error.characters.null")
 	private List<Long> characters;
+
+	private List<FileDto> photos;
 }

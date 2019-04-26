@@ -65,6 +65,7 @@ public class TransformBusinessAccount {
 		dto.setLanguages(ent.getLanguages().stream().map(BaseModel::getId).collect(Collectors.toList()));
 		dto.setWorkingAreas(ent.getWorkingAreas().stream().map(BaseModel::getId).collect(Collectors.toList()));
 		dto.setCharacters(ent.getCharacters().stream().map(BaseModel::getId).collect(Collectors.toList()));
+		dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
 		return dto;
 	}
 

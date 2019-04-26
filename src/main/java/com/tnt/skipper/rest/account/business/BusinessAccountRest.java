@@ -1,6 +1,7 @@
 package com.tnt.skipper.rest.account.business;
 
 import com.tnt.skipper.dto.account.business.EditBusinessAccountDto;
+import com.tnt.skipper.dto.file.FileDto;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.file.SkipperFile;
 import com.tnt.skipper.model.user.User;
@@ -140,7 +141,6 @@ public class BusinessAccountRest {
 	 */
 	@PostMapping(value = "/photos")
 	public ResponseEntity<?> upload(@AuthenticationPrincipal User user, @RequestParam MultipartFile[] files) throws IOException {
-		boolean error = Boolean.FALSE;
 
 		// Get account for user
 		BusinessAccount account = businessAccountService.findByUser(user.getId());
@@ -157,12 +157,12 @@ public class BusinessAccountRest {
 			return new ResponseEntity<>("Please select a photo", HttpStatus.NO_CONTENT);
 		}
 
-		List<Long> photoIds = new ArrayList<>(); // Array list to hold created photos ids
 		File directory = new File(PHOTOS_PATH); // Create directory if it does not exist
 		if ( !directory.exists() ) {
 			directory.mkdirs();
 		}
 
+		List<FileDto> photoDtos = new ArrayList<>(); // Array list to hold created photos ids
 		for ( MultipartFile file:files ) {
 
 			// Save photos
@@ -175,7 +175,6 @@ public class BusinessAccountRest {
 			photo.setOriginalSize(file.getSize());
 			photo.setAccount(account);
 			photo = skipperFileService.save(photo);
-
 
 			// Generate 3 sizes of the same image
 			BufferedImage image = null;
@@ -198,11 +197,33 @@ public class BusinessAccountRest {
 			Files.write(Paths.get(imagePath + SkipperFile.SIZE_LARGE + ".jpg"), SkipperFileService.convertToBytes(SkipperFileService.dropAlpha(large)));
 
 			// Add photo id to the response object
-			photoIds.add(photo.getId());
+			FileDto photoDto = new FileDto();
+			photoDto.setId(photo.getId());
+			photoDto.setFilename(photo.getFilename());
+			photoDtos.add(photoDto);
 		}
 
 		// Send the response
-		return ResponseEntity.status(HttpStatus.CREATED).body(photoIds);
+		return ResponseEntity.status(HttpStatus.CREATED).body(photoDtos);
+	}
+
+	/**
+	 * Step 2 - Photos
+	 * Delete photos
+	 *
+	 * @param user
+	 * @param id
+	 * @return
+	 */
+	@DeleteMapping(value = "/photos/{id}")
+	public ResponseEntity<?> deletePhoto(@AuthenticationPrincipal User user, @PathVariable Long id) {
+		// TODO: check if logged ing user is the owner of the photo before deleting
+
+		// Delete the photo
+		skipperFileService.delete(id);
+
+		// Send the response
+		return ResponseEntity.ok(HttpStatus.OK);
 	}
 
 	/**
