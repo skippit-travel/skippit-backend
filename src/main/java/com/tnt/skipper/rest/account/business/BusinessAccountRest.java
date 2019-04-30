@@ -1,6 +1,6 @@
 package com.tnt.skipper.rest.account.business;
 
-import com.tnt.skipper.dto.account.business.EditBusinessAccountDto;
+import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.file.FileDto;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.file.SkipperFile;
@@ -20,14 +20,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.ImageIO;
-import javax.validation.Valid;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
@@ -81,52 +79,19 @@ public class BusinessAccountRest {
 	}
 
 	/**
-	 *
-	 * @param user
-	 * @param dto
-	 * @return
-	 */
-	@PostMapping
-	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @Valid @RequestBody EditBusinessAccountDto dto) {
-		logger.info("Creating account for user: " + user.getEmail());
-
-		// Create new account with associations
-		BusinessAccount account = businessAccountService.createAccount(user, dto);
-
-		// Create new access token after completing profile
-		OAuth2AccessToken jwtToken = loginService.nativeWebLogin(user);
-
-		// Send the response
-		return new ResponseEntity<>(jwtToken, HttpStatus.CREATED);
-	}
-
-	/**
-	 *
-	 * @param user
-	 * @param dto
-	 * @return
-	 */
-	@PutMapping
-	public ResponseEntity<?> put(@AuthenticationPrincipal User user, @Valid @RequestBody EditBusinessAccountDto dto) {
-
-		// Update account values and associations
-		businessAccountService.updateAccount(dto);
-
-		// Send the response
-		return new ResponseEntity<>(HttpStatus.OK, HttpStatus.OK);
-	}
-
-	/**
 	 * Step 1 - Basics
 	 * @param user
 	 * @param dto
 	 * @return
 	 */
 	@PutMapping(value = "/basics")
-	public ResponseEntity<?> basics(@AuthenticationPrincipal User user, @Validated({ BusinessAccountBasicsValidation.class }) @RequestBody EditBusinessAccountDto dto) {
+	public ResponseEntity<?> basics(@AuthenticationPrincipal User user, @Validated({ BusinessAccountBasicsValidation.class }) @RequestBody BusinessAccountDto dto) {
 
 		// Update account basics
-		businessAccountService.updateBasics(user, dto);
+		BusinessAccount account = businessAccountService.updateBasics(user, dto);
+
+		// Validate and update status
+		businessAccountService.validateAndUpdateStatus(account);
 
 		// Send the response
 		return ResponseEntity.ok(HttpStatus.OK);
@@ -203,6 +168,9 @@ public class BusinessAccountRest {
 			photoDtos.add(photoDto);
 		}
 
+		// Validate and update status
+		businessAccountService.validateAndUpdateStatus(account);
+
 		// Send the response
 		return ResponseEntity.status(HttpStatus.CREATED).body(photoDtos);
 	}
@@ -217,7 +185,7 @@ public class BusinessAccountRest {
 	 */
 	@DeleteMapping(value = "/photos/{id}")
 	public ResponseEntity<?> deletePhoto(@AuthenticationPrincipal User user, @PathVariable Long id) {
-		// TODO: check if logged ing user is the owner of the photo before deleting
+		// TODO: check if logged in user is the owner of the photo before deleting
 
 		// Delete the photo
 		skipperFileService.delete(id);
@@ -234,10 +202,14 @@ public class BusinessAccountRest {
 	 * @return
 	 */
 	@PutMapping(value = "/characteristics")
-	public ResponseEntity<?> characteristics(@AuthenticationPrincipal User user, @Validated({ BusinessAccountCharacteristicsValidation.class }) @RequestBody EditBusinessAccountDto dto) {
+	public ResponseEntity<?> characteristics(@AuthenticationPrincipal User user, @Validated({ BusinessAccountCharacteristicsValidation.class }) @RequestBody BusinessAccountDto dto) {
 
 		// Update account characteristics
 		businessAccountService.updateCharacteristics(dto);
+
+		// Validate and update status
+		BusinessAccount account = businessAccountService.findByUser(user.getId());
+		businessAccountService.validateAndUpdateStatus(account);
 
 		// Send the response
 		return ResponseEntity.ok(HttpStatus.OK);
@@ -250,10 +222,14 @@ public class BusinessAccountRest {
 	 * @return
 	 */
 	@PutMapping(value = "/licence")
-	public ResponseEntity<?> licence(@AuthenticationPrincipal User user, @Validated({ BusinessAccountLicenceValidation.class }) @RequestBody EditBusinessAccountDto dto) {
+	public ResponseEntity<?> licence(@AuthenticationPrincipal User user, @Validated({ BusinessAccountLicenceValidation.class }) @RequestBody BusinessAccountDto dto) {
 
 		// Update account licence
 		businessAccountService.updateLicence(dto);
+
+		// Validate and update status
+		BusinessAccount account = businessAccountService.findByUser(user.getId());
+		businessAccountService.validateAndUpdateStatus(account);
 
 		// Send the response
 		return ResponseEntity.ok(HttpStatus.OK);
@@ -267,10 +243,14 @@ public class BusinessAccountRest {
 	 * @return
 	 */
 	@PutMapping(value = "/character")
-	public ResponseEntity<?> character(@AuthenticationPrincipal User user, @Validated({ BusinessAccountCharacterValidation.class }) @RequestBody EditBusinessAccountDto dto) {
+	public ResponseEntity<?> character(@AuthenticationPrincipal User user, @Validated({ BusinessAccountCharacterValidation.class }) @RequestBody BusinessAccountDto dto) {
 
 		// Update account character
 		businessAccountService.updateCharacter(dto);
+
+		// Validate and update status
+		BusinessAccount account = businessAccountService.findByUser(user.getId());
+		businessAccountService.validateAndUpdateStatus(account);
 
 		// Send the response
 		return ResponseEntity.ok(HttpStatus.OK);

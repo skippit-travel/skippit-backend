@@ -1,9 +1,7 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
-import com.tnt.skipper.dto.account.business.EditBusinessAccountDto;
 import com.tnt.skipper.model.account.business.BusinessAccount;
-import com.tnt.skipper.model.base.BaseModel;
 import org.springframework.util.StringUtils;
 
 import java.util.stream.Collectors;
@@ -32,16 +30,6 @@ public class TransformBusinessAccount {
 		return ent;
 	}
 
-	public static BusinessAccount fromEditDto(EditBusinessAccountDto dto) {
-		if ( dto == null ) return null;
-		BusinessAccount ent = new BusinessAccount();
-		ent = TransformBase.fromDto(ent, dto);
-		ent.setBio(StringUtils.trimWhitespace(dto.getBio()));
-		ent.setPhone(StringUtils.trimWhitespace(dto.getPhone()));
-		ent.setBirthday(dto.getBirthday());
-		return ent;
-	}
-
 	/**
 	 *
 	 * @return
@@ -52,6 +40,7 @@ public class TransformBusinessAccount {
 		dto.setLanguages(ent.getLanguages().stream().collect(Collectors.toList()));
 		dto.setWorkingAreas(ent.getWorkingAreas().stream().collect(Collectors.toList()));
 		dto.setCharacters(ent.getCharacters().stream().collect(Collectors.toList()));
+		dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
 		return dto;
 	}
 
@@ -59,12 +48,12 @@ public class TransformBusinessAccount {
 	 *
 	 * @return
 	 */
-	public static EditBusinessAccountDto setDto(EditBusinessAccountDto dto, BusinessAccount ent) {
+	public static BusinessAccountDto setDto(BusinessAccountDto dto, BusinessAccount ent) {
 		dto = TransformBusinessAccount.setDtoMin(dto, ent);
-		dto.setLicences(ent.getLicences().stream().map(BaseModel::getId).collect(Collectors.toList()));
-		dto.setLanguages(ent.getLanguages().stream().map(BaseModel::getId).collect(Collectors.toList()));
-		dto.setWorkingAreas(ent.getWorkingAreas().stream().map(BaseModel::getId).collect(Collectors.toList()));
-		dto.setCharacters(ent.getCharacters().stream().map(BaseModel::getId).collect(Collectors.toList()));
+		dto.setLicences(ent.getLicences().stream().collect(Collectors.toList()));
+		dto.setLanguages(ent.getLanguages().stream().collect(Collectors.toList()));
+		dto.setWorkingAreas(ent.getWorkingAreas().stream().collect(Collectors.toList()));
+		dto.setCharacters(ent.getCharacters().stream().collect(Collectors.toList()));
 		dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
 		return dto;
 	}
@@ -83,13 +72,7 @@ public class TransformBusinessAccount {
 		return dto;
 	}
 
-	public static EditBusinessAccountDto toEditDtoMin(BusinessAccount ent) {
-		EditBusinessAccountDto dto = new EditBusinessAccountDto();
-		dto = setDtoMin(dto, ent);
-		return dto;
-	}
-
-	public static EditBusinessAccountDto setDtoMin(EditBusinessAccountDto dto, BusinessAccount ent) {
+	public static BusinessAccountDto setDtoMin(BusinessAccountDto dto, BusinessAccount ent) {
 		dto = TransformBase.toDto(dto, ent);
 		dto.setBio(ent.getBio());
 		dto.setPhone(ent.getPhone());
@@ -110,5 +93,11 @@ public class TransformBusinessAccount {
 		dto.setWorkingAreas(ent.getWorkingAreas().stream().collect(Collectors.toList()));
 		dto.setCharacters(ent.getCharacters().stream().collect(Collectors.toList()));
 		return dto;
+	}
+
+	public static void copyBasics(BusinessAccountDto dto, BusinessAccount ent) {
+		ent.setBio(dto.getBio());
+		ent.setPhone(dto.getPhone());
+		ent.setBirthday(dto.getBirthday());
 	}
 }

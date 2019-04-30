@@ -73,7 +73,7 @@ public class BusinessAccount extends BaseModel {
 	@Where(clause = "status = 'ACTIVE'")
 	private List<BusinessAccountTypeAssoc> typeAssocs;
 
-	@ManyToMany(cascade = CascadeType.DETACH)
+	@ManyToMany
 	@JoinTable(
 			name = "skpr_business_account_licence_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
@@ -81,7 +81,7 @@ public class BusinessAccount extends BaseModel {
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
 	private Set<Licence> licences;
 
-	@ManyToMany(cascade = CascadeType.DETACH)
+	@ManyToMany
 	@JoinTable(
 			name = "skpr_business_account_language_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),

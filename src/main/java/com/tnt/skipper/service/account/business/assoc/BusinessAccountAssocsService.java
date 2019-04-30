@@ -1,11 +1,10 @@
 package com.tnt.skipper.service.account.business.assoc;
 
-import com.tnt.skipper.dto.account.business.EditBusinessAccountDto;
-import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
 import com.tnt.skipper.model.account.business.assoc.*;
+import com.tnt.skipper.model.base.BaseModel;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.location.WorkingArea;
@@ -77,42 +76,6 @@ public class BusinessAccountAssocsService {
 		this.businessAccountLanguageAssocRepo = businessAccountLanguageAssocRepo;
 		this.businessAccountCharacterAssocRepo = businessAccountCharacterAssocRepo;
 		this.businessAccountWorkingAreaAssocRepo = businessAccountWorkingAreaAssocRepo;
-	}
-
-	/**
-	 * Create new BusinessAccountTypeAssocs
-	 * Create new BusinessAccountLicenceAssocs
-	 * Create new BusinessAccountLanguageAssocs
-	 * Create new BusinessAccountWorkingAreaAssocs
-	 * Create new BusinessAccountCharacterAssocs
-	 *
-	 * @param account
-	 * @param dto
-	 */
-	public void createAssociations(BusinessAccount account, EditBusinessAccountDto dto) {
-		createTypeAssociations(account, dto.getTypes());
-		createLicenceAssociations(account, dto.getLicences());
-		createLanguageAssociations(account, dto.getLanguages());
-		createWorkingAreaAssociations(account, dto.getWorkingAreas());
-		createCharacterAssociations(account, dto.getCharacters());
-	}
-
-	/**
-	 * Update new BusinessAccountTypeAssocs
-	 * Update BusinessAccountLicenceAssocs
-	 * Update BusinessAccountLanguageAssocs
-	 * Update BusinessAccountWorkingAreaAssocs
-	 * Update BusinessAccountCharacterAssocs
-	 *
-	 * @param account
-	 * @param dto
-	 */
-	public void updateAssociations(BusinessAccount account, EditBusinessAccountDto dto) {
-		updateTypeAssociations(account, dto.getTypes());
-		updateLicenceAssociations(account, dto.getLicences());
-		updateLanguageAssociations(account, dto.getLanguages());
-		updateWorkingAreaAssociations(account, dto.getWorkingAreas());
-		updateCharactersAssociations(account, dto.getCharacters());
 	}
 
 	/**
@@ -210,10 +173,15 @@ public class BusinessAccountAssocsService {
 	/**
 	 * Update BusinessAccount - Licence association
 	 * @param account
-	 * @param licenceIds
+	 * @param licences
 	 */
-	public void updateLicenceAssociations(BusinessAccount account, List<Long> licenceIds) {
+	public void updateLicenceAssociations(BusinessAccount account, List<Licence> licences) {
 		List<BusinessAccountLicenceAssoc> licenceAssocs = businessAccountLicenceAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
+
+		List<Long> licenceIds = licences
+				.stream()
+				.map(BaseModel::getId)
+				.collect(Collectors.toList());
 
 		// Delete the old associations
 		List<Long> toDelete = licenceAssocs
@@ -238,10 +206,15 @@ public class BusinessAccountAssocsService {
 	/**
 	 * Update BusinessAccount - Language association
 	 * @param account
-	 * @param langIds
+	 * @param languages
 	 */
-	public void updateLanguageAssociations(BusinessAccount account, List<Long> langIds) {
+	public void updateLanguageAssociations(BusinessAccount account, List<Language> languages) {
 		List<BusinessAccountLanguageAssoc> langAssocs = businessAccountLanguageAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
+
+		List<Long> langIds = languages
+				.stream()
+				.map(BaseModel::getId)
+				.collect(Collectors.toList());
 
 		// Delete the old associations
 		List<Long> toDelete = langAssocs
@@ -266,10 +239,15 @@ public class BusinessAccountAssocsService {
 	/**
 	 * Update BusinessAccount - WorkingArea association
 	 * @param account
-	 * @param workingAreaIds
+	 * @param workingAreas
 	 */
-	public void updateWorkingAreaAssociations(BusinessAccount account, List<Long> workingAreaIds) {
+	public void updateWorkingAreaAssociations(BusinessAccount account, List<WorkingArea> workingAreas) {
 		List<BusinessAccountWorkingAreaAssoc> workingAreaAssocs = businessAccountWorkingAreaAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
+
+		List<Long> workingAreaIds = workingAreas
+				.stream()
+				.map(BaseModel::getId)
+				.collect(Collectors.toList());
 
 		// Delete the old associations
 		List<Long> toDelete = workingAreaAssocs
@@ -294,10 +272,15 @@ public class BusinessAccountAssocsService {
 	/**
 	 * Update BusinessAccount - Character association
 	 * @param account
-	 * @param characterIds
+	 * @param characters
 	 */
-	public void updateCharactersAssociations(BusinessAccount account, List<Long> characterIds) {
+	public void updateCharactersAssociations(BusinessAccount account, List<Character> characters) {
 		List<BusinessAccountCharacterAssoc> characterAssocs = businessAccountCharacterAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
+
+		List<Long> characterIds = characters
+				.stream()
+				.map(BaseModel::getId)
+				.collect(Collectors.toList());
 
 		// Delete the old associations
 		List<Long> toDelete = characterAssocs

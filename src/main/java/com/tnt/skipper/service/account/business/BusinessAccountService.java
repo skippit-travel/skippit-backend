@@ -1,12 +1,11 @@
 package com.tnt.skipper.service.account.business;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
-import com.tnt.skipper.dto.account.business.EditBusinessAccountDto;
 import com.tnt.skipper.dto.search.Filters;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.account.business.assoc.UserBusinessAccountAssoc;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.repository.account.business.BusinessAccountRepository;
 import com.tnt.skipper.repository.account.business.assoc.UserBusinessAccountAssocRepository;
 import com.tnt.skipper.repository.user.UserDetailsRepository;
@@ -17,6 +16,10 @@ import com.tnt.skipper.specifications.base.BaseModelSpecs;
 import com.tnt.skipper.specifications.search.account.business.SearchBusinessAccountSpecs;
 import com.tnt.skipper.transform.TransformBusinessAccount;
 import com.tnt.skipper.utils.ListUtils;
+import com.tnt.skipper.validation.account.business.BusinessAccountBasicsValidation;
+import com.tnt.skipper.validation.account.business.BusinessAccountCharacteristicsValidation;
+import com.tnt.skipper.validation.account.business.BusinessAccountLicenceValidation;
+import com.tnt.skipper.validation.account.business.BusinessAccountPhotosValidation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,8 +30,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
+import javax.validation.ConstraintViolation;
+import javax.validation.Validator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -41,6 +47,9 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	public static final String SPRING_KEY = "com.tnt.skipper.service.account.business.BusinessAccountService";
 
 	private Logger logger = LoggerFactory.getLogger(this.getClass());
+
+	@Autowired
+	private Validator validator;
 
 	private UserRepository userRepo;
 	private UserDetailsRepository userDetailsRepo;
@@ -81,7 +90,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param size
 	 * @return
 	 */
-	public Page<EditBusinessAccountDto> search(Filters filters, Integer page, Integer size) {
+	public Page<BusinessAccountDto> search(Filters filters, Integer page, Integer size) {
 		Sort sort = Sort.by(Sort.Direction.DESC, "insertedAt");
 		Pageable pageable = PageRequest.of(page, size, sort);
 
@@ -130,7 +139,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 		List<UserBusinessAccountAssoc> userAssocs = userAccountAssocRepo.findAllByAccountIdIn(ids);
 
 		return baPage
-				.map(TransformBusinessAccount::toEditDtoMin)
+				.map(TransformBusinessAccount::toDtoMin)
 				.map(dto -> {
 					Optional<UserBusinessAccountAssoc> assoc = userAssocs
 							.stream()
@@ -176,8 +185,8 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param id
 	 * @return
 	 */
-	public EditBusinessAccountDto getEditDtoByUser(Long id) {
-		EditBusinessAccountDto dto = new EditBusinessAccountDto();
+	public BusinessAccountDto getEditDtoByUser(Long id) {
+		BusinessAccountDto dto = new BusinessAccountDto();
 
 		Optional<User> user = userRepo.findById(id);
 		if ( user.isPresent() && user.get().getUserDetails() != null ) {
@@ -192,28 +201,12 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	}
 
 	/**
-	 * Create new BusinessAccount with associations
 	 *
-	 * @param user
-	 * @param dto
-	 * @return
+	 * @param id
+	 * @param status
 	 */
-	public BusinessAccount createAccount(User user, EditBusinessAccountDto dto) {
-
-		// Save new BusinessAccount
-		BusinessAccount account = save(TransformBusinessAccount.fromEditDto(dto));
-		logger.info("Created skipper account with id: " + account.getId());
-
-		// Save new User - Skipper association
-		UserBusinessAccountAssoc ubaAssoc = new UserBusinessAccountAssoc(user, account);
-		userAccountAssocRepo.save(ubaAssoc);
-		logger.info("Created association between user: " + user.getId() + " and skipper account: " + account.getId() + " with assoc id: " + ubaAssoc.getId());
-
-		// Create associations with Licences, Languages, Characters and WorkingAreas
-		businessAccountAssocsService.createAssociations(account, dto);
-
-		// Return new BusinessAccount
-		return account;
+	public void updateStatus(Long id, Status status) {
+		getRepo().updateStatus(id, status);
 	}
 
 	/**
@@ -221,59 +214,25 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 *
 	 * @param dto
 	 */
-	public void updateAccount(EditBusinessAccountDto dto) {
+	public BusinessAccount updateBasics(User user, BusinessAccountDto dto) {
 
-		// Save first and last name to UserDetails
-		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByAccountId(dto.getId());
-		User user = assoc.getUser();
-		UserDetails userDetails = user.getUserDetails();
-		if ( userDetails == null ) {
-			userDetails = new UserDetails();
-		}
-		userDetails.setFirstName(dto.getFirstName());
-		userDetails.setLastName(dto.getLastName());
-		userDetails = userDetailsRepo.save(userDetails);
+		// Get the account from database
+		BusinessAccount account = findOne(dto.getId());
 
-		user.setUserDetails(userDetails);
-		userRepo.save(user);
-
-		// Get the account by id and copy values from dto
-		BusinessAccount account = TransformBusinessAccount.fromEditDto(dto);
-		save(account);
-
-		// Update Associations
-		businessAccountAssocsService.updateAssociations(account, dto);
-	}
-
-	/**
-	 * Update account values and associations
-	 *
-	 * @param dto
-	 */
-	public void updateBasics(User user, EditBusinessAccountDto dto) {
-
-		// Save first and last name to UserDetails
-		// TODO: Decide wether we want first and last name in profile steps
-//		UserDetails userDetails = user.getUserDetails();
-//		if ( userDetails == null ) {
-//			userDetails = new UserDetails();
-//		}
-//		userDetails.setFirstName(dto.getFirstName());
-//		userDetails.setLastName(dto.getLastName());
-//		userDetailsRepo.save(userDetails);
-
-		// Get the account by id and copy values from dto
-		BusinessAccount account = TransformBusinessAccount.fromEditDto(dto);
+		// Copy basics and save
+		TransformBusinessAccount.copyBasics(dto, account);
 		account = save(account);
 		logger.info("Update skipper account with id: " + account.getId());
 
-		// If account id null create associate new account with user
+		// If account id null associate new account with user
 		if ( dto.getId() == null ) {
 			// Save new User - Skipper association
 			UserBusinessAccountAssoc ubaAssoc = new UserBusinessAccountAssoc(user, account);
 			userAccountAssocRepo.save(ubaAssoc);
 			logger.info("Created association between user: " + user.getId() + " and skipper account: " + account.getId() + " with assoc id: " + ubaAssoc.getId());
 		}
+
+		return account;
 	}
 
 	/**
@@ -281,8 +240,8 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 *
 	 * @param dto
 	 */
-	public void updateCharacteristics(EditBusinessAccountDto dto) {
-		BusinessAccount account = TransformBusinessAccount.fromEditDto(dto);
+	public void updateCharacteristics(BusinessAccountDto dto) {
+		BusinessAccount account = TransformBusinessAccount.fromDto(dto);
 		businessAccountAssocsService.updateTypeAssociations(account, dto.getTypes());
 		businessAccountAssocsService.updateLanguageAssociations(account, dto.getLanguages());
 		businessAccountAssocsService.updateWorkingAreaAssociations(account, dto.getWorkingAreas());
@@ -293,8 +252,8 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 *
 	 * @param dto
 	 */
-	public void updateLicence(EditBusinessAccountDto dto) {
-		BusinessAccount account = TransformBusinessAccount.fromEditDto(dto);
+	public void updateLicence(BusinessAccountDto dto) {
+		BusinessAccount account = TransformBusinessAccount.fromDto(dto);
 		businessAccountAssocsService.updateLicenceAssociations(account, dto.getLicences());
 	}
 
@@ -303,9 +262,36 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 *
 	 * @param dto
 	 */
-	public void updateCharacter(EditBusinessAccountDto dto) {
-		BusinessAccount account = TransformBusinessAccount.fromEditDto(dto);
+	public void updateCharacter(BusinessAccountDto dto) {
+		BusinessAccount account = TransformBusinessAccount.fromDto(dto);
 		businessAccountAssocsService.updateCharactersAssociations(account, dto.getCharacters());
+	}
+
+	/**
+	 *
+	 * @param account
+	 */
+	public void validateAndUpdateStatus(BusinessAccount account) {
+
+		// Find user for account
+		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByAccountId(account.getId());
+		User user = assoc.getUser();
+
+		// Transform entity to dto
+		BusinessAccountDto dto = TransformBusinessAccount.toDto(account);
+		dto.setFirstName(user.getUserDetails().getFirstName());
+		dto.setLastName(user.getUserDetails().getLastName());
+
+		// If no validation errors set status to ACTIVE
+		Set<ConstraintViolation<BusinessAccountDto>> errors = validator.validate(
+				dto,
+				BusinessAccountBasicsValidation.class,
+				BusinessAccountPhotosValidation.class,
+				BusinessAccountLicenceValidation.class,
+				BusinessAccountCharacteristicsValidation.class);
+		if ( ListUtils.isEmpty(errors) ) {
+			updateStatus(account.getId(), Status.ACTIVE);
+		}
 	}
 
 	/**

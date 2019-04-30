@@ -1,6 +1,6 @@
 package com.tnt.skipper.rest.search;
 
-import com.tnt.skipper.dto.account.business.EditBusinessAccountDto;
+import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.search.Filters;
 import com.tnt.skipper.service.account.business.BusinessAccountService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,7 +34,7 @@ public class SearchBusinessAccountRest {
 			Filters filters,
 			@RequestParam(name = "page", required = false) Integer page,
 			@RequestParam(name = "size", required = false) Integer size) {
-		Page<EditBusinessAccountDto> accounts = businessAccountService.search(filters, page != null ? page : 0, size != null ? size : 6);
+		Page<BusinessAccountDto> accounts = businessAccountService.search(filters, page != null ? page : 0, size != null ? size : 6);
 		return ResponseEntity.ok(accounts);
 	}
 
