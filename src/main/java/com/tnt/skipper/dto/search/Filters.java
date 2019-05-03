@@ -19,6 +19,7 @@ public class Filters implements Serializable {
 
 	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
 	private LocalDate date;
+	private Integer days;
 	private List<BusinessAccountType> types;
 	private List<String> languages;
 	private List<String> characters;

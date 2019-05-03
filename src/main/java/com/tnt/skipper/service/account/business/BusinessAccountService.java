@@ -130,7 +130,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 				specs = specs.and(SearchBusinessAccountSpecs.worksIn(filters.getWorkingAreas()));
 			}
 			if ( filters.getDate() != null ) {
-				specs = specs.and(SearchBusinessAccountSpecs.available(filters.getDate()));
+				specs = specs.and(SearchBusinessAccountSpecs.available(filters.getDate(), filters.getDays()));
 			}
 		}
 

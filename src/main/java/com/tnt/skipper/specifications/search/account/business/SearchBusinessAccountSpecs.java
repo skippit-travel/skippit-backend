@@ -11,10 +11,16 @@ import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.tag.Character;
 import com.tnt.skipper.model.location.WorkingArea;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.expression.common.ExpressionUtils;
 
+import javax.persistence.criteria.Expression;
 import javax.persistence.criteria.Join;
 import javax.persistence.criteria.JoinType;
+import javax.persistence.criteria.Predicate;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -56,15 +62,23 @@ public class SearchBusinessAccountSpecs {
 		};
 	}
 
-	public static Specification<BusinessAccount> available(LocalDate date) {
+	// TODO: we need to fetch the account for which there are availability items for all days
+	public static Specification<BusinessAccount> available(LocalDate date, Integer days) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
 			Join<BusinessAccount, AvailabilityConfig> config = root.join("availabilityConfig", JoinType.LEFT);
 			Join<BusinessAccount, Availability> availabilities = config.join("availabilities", JoinType.LEFT);
 			Join<Availability, AvailabilityItem> items = availabilities.join("items", JoinType.LEFT);
 
+			List<Predicate> daysArray = new ArrayList<>();
+			daysArray.add(criteriaBuilder.equal(items.get("date"), date));
+			for ( int i=1; i<=days - 1; i++ ) {
+				daysArray.add(criteriaBuilder.equal(items.get("date"), date.plusDays(i)));
+			}
+
 			return criteriaBuilder.and(
-					criteriaBuilder.equal(items.get("date"), date),
+//					criteriaBuilder.equal(items.get("date"), date),
+					items.get("date").in(daysArray),
 					criteriaBuilder.equal(items.get("status"), Status.AVAILABLE)
 			);
 		};
