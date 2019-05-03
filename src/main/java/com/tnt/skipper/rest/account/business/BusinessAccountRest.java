@@ -190,6 +190,12 @@ public class BusinessAccountRest {
 		// Delete the photo
 		skipperFileService.delete(id);
 
+		// Get account for user
+		BusinessAccount account = businessAccountService.findByUser(user.getId());
+
+		// Validate and update status
+		businessAccountService.validateAndUpdateStatus(account);
+
 		// Send the response
 		return ResponseEntity.ok(HttpStatus.OK);
 	}

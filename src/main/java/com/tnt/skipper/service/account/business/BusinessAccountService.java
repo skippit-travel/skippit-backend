@@ -292,6 +292,9 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 		if ( ListUtils.isEmpty(errors) ) {
 			updateStatus(account.getId(), Status.ACTIVE);
 		}
+		else {
+			updateStatus(account.getId(), Status.PENDING);
+		}
 	}
 
 	/**
