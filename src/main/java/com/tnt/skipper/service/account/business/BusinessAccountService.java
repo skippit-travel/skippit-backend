@@ -140,7 +140,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	public BusinessAccountDto getDtoById(Long id) {
 		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByAccountId(id);
 		BusinessAccount account = findOne(id);
-		BusinessAccountDto dto = TransformBusinessAccount.toDtoPublic(account);
+		BusinessAccountDto dto = TransformBusinessAccount.toDto(account);
 		if ( assoc != null && assoc.getUser() != null && assoc.getUser().getUserDetails() != null ) {
 			dto.setFirstName(assoc.getUser().getUserDetails().getFirstName());
 			dto.setLastName(assoc.getUser().getUserDetails().getLastName());
