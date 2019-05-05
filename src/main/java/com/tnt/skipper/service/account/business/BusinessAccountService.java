@@ -94,27 +94,6 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 		Sort sort = Sort.by(Sort.Direction.DESC, "insertedAt");
 		Pageable pageable = PageRequest.of(page, size, sort);
 
-//		Page<Object[]> idsPage = getRepo().searchIds(pageable, Arrays.asList(BusinessAccountType.SKIPPER));
-//		List<Long> ids = idsPage.getContent().stream().map(o -> Long.valueOf(o[0].toString())).collect(Collectors.toList());
-//		List<BusinessAccount> accounts = getRepo().findAllByIdIn(ids);
-//		List<UserBusinessAccountAssoc> userAssocs = userAccountAssocRepo.findAllByAccountIdIn(ids);
-//
-//		return idsPage
-//				.map(idPage -> idPage[0])
-//				.map(id -> accounts.stream().filter(a -> id.equals(a.getId())).findFirst().get())
-//				.map(BusinessAccount::toDtoMin)
-//				.map(dto -> {
-//					Optional<UserBusinessAccountAssoc> assoc = userAssocs
-//							.stream()
-//							.filter(ua -> dto.getId().equals(ua.getAccount().getId()))
-//							.findFirst();
-//					if ( assoc.isPresent() && assoc.get().getUser().getUserDetails()!= null ) {
-//						dto.setFirstName(assoc.get().getUser().getUserDetails().getFirstName());
-//						dto.setLastName(assoc.get().getUser().getUserDetails().getLastName());
-//					}
-//					return dto;
-//				});
-
 		Specification<BusinessAccount> specs = Specification.where(BaseModelSpecs.isActive());
 		if ( filters != null ) {
 			if ( !ListUtils.isEmpty(filters.getTypes()) ) {
@@ -217,7 +196,9 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	public BusinessAccount updateBasics(User user, BusinessAccountDto dto) {
 
 		// Get the account from database
-		BusinessAccount account = findOne(dto.getId());
+		BusinessAccount account = dto.getId() == null
+				? new BusinessAccount()
+				: findOne(dto.getId());
 
 		// Copy basics and save
 		TransformBusinessAccount.copyBasics(dto, account);
