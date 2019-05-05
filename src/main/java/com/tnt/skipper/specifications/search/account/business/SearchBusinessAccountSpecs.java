@@ -8,19 +8,13 @@ import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.availability.AvailabilityItem;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
-import com.tnt.skipper.model.tag.Character;
 import com.tnt.skipper.model.location.WorkingArea;
+import com.tnt.skipper.model.tag.Character;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.expression.common.ExpressionUtils;
 
-import javax.persistence.criteria.Expression;
-import javax.persistence.criteria.Join;
-import javax.persistence.criteria.JoinType;
-import javax.persistence.criteria.Predicate;
+import javax.persistence.criteria.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -62,25 +56,40 @@ public class SearchBusinessAccountSpecs {
 		};
 	}
 
-	// TODO: we need to fetch the account for which there are availability items for all days
 	public static Specification<BusinessAccount> available(LocalDate date, Integer days) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
+
+			Integer daysCount = days != null ? days : 1;
+
 			Join<BusinessAccount, AvailabilityConfig> config = root.join("availabilityConfig", JoinType.LEFT);
-			Join<BusinessAccount, Availability> availabilities = config.join("availabilities", JoinType.LEFT);
+			Join<AvailabilityConfig, Availability> availabilities = config.join("availabilities", JoinType.LEFT);
 			Join<Availability, AvailabilityItem> items = availabilities.join("items", JoinType.LEFT);
 
-			List<Predicate> daysArray = new ArrayList<>();
-			daysArray.add(criteriaBuilder.equal(items.get("date"), date));
-			for ( int i=1; i<=days - 1; i++ ) {
-				daysArray.add(criteriaBuilder.equal(items.get("date"), date.plusDays(i)));
+			List<Predicate> daysPreds = new ArrayList<>();
+			daysPreds.add(getDateSub(query, criteriaBuilder, availabilities, date));
+			for ( int i=1; i<=daysCount - 1; i++ ) {
+				daysPreds.add(getDateSub(query, criteriaBuilder, availabilities, date.plusDays(i)));
 			}
 
-			return criteriaBuilder.and(
-//					criteriaBuilder.equal(items.get("date"), date),
-					items.get("date").in(daysArray),
-					criteriaBuilder.equal(items.get("status"), Status.AVAILABLE)
-			);
+			return criteriaBuilder.and(daysPreds.toArray(new Predicate[] {}));
 		};
+	}
+
+	private static Predicate getDateSub(
+			CriteriaQuery query,
+			CriteriaBuilder criteriaBuilder,
+			Join<AvailabilityConfig, Availability> availabilities,
+			LocalDate date) {
+
+		Subquery<Long> sub = query.subquery(Long.class);
+		Root<AvailabilityItem> subRoot = sub.from(AvailabilityItem.class);
+		sub.select(subRoot.get("id"));
+		sub.where(
+				criteriaBuilder.equal(availabilities.get("id"), subRoot.get("availability").get("id")),
+				criteriaBuilder.equal(subRoot.get("status"), Status.AVAILABLE),
+				criteriaBuilder.equal(subRoot.get("date"), date)
+		);
+		return criteriaBuilder.exists(sub);
 	}
 }
