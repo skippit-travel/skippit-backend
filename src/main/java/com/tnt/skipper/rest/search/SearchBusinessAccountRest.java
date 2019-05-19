@@ -5,6 +5,7 @@ import com.tnt.skipper.dto.search.Filters;
 import com.tnt.skipper.service.account.business.BusinessAccountService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -40,6 +41,9 @@ public class SearchBusinessAccountRest {
 
 	@GetMapping(value = "/{id}")
 	public ResponseEntity<?> searchById(@PathVariable Long id) {
-		return ResponseEntity.ok(businessAccountService.getDtoById(id));
+		BusinessAccountDto dto = businessAccountService.getActiveDtoById(id);
+		return dto != null
+				? ResponseEntity.ok(dto)
+				: ResponseEntity.status(HttpStatus.NOT_FOUND).body(HttpStatus.NOT_FOUND);
 	}
 }

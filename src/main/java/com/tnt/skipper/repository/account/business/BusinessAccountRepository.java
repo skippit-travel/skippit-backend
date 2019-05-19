@@ -21,16 +21,6 @@ import java.util.List;
 @Repository
 public interface BusinessAccountRepository extends AbstractRepository<BusinessAccount> {
 
-	String SearchIds =
-			"SELECT DISTINCT ba.id, ba.insertedAt " +
-			"FROM BusinessAccount ba " +
-			"LEFT JOIN BusinessAccountTypeAssoc bata ON bata.account = ba.id " +
-			"WHERE ba.status = 'ACTIVE' " +
-			"AND bata.type IN (:types) ";
-
-	@Query(value = SearchIds)
-	Page<Object[]> searchIds(Pageable pageable, @Param("types") List<BusinessAccountType> types);
-
 	@Modifying
 	@Query("UPDATE #{#entityName} set status = :status WHERE id = :id")
 	void updateStatus(@Param("id") Long id, @Param("status") Status status);

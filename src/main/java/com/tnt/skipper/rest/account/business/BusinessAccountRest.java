@@ -6,7 +6,6 @@ import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.file.SkipperFile;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.business.BusinessAccountService;
-import com.tnt.skipper.service.auth.LoginService;
 import com.tnt.skipper.service.file.SkipperFileService;
 import com.tnt.skipper.validation.account.business.BusinessAccountBasicsValidation;
 import com.tnt.skipper.validation.account.business.BusinessAccountCharacterValidation;
@@ -50,20 +49,17 @@ public class BusinessAccountRest {
 
 	@Value("${skipper.upload.path.images}")
 	private String PHOTOS_PATH;
-	private LoginService loginService;
 	private SkipperFileService skipperFileService;
 	private BusinessAccountService businessAccountService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param loginService
 	 * @param skipperFileService
 	 * @param businessAccountService
 	 */
 	@Autowired
-	public BusinessAccountRest(LoginService loginService, SkipperFileService skipperFileService, BusinessAccountService businessAccountService) {
-		this.loginService = loginService;
+	public BusinessAccountRest(SkipperFileService skipperFileService, BusinessAccountService businessAccountService) {
 		this.skipperFileService = skipperFileService;
 		this.businessAccountService = businessAccountService;
 	}
@@ -75,7 +71,7 @@ public class BusinessAccountRest {
 	 */
 	@GetMapping
 	public ResponseEntity<?> get(@AuthenticationPrincipal User user) {
-		return ResponseEntity.ok(businessAccountService.getEditDtoByUser(user.getId()));
+		return ResponseEntity.ok(businessAccountService.getDtoByUser(user.getId()));
 	}
 
 	/**
