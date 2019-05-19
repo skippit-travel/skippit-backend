@@ -62,9 +62,11 @@ public class SkipperFile extends BaseModel {
 	@Column(name = "original_size")
 	private Long originalSize;
 
-//	private User user;
-
 	@ManyToOne
 	@JoinColumn(name = "account_fk")
 	private BusinessAccount account;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "type")
+	private PhotoType type;
 }

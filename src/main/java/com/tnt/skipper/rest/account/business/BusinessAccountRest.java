@@ -3,6 +3,7 @@ package com.tnt.skipper.rest.account.business;
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.file.FileDto;
 import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.file.PhotoType;
 import com.tnt.skipper.model.file.SkipperFile;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.business.BusinessAccountService;
@@ -97,11 +98,15 @@ public class BusinessAccountRest {
 	 * Step 2 - Photos
 	 * @param user
 	 * @param files
+	 * @param type
 	 * @return
 	 * @throws IOException
 	 */
 	@PostMapping(value = "/photos")
-	public ResponseEntity<?> upload(@AuthenticationPrincipal User user, @RequestParam MultipartFile[] files) throws IOException {
+	public ResponseEntity<?> upload(
+			@AuthenticationPrincipal User user,
+			@RequestParam MultipartFile[] files,
+			@RequestParam PhotoType type) throws IOException {
 
 		// Get account for user
 		BusinessAccount account = businessAccountService.findByUser(user.getId());
@@ -135,6 +140,7 @@ public class BusinessAccountRest {
 			photo.setContentType(file.getContentType());
 			photo.setOriginalSize(file.getSize());
 			photo.setAccount(account);
+			photo.setType(type);
 			photo = skipperFileService.save(photo);
 
 			// Generate 3 sizes of the same image
