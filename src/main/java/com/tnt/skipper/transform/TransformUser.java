@@ -3,6 +3,9 @@ package com.tnt.skipper.transform;
 import com.tnt.skipper.dto.SettingsDto;
 import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.utils.ListUtils;
+
+import java.util.stream.Collectors;
 
 /**
  *
@@ -30,7 +33,15 @@ public class TransformUser {
 	 */
 	public static UserDto toDto(User ent) {
 		UserDto dto = new UserDto();
-		TransformUserDetails.toDto(dto, ent.getUserDetails());
+		dto.setId(ent.getId());
+		dto.setEmail(ent.getEmail());
+		if ( !ListUtils.isEmpty(ent.getRoles()) ) {
+			dto.setRoles(ent.getRoles().stream().map(TransformRole::toDto).collect(Collectors.toList()));
+		}
+		if ( ent.getUserDetails() != null ) {
+			dto.setFirstName(ent.getUserDetails().getFirstName());
+			dto.setLastName(ent.getUserDetails().getLastName());
+		}
 		return dto;
 	}
 
