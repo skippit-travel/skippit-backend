@@ -73,7 +73,9 @@ public class TransformBusinessAccount {
         dto.setBio(ent.getBio());
         dto.setPhone(ent.getPhone());
         dto.setBirthday(ent.getBirthday());
-		dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
+        if ( !ListUtils.isEmpty(ent.getPhotos()) ) {
+			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
+		}
         if ( !ListUtils.isEmpty(ent.getTypeAssocs()) ) {
             dto.setTypes(ent.getTypeAssocs().stream().map(ta -> ta.getType()).collect(Collectors.toList()));
         }
