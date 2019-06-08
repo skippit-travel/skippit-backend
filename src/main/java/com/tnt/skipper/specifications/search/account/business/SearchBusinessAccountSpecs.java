@@ -56,20 +56,17 @@ public class SearchBusinessAccountSpecs {
 		};
 	}
 
-	public static Specification<BusinessAccount> available(LocalDate date, Integer days) {
+	public static Specification<BusinessAccount> available(List<LocalDate> days) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
-
-			Integer daysCount = days != null ? days : 1;
 
 			Join<BusinessAccount, AvailabilityConfig> config = root.join("availabilityConfig", JoinType.LEFT);
 			Join<AvailabilityConfig, Availability> availabilities = config.join("availabilities", JoinType.LEFT);
 			Join<Availability, AvailabilityItem> items = availabilities.join("items", JoinType.LEFT);
 
 			List<Predicate> daysPreds = new ArrayList<>();
-			daysPreds.add(getDateSub(query, criteriaBuilder, availabilities, date));
-			for ( int i=1; i<=daysCount - 1; i++ ) {
-				daysPreds.add(getDateSub(query, criteriaBuilder, availabilities, date.plusDays(i)));
+			for ( LocalDate day : days) {
+				daysPreds.add(getDateSub(query, criteriaBuilder, items, day));
 			}
 
 			return criteriaBuilder.and(daysPreds.toArray(new Predicate[] {}));
@@ -79,14 +76,14 @@ public class SearchBusinessAccountSpecs {
 	private static Predicate getDateSub(
 			CriteriaQuery query,
 			CriteriaBuilder criteriaBuilder,
-			Join<AvailabilityConfig, Availability> availabilities,
+			Join<Availability, AvailabilityItem> items,
 			LocalDate date) {
 
 		Subquery<Long> sub = query.subquery(Long.class);
 		Root<AvailabilityItem> subRoot = sub.from(AvailabilityItem.class);
 		sub.select(subRoot.get("id"));
 		sub.where(
-				criteriaBuilder.equal(availabilities.get("id"), subRoot.get("availability").get("id")),
+//				criteriaBuilder.equal(availabilities.get("id"), subRoot.get("availability").get("id")),
 				criteriaBuilder.equal(subRoot.get("status"), Status.AVAILABLE),
 				criteriaBuilder.equal(subRoot.get("date"), date)
 		);

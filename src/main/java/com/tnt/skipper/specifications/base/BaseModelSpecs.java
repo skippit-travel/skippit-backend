@@ -13,4 +13,7 @@ public class BaseModelSpecs {
 	public static Specification<BusinessAccount> isActive() {
 		return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("status"), Status.ACTIVE);
 	}
+	public static Specification<BusinessAccount> withId(Long id) {
+		return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("id"), id);
+	}
 }

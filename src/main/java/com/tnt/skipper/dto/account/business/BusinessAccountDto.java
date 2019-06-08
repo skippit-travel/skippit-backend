@@ -63,4 +63,27 @@ public class BusinessAccountDto extends BaseModelDto {
 
 	@NotEmpty(message = "validation.error.characters.null")
 	private List<Character> characters;
+
+	private Long eurocents;
+
+	/**
+	 * Constructor
+	 *
+	 */
+	public BusinessAccountDto() {
+		super();
+	}
+
+	/**
+	 * Constructor
+	 *
+	 * @param id
+	 * @param bio
+	 * @param eurocents
+	 */
+	public BusinessAccountDto(Long id, String bio, Long eurocents) {
+		setId(id);
+		this.bio = bio;
+		this.eurocents = eurocents;
+	}
 }

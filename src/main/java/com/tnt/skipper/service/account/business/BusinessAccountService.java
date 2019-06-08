@@ -15,6 +15,7 @@ import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsServi
 import com.tnt.skipper.specifications.base.BaseModelSpecs;
 import com.tnt.skipper.specifications.search.account.business.SearchBusinessAccountSpecs;
 import com.tnt.skipper.transform.TransformBusinessAccount;
+import com.tnt.skipper.utils.DateUtils;
 import com.tnt.skipper.utils.ListUtils;
 import com.tnt.skipper.validation.account.business.BusinessAccountBasicsValidation;
 import com.tnt.skipper.validation.account.business.BusinessAccountCharacteristicsValidation;
@@ -32,6 +33,7 @@ import org.springframework.stereotype.Service;
 
 import javax.validation.ConstraintViolation;
 import javax.validation.Validator;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -109,7 +111,9 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 				specs = specs.and(SearchBusinessAccountSpecs.worksIn(filters.getWorkingAreas()));
 			}
 			if ( filters.getDate() != null ) {
-				specs = specs.and(SearchBusinessAccountSpecs.available(filters.getDate(), filters.getDays()));
+				LocalDate start = filters.getDate();
+				LocalDate stop = start.plusDays(filters.getDays() - 1);
+				specs = specs.and(SearchBusinessAccountSpecs.available(DateUtils.getDateRange(start, stop)));
 			}
 		}
 
@@ -130,6 +134,24 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 					}
 					return dto;
 				});
+	}
+
+	public BusinessAccount getBookAccountOverview(Long id, List<LocalDate> days) {
+
+//		String ha = days.stream().map(d -> d.format(DateTimeFormatter.ISO_DATE)).collect(Collectors.joining(",", "(", ")"));
+//		Object[] test = getRepo().getBookAccountOverview(id, ha);
+
+		Specification<BusinessAccount> specs = Specification
+				.where(BaseModelSpecs.isActive())
+				.and(BaseModelSpecs.withId(id))
+				.and(SearchBusinessAccountSpecs.available(days));
+		Optional<BusinessAccount> account = getRepo().findOne(specs);
+
+		return account.isPresent() ? account.get() : null;
+	}
+
+	public Long getBookAccountPrice(Long id, List<LocalDate> days) {
+		return getRepo().getBookAccountPrice(id, days);
 	}
 
 	/**
