@@ -8,7 +8,6 @@ import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.account.business.BusinessAccountRepository;
 import com.tnt.skipper.repository.account.business.assoc.UserBusinessAccountAssocRepository;
-import com.tnt.skipper.repository.user.UserDetailsRepository;
 import com.tnt.skipper.repository.user.UserRepository;
 import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsService;
@@ -37,7 +36,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  *
@@ -54,7 +52,6 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	private Validator validator;
 
 	private UserRepository userRepo;
-	private UserDetailsRepository userDetailsRepo;
 	private BusinessAccountRepository businessAccountRepo;
 	private UserBusinessAccountAssocRepository userAccountAssocRepo;
 	private BusinessAccountAssocsService businessAccountAssocsService;
@@ -65,7 +62,6 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 *
 	 * @param repo
 	 * @param userRepo
-	 * @param userDetailsRepo
 	 * @param businessAccountRepo
 	 * @param userAccountAssocRepo
 	 * @param businessAccountAssocsService
@@ -74,13 +70,11 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	public BusinessAccountService(
 			BusinessAccountRepository repo,
 			UserRepository userRepo,
-			UserDetailsRepository userDetailsRepo,
 			BusinessAccountRepository businessAccountRepo,
 			UserBusinessAccountAssocRepository userAccountAssocRepo,
 			BusinessAccountAssocsService businessAccountAssocsService) {
 		super(repo);
 		this.userRepo = userRepo;
-		this.userDetailsRepo = userDetailsRepo;
 		this.businessAccountRepo = businessAccountRepo;
 		this.userAccountAssocRepo = userAccountAssocRepo;
 		this.businessAccountAssocsService = businessAccountAssocsService;
@@ -118,28 +112,28 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 		}
 
 		Page<BusinessAccount> baPage = getRepo().findAll(specs, pageable);
-		List<Long> ids = baPage.getContent().stream().map(ba -> ba.getId()).collect(Collectors.toList());
-		List<UserBusinessAccountAssoc> userAssocs = userAccountAssocRepo.findAllByAccountIdIn(ids);
-
-		return baPage
-				.map(TransformBusinessAccount::toDtoMin)
-				.map(dto -> {
-					Optional<UserBusinessAccountAssoc> assoc = userAssocs
-							.stream()
-							.filter(ua -> dto.getId().equals(ua.getAccount().getId()))
-							.findFirst();
-					if ( assoc.isPresent() && assoc.get().getUser().getUserDetails()!= null ) {
-						dto.setFirstName(assoc.get().getUser().getUserDetails().getFirstName());
-						dto.setLastName(assoc.get().getUser().getUserDetails().getLastName());
-					}
-					return dto;
-				});
+		return baPage.map(TransformBusinessAccount::toDtoMin);
 	}
 
-	public BusinessAccount getBookAccountOverview(Long id, List<LocalDate> days) {
+	/**
+	 *
+	 * @param id
+	 * @return
+	 */
+	public BusinessAccount getActiveById(Long id) {
+		return businessAccountRepo.findOneByIdAndStatus(id, Status.ACTIVE);
+	}
+
+	/**
+	 *
+	 * @param id
+	 * @param days
+	 * @return
+	 */
+	public BusinessAccount getActiveOverviewById(Long id, List<LocalDate> days) {
 
 //		String ha = days.stream().map(d -> d.format(DateTimeFormatter.ISO_DATE)).collect(Collectors.joining(",", "(", ")"));
-//		Object[] test = getRepo().getBookAccountOverview(id, ha);
+//		Object[] test = getRepo().getActiveOverviewById(id, ha);
 
 		Specification<BusinessAccount> specs = Specification
 				.where(BaseModelSpecs.isActive())
@@ -150,24 +144,14 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 		return account.isPresent() ? account.get() : null;
 	}
 
-	public Long getBookAccountPrice(Long id, List<LocalDate> days) {
-		return getRepo().getBookAccountPrice(id, days);
-	}
-
 	/**
 	 *
 	 * @param id
+	 * @param days
 	 * @return
 	 */
-	public BusinessAccountDto getActiveDtoById(Long id) {
-		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByAccountIdAndAccountStatus(id, Status.ACTIVE);
-		if ( assoc == null ) return null;
-		BusinessAccountDto dto = TransformBusinessAccount.toDto(assoc.getAccount());
-		if ( assoc != null && assoc.getUser() != null && assoc.getUser().getUserDetails() != null ) {
-			dto.setFirstName(assoc.getUser().getUserDetails().getFirstName());
-			dto.setLastName(assoc.getUser().getUserDetails().getLastName());
-		}
-		return dto;
+	public Long getBookAccountPrice(Long id, List<LocalDate> days) {
+		return getRepo().getBookAccountPrice(id, days);
 	}
 
 	/**

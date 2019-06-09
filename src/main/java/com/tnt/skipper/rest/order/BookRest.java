@@ -31,8 +31,8 @@ import java.util.stream.Collectors;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/orders")
-public class OrderRest {
+@RequestMapping(value = "${skipper.rest.base-url}/book")
+public class BookRest {
 
 	private OrderService orderService;
 	private AvailabilityService availabilityService;
@@ -44,7 +44,7 @@ public class OrderRest {
 	 * @param orderService
 	 */
 	@Autowired
-	public OrderRest(OrderService orderService, AvailabilityService availabilityService, BusinessAccountService businessAccountService) {
+	public BookRest(OrderService orderService, AvailabilityService availabilityService, BusinessAccountService businessAccountService) {
 		this.orderService = orderService;
 		this.availabilityService = availabilityService;
 		this.businessAccountService = businessAccountService;
@@ -93,29 +93,30 @@ public class OrderRest {
 	}
 
 	/**
+	 * Get Payment overview
 	 *
 	 * @param id
 	 * @param daysCount
 	 * @param date
 	 * @return
 	 */
-	@GetMapping(value = "/overview", params = {"id", "days", "date"})
+	@GetMapping(value = "/{id}", params = {"days", "date"})
 	public ResponseEntity<?> get(
-			@RequestParam("id") Long id,
+			@PathVariable("id") Long id,
 			@RequestParam("days") Integer daysCount,
 			@RequestParam("date")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-			LocalDate date) {
+					LocalDate date) {
 
 		LocalDate stop = date.plusDays(daysCount - 1);
 		List<LocalDate> days = DateUtils.getDateRange(date, stop);
 
-		BusinessAccount account = businessAccountService.getBookAccountOverview(id, days);
+		BusinessAccount account = businessAccountService.getActiveOverviewById(id, days);
 		if ( account == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
 
 		Long price = businessAccountService.getBookAccountPrice(id, days);
 
-		BusinessAccountDto dto = TransformBusinessAccount.toDto(account);
+		BusinessAccountDto dto = TransformBusinessAccount.toBookOverviewDto(account);
 		dto.setEurocents(price);
 
 		return ResponseEntity.ok(dto);

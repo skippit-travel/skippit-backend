@@ -10,6 +10,7 @@ import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.location.WorkingArea;
 import com.tnt.skipper.model.tag.Character;
+import com.tnt.skipper.model.user.User;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
@@ -45,12 +46,6 @@ import java.util.Set;
 )
 public class BusinessAccount extends BaseModel {
 
-	@Column(name = "first_name")
-	protected String firstName;
-
-	@Column(name = "last_name")
-	protected String lastName;
-
 	@Column(name = "bio", columnDefinition="TEXT")
     protected String bio;
 
@@ -60,14 +55,13 @@ public class BusinessAccount extends BaseModel {
 	@Column(name = "birthday")
 	protected LocalDate birthday;
 
-//	@Column(name = "type")
-//	@Enumerated(EnumType.STRING)
-//	@ElementCollection(targetClass = BusinessAccountType.class)
-//	@CollectionTable(
-//			name = "skpr_business_account_type_assoc",
-//			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"))
-//	@Where(clause = "status = 'ACTIVE'")
-//	private Set<BusinessAccountType> types;
+	@ManyToMany
+	@JoinTable(
+			name = "skpr_user_business_account_assoc",
+			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
+			inverseJoinColumns = @JoinColumn(name = "user_fk", referencedColumnName = "id"))
+	@WhereJoinTable(clause = "status = 'ACTIVE'")
+	private Set<User> users;
 
 	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
@@ -104,11 +98,6 @@ public class BusinessAccount extends BaseModel {
 			inverseJoinColumns = @JoinColumn(name = "character_fk", referencedColumnName = "id"))
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
 	protected Set<Character> characters;
-
-//	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
-//	@Where(clause = "status = 'ACTIVE'")
-//	@OrderBy(value = "id ASC")
-//	protected List<Availability> availabilities;
 
 	@OneToOne(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")

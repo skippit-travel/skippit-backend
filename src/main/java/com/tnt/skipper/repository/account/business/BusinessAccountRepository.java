@@ -1,6 +1,7 @@
 package com.tnt.skipper.repository.account.business;
 
 import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.assoc.UserBusinessAccountAssoc;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.repository.AbstractRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -18,6 +19,8 @@ import java.util.List;
  */
 @Repository
 public interface BusinessAccountRepository extends AbstractRepository<BusinessAccount> {
+
+	BusinessAccount findOneByIdAndStatus(Long id, Status status);
 
 	@Modifying
 	@Query("UPDATE #{#entityName} set status = :status WHERE id = :id")

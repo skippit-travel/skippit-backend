@@ -2,6 +2,7 @@ package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.utils.ListUtils;
 import org.springframework.util.StringUtils;
 
@@ -13,6 +14,17 @@ import java.util.stream.Collectors;
  *
  */
 public class TransformBusinessAccount {
+
+	/**
+	 *
+	 * @param dto
+	 * @param ent
+	 */
+	public static void copyBasics(BusinessAccountDto dto, BusinessAccount ent) {
+		ent.setBio(dto.getBio());
+		ent.setPhone(dto.getPhone());
+		ent.setBirthday(dto.getBirthday());
+	}
 
 	/**
 	 * Transform BusinessAccountDto to BusinessAccount
@@ -27,6 +39,34 @@ public class TransformBusinessAccount {
 		ent.setPhone(StringUtils.trimWhitespace(dto.getPhone()));
 		ent.setBirthday(dto.getBirthday());
 		return ent;
+	}
+
+	/**
+	 *
+	 * @param dto
+	 * @param ent
+	 * @return
+	 */
+	public static BusinessAccountDto setDtoMin(BusinessAccountDto dto, BusinessAccount ent) {
+		dto = TransformBase.toDto(dto, ent);
+		dto.setStatus(ent.getStatus());
+		dto.setBio(ent.getBio());
+		dto.setPhone(ent.getPhone());
+		dto.setBirthday(ent.getBirthday());
+		if ( !ListUtils.isEmpty(ent.getUsers()) ) {
+			User user = ent.getUsers().stream().findFirst().get();
+			if ( user.getUserDetails() != null ) {
+				dto.setFirstName(user.getUserDetails().getFirstName());
+				dto.setLastName(user.getUserDetails().getLastName());
+			}
+		}
+		if ( !ListUtils.isEmpty(ent.getPhotos()) ) {
+			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
+		}
+		if ( !ListUtils.isEmpty(ent.getTypeAssocs()) ) {
+			dto.setTypes(ent.getTypeAssocs().stream().map(ta -> ta.getType()).collect(Collectors.toList()));
+		}
+		return dto;
 	}
 
     /**
@@ -62,26 +102,6 @@ public class TransformBusinessAccount {
 		return dto;
 	}
 
-    /**
-     *
-     * @param dto
-     * @param ent
-     * @return
-     */
-    public static BusinessAccountDto setDtoMin(BusinessAccountDto dto, BusinessAccount ent) {
-        dto = TransformBase.toDto(dto, ent);
-        dto.setBio(ent.getBio());
-        dto.setPhone(ent.getPhone());
-        dto.setBirthday(ent.getBirthday());
-        if ( !ListUtils.isEmpty(ent.getPhotos()) ) {
-			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
-		}
-        if ( !ListUtils.isEmpty(ent.getTypeAssocs()) ) {
-            dto.setTypes(ent.getTypeAssocs().stream().map(ta -> ta.getType()).collect(Collectors.toList()));
-        }
-        return dto;
-    }
-
 	/**
 	 *
 	 * @return
@@ -95,9 +115,25 @@ public class TransformBusinessAccount {
 		return dto;
 	}
 
-	public static void copyBasics(BusinessAccountDto dto, BusinessAccount ent) {
-		ent.setBio(dto.getBio());
-		ent.setPhone(dto.getPhone());
-		ent.setBirthday(dto.getBirthday());
+	/**
+	 *
+	 * @param ent
+	 */
+	public static BusinessAccountDto toBookOverviewDto(BusinessAccount ent) {
+		BusinessAccountDto dto = new BusinessAccountDto();
+		if ( !ListUtils.isEmpty(ent.getUsers()) ) {
+			User user = ent.getUsers().stream().findFirst().get();
+			if ( user.getUserDetails() != null ) {
+				dto.setFirstName(user.getUserDetails().getFirstName());
+				dto.setLastName(user.getUserDetails().getLastName());
+			}
+		}
+		if ( !ListUtils.isEmpty(ent.getPhotos()) ) {
+			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
+		}
+		if ( !ListUtils.isEmpty(ent.getTypeAssocs()) ) {
+			dto.setTypes(ent.getTypeAssocs().stream().map(ta -> ta.getType()).collect(Collectors.toList()));
+		}
+		return dto;
 	}
 }
