@@ -24,9 +24,7 @@ public class TransformAvailability {
 	public static Availability fromDto(AvailabilityConfig config, AvailabilityDto dto) {
 		Availability ent = new Availability();
 		ent.setId(dto.getId());
-		ent.setFrom(dto.getFrom());
-		ent.setTo(dto.getTo());
-		ent.setPrice(dto.getPrice());
+		ent.setEurocents(dto.getEurocents());
 		ent.setAvailabilityConfig(config);
 		ent.setItems(dto.getItems().stream().map(item -> TransformAvailabilityItem.fromDto(ent, item)).collect(Collectors.toList()));
 		return ent;
@@ -40,9 +38,7 @@ public class TransformAvailability {
 	 */
 	public static AvailabilityDto toDto(Availability ent) {
 		AvailabilityDto dto = new AvailabilityDto(
-				ent.getFrom(),
-				ent.getTo(),
-				ent.getPrice(),
+				ent.getEurocents(),
 				ent.getItems().stream().map(TransformAvailabilityItem::toDto).collect(Collectors.toList())
 		);
 		dto.setId(ent.getId());

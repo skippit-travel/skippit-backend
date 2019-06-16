@@ -17,17 +17,17 @@ import java.time.LocalDate;
 @Data
 public class OrderDto extends BaseModelDto {
 
-	private Double price;
-	private UserDto user;
+	@NotNull
+	private BusinessAccountDto account;
 
 	@NotNull
-	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+	private Long eurocents;
+
+	@NotNull
+	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
 	private LocalDate from;
 
 	@NotNull
-	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
 	private LocalDate to;
-
-	@NotNull
-	private BusinessAccountDto account;
 }

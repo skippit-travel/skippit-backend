@@ -27,7 +27,7 @@ public interface BusinessAccountRepository extends AbstractRepository<BusinessAc
 	void updateStatus(@Param("id") Long id, @Param("status") Status status);
 
 	@Query(
-		"SELECT SUM(av.price) " +
+		"SELECT SUM(av.eurocents) " +
 		"FROM AvailabilityItem item " +
 		"INNER JOIN Availability av ON av.id = item.availability.id " +
 		"INNER JOIN AvailabilityConfig conf ON conf.id = av.availabilityConfig.id " +
@@ -45,7 +45,7 @@ public interface BusinessAccountRepository extends AbstractRepository<BusinessAc
 				"INNER JOIN skpr_availability_config conf ON conf.id = av.availability_config_fk " +
 				"WHERE conf.account_fk = :id " +
 			") " +
-			"SELECT account.id as id, account.bio as bio, SUM(av.price) as eurocents " +
+			"SELECT account.id as id, account.bio as bio, SUM(av.eurocents) as eurocents " +
 			"FROM skpr_business_account account " +
 			"LEFT OUTER JOIN skpr_availability_config config ON config.account_fk = account.id " +
 			"LEFT OUTER JOIN skpr_availability av ON av.availability_config_fk = config.id " +

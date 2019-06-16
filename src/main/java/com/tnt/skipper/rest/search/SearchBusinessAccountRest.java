@@ -77,7 +77,7 @@ public class SearchBusinessAccountRest {
 			@PathVariable("id") Long id,
 			@RequestParam("days") Integer daysCount,
 			@RequestParam("date")
-			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
 			LocalDate date) {
 
 		LocalDate stop = date.plusDays(daysCount - 1);
@@ -99,10 +99,10 @@ public class SearchBusinessAccountRest {
 	public ResponseEntity<?> get(
 			@PathVariable("id") Long id,
 			@RequestParam("from")
-			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
 			LocalDate from,
 			@RequestParam("to")
-			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
 			LocalDate to) {
 
 		List<LocalDate> days = DateUtils.getDateRange(from, to);

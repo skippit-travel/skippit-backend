@@ -40,8 +40,8 @@ public class Availability extends BaseModel {
 	@Column(name = "date_to")
 	private LocalDate to;
 
-	@Column(name = "price")
-	private Double price;
+	@Column(name = "eurocents")
+	private Long eurocents;
 
 	@ManyToOne
 	@JoinColumn(name = "availability_config_fk")

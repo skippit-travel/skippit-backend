@@ -1,5 +1,6 @@
 package com.tnt.skipper.service.order;
 
+import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.repository.order.OrderRepository;
 import com.tnt.skipper.service.AbstractService;
@@ -15,7 +16,7 @@ import java.util.List;
  */
 @Service
 public class OrderService extends AbstractService<Order, OrderRepository> {
-	public static final String SPRING_KEY = "com.tnt.skipper.service.order.OrderService";
+	public static final String SPRING_KEY = "com.tnt.skipper.service.payments.OrderService";
 
 	/**
 	 * Constructor
@@ -34,5 +35,9 @@ public class OrderService extends AbstractService<Order, OrderRepository> {
 	 */
 	public List<Order> findForAccount(Long account) {
 		return getRepo().findAllByAccountId(account);
+	}
+
+	public void updateBookStatus(Long id, BookStatus status) {
+		getRepo().updateBookStatus(id, status);
 	}
 }

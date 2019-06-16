@@ -18,12 +18,10 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AvailabilityDto extends BaseModelDto {
-//	@NotNull(message = "error.availability.from.null")
-	private LocalDate from;
-//	@NotNull(message = "error.availability.to.null")
-	private LocalDate to;
+
 	@NotNull(message = "error.availability.price.null")
-	private Double price;
+	private Long eurocents;
+
 	@NotNull(message = "error.availability.items.null")
 	private List<AvailabilityItemDto> items;
 }

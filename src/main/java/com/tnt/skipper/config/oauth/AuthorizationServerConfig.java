@@ -107,13 +107,13 @@ public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdap
     public JwtAccessTokenConverter accessTokenConverter() {
         JwtAccessTokenConverter converter = new CustomJwtAccessTokenConverter(userBusinessAccountAssocRepository);
         converter.setSigningKey(signingKey);
-        // This is needed in order for @AuthenticationPrincipal annotation to work
+        // This is needed in payments for @AuthenticationPrincipal annotation to work
         ((DefaultAccessTokenConverter) converter.getAccessTokenConverter()).setUserTokenConverter(userAuthenticationConverter());
         return converter;
     }
 
     /**
-     * This is needed in order for @AuthenticationPrincipal annotation to work
+     * This is needed in payments for @AuthenticationPrincipal annotation to work
      *
      * @return
      */
@@ -125,7 +125,7 @@ public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdap
     }
 
     /**
-     * This is needed in order for LoginService to find the proper tokenServices
+     * This is needed in payments for LoginService to find the proper tokenServices
      *
      * @return
      */

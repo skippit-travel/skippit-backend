@@ -33,14 +33,18 @@ import java.time.LocalDate;
 )
 public class Order extends BaseModel {
 
+	@Enumerated(EnumType.STRING)
+	@Column(name = "book_status")
+	private BookStatus bookStatus;
+
 	@Column(name = "date_from")
 	private LocalDate from;
 
 	@Column(name = "date_to")
 	private LocalDate to;
 
-	@Column(name = "price")
-	private Double price;
+	@Column(name = "eurocents")
+	private Long eurocents;
 
 	@ManyToOne
 	@JoinColumn(name = "user_fk")

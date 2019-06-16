@@ -1,10 +1,11 @@
-package com.tnt.skipper.rest.order;
+package com.tnt.skipper.rest.payments;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.order.OrderDto;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.availability.AvailabilityItem;
+import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.business.BusinessAccountService;
@@ -21,7 +22,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -31,8 +31,8 @@ import java.util.stream.Collectors;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/book")
-public class BookRest {
+@RequestMapping(value = "${skipper.rest.base-url}/payments/book")
+public class PaymentsBookRest {
 
 	private OrderService orderService;
 	private AvailabilityService availabilityService;
@@ -42,9 +42,11 @@ public class BookRest {
 	 * Constructor
 	 *
 	 * @param orderService
+	 * @param availabilityService
+	 * @param businessAccountService
 	 */
 	@Autowired
-	public BookRest(OrderService orderService, AvailabilityService availabilityService, BusinessAccountService businessAccountService) {
+	public PaymentsBookRest(OrderService orderService, AvailabilityService availabilityService, BusinessAccountService businessAccountService) {
 		this.orderService = orderService;
 		this.availabilityService = availabilityService;
 		this.businessAccountService = businessAccountService;
@@ -53,19 +55,33 @@ public class BookRest {
 	/**
 	 *
 	 * @param user
+	 * @param account
+	 * @param from
+	 * @param to
 	 * @return
 	 */
 	@GetMapping
-	public ResponseEntity<?> get(@AuthenticationPrincipal User user) {
+	public ResponseEntity get(
+			@AuthenticationPrincipal User user,
+			@RequestParam("account") Long account,
+			@RequestParam("from")
+			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+			LocalDate from,
+			@RequestParam("to")
+			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+			LocalDate to
+	) {
 
-		BusinessAccount account = businessAccountService.findByUser(user.getId());
-		List<Order> orders = orderService.findForAccount(account.getId());
+		List<LocalDate> days = DateUtils.getDateRange(from, to);
+		BusinessAccount businessAccount = businessAccountService.getActiveOverviewById(account, days);
+		if ( businessAccount == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
 
-		if ( orders == null ) {
-			orders = new ArrayList<>();
-		}
+		Long price = businessAccountService.getBookAccountPrice(account, days);
 
-		return ResponseEntity.ok(orders.stream().map(TransformOrder::toDto).collect(Collectors.toList()));
+		BusinessAccountDto dto = TransformBusinessAccount.toBookOverviewDto(businessAccount);
+		dto.setEurocents(price);
+
+		return ResponseEntity.ok(dto);
 	}
 
 	/**
@@ -75,16 +91,21 @@ public class BookRest {
 	 * @return
 	 */
 	@PostMapping
-	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @RequestBody OrderDto dto) {
+	public ResponseEntity create(@AuthenticationPrincipal User user, @RequestBody OrderDto dto) {
 
 		List<AvailabilityItem> availabilities = availabilityService.getItemsForAccountBetweenDates(dto.getAccount().getId(), dto.getFrom(), dto.getTo());
+		Long eurocents = availabilities
+				.stream().map(a -> a.getAvailability())
+				.map(a -> a.getEurocents())
+				.reduce(Long.valueOf(0), Long::sum);
 
 		// Transform dto to entity
 		Order order = TransformOrder.fromDto(dto);
+		order.setBookStatus(BookStatus.PAYMENT_PENDING);
 		order.setUser(user);
-		order.setPrice(availabilities.get(0).getAvailability().getPrice());
+		order.setEurocents(eurocents);
 
-		// Save order
+		// Save payments
 		order = orderService.save(order);
 
 		// Send the response
@@ -93,32 +114,15 @@ public class BookRest {
 	}
 
 	/**
-	 * Get Payment overview
 	 *
-	 * @param id
-	 * @param daysCount
-	 * @param date
+	 * @param user
+	 * @param order
 	 * @return
 	 */
-	@GetMapping(value = "/{id}", params = {"days", "date"})
-	public ResponseEntity<?> get(
-			@PathVariable("id") Long id,
-			@RequestParam("days") Integer daysCount,
-			@RequestParam("date")
-			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-					LocalDate date) {
+	@PutMapping
+	public ResponseEntity confirm(@AuthenticationPrincipal User user, @RequestBody Long order) {
+		orderService.updateBookStatus(order, BookStatus.PAYMENT_CONFIRMED);
 
-		LocalDate stop = date.plusDays(daysCount - 1);
-		List<LocalDate> days = DateUtils.getDateRange(date, stop);
-
-		BusinessAccount account = businessAccountService.getActiveOverviewById(id, days);
-		if ( account == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
-
-		Long price = businessAccountService.getBookAccountPrice(id, days);
-
-		BusinessAccountDto dto = TransformBusinessAccount.toBookOverviewDto(account);
-		dto.setEurocents(price);
-
-		return ResponseEntity.ok(dto);
+		return ResponseEntity.ok(HttpStatus.OK);
 	}
 }

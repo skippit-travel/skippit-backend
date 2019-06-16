@@ -1,7 +1,6 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.order.OrderDto;
-import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.order.Order;
 
 /**
@@ -20,7 +19,7 @@ public class TransformOrder {
 		Order ent = new Order();
 		ent.setFrom(dto.getFrom());
 		ent.setTo(dto.getTo());
-		ent.setPrice(dto.getPrice());
+		ent.setEurocents(dto.getEurocents());
 		ent.setAccount(TransformBusinessAccount.fromDto(dto.getAccount()));
 		return ent;
 	}
@@ -35,8 +34,7 @@ public class TransformOrder {
 		dto.setId(ent.getId());
 		dto.setFrom(ent.getFrom());
 		dto.setTo(ent.getTo());
-		dto.setPrice(ent.getPrice());
-		dto.setUser(TransformUser.toDto(ent.getUser()));
+		dto.setEurocents(ent.getEurocents());
 		dto.setAccount(TransformBusinessAccount.toDto(ent.getAccount()));
 		return dto;
 	}
