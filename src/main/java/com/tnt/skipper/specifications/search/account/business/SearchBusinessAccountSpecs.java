@@ -3,12 +3,11 @@ package com.tnt.skipper.specifications.search.account.business;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
 import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
-import com.tnt.skipper.model.availability.Availability;
-import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.availability.AvailabilityItem;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.location.WorkingArea;
+import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.model.tag.Character;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -76,14 +75,26 @@ public class SearchBusinessAccountSpecs {
 			Root<BusinessAccount> root,
 			LocalDate date) {
 
+		Subquery<Long> bookSub = query.subquery(Long.class);
+		Root<Order> bookRoot = bookSub.from(Order.class);
+		bookSub.select(bookRoot.get("id"));
+		bookSub.where(
+//				criteriaBuilder.between(date, bookRoot.get("from"), bookRoot.get("to"))
+				criteriaBuilder.equal(bookRoot.get("account"), root.get("id")),
+				criteriaBuilder.lessThanOrEqualTo(bookRoot.get("from"), date),
+				criteriaBuilder.greaterThanOrEqualTo(bookRoot.get("to"), date)
+		);
+
 		Subquery<Long> sub = query.subquery(Long.class);
 		Root<AvailabilityItem> subRoot = sub.from(AvailabilityItem.class);
 		sub.select(subRoot.get("id"));
 		sub.where(
+				criteriaBuilder.isNull(bookSub),
 				criteriaBuilder.equal(root.get("id"), subRoot.get("availability").get("availabilityConfig").get("account").get("id")),
 				criteriaBuilder.equal(subRoot.get("status"), Status.AVAILABLE),
 				criteriaBuilder.equal(subRoot.get("date"), date)
 		);
+
 		return criteriaBuilder.exists(sub);
 	}
 }
