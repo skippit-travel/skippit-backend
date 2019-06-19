@@ -32,6 +32,7 @@ public class TransformUser {
 	 * @return
 	 */
 	public static UserDto toDto(User ent) {
+		if ( ent == null ) return null;
 		UserDto dto = new UserDto();
 		dto.setId(ent.getId());
 		dto.setEmail(ent.getEmail());

@@ -32,9 +32,11 @@ public class TransformOrder {
 	public static OrderDto toDto(Order ent) {
 		OrderDto dto = new OrderDto();
 		dto.setId(ent.getId());
+		dto.setInsertedAt(ent.getInsertedAt());
 		dto.setFrom(ent.getFrom());
 		dto.setTo(ent.getTo());
 		dto.setEurocents(ent.getEurocents());
+		dto.setUser(TransformUser.toDto(ent.getUser()));
 		dto.setAccount(TransformBusinessAccount.toDto(ent.getAccount()));
 		return dto;
 	}

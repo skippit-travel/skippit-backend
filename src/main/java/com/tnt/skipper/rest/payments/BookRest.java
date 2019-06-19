@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/book")
+@RequestMapping(value = "${skipper.rest.base-url}/bookings")
 public class BookRest {
 
 	private OrderService orderService;

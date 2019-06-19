@@ -83,6 +83,7 @@ public class TransformBusinessAccount {
 	 * @return
 	 */
 	public static BusinessAccountDto toDto(BusinessAccount ent) {
+		if ( ent == null ) return null;
 		BusinessAccountDto dto = TransformBusinessAccount.toDtoMin(ent);
 		if ( !ListUtils.isEmpty(ent.getLicences()) ) {
 			dto.setLicences(ent.getLicences().stream().collect(Collectors.toList()));
