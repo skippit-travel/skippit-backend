@@ -8,6 +8,7 @@ import com.tnt.skipper.model.file.SkipperFile;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.business.BusinessAccountService;
 import com.tnt.skipper.service.file.SkipperFileService;
+import com.tnt.skipper.transform.TransformFile;
 import com.tnt.skipper.validation.account.business.BusinessAccountBasicsValidation;
 import com.tnt.skipper.validation.account.business.BusinessAccountCharacterValidation;
 import com.tnt.skipper.validation.account.business.BusinessAccountCharacteristicsValidation;
@@ -164,10 +165,7 @@ public class BusinessAccountRest {
 			Files.write(Paths.get(imagePath + SkipperFile.SIZE_LARGE + ".jpg"), SkipperFileService.convertToBytes(SkipperFileService.dropAlpha(large)));
 
 			// Add photo id to the response object
-			FileDto photoDto = new FileDto();
-			photoDto.setId(photo.getId());
-			photoDto.setFilename(photo.getFilename());
-			photoDtos.add(photoDto);
+			photoDtos.add(TransformFile.toDto((photo)));
 		}
 
 		// Validate and update status
