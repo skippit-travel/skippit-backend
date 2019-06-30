@@ -50,21 +50,11 @@ public class AvailabilityService extends AbstractService<Availability, Availabil
 		return availabilityItemRepository.findAll(specs);
 	}
 
-	/**
-	 * Delete all account availabilities except for ids
-	 *
-	 * @param account
-	 * @param ids
-	 */
-	public void deleteByAvailabilityConfigIdAndIdNotIn(Long account, List<Long> ids) {
-		getRepo().deleteByAvailabilityConfigIdAndIdNotIn(account, ids);
+	public void deleteByIdIn(List<Long> ids) {
+		getRepo().deleteAllByIdIn(ids);
 	}
 
-	/**
-	 * Delete all availability items except for ids
-	 * @param ids
-	 */
-	public void deleteByAvailabilityIdInAndIdNotIn(List<Long> availabilities, List<Long> ids) {
-		availabilityItemRepository.deleteByAvailabilityIdInAndIdNotIn(availabilities, ids);
+	public void deleteItemsByIdIn(List<Long> ids) {
+		availabilityItemRepository.deleteAllByIdIn(ids);
 	}
 }

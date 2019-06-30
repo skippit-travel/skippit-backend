@@ -11,6 +11,7 @@ import com.tnt.skipper.service.account.business.BusinessAccountService;
 import com.tnt.skipper.service.availability.AvailabilityConfigService;
 import com.tnt.skipper.service.availability.AvailabilityService;
 import com.tnt.skipper.transform.TransformAvailbilityConfig;
+import com.tnt.skipper.utils.ListUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -57,10 +58,6 @@ public class AvailabilityRest {
 		// Find the availabilities for user's account
 		BusinessAccount account = businessAccountService.findByUser(user.getId());
 		AvailabilityConfig availabilityConfig = account.getAvailabilityConfig();
-//		List<AvailabilityDto> dtos = account.getAvailabilities()
-//				.stream()
-//				.map(TransformAvailability::toDto)
-//				.collect(Collectors.toList());
 
 		// Send the response
 		return ResponseEntity.ok(TransformAvailbilityConfig.toDto(availabilityConfig));
@@ -78,10 +75,6 @@ public class AvailabilityRest {
 		// Find the availabilities for user's account by id
 		BusinessAccount account = businessAccountService.findOne(accountId);
 		AvailabilityConfig availabilityConfig = account.getAvailabilityConfig();
-//		List<AvailabilityDto> dtos = account.getAvailabilities()
-//				.stream()
-//				.map(TransformAvailability::toDto)
-//				.collect(Collectors.toList());
 
 		// Send the response
 		return ResponseEntity.ok(TransformAvailbilityConfig.toDto(availabilityConfig));
@@ -97,44 +90,55 @@ public class AvailabilityRest {
 	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @RequestBody @Valid AvailabilityConfigDto dto) {
 
 		BusinessAccount account = businessAccountService.findByUser(user.getId());
+		AvailabilityConfig config = availabilityConfigService.findOne(dto.getId());
+		List<Availability> availabilities = config.getAvailabilities();
 
-		AvailabilityConfig availabilityConfig = TransformAvailbilityConfig.fromDto(account, dto);
-		availabilityConfig = availabilityConfigService.save(availabilityConfig);
-
-//		// Transform DTOs to entities
-//		List<Availability> availabilities = dto.getAvailabilities()
-//				.stream()
-//				.map(av -> TransformAvailability.fromDto(account, av))
-//				.collect(Collectors.toList());
-//
-//		// Save the availabilities
-//		availabilities = StreamSupport.stream(availabilityService.save(availabilities).spliterator(), false)
-//				.collect(Collectors.toList());
-		List<Availability> availabilities = availabilityConfig.getAvailabilities();
-
-		List<Long> availabilityIds = availabilities
+		List<Long> availabilitiesToSave = dto.getAvailabilities()
 				.stream()
-				.map(BaseModel::getId)
+				.map(BaseModelDto::getId)
 				.collect(Collectors.toList());
 
-		List<Long> itemIds = availabilities
+		List<Long> itemsToSave = dto.getAvailabilities()
 				.stream()
-				.flatMap(a -> a.getItems().stream().map(BaseModel::getId))
+				.flatMap(a -> a.getItems().stream())
+				.map(BaseModelDto::getId)
+				.collect(Collectors.toList());
+
+		List<Long> availabilitiesToDelete = availabilities
+				.stream()
+				.map(BaseModel::getId)
+				// TODO: when upgrade to java 11 use Predicate.not with method reference
+				.filter(a -> !availabilitiesToSave.contains(a))
+				.collect(Collectors.toList());
+
+		List<Long> itemsToDelete = availabilities
+				.stream()
+				.flatMap(a -> a.getItems().stream())
+				.map(BaseModel::getId)
+				.filter(i -> !itemsToSave.contains(i))
 				.collect(Collectors.toList());
 
 		// Delete old availabilities and availability items
-		availabilityService.deleteByAvailabilityConfigIdAndIdNotIn(account.getId(), availabilityIds);
-		availabilityService.deleteByAvailabilityIdInAndIdNotIn(availabilityIds, itemIds);
+		if ( !ListUtils.isEmpty(itemsToDelete) ) {
+			availabilityService.deleteItemsByIdIn(itemsToDelete);
+		}
+		if ( !ListUtils.isEmpty(availabilitiesToDelete) ) {
+			availabilityService.deleteByIdIn(availabilitiesToDelete);
+		}
 
-		// Save and setup response
-		List<BaseModelDto> response = availabilities
+		// Save new availabilities
+		AvailabilityConfig availabilityConfig = TransformAvailbilityConfig.fromDto(account, dto);
+		availabilityConfig = availabilityConfigService.save(availabilityConfig);
+
+		// Setup response
+		List<BaseModelDto> response = availabilityConfig.getAvailabilities()
 				.stream()
 				.map(BaseModel::getId)
 				.map(BaseModelDto::new)
 				.collect(Collectors.toList());
 
 		// Send the response
-		return ResponseEntity.status(HttpStatus.CREATED).body(response);
+		return ResponseEntity.ok(response);
 	}
 
 	/**

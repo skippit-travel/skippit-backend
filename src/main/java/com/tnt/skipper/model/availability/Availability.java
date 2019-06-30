@@ -1,6 +1,5 @@
 package com.tnt.skipper.model.availability;
 
-import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
