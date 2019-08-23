@@ -63,13 +63,13 @@ public class AreaGroupRest {
 
 		List<AreaGroup> areasToBeSaved = dtos
 				.stream()
-				.filter(dto -> !areasOld.contains(dto.getId()))
+				.filter(dto -> dto.getId() == null || areasOld.contains(dto.getId()))
 				.map(TransformAreaGroup::fromDtoAdmin)
 				.collect(Collectors.toList());
 
 		List<Long> areasToBeDeleted = areasOld
 				.stream()
-				.filter(areaOld -> dtos.stream().noneMatch(dto -> dto.getId().equals(areaOld)))
+				.filter(areaOld -> dtos.stream().noneMatch(dto -> areaOld.equals(dto.getId())))
 				.collect(Collectors.toList());
 
 		if ( !ListUtils.isEmpty(areasToBeSaved) ) {
