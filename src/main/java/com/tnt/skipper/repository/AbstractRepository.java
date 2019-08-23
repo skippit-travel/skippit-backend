@@ -2,7 +2,6 @@ package com.tnt.skipper.repository;
 
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.base.Status;
-import com.tnt.skipper.model.account.business.BusinessAccount;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
@@ -30,6 +29,10 @@ public interface AbstractRepository<T extends BaseModel> extends PagingAndSortin
     List<T> findAllByDescr(String descr);
     List<T> findAll(Sort sort);
     List<T> findAllByStatus(Status status);
+
+    @Modifying
+    @Query("UPDATE #{#entityName} set status = :status WHERE id = :id")
+    void updateStatus(@Param("id") Long id, @Param("status") Status status);
 
     @Modifying
     @Query("UPDATE #{#entityName} set status = 'DELETED' WHERE id = :id")

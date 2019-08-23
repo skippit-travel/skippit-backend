@@ -3,6 +3,7 @@ package com.tnt.skipper.model.user;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.role.Role;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.WhereJoinTable;
@@ -19,6 +20,7 @@ import java.util.Set;
  *
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "skpr_user",
     uniqueConstraints = {

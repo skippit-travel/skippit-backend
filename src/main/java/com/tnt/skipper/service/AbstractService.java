@@ -1,6 +1,7 @@
 package com.tnt.skipper.service;
 
 import com.tnt.skipper.model.base.BaseModel;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.repository.AbstractRepository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -165,5 +166,14 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
      */
     public List<T> findAllByDescr(String descr) {
         return repo.findAllByDescr(descr);
+    }
+
+    /**
+     *
+     * @param status
+     * @return
+     */
+    public List<T> findAllByStatus(Status status) {
+        return repo.findAllByStatus(status);
     }
 }

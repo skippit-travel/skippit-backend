@@ -3,6 +3,7 @@ package com.tnt.skipper.model.base;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Type;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -19,6 +20,7 @@ import java.time.LocalDateTime;
  *
  */
 @Data
+@NoArgsConstructor
 @MappedSuperclass
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class BaseModel implements Serializable {
@@ -54,10 +56,4 @@ public class BaseModel implements Serializable {
     @LastModifiedDate
     @Column(name = "updated_at")
     protected LocalDateTime updatedAt;
-
-    /**
-     * Constructor
-     *
-     */
-    public BaseModel() {}
 }

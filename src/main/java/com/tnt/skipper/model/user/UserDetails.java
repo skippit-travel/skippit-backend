@@ -2,6 +2,8 @@ package com.tnt.skipper.model.user;
 
 import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.GenericGenerator;
 
@@ -14,6 +16,8 @@ import java.time.LocalDate;
  *
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
+@NoArgsConstructor
 @Entity
 @Table(name = "skpr_user_details", indexes = {
     @Index(columnList = "id", name = "skpr_user_details_id_idx")
@@ -44,9 +48,4 @@ public class UserDetails extends BaseModel {
 
 //    @Embedded
 //    private Location location = new Location();
-
-    /**
-     * Default Constructor
-     */
-    public UserDetails() {}
 }
