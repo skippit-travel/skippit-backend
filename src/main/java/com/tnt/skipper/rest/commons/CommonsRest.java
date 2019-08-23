@@ -7,6 +7,7 @@ import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.location.WorkingArea;
 import com.tnt.skipper.model.tag.Character;
+import com.tnt.skipper.service.area.AreaGroupService;
 import com.tnt.skipper.service.language.LanguageService;
 import com.tnt.skipper.service.licence.LicenceService;
 import com.tnt.skipper.service.location.WorkingAreaService;
@@ -32,16 +33,19 @@ public class CommonsRest {
 	private LicenceService licenceService;
 	private LanguageService languageService;
 	private CharacterService characterService;
+	private AreaGroupService areaGroupService;
 	private WorkingAreaService workingAreaService;
 
 	public CommonsRest(
 			LicenceService licenceService,
 			LanguageService languageService,
 			CharacterService characterService,
+			AreaGroupService areaGroupService,
 			WorkingAreaService workingAreaService) {
 		this.licenceService = licenceService;
 		this.languageService = languageService;
 		this.characterService = characterService;
+		this.areaGroupService = areaGroupService;
 		this.workingAreaService = workingAreaService;
 	}
 
@@ -57,6 +61,7 @@ public class CommonsRest {
 		commons.setLicences(licenceService.findAll());
 		commons.setLanguages(languageService.findAll());
 		commons.setCharacters(characterService.findAll());
+		commons.setAreaGroups(areaGroupService.findAll());
 		commons.setWorkingAreas(workingAreaService.findAll());
 
 		return ResponseEntity.ok(commons);

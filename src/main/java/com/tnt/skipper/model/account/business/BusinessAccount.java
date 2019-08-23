@@ -3,6 +3,7 @@ package com.tnt.skipper.model.account.business;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
+import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.file.SkipperFile;
@@ -90,6 +91,14 @@ public class BusinessAccount extends BaseModel {
 			inverseJoinColumns = @JoinColumn(name = "working_area_fk", referencedColumnName = "id"))
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
 	protected Set<WorkingArea> workingAreas;
+
+	@ManyToMany(cascade = CascadeType.DETACH)
+	@JoinTable(
+			name = "skpr_business_account_area_group_assoc",
+			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
+			inverseJoinColumns = @JoinColumn(name = "area_group_fk", referencedColumnName = "id"))
+	@WhereJoinTable(clause = "status = 'ACTIVE'")
+	protected Set<AreaGroup> areaGroups;
 
 	@ManyToMany(cascade = CascadeType.DETACH)
 	@JoinTable(
