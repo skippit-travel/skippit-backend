@@ -5,6 +5,7 @@ import com.tnt.skipper.model.account.business.BusinessAccountType;
 import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
 import com.tnt.skipper.model.area.Area;
 import com.tnt.skipper.model.area.AreaGroup;
+import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.availability.AvailabilityItem;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
@@ -58,7 +59,26 @@ public class SearchBusinessAccountSpecs {
 		};
 	}
 
-	// TODO: Need to also check if bookings exist within the days
+	public static Specification<BusinessAccount> daysRange(Integer days) {
+		return (root, query, criteriaBuilder) -> {
+			query.distinct(true);
+
+			Join<BusinessAccount, AvailabilityConfig> configJoin = root.join("availabilityConfig", JoinType.LEFT);
+
+			Predicate minDays = criteriaBuilder.or(
+					configJoin.get("minDays").isNull(),
+					criteriaBuilder.lessThanOrEqualTo(configJoin.get("minDays"), days)
+			);
+
+			Predicate maxDays = criteriaBuilder.or(
+					configJoin.get("maxDays").isNull(),
+					criteriaBuilder.greaterThanOrEqualTo(configJoin.get("maxDays"), days)
+			);
+
+			return criteriaBuilder.and(minDays, maxDays);
+		};
+	}
+
 	public static Specification<BusinessAccount> available(List<LocalDate> days) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);

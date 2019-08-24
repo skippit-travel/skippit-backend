@@ -104,6 +104,9 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 			if ( !ListUtils.isEmpty(filters.getWorkingAreas()) ) {
 				specs = specs.and(SearchBusinessAccountSpecs.worksIn(filters.getWorkingAreas()));
 			}
+			if ( filters.getDays() != null ) {
+				specs = specs.and(SearchBusinessAccountSpecs.daysRange(filters.getDays()));
+			}
 			if ( filters.getDate() != null ) {
 				LocalDate start = filters.getDate();
 				LocalDate stop = start.plusDays(filters.getDays() - 1);
