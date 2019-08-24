@@ -24,6 +24,7 @@ public class TransformAvailbilityConfig {
 		ent.setId(dto.getId());
 		ent.setMinDays(dto.getMinDays());
 		ent.setMaxDays(dto.getMaxDays());
+		ent.setRequireApproval(dto.getRequireApproval());
 		ent.setAccount(account);
 		ent.setAvailabilities(dto.getAvailabilities().stream().map(av -> TransformAvailability.fromDto(ent, av)).collect(Collectors.toList()));
 		return ent;
@@ -40,6 +41,7 @@ public class TransformAvailbilityConfig {
 		dto.setId(ent.getId());
 		dto.setMinDays(ent.getMinDays());
 		dto.setMaxDays(ent.getMaxDays());
+		dto.setRequireApproval(ent.getRequireApproval());
 		dto.setAvailabilities(ent.getAvailabilities().stream().map(TransformAvailability::toDto).collect(Collectors.toList()));
 		return dto;
 	}

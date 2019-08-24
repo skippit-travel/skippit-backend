@@ -38,6 +38,9 @@ public class AvailabilityConfig extends BaseModel {
 	@Column(name = "max_days")
 	private Integer maxDays;
 
+	@Column(name = "require_approval")
+	private Boolean requireApproval = Boolean.FALSE;
+
 	@ManyToOne
 	@JoinColumn(name = "account_fk")
 	private BusinessAccount account;

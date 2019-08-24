@@ -85,6 +85,7 @@ public class TransformBusinessAccount {
 	public static BusinessAccountDto toDto(BusinessAccount ent) {
 		if ( ent == null ) return null;
 		BusinessAccountDto dto = TransformBusinessAccount.toDtoMin(ent);
+		dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
 		if ( !ListUtils.isEmpty(ent.getLicences()) ) {
 			dto.setLicences(ent.getLicences().stream().collect(Collectors.toList()));
 		}
@@ -122,6 +123,7 @@ public class TransformBusinessAccount {
 	 */
 	public static BusinessAccountDto toBookOverviewDto(BusinessAccount ent) {
 		BusinessAccountDto dto = new BusinessAccountDto();
+		dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
 		if ( !ListUtils.isEmpty(ent.getUsers()) ) {
 			User user = ent.getUsers().stream().findFirst().get();
 			if ( user.getUserDetails() != null ) {

@@ -18,6 +18,7 @@ public class AvailabilityConfigDto extends BaseModelDto {
 
 	private Integer minDays;
 	private Integer maxDays;
+	private Boolean requireApproval;
 
 	@Valid
 	private List<AvailabilityDto> availabilities;

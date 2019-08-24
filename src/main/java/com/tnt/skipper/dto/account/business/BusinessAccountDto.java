@@ -64,5 +64,6 @@ public class BusinessAccountDto extends BaseModelDto {
 	@NotEmpty(message = "validation.error.characters.null")
 	private List<Character> characters;
 
+	private Boolean requireApproval;
 	private Long eurocents;
 }
