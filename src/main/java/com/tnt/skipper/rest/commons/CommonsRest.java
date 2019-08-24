@@ -1,16 +1,15 @@
 package com.tnt.skipper.rest.commons;
 
-import com.tnt.skipper.dto.commons.CommonsDto;
 import com.tnt.skipper.dto.account.business.BusinessAccountTypeDto;
+import com.tnt.skipper.dto.commons.CommonsDto;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
+import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
-import com.tnt.skipper.model.location.WorkingArea;
 import com.tnt.skipper.model.tag.Character;
 import com.tnt.skipper.service.area.AreaGroupService;
 import com.tnt.skipper.service.language.LanguageService;
 import com.tnt.skipper.service.licence.LicenceService;
-import com.tnt.skipper.service.location.WorkingAreaService;
 import com.tnt.skipper.service.tag.CharacterService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,19 +33,16 @@ public class CommonsRest {
 	private LanguageService languageService;
 	private CharacterService characterService;
 	private AreaGroupService areaGroupService;
-	private WorkingAreaService workingAreaService;
 
 	public CommonsRest(
 			LicenceService licenceService,
 			LanguageService languageService,
 			CharacterService characterService,
-			AreaGroupService areaGroupService,
-			WorkingAreaService workingAreaService) {
+			AreaGroupService areaGroupService) {
 		this.licenceService = licenceService;
 		this.languageService = languageService;
 		this.characterService = characterService;
 		this.areaGroupService = areaGroupService;
-		this.workingAreaService = workingAreaService;
 	}
 
 	@GetMapping
@@ -62,7 +58,6 @@ public class CommonsRest {
 		commons.setLanguages(languageService.findAll());
 		commons.setCharacters(characterService.findAll());
 		commons.setAreaGroups(areaGroupService.findAll());
-		commons.setWorkingAreas(workingAreaService.findAll());
 
 		return ResponseEntity.ok(commons);
 	}
@@ -94,9 +89,9 @@ public class CommonsRest {
 		return ResponseEntity.ok(characters);
 	}
 
-	@GetMapping(value = "/working-areas")
-	public ResponseEntity<?> getWorkingAreas() {
-		List<WorkingArea> workingAreas = workingAreaService.findAll();
-		return ResponseEntity.ok(workingAreas);
+	@GetMapping(value = "/areas-groups")
+	public ResponseEntity<?> getAreaGroups() {
+		List<AreaGroup> areaGroups = areaGroupService.findAll();
+		return ResponseEntity.ok(areaGroups);
 	}
 }

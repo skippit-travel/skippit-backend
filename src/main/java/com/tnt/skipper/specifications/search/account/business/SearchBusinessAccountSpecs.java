@@ -3,10 +3,11 @@ package com.tnt.skipper.specifications.search.account.business;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
 import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
+import com.tnt.skipper.model.area.Area;
+import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.availability.AvailabilityItem;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
-import com.tnt.skipper.model.location.WorkingArea;
 import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.model.tag.Character;
 import org.springframework.data.jpa.domain.Specification;
@@ -47,11 +48,13 @@ public class SearchBusinessAccountSpecs {
 		};
 	}
 
-	public static Specification<BusinessAccount> worksIn(List<String> workingAreas) {
+	public static Specification<BusinessAccount> worksIn(List<String> areas) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
-			Join<BusinessAccount, WorkingArea> join = root.join("workingAreas", JoinType.LEFT);
-			return join.<String>get("code").in(workingAreas);
+			Join<BusinessAccount, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
+			Join<BusinessAccount, Area> areasJoin = areaGroupsJoin.join("areas", JoinType.LEFT);
+
+			return areasJoin.<String>get("code").in(areas);
 		};
 	}
 

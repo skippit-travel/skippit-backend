@@ -39,4 +39,21 @@ public class BusinessAccountAreaGroupAssoc extends BaseModel {
     @ManyToOne
     @JoinColumn(name = "area_group_fk")
     private AreaGroup areaGroup;
+
+    /**
+     * Constructor
+     *
+     */
+    public BusinessAccountAreaGroupAssoc() {}
+
+    /**
+     * Constructor
+     *
+     * @param account
+     * @param areaGroup
+     */
+    public BusinessAccountAreaGroupAssoc(BusinessAccount account, AreaGroup areaGroup) {
+        this.account = account;
+        this.areaGroup = areaGroup;
+    }
 }

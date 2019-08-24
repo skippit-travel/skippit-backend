@@ -4,7 +4,6 @@ import com.tnt.skipper.dto.account.business.BusinessAccountTypeDto;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
-import com.tnt.skipper.model.location.WorkingArea;
 import com.tnt.skipper.model.tag.Character;
 import lombok.Data;
 
@@ -22,5 +21,4 @@ public class CommonsDto {
 	private List<Language> languages;
 	private List<Character> characters;
 	private List<AreaGroup> areaGroups;
-	private List<WorkingArea> workingAreas;
 }

@@ -8,7 +8,6 @@ import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
-import com.tnt.skipper.model.location.WorkingArea;
 import com.tnt.skipper.model.tag.Character;
 import com.tnt.skipper.validation.account.business.BusinessAccountBasicsValidation;
 import com.tnt.skipper.validation.account.business.BusinessAccountCharacteristicsValidation;
@@ -58,9 +57,6 @@ public class BusinessAccountDto extends BaseModelDto {
 
 	@NotEmpty(message = "validation.error.languages.null", groups = {BusinessAccountCharacteristicsValidation.class})
 	private List<Language> languages;
-
-	@NotEmpty(message = "validation.error.workingAreas.null", groups = {BusinessAccountCharacteristicsValidation.class})
-	private List<WorkingArea> workingAreas;
 
 	@NotEmpty(message = "validation.error.areaGroups.null", groups = {BusinessAccountCharacteristicsValidation.class})
 	private List<AreaGroup> areaGroups;

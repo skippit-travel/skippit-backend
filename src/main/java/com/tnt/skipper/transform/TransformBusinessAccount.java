@@ -91,8 +91,8 @@ public class TransformBusinessAccount {
 		if ( !ListUtils.isEmpty(ent.getLanguages()) ) {
 			dto.setLanguages(ent.getLanguages().stream().collect(Collectors.toList()));
 		}
-		if ( !ListUtils.isEmpty(ent.getWorkingAreas()) ) {
-			dto.setWorkingAreas(ent.getWorkingAreas().stream().collect(Collectors.toList()));
+		if ( !ListUtils.isEmpty(ent.getAreaGroups()) ) {
+			dto.setAreaGroups(ent.getAreaGroups().stream().collect(Collectors.toList()));
 		}
 		if ( !ListUtils.isEmpty(ent.getCharacters()) ) {
 			dto.setCharacters(ent.getCharacters().stream().collect(Collectors.toList()));
@@ -111,7 +111,7 @@ public class TransformBusinessAccount {
 		dto = TransformBusinessAccount.setDtoMin(dto, ent);
 		dto.setLicences(ent.getLicences().stream().collect(Collectors.toList()));
 		dto.setLanguages(ent.getLanguages().stream().collect(Collectors.toList()));
-		dto.setWorkingAreas(ent.getWorkingAreas().stream().collect(Collectors.toList()));
+		dto.setAreaGroups(ent.getAreaGroups().stream().collect(Collectors.toList()));
 		dto.setCharacters(ent.getCharacters().stream().collect(Collectors.toList()));
 		return dto;
 	}

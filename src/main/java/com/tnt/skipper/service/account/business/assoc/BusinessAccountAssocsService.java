@@ -3,16 +3,16 @@ package com.tnt.skipper.service.account.business.assoc;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
 import com.tnt.skipper.model.account.business.assoc.*;
+import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
-import com.tnt.skipper.model.location.WorkingArea;
 import com.tnt.skipper.model.tag.Character;
 import com.tnt.skipper.repository.account.business.assoc.*;
+import com.tnt.skipper.repository.area.AreaGroupRepository;
 import com.tnt.skipper.repository.language.LanguageRepository;
 import com.tnt.skipper.repository.licence.LicenceRepository;
-import com.tnt.skipper.repository.location.WorkingAreaRepository;
 import com.tnt.skipper.repository.tag.CharacterRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,12 +36,12 @@ public class BusinessAccountAssocsService {
 	private LicenceRepository licenceRepo;
 	private LanguageRepository languageRepo;
 	private CharacterRepository characterRepo;
-	private WorkingAreaRepository workingAreaRepo;
+	private AreaGroupRepository areaGroupRepo;
 	private BusinessAccountTypeAssocRepository businessAccountTypeAssocRepo;
 	private BusinessAccountLicenceAssocRepository businessAccountLicenceAssocRepo;
 	private BusinessAccountLanguageAssocRepository businessAccountLanguageAssocRepo;
 	private BusinessAccountCharacterAssocRepository businessAccountCharacterAssocRepo;
-	private BusinessAccountWorkingAreaAssocRepository businessAccountWorkingAreaAssocRepo;
+	private BusinessAccountAreaGroupAssocRepository businessAccountAreaGroupAssocRepo;
 
 	/**
 	 * Constructor
@@ -49,33 +49,31 @@ public class BusinessAccountAssocsService {
 	 * @param licenceRepo
 	 * @param languageRepo
 	 * @param characterRepo
-	 * @param workingAreaRepo
 	 * @param businessAccountTypeAssocRepo
 	 * @param businessAccountLicenceAssocRepo
 	 * @param businessAccountLanguageAssocRepo
 	 * @param businessAccountCharacterAssocRepo
-	 * @param businessAccountWorkingAreaAssocRepo
 	 */
 	@Autowired
 	public BusinessAccountAssocsService(
 			LicenceRepository licenceRepo,
 			LanguageRepository languageRepo,
 			CharacterRepository characterRepo,
-			WorkingAreaRepository workingAreaRepo,
+			AreaGroupRepository areaGroupRepo,
 			BusinessAccountTypeAssocRepository businessAccountTypeAssocRepo,
 			BusinessAccountLicenceAssocRepository businessAccountLicenceAssocRepo,
 			BusinessAccountLanguageAssocRepository businessAccountLanguageAssocRepo,
 			BusinessAccountCharacterAssocRepository businessAccountCharacterAssocRepo,
-			BusinessAccountWorkingAreaAssocRepository businessAccountWorkingAreaAssocRepo) {
+			BusinessAccountAreaGroupAssocRepository businessAccountAreaGroupAssocRepo) {
 		this.licenceRepo = licenceRepo;
 		this.languageRepo = languageRepo;
 		this.characterRepo = characterRepo;
-		this.workingAreaRepo = workingAreaRepo;
+		this.areaGroupRepo = areaGroupRepo;
 		this.businessAccountTypeAssocRepo = businessAccountTypeAssocRepo;
 		this.businessAccountLicenceAssocRepo = businessAccountLicenceAssocRepo;
 		this.businessAccountLanguageAssocRepo = businessAccountLanguageAssocRepo;
 		this.businessAccountCharacterAssocRepo = businessAccountCharacterAssocRepo;
-		this.businessAccountWorkingAreaAssocRepo = businessAccountWorkingAreaAssocRepo;
+		this.businessAccountAreaGroupAssocRepo = businessAccountAreaGroupAssocRepo;
 	}
 
 	/**
@@ -117,16 +115,16 @@ public class BusinessAccountAssocsService {
 	}
 
 	/**
-	 * Save new BusinessAccount - WorkingArea association
+	 * Save new BusinessAccount - AreaGroup association
 	 * @param account
-	 * @param workingAreaIds
+	 * @param areaGroupIds
 	 */
-	public void createWorkingAreaAssociations(BusinessAccount account, List<Long> workingAreaIds) {
-		List<WorkingArea> workingAreas = workingAreaRepo.findByIdIn(workingAreaIds);
-		List<BusinessAccountWorkingAreaAssoc> workingAreaAssocs = workingAreas.stream().map(workingArea -> new BusinessAccountWorkingAreaAssoc(account, workingArea)).collect(Collectors.toList());
-		businessAccountWorkingAreaAssocRepo.saveAll(workingAreaAssocs);
+	public void createAreaGroupAssociations(BusinessAccount account, List<Long> areaGroupIds) {
+		List<AreaGroup> areaGroups = areaGroupRepo.findByIdIn(areaGroupIds);
+		List<BusinessAccountAreaGroupAssoc> workingAreaAssocs = areaGroups.stream().map(areaGroup -> new BusinessAccountAreaGroupAssoc(account, areaGroup)).collect(Collectors.toList());
+		businessAccountAreaGroupAssocRepo.saveAll(workingAreaAssocs);
 		logger.info("Created association between account: " + account.getId() +
-				" and working areas: " + String.join(",", workingAreas.stream().map(BaseModel::getId).map(Object::toString).collect(Collectors.toList())));
+				" and working areas: " + String.join(",", areaGroups.stream().map(BaseModel::getId).map(Object::toString).collect(Collectors.toList())));
 	}
 
 	/**
@@ -237,35 +235,35 @@ public class BusinessAccountAssocsService {
 	}
 
 	/**
-	 * Update BusinessAccount - WorkingArea association
+	 * Update BusinessAccount - AreaGroup association
 	 * @param account
-	 * @param workingAreas
+	 * @param areaGroups
 	 */
-	public void updateWorkingAreaAssociations(BusinessAccount account, List<WorkingArea> workingAreas) {
-		List<BusinessAccountWorkingAreaAssoc> workingAreaAssocs = businessAccountWorkingAreaAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
+	public void updateAreaGroupAssociations(BusinessAccount account, List<AreaGroup> areaGroups) {
+		List<BusinessAccountAreaGroupAssoc> areaGroupAssocs = businessAccountAreaGroupAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
 
-		List<Long> workingAreaIds = workingAreas
+		List<Long> areaGroupIds = areaGroups
 				.stream()
 				.map(BaseModel::getId)
 				.collect(Collectors.toList());
 
 		// Delete the old associations
-		List<Long> toDelete = workingAreaAssocs
+		List<Long> toDelete = areaGroupAssocs
 				.stream()
-				.filter(assoc -> !workingAreaIds.contains(assoc.getWorkingArea().getId()))
+				.filter(assoc -> !areaGroupIds.contains(assoc.getAreaGroup().getId()))
 				.map(BaseModel::getId)
 				.collect(Collectors.toList());
 		if ( !toDelete.isEmpty() ) {
-			businessAccountWorkingAreaAssocRepo.markDeleted(toDelete);
+			businessAccountAreaGroupAssocRepo.markDeleted(toDelete);
 		}
 
 		// Create the new associations
-		List<Long> toCreate = workingAreaIds
+		List<Long> toCreate = areaGroupIds
 				.stream()
-				.filter(workingArea -> !workingAreaAssocs.stream().map(BusinessAccountWorkingAreaAssoc::getWorkingArea).map(BaseModel::getId).collect(Collectors.toList()).contains(workingArea))
+				.filter(areaGroup -> !areaGroupAssocs.stream().map(BusinessAccountAreaGroupAssoc::getAreaGroup).map(BaseModel::getId).collect(Collectors.toList()).contains(areaGroup))
 				.collect(Collectors.toList());
 		if ( !toCreate.isEmpty() ) {
-			createWorkingAreaAssociations(account, toCreate);
+			createAreaGroupAssociations(account, toCreate);
 		}
 	}
 
@@ -312,6 +310,5 @@ public class BusinessAccountAssocsService {
 		businessAccountLicenceAssocRepo.markDeleteByAccountId(account);
 		businessAccountLanguageAssocRepo.markDeleteByAccountId(account);
 		businessAccountCharacterAssocRepo.markDeleteByAccountId(account);
-		businessAccountWorkingAreaAssocRepo.markDeleteByAccountId(account);
 	}
 }

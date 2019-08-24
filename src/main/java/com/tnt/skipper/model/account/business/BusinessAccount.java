@@ -9,7 +9,6 @@ import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.file.SkipperFile;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
-import com.tnt.skipper.model.location.WorkingArea;
 import com.tnt.skipper.model.tag.Character;
 import com.tnt.skipper.model.user.User;
 import lombok.Data;
@@ -83,14 +82,6 @@ public class BusinessAccount extends BaseModel {
 			inverseJoinColumns = @JoinColumn(name = "language_fk", referencedColumnName = "id"))
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
 	protected Set<Language> languages;
-
-	@ManyToMany(cascade = CascadeType.DETACH)
-	@JoinTable(
-			name = "skpr_business_account_working_area_assoc",
-			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
-			inverseJoinColumns = @JoinColumn(name = "working_area_fk", referencedColumnName = "id"))
-	@WhereJoinTable(clause = "status = 'ACTIVE'")
-	protected Set<WorkingArea> workingAreas;
 
 	@ManyToMany(cascade = CascadeType.DETACH)
 	@JoinTable(

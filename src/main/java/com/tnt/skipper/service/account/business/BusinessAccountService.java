@@ -231,7 +231,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 		BusinessAccount account = TransformBusinessAccount.fromDto(dto);
 		businessAccountAssocsService.updateTypeAssociations(account, dto.getTypes());
 		businessAccountAssocsService.updateLanguageAssociations(account, dto.getLanguages());
-		businessAccountAssocsService.updateWorkingAreaAssociations(account, dto.getWorkingAreas());
+		businessAccountAssocsService.updateAreaGroupAssociations(account, dto.getAreaGroups());
 	}
 
 	/**
