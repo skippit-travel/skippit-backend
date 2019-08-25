@@ -36,6 +36,7 @@ public class ResourceServerConfig extends ResourceServerConfigurerAdapter {
                 .regexMatchers(HttpMethod.GET, "\\A/api/availabilities/\\?accountId=[0-9]+\\Z").permitAll()
                 .antMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
                 .antMatchers("/api/search/**").permitAll()
+                .antMatchers(HttpMethod.GET,"/api/availability/check/**").permitAll()
                 .anyRequest().authenticated()
                 .and().exceptionHandling().accessDeniedHandler(new OAuth2AccessDeniedHandler());
     }

@@ -25,6 +25,13 @@ import java.util.List;
  */
 public class SearchBusinessAccountSpecs {
 
+    public static Specification<BusinessAccount> id(Long id) {
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            return criteriaBuilder.equal(root.get("id"), id);
+        };
+    }
+
 	public static Specification<BusinessAccount> hasTypes(List<BusinessAccountType> types) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
@@ -102,7 +109,6 @@ public class SearchBusinessAccountSpecs {
 		Root<Order> bookRoot = bookSub.from(Order.class);
 		bookSub.select(bookRoot.get("id"));
 		bookSub.where(
-//				criteriaBuilder.between(date, bookRoot.get("from"), bookRoot.get("to"))
 				criteriaBuilder.equal(bookRoot.get("account"), root.get("id")),
 				criteriaBuilder.lessThanOrEqualTo(bookRoot.get("from"), date),
 				criteriaBuilder.greaterThanOrEqualTo(bookRoot.get("to"), date)
@@ -112,12 +118,14 @@ public class SearchBusinessAccountSpecs {
 		Root<AvailabilityItem> subRoot = sub.from(AvailabilityItem.class);
 		sub.select(subRoot.get("id"));
 		sub.where(
-				criteriaBuilder.isNull(bookSub),
 				criteriaBuilder.equal(root.get("id"), subRoot.get("availability").get("availabilityConfig").get("account").get("id")),
 				criteriaBuilder.equal(subRoot.get("status"), Status.AVAILABLE),
 				criteriaBuilder.equal(subRoot.get("date"), date)
 		);
 
-		return criteriaBuilder.exists(sub);
+		return criteriaBuilder.and(
+				criteriaBuilder.isNull(bookSub),
+				criteriaBuilder.exists(sub)
+		);
 	}
 }

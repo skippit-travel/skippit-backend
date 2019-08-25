@@ -1,0 +1,50 @@
+package com.tnt.skipper.service.book;
+
+import com.tnt.skipper.model.availability.Availability;
+import com.tnt.skipper.service.availability.AvailabilityService;
+import com.tnt.skipper.specifications.availability.AvailabilitySpec;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ *
+ * @author TnT
+ *
+ */
+@Service(BusinessAccountAvailabilityService.SPRING_KEY)
+public class BusinessAccountAvailabilityService implements CheckAvailabilityService {
+    public static final String SPRING_KEY = "com.tnt.skipper.service.book.BusinessAccountAvailabilityService";
+
+    private AvailabilityService availabilityService;
+
+    /**
+     * Constructor
+     *
+     * @param availabilityService
+     */
+    @Autowired
+    public BusinessAccountAvailabilityService(AvailabilityService availabilityService) {
+        this.availabilityService = availabilityService;
+    }
+
+    /**
+     *
+     * @param account
+     * @param days
+     * @return
+     */
+    @Override
+    public List<Availability> check(Long account, List<LocalDate> days) {
+
+        Specification<Availability> specs = Specification.where(AvailabilitySpec.isActive())
+                .and(AvailabilitySpec.forAccount(account))
+                .and(AvailabilitySpec.daysRange(days.size()))
+                .and(AvailabilitySpec.available(days));
+
+        return availabilityService.findAll(specs);
+    }
+}
