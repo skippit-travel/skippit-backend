@@ -1,8 +1,7 @@
 package com.tnt.skipper.model.area;
 
 import com.tnt.skipper.model.base.BaseModel;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import lombok.*;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.Where;
@@ -15,9 +14,10 @@ import java.util.Set;
  * @author TnT
  *
  */
-@Data
-@EqualsAndHashCode(callSuper = true)
 @Entity
+@Data
+@EqualsAndHashCode(callSuper = true, exclude = {"areas"})
+@ToString(exclude = {"areas"})
 @Table(name = "skpr_area_group", indexes = {
 		@Index(columnList = "id", name = "skpr_area_group_id_idx")
 })
@@ -30,6 +30,7 @@ import java.util.Set;
 				@Parameter(name = "increment_size", value = "1")
 		}
 )
+// DO NOT USE @Data HERE CAUSE IT MESSES WITH THE LAZY FETCHING
 public class AreaGroup extends BaseModel {
 
 	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "areaGroup")

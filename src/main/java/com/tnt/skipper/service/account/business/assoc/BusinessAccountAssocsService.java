@@ -1,5 +1,7 @@
 package com.tnt.skipper.service.account.business.assoc;
 
+import com.tnt.skipper.dto.area.AreaGroupDto;
+import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
 import com.tnt.skipper.model.account.business.assoc.*;
@@ -239,12 +241,12 @@ public class BusinessAccountAssocsService {
 	 * @param account
 	 * @param areaGroups
 	 */
-	public void updateAreaGroupAssociations(BusinessAccount account, List<AreaGroup> areaGroups) {
+	public void updateAreaGroupAssociations(BusinessAccount account, List<AreaGroupDto> areaGroups) {
 		List<BusinessAccountAreaGroupAssoc> areaGroupAssocs = businessAccountAreaGroupAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
 
 		List<Long> areaGroupIds = areaGroups
 				.stream()
-				.map(BaseModel::getId)
+				.map(BaseModelDto::getId)
 				.collect(Collectors.toList());
 
 		// Delete the old associations

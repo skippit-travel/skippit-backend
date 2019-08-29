@@ -1,6 +1,7 @@
 package com.tnt.skipper.rest.commons;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountTypeDto;
+import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.commons.CommonsDto;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
 import com.tnt.skipper.model.area.AreaGroup;
@@ -11,6 +12,7 @@ import com.tnt.skipper.service.area.AreaGroupService;
 import com.tnt.skipper.service.language.LanguageService;
 import com.tnt.skipper.service.licence.LicenceService;
 import com.tnt.skipper.service.tag.CharacterService;
+import com.tnt.skipper.transform.TransformAreaGroup;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,6 +36,14 @@ public class CommonsRest {
 	private CharacterService characterService;
 	private AreaGroupService areaGroupService;
 
+	/**
+	 * Constructor
+	 *
+	 * @param licenceService
+	 * @param languageService
+	 * @param characterService
+	 * @param areaGroupService
+	 */
 	public CommonsRest(
 			LicenceService licenceService,
 			LanguageService languageService,
@@ -57,7 +67,7 @@ public class CommonsRest {
 		commons.setLicences(licenceService.findAll());
 		commons.setLanguages(languageService.findAll());
 		commons.setCharacters(characterService.findAll());
-		commons.setAreaGroups(areaGroupService.findAll());
+		commons.setAreaGroups(areaGroupService.findAll().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()));
 
 		return ResponseEntity.ok(commons);
 	}
@@ -89,9 +99,13 @@ public class CommonsRest {
 		return ResponseEntity.ok(characters);
 	}
 
-	@GetMapping(value = "/areas-groups")
+	@GetMapping(value = "/area-groups")
 	public ResponseEntity<?> getAreaGroups() {
-		List<AreaGroup> areaGroups = areaGroupService.findAll();
+		List<AreaGroupDto> areaGroups = areaGroupService.findAll()
+				.stream()
+				.map(TransformAreaGroup::toDto)
+				.collect(Collectors.toList());
+
 		return ResponseEntity.ok(areaGroups);
 	}
 }

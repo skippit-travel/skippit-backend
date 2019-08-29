@@ -4,6 +4,8 @@ import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.user.User;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -15,6 +17,8 @@ import javax.persistence.*;
  *
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"user", "account"})
 @Entity
 @Table(name = "skpr_user_business_account_assoc", indexes = {
         @Index(columnList = "id", name = "skpr_user_business_account_assoc_id_idx"),

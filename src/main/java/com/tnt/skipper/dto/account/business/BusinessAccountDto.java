@@ -1,10 +1,10 @@
 package com.tnt.skipper.dto.account.business;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.file.FileDto;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
-import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
@@ -59,7 +59,7 @@ public class BusinessAccountDto extends BaseModelDto {
 	private List<Language> languages;
 
 	@NotEmpty(message = "validation.error.areaGroups.null", groups = {BusinessAccountCharacteristicsValidation.class})
-	private List<AreaGroup> areaGroups;
+	private List<AreaGroupDto> areaGroups;
 
 	@NotEmpty(message = "validation.error.characters.null")
 	private List<Character> characters;

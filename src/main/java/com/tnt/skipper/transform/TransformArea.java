@@ -20,6 +20,7 @@ public class TransformArea {
 		ent.setId(dto.getId());
 		ent.setStatus(dto.getStatus());
 		ent.setCode(dto.getCode());
+		ent.setAreaGroup(TransformAreaGroup.fromDtoAdmin(dto.getAreaGroup()));
 		return ent;
 	}
 
@@ -33,6 +34,7 @@ public class TransformArea {
 		dto.setId(ent.getId());
 		dto.setStatus(ent.getStatus());
 		dto.setCode(ent.getCode());
+		dto.setAreaGroup(TransformAreaGroup.toDtoAdmin(ent.getAreaGroup()));
 		return dto;
 	}
 }

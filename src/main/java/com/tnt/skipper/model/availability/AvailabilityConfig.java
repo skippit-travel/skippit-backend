@@ -3,6 +3,7 @@ package com.tnt.skipper.model.availability;
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -15,6 +16,7 @@ import java.util.List;
  *
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "skpr_availability_config",
 		indexes = {

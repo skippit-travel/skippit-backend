@@ -15,4 +15,5 @@ import lombok.EqualsAndHashCode;
 public class AreaDto extends BaseModelDto {
 	private Status status;
 	private String code;
+	private AreaGroupDto areaGroup;
 }

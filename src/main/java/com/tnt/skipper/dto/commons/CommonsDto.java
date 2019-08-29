@@ -1,7 +1,7 @@
 package com.tnt.skipper.dto.commons;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountTypeDto;
-import com.tnt.skipper.model.area.AreaGroup;
+import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.tag.Character;
@@ -20,5 +20,5 @@ public class CommonsDto {
 	private List<Licence> licences;
 	private List<Language> languages;
 	private List<Character> characters;
-	private List<AreaGroup> areaGroups;
+	private List<AreaGroupDto> areaGroups;
 }

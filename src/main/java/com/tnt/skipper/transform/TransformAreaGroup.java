@@ -2,9 +2,6 @@ package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.model.area.AreaGroup;
-import com.tnt.skipper.utils.ListUtils;
-
-import java.util.stream.Collectors;
 
 /**
  *
@@ -12,6 +9,18 @@ import java.util.stream.Collectors;
  *
  */
 public class TransformAreaGroup {
+
+	/**
+	 *
+	 * @param ent
+	 * @return
+	 */
+	public static AreaGroupDto toDto(AreaGroup ent) {
+		AreaGroupDto dto = new AreaGroupDto();
+		dto.setId(ent.getId());
+		dto.setCode(ent.getCode());
+		return dto;
+	}
 
 	/**
 	 *
@@ -23,14 +32,6 @@ public class TransformAreaGroup {
 		ent.setId(dto.getId());
 		ent.setStatus(dto.getStatus());
 		ent.setCode(dto.getCode());
-		if ( !ListUtils.isEmpty(dto.getAreas()) ) {
-			ent.setAreas(
-				dto.getAreas()
-					.stream()
-					.map(TransformArea::fromDtoAdmin)
-					.collect(Collectors.toSet())
-			);
-		}
 		return ent;
 	}
 
@@ -40,13 +41,13 @@ public class TransformAreaGroup {
 	 * @return
 	 */
 	public static AreaGroupDto toDtoAdmin(AreaGroup ent) {
+		if ( ent == null ) return null;
 		AreaGroupDto dto = new AreaGroupDto();
 		dto.setId(ent.getId());
 		dto.setStatus(ent.getStatus());
 		dto.setCode(ent.getCode());
-		if ( !ListUtils.isEmpty(ent.getAreas()) ) {
-			dto.setAreas(ent.getAreas().stream().map(TransformArea::toDtoAdmin).collect(Collectors.toList()));
-		}
+		// Do not try to transform areas here,
+		// because it'll create a cycle and stack overflow as a result
 		return dto;
 	}
 }

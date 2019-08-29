@@ -12,7 +12,9 @@ import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.tag.Character;
 import com.tnt.skipper.model.user.User;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.Where;
@@ -30,6 +32,8 @@ import java.util.Set;
  *
  */
 @Data
+@EqualsAndHashCode(callSuper = true, exclude = {"availabilityConfig"})
+@ToString(exclude = {"availabilityConfig"})
 @NoArgsConstructor
 @Entity
 @Table(name = "skpr_business_account", indexes = {
