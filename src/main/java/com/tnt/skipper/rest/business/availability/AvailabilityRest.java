@@ -1,4 +1,4 @@
-package com.tnt.skipper.rest.availability;
+package com.tnt.skipper.rest.business.availability;
 
 import com.tnt.skipper.dto.availability.AvailabilityConfigDto;
 import com.tnt.skipper.dto.base.BaseModelDto;

@@ -1,4 +1,4 @@
-package com.tnt.skipper.rest.payments;
+package com.tnt.skipper.rest.business.booking;
 
 import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.order.Order;
@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
  */
 @RestController
 @RequestMapping(value = "${skipper.rest.base-url}/bookings")
-public class BookRest {
+public class BookingRest {
 
 	private OrderService orderService;
 	private BusinessAccountService businessAccountService;
@@ -36,7 +36,7 @@ public class BookRest {
 	 * @param businessAccountService
 	 */
 	@Autowired
-	public BookRest(OrderService orderService, BusinessAccountService businessAccountService) {
+	public BookingRest(OrderService orderService, BusinessAccountService businessAccountService) {
 		this.orderService = orderService;
 		this.businessAccountService = businessAccountService;
 	}

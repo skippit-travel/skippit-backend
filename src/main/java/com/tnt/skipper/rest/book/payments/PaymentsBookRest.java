@@ -1,4 +1,4 @@
-package com.tnt.skipper.rest.payments;
+package com.tnt.skipper.rest.book.payments;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.base.BaseModelDto;

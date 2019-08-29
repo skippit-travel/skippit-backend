@@ -1,4 +1,4 @@
-package com.tnt.skipper.rest.account.business;
+package com.tnt.skipper.rest.business.account;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.file.FileDto;
