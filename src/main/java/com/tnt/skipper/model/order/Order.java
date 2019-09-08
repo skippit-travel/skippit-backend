@@ -53,4 +53,7 @@ public class Order extends BaseModel {
 	@ManyToOne
 	@JoinColumn(name = "account_fk")
 	private BusinessAccount account;
+
+	@Column(name = "braintree_id")
+	private String braintreeId;
 }

@@ -1,12 +1,16 @@
 package com.tnt.skipper.rest.book.payments;
 
-import com.braintreegateway.BraintreeGateway;
-import com.braintreegateway.Environment;
+import com.braintreegateway.*;
+import com.tnt.skipper.model.order.BookStatus;
+import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.service.order.OrderService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
 
 /**
  *
@@ -27,6 +31,17 @@ public class BrainTreeRest {
     private String privateKey;
 
     private static BraintreeGateway gateway;
+    private OrderService orderService;
+
+    /**
+     * Constructor
+     *
+     * @param orderService
+     */
+    @Autowired
+    public BrainTreeRest(OrderService orderService) {
+        this.orderService = orderService;
+    }
 
     /**
      *
@@ -52,5 +67,48 @@ public class BrainTreeRest {
     public ResponseEntity generateClientToken() {
         String clientToken = getGateway().clientToken().generate();
         return ResponseEntity.ok(clientToken);
+    }
+
+    /**
+     * @param orderId
+     * @param nonce
+     * @param settle
+     * @return
+     */
+    @PostMapping("/checkout")
+    public ResponseEntity checkOut(@RequestParam("order") Long orderId, @RequestParam("nonce") String nonce, @RequestParam("settle") boolean settle) {
+        TransactionRequest request = new TransactionRequest()
+                .amount(new BigDecimal("10.00"))
+                .paymentMethodNonce(nonce)
+                .options()
+                .submitForSettlement(settle)
+                .done();
+
+        Result<Transaction> result = getGateway().transaction().sale(request);
+        if (result.isSuccess()) {
+            String braintreeId = result.getTarget().getId();
+            Order order = orderService.findOne(orderId);
+            order.setBraintreeId(braintreeId);
+            if ( settle ) {
+                order.setBookStatus(BookStatus.PAYMENT_CONFIRMED);
+            }
+//            orderService.updateBookStatus(orderId, BookStatus.PAYMENT_CONFIRMED);
+            orderService.save(order);
+        }
+
+        return ResponseEntity.ok(result);
+    }
+
+    /**
+     *
+     * @param orderId
+     * @return
+     */
+    @PostMapping("/checkout/settle")
+    public ResponseEntity checkOut(@RequestParam Long orderId) {
+        Order order = orderService.findOne(orderId);
+        getGateway().transaction().submitForSettlement(order.getBraintreeId());
+
+        return ResponseEntity.ok(HttpStatus.OK);
     }
 }

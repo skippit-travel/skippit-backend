@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
+import com.tnt.skipper.model.order.BookStatus;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -22,8 +23,9 @@ import java.time.LocalDateTime;
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class OrderDto extends BaseModelDto {
 
-	protected LocalDateTime insertedAt;
 	private UserDto user;
+	private BookStatus bookStatus;
+	protected LocalDateTime insertedAt;
 
 	@NotNull
 	private BusinessAccountDto account;

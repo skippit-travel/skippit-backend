@@ -36,6 +36,7 @@ public class TransformOrder {
 		dto.setFrom(ent.getFrom());
 		dto.setTo(ent.getTo());
 		dto.setEurocents(ent.getEurocents());
+		dto.setBookStatus(ent.getBookStatus());
 		dto.setUser(TransformUser.toDto(ent.getUser()));
 		dto.setAccount(TransformBusinessAccount.toDto(ent.getAccount()));
 		return dto;
