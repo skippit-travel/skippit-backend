@@ -104,11 +104,17 @@ public class BrainTreeRest {
      * @param orderId
      * @return
      */
-    @PostMapping("/checkout/settle")
-    public ResponseEntity checkOut(@RequestParam Long orderId) {
+    @PostMapping(value = "/checkout/settle", params = {"order"})
+    public ResponseEntity checkOut(@RequestParam("order") Long orderId) {
         Order order = orderService.findOne(orderId);
-        getGateway().transaction().submitForSettlement(order.getBraintreeId());
+        Result<Transaction> result = getGateway().transaction().submitForSettlement(order.getBraintreeId());
+        if ( result.isSuccess() ) {
+            order.setBookStatus(BookStatus.PAYMENT_CONFIRMED);
+            orderService.save(order);
+            return ResponseEntity.ok(HttpStatus.OK);
+        }
 
-        return ResponseEntity.ok(HttpStatus.OK);
+        // TODO: Investigate and return proper error codes
+        return ResponseEntity.ok(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 }
