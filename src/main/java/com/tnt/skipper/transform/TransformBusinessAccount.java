@@ -6,6 +6,7 @@ import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.utils.ListUtils;
 import org.springframework.util.StringUtils;
 
+import java.util.ArrayList;
 import java.util.stream.Collectors;
 
 /**
@@ -85,18 +86,20 @@ public class TransformBusinessAccount {
 	public static BusinessAccountDto toDto(BusinessAccount ent) {
 		if ( ent == null ) return null;
 		BusinessAccountDto dto = TransformBusinessAccount.toDtoMin(ent);
-		dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
+		if ( ent.getAvailabilityConfig() != null ) {
+			dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
+		}
 		if ( !ListUtils.isEmpty(ent.getLicences()) ) {
-			dto.setLicences(ent.getLicences().stream().collect(Collectors.toList()));
+			dto.setLicences(new ArrayList<>(ent.getLicences()));
 		}
 		if ( !ListUtils.isEmpty(ent.getLanguages()) ) {
-			dto.setLanguages(ent.getLanguages().stream().collect(Collectors.toList()));
+			dto.setLanguages(new ArrayList<>(ent.getLanguages()));
 		}
 		if ( !ListUtils.isEmpty(ent.getAreaGroups()) ) {
 			dto.setAreaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()));
 		}
 		if ( !ListUtils.isEmpty(ent.getCharacters()) ) {
-			dto.setCharacters(ent.getCharacters().stream().collect(Collectors.toList()));
+			dto.setCharacters(new ArrayList<>(ent.getCharacters()));
 		}
 		if ( !ListUtils.isEmpty(ent.getPhotos()) ) {
 			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
