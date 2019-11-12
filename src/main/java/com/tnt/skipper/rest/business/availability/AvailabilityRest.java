@@ -90,40 +90,44 @@ public class AvailabilityRest {
 	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @RequestBody @Valid AvailabilityConfigDto dto) {
 
 		BusinessAccount account = businessAccountService.findByUser(user.getId());
-		AvailabilityConfig config = availabilityConfigService.findOne(dto.getId());
-		List<Availability> availabilities = config.getAvailabilities();
 
-		List<Long> availabilitiesToSave = dto.getAvailabilities()
-				.stream()
-				.map(BaseModelDto::getId)
-				.collect(Collectors.toList());
+		if ( dto.getId() != null ) {
 
-		List<Long> itemsToSave = dto.getAvailabilities()
-				.stream()
-				.flatMap(a -> a.getItems().stream())
-				.map(BaseModelDto::getId)
-				.collect(Collectors.toList());
+			AvailabilityConfig config = availabilityConfigService.findOne(dto.getId());
+			List<Availability> availabilities = config.getAvailabilities();
 
-		List<Long> availabilitiesToDelete = availabilities
-				.stream()
-				.map(BaseModel::getId)
-				// TODO: when upgrade to java 11 use Predicate.not with method reference
-				.filter(a -> !availabilitiesToSave.contains(a))
-				.collect(Collectors.toList());
+			List<Long> availabilitiesToSave = dto.getAvailabilities()
+					.stream()
+					.map(BaseModelDto::getId)
+					.collect(Collectors.toList());
 
-		List<Long> itemsToDelete = availabilities
-				.stream()
-				.flatMap(a -> a.getItems().stream())
-				.map(BaseModel::getId)
-				.filter(i -> !itemsToSave.contains(i))
-				.collect(Collectors.toList());
+			List<Long> itemsToSave = dto.getAvailabilities()
+					.stream()
+					.flatMap(a -> a.getItems().stream())
+					.map(BaseModelDto::getId)
+					.collect(Collectors.toList());
 
-		// Delete old availabilities and availability items
-		if ( !ListUtils.isEmpty(itemsToDelete) ) {
-			availabilityService.deleteItemsByIdIn(itemsToDelete);
-		}
-		if ( !ListUtils.isEmpty(availabilitiesToDelete) ) {
-			availabilityService.deleteByIdIn(availabilitiesToDelete);
+			List<Long> availabilitiesToDelete = availabilities
+					.stream()
+					.map(BaseModel::getId)
+					// TODO: when upgrade to java 11 use Predicate.not with method reference
+					.filter(a -> !availabilitiesToSave.contains(a))
+					.collect(Collectors.toList());
+
+			List<Long> itemsToDelete = availabilities
+					.stream()
+					.flatMap(a -> a.getItems().stream())
+					.map(BaseModel::getId)
+					.filter(i -> !itemsToSave.contains(i))
+					.collect(Collectors.toList());
+
+			// Delete old availabilities and availability items
+			if ( !ListUtils.isEmpty(itemsToDelete) ) {
+				availabilityService.deleteItemsByIdIn(itemsToDelete);
+			}
+			if ( !ListUtils.isEmpty(availabilitiesToDelete) ) {
+				availabilityService.deleteByIdIn(availabilitiesToDelete);
+			}
 		}
 
 		// Save new availabilities
