@@ -210,11 +210,13 @@ public class BusinessAccountRest {
 	@PutMapping(value = "/characteristics")
 	public ResponseEntity<?> characteristics(@AuthenticationPrincipal User user, @Validated({ BusinessAccountCharacteristicsValidation.class }) @RequestBody BusinessAccountDto dto) {
 
+		// Get account for user
+		BusinessAccount account = businessAccountService.findByUser(user.getId());
+
 		// Update account characteristics
-		businessAccountService.updateCharacteristics(dto);
+		businessAccountService.updateCharacteristics(account, dto);
 
 		// Validate and update status
-		BusinessAccount account = businessAccountService.findByUser(user.getId());
 		businessAccountService.validateAndUpdateStatus(account);
 
 		// Send the response
@@ -230,11 +232,13 @@ public class BusinessAccountRest {
 	@PutMapping(value = "/licence")
 	public ResponseEntity<?> licence(@AuthenticationPrincipal User user, @Validated({ BusinessAccountLicenceValidation.class }) @RequestBody BusinessAccountDto dto) {
 
+		// Get account for user
+		BusinessAccount account = businessAccountService.findByUser(user.getId());
+
 		// Update account licence
-		businessAccountService.updateLicence(dto);
+		businessAccountService.updateLicence(account, dto);
 
 		// Validate and update status
-		BusinessAccount account = businessAccountService.findByUser(user.getId());
 		businessAccountService.validateAndUpdateStatus(account);
 
 		// Send the response
@@ -251,11 +255,13 @@ public class BusinessAccountRest {
 	@PutMapping(value = "/character")
 	public ResponseEntity<?> character(@AuthenticationPrincipal User user, @Validated({ BusinessAccountCharacterValidation.class }) @RequestBody BusinessAccountDto dto) {
 
+		// Get account for user
+		BusinessAccount account = businessAccountService.findByUser(user.getId());
+
 		// Update account character
-		businessAccountService.updateCharacter(dto);
+		businessAccountService.updateCharacter(account, dto);
 
 		// Validate and update status
-		BusinessAccount account = businessAccountService.findByUser(user.getId());
 		businessAccountService.validateAndUpdateStatus(account);
 
 		// Send the response

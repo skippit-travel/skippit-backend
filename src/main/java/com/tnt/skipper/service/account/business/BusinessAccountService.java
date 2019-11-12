@@ -230,8 +230,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 *
 	 * @param dto
 	 */
-	public void updateCharacteristics(BusinessAccountDto dto) {
-		BusinessAccount account = TransformBusinessAccount.fromDto(dto);
+	public void updateCharacteristics(BusinessAccount account, BusinessAccountDto dto) {
 		businessAccountAssocsService.updateTypeAssociations(account, dto.getTypes());
 		businessAccountAssocsService.updateLanguageAssociations(account, dto.getLanguages());
 		businessAccountAssocsService.updateAreaGroupAssociations(account, dto.getAreaGroups());
@@ -242,8 +241,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 *
 	 * @param dto
 	 */
-	public void updateLicence(BusinessAccountDto dto) {
-		BusinessAccount account = TransformBusinessAccount.fromDto(dto);
+	public void updateLicence(BusinessAccount account, BusinessAccountDto dto) {
 		businessAccountAssocsService.updateLicenceAssociations(account, dto.getLicences());
 	}
 
@@ -252,8 +250,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 *
 	 * @param dto
 	 */
-	public void updateCharacter(BusinessAccountDto dto) {
-		BusinessAccount account = TransformBusinessAccount.fromDto(dto);
+	public void updateCharacter(BusinessAccount account, BusinessAccountDto dto) {
 		businessAccountAssocsService.updateCharactersAssociations(account, dto.getCharacters());
 	}
 
