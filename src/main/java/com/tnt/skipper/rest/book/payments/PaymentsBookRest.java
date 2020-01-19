@@ -4,6 +4,7 @@ import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.order.OrderDto;
 import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityItem;
 import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
@@ -23,7 +24,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  *
@@ -61,7 +61,7 @@ public class PaymentsBookRest {
 	 * @return
 	 */
 	@GetMapping
-	public ResponseEntity get(
+	public ResponseEntity<?> get(
 			@AuthenticationPrincipal User user,
 			@RequestParam("account") Long account,
 			@RequestParam("from")
@@ -91,13 +91,14 @@ public class PaymentsBookRest {
 	 * @return
 	 */
 	@PostMapping
-	public ResponseEntity create(@AuthenticationPrincipal User user, @RequestBody OrderDto dto) {
+	public ResponseEntity<?> create(@AuthenticationPrincipal User user, @RequestBody OrderDto dto) {
 
 		List<AvailabilityItem> availabilities = availabilityService.getItemsForAccountBetweenDates(dto.getAccount().getId(), dto.getFrom(), dto.getTo());
 		Long eurocents = availabilities
-				.stream().map(a -> a.getAvailability())
-				.map(a -> a.getEurocents())
-				.reduce(Long.valueOf(0), Long::sum);
+				.stream()
+				.map(AvailabilityItem::getAvailability)
+				.map(Availability::getEurocents)
+				.reduce(0L, Long::sum);
 
 		// Transform dto to entity
 		Order order = TransformOrder.fromDto(dto);
@@ -120,7 +121,7 @@ public class PaymentsBookRest {
 	 * @return
 	 */
 	@PutMapping
-	public ResponseEntity confirm(@AuthenticationPrincipal User user, @RequestBody Long order) {
+	public ResponseEntity<?> confirm(@AuthenticationPrincipal User user, @RequestBody Long order) {
 		orderService.updateBookStatus(order, BookStatus.PAYMENT_CONFIRMED);
 
 		return ResponseEntity.ok(HttpStatus.OK);
