@@ -4,10 +4,13 @@ import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.GenericGenerator;
+import org.hibernate.annotations.Parameter;
 
-import javax.persistence.*;
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.Index;
+import javax.persistence.Table;
 import java.time.LocalDate;
 
 /**
@@ -42,10 +45,16 @@ public class UserDetails extends BaseModel {
     @Column(name = "birthdate")
     private LocalDate birthdate;
 
-//    @Enumerated(EnumType.STRING)
-//    @Column(name = "gender", insertable = true, updatable = true)
-//    private Gender gender;
-
-//    @Embedded
-//    private Location location = new Location();
+    /**
+     * Constructor
+     *
+     * @param id The user details id
+     * @param firstName The user's first name
+     * @param lastName The user's last name
+     */
+    public UserDetails(Long id, String firstName, String lastName) {
+        this.id = id;
+        this.firstName = firstName;
+        this.lastName = lastName;
+    }
 }

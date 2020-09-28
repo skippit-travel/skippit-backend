@@ -3,6 +3,7 @@ package com.tnt.skipper.model.role;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.user.User;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -14,6 +15,7 @@ import javax.persistence.*;
  *
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "skpr_user_role_assoc", indexes = {
         @Index(columnList = "id", name = "skpr_user_role_assoc_id_idx"),

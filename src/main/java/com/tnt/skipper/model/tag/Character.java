@@ -27,4 +27,17 @@ import javax.persistence.Table;
 		}
 )
 public class Character extends BaseModel {
+
+	/**
+	 * Constructor
+	 *
+	 * @param id The character id
+	 * @param code The character code
+	 * @param descr The character description
+	 */
+	public Character(Long id, String code, String descr) {
+		this.id = id;
+		this.code = code;
+		this.descr = descr;
+	}
 }

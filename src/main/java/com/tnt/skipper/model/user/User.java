@@ -4,6 +4,7 @@ import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.role.Role;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.WhereJoinTable;
@@ -21,6 +22,7 @@ import java.util.Set;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
+@NoArgsConstructor
 @Entity
 @Table(name = "skpr_user",
     uniqueConstraints = {
@@ -71,6 +73,23 @@ public class User extends BaseModel implements org.springframework.security.core
 
     @Transient
     private Collection<GrantedAuthority> authorities;
+
+    /**
+     * Constructor
+     *
+     * @param id The user's id
+     * @param email The user's email
+     * @param password The user's password hashed
+     * @param passwordLastChanged The last time user changed their password
+     * @param userDetails The user's details
+     */
+    public User(Long id, String email, String password, LocalDate passwordLastChanged, UserDetails userDetails) {
+        this.id = id;
+        this.email = email;
+        this.password = password;
+        this.passwordLastChanged = passwordLastChanged;
+        this.userDetails = userDetails;
+    }
 
     //
     // Overrides from UserDetails

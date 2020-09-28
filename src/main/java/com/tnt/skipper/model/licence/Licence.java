@@ -1,6 +1,7 @@
 package com.tnt.skipper.model.licence;
 
 import com.tnt.skipper.model.base.BaseModel;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -13,6 +14,7 @@ import javax.persistence.Table;
  * @author TnT
  *
  */
+@NoArgsConstructor
 @Entity
 @Table(name = "skpr_licence", indexes = {
 		@Index(columnList = "id", name = "skpr_licence_id_idx")
@@ -27,4 +29,17 @@ import javax.persistence.Table;
 		}
 )
 public class Licence extends BaseModel {
+
+	/**
+	 * Constructor
+	 *
+	 * @param id The licence id
+	 * @param code The licence code
+	 * @param descr The licence description
+	 */
+	public Licence(Long id, String code, String descr) {
+		this.id = id;
+		this.code = code;
+		this.descr = descr;
+	}
 }
