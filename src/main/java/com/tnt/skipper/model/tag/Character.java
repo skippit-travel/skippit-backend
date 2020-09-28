@@ -1,6 +1,7 @@
 package com.tnt.skipper.model.tag;
 
 import com.tnt.skipper.model.base.BaseModel;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -14,6 +15,7 @@ import javax.persistence.Table;
  *
  */
 @Entity
+@NoArgsConstructor
 @Table(name = "skpr_character", indexes = {
 		@Index(columnList = "id", name = "skpr_character_id_idx")
 })
