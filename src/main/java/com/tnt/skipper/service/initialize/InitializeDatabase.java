@@ -71,7 +71,7 @@ public class InitializeDatabase {
 	private void initializeRoles() {
 		Role admin = new Role(1L, "role.admin", "Admin");
 		Role business = new Role(2L, "role.business.account", "Business Account");
-		Role user = new Role(2L, "role.user", "User");
+		Role user = new Role(3L, "role.user", "User");
 		roleService.save(Arrays.asList(admin, business, user));
 	}
 
