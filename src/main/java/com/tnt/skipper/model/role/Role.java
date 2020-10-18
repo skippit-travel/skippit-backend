@@ -1,18 +1,22 @@
 package com.tnt.skipper.model.role;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.base.Status;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
 import javax.persistence.*;
+import java.util.List;
 
 /**
  *
  * @author Thanos Tourikas
  *
  */
+@Data
+@EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "skpr_role", indexes = {
         @Index(columnList = "id", name = "skpr_role_id_idx")
@@ -45,17 +49,6 @@ public class Role extends BaseModel {
                 this.descr = descr;
         }
 
-//    @ManyToMany(fetch = FetchType.EAGER)
-//    @JoinTable(name = "permission_role", joinColumns = {
-//            @JoinColumn(name = "role_id", referencedColumnName = "id") }, inverseJoinColumns = {
-//            @JoinColumn(name = "permission_id", referencedColumnName = "id") })
-//    private List<Permission> permissions;
-//
-//    public List<Permission> getPermissions() {
-//        return permissions;
-//    }
-//
-//    public void setPermissions(List<Permission> permissions) {
-//        this.permissions = permissions;
-//    }
+        @OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "role")
+        private List<RolePermissionAssoc> permissionAssocs;
 }

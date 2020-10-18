@@ -10,6 +10,8 @@ import com.tnt.skipper.service.AbstractService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 /**
  *
  * @author TnT
@@ -19,19 +21,22 @@ import org.springframework.stereotype.Service;
 public class UserService extends AbstractService<User, UserRepository> {
     public static final String SPRING_KEY = "com.tnt.skipper.service.user.UserService";
 
-    private RoleRepository roleRepo;
-    private UserRoleAssocRepository userRoleAssocRepo;
+    private final RoleRepository roleRepo;
+    private final UserRoleAssocRepository userRoleAssocRepo;
 
     /**
      * Constructor
      *
-     * @param repo
+     * @param repo UserRepository
+     * @param roleRepo RoleRepository
+     * @param userRoleAssocRepo UserRoleAssocRepository
      */
     @Autowired
     public UserService(
             UserRepository repo,
             RoleRepository roleRepo,
-            UserRoleAssocRepository userRoleAssocRepo) {
+            UserRoleAssocRepository userRoleAssocRepo
+    ) {
         super(repo);
         this.roleRepo = roleRepo;
         this.userRoleAssocRepo = userRoleAssocRepo;
@@ -40,18 +45,18 @@ public class UserService extends AbstractService<User, UserRepository> {
     /**
      * Find user by email
      *
-     * @param email
-     * @return
+     * @param email Email for which to find user
+     * @return The found user
      */
-    public User findByEmail(String email) {
+    public Optional<User> findByEmail(String email) {
         return getRepo().findByEmail(email);
     }
 
     /**
      * Find user by confirmation token
      *
-     * @param token
-     * @return
+     * @param token Token for which to find user
+     * @return The found user
      */
     public User findByConfirmationToken(String token) {
         return getRepo().findByConfirmationToken(token);
@@ -60,8 +65,9 @@ public class UserService extends AbstractService<User, UserRepository> {
     /**
      * Add role to the user
      *
-     * @param user
-     * @return
+     * @param user The user in which to add role
+     * @param roleName Role to be added to user
+     * @return Was it successful
      */
     public boolean addRole(User user, String roleName) {
         Role role = roleRepo.findOneByCode(roleName);

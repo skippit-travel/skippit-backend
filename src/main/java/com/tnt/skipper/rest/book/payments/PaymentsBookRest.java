@@ -19,7 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -62,7 +62,7 @@ public class PaymentsBookRest {
 	 */
 	@GetMapping
 	public ResponseEntity<?> get(
-			@AuthenticationPrincipal User user,
+			@CurrentUser User user,
 			@RequestParam("account") Long account,
 			@RequestParam("from")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -91,7 +91,7 @@ public class PaymentsBookRest {
 	 * @return
 	 */
 	@PostMapping
-	public ResponseEntity<?> create(@AuthenticationPrincipal User user, @RequestBody OrderDto dto) {
+	public ResponseEntity<?> create(@CurrentUser User user, @RequestBody OrderDto dto) {
 
 		List<AvailabilityItem> availabilities = availabilityService.getItemsForAccountBetweenDates(dto.getAccount().getId(), dto.getFrom(), dto.getTo());
 		Long eurocents = availabilities
@@ -121,7 +121,7 @@ public class PaymentsBookRest {
 	 * @return
 	 */
 	@PutMapping
-	public ResponseEntity<?> confirm(@AuthenticationPrincipal User user, @RequestBody Long order) {
+	public ResponseEntity<?> confirm(@CurrentUser User user, @RequestBody Long order) {
 		orderService.updateBookStatus(order, BookStatus.PAYMENT_CONFIRMED);
 
 		return ResponseEntity.ok(HttpStatus.OK);

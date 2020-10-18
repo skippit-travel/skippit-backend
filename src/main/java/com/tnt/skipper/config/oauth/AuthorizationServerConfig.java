@@ -28,8 +28,8 @@ import org.springframework.security.oauth2.provider.token.store.JwtTokenStore;
  * @author TnT
  *
  */
-@Configuration
-@EnableAuthorizationServer
+//@Configuration
+//@EnableAuthorizationServer
 public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdapter {
 
     @Value("${skipper.rest.api.resource-id}")
@@ -107,13 +107,13 @@ public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdap
     public JwtAccessTokenConverter accessTokenConverter() {
         JwtAccessTokenConverter converter = new CustomJwtAccessTokenConverter(userBusinessAccountAssocRepository);
         converter.setSigningKey(signingKey);
-        // This is needed for @AuthenticationPrincipal annotation to work
+        // This is needed for @CurrentUser annotation to work
         ((DefaultAccessTokenConverter) converter.getAccessTokenConverter()).setUserTokenConverter(userAuthenticationConverter());
         return converter;
     }
 
     /**
-     * This is needed for @AuthenticationPrincipal annotation to work
+     * This is needed for @CurrentUser annotation to work
      *
      * @return
      */

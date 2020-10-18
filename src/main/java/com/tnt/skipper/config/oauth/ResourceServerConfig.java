@@ -14,8 +14,8 @@ import org.springframework.security.oauth2.provider.error.OAuth2AccessDeniedHand
  * @author TnT
  *
  */
-@Configuration
-@EnableResourceServer
+//@Configuration
+//@EnableResourceServer
 public class ResourceServerConfig extends ResourceServerConfigurerAdapter {
 
     @Value("${skipper.rest.api.resource-id}")

@@ -16,7 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
  * @author TnT
  *
  */
-@EnableWebSecurity
+//@EnableWebSecurity
 public class SkipperSecurityConfig extends WebSecurityConfigurerAdapter {
 
     @Bean

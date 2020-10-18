@@ -7,17 +7,14 @@ import com.tnt.skipper.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Primary;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -27,9 +24,9 @@ import java.util.stream.Collectors;
  * @author TnT
  *
  */
-@Primary
-@Transactional(propagation= Propagation.REQUIRED)
-@Service(value = SkipperUserService.SPRING_KEY)
+//@Primary
+//@Transactional(propagation= Propagation.REQUIRED)
+//@Service(value = SkipperUserService.SPRING_KEY)
 public class SkipperUserService implements UserDetailsService {
     public static final String SPRING_KEY = "com.tnt.skipper.service.oauth.SkipperUserService";
 
@@ -57,21 +54,21 @@ public class SkipperUserService implements UserDetailsService {
     public UserDetails loadUserByUsername(String email) {
 
         // Find the postgres User
-        User user = userRepo.findByEmail(email);
-        if ( user == null ) {
-            logger.info("Could not find user: " + email);
+        Optional<User> user = userRepo.findByEmail(email);
+        if ( user.isEmpty() ) {
+            logger.info("Could not find user: {}", email);
             throw new BadCredentialsException("Bad credentials!");
         }
 
-        // Find user Roles
-        Set<Role> roles = user.getRoles();
-        if ( !ListUtils.isEmpty(roles) ) {
-            Set<GrantedAuthority> grantedAuthorities = roles.stream()
-                    .map(role -> new SimpleGrantedAuthority(role.getCode()))
-                    .collect(Collectors.toSet());
-            user.setAuthorities(grantedAuthorities);
-        }
+//        // Find user Roles
+//        Set<Role> roles = user.get().getRoles();
+//        if ( !ListUtils.isEmpty(roles) ) {
+//            Set<GrantedAuthority> grantedAuthorities = roles.stream()
+//                    .map(role -> new SimpleGrantedAuthority(role.getCode()))
+//                    .collect(Collectors.toSet());
+//            user.get().setAuthorities(grantedAuthorities);
+//        }
 
-        return user;
+        return user.get();
     }
 }

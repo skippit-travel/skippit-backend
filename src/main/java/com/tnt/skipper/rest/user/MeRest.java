@@ -9,7 +9,7 @@ import com.tnt.skipper.service.user.UserService;
 import com.tnt.skipper.transform.TransformUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.web.bind.annotation.*;
@@ -51,7 +51,7 @@ public class MeRest {
 	 * @return
 	 */
 	@GetMapping("/settings")
-	public ResponseEntity<?> settings(@AuthenticationPrincipal User user) {
+	public ResponseEntity<?> settings(@CurrentUser User user) {
 		User userDb = userService.findOne(user.getId());
 		return ResponseEntity.ok(TransformUser.settingsToDto(user));
 	}
@@ -63,7 +63,7 @@ public class MeRest {
 	 * @return
 	 */
 	@PutMapping("/name")
-	public ResponseEntity<?> name(@AuthenticationPrincipal User user, @RequestBody SettingsDto dto) {
+	public ResponseEntity<?> name(@CurrentUser User user, @RequestBody SettingsDto dto) {
 		User userDb = userService.findOne(user.getId());
 		UserDetails userDetails = userDb.getUserDetails();
 		userDetails.setFirstName(dto.getFirstName());
@@ -83,7 +83,7 @@ public class MeRest {
 	 * @return
 	 */
 	@PutMapping("/email")
-	public ResponseEntity<?> email(@AuthenticationPrincipal User user, @RequestBody SettingsDto dto) {
+	public ResponseEntity<?> email(@CurrentUser User user, @RequestBody SettingsDto dto) {
 		User userDb = userService.findOne(user.getId());
 		userDb.setEmail(dto.getEmail());
 		userDb = userService.save(userDb);
@@ -99,7 +99,7 @@ public class MeRest {
 	 * @return
 	 */
 	@PutMapping("/password")
-	public ResponseEntity<?> password(@AuthenticationPrincipal User user, @RequestBody SettingsDto dto) {
+	public ResponseEntity<?> password(@CurrentUser User user, @RequestBody SettingsDto dto) {
 		User userDb = userService.findOne(user.getId());
 		userDb.setPassword(passwordEncoder.encode(dto.getPasswordNew()));
 		userDb.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));

@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 public class RestControllerValidationHandler {
 
     @Autowired
-    private ErrorMessageService errorMsg;
+    private ErrorMessageService errorService;
 
     /**
      *
@@ -41,7 +41,7 @@ public class RestControllerValidationHandler {
 
         List<ErrorDto> errorDtos = errors
                 .stream()
-                .map(e -> processFieldError(e))
+                .map(this::processFieldError)
                 .collect(Collectors.toList());
 
         return new ValidationErrorDto(errorDtos);
@@ -57,7 +57,7 @@ public class RestControllerValidationHandler {
         String msg = null;
         if ( error != null ) {
             code = error.getDefaultMessage();
-            msg = errorMsg.get(error.getDefaultMessage());
+            msg = errorService.get(error.getDefaultMessage());
         }
         return new ErrorDto(code, msg);
     }

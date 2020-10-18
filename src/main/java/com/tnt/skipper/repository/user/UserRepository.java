@@ -4,6 +4,8 @@ import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.AbstractRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 /**
  *
  * Handle database operations for User table
@@ -13,6 +15,6 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface UserRepository extends AbstractRepository<User> {
-    User findByEmail(String email);
+    Optional<User> findByEmail(String email);
     User findByConfirmationToken(String confirmationToken);
 }

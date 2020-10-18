@@ -8,7 +8,7 @@ import com.tnt.skipper.service.order.OrderService;
 import com.tnt.skipper.transform.TransformOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -47,7 +47,7 @@ public class BookingRest {
 	 * @return
 	 */
 	@GetMapping
-	public ResponseEntity<?> get(@AuthenticationPrincipal User user) {
+	public ResponseEntity<?> get(@CurrentUser User user) {
 
 		BusinessAccount account = businessAccountService.findByUser(user.getId());
 		List<Order> orders = orderService.findForAccount(account.getId());

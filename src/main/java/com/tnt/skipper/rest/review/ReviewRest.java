@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -58,7 +58,7 @@ public class ReviewRest {
 	 * @return
 	 */
 	@PostMapping
-	public ResponseEntity post(@AuthenticationPrincipal User user, @RequestBody ReviewDto dto) {
+	public ResponseEntity post(@CurrentUser User user, @RequestBody ReviewDto dto) {
 		if ( dto.getAccount() == null || dto.getAccount().getId() == null ) {
 			logger.info("Account id not provided");
 			ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorMsgService.getError("error.account.id.not-provided"));

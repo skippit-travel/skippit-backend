@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
@@ -49,7 +49,7 @@ public class LicenceRest {
 	 * @return
 	 */
 	@GetMapping
-	public ResponseEntity<?> get(@AuthenticationPrincipal User user) {
+	public ResponseEntity<?> get(@CurrentUser User user) {
 		logger.info("Admin: Fetching all licences");
 
 		if ( !RestUtils.isAdmin(user) ) {
@@ -68,7 +68,7 @@ public class LicenceRest {
 	 * @return
 	 */
 	@PostMapping
-	public ResponseEntity<?> post(@AuthenticationPrincipal User user, @RequestBody List<Licence> licences) {
+	public ResponseEntity<?> post(@CurrentUser User user, @RequestBody List<Licence> licences) {
 		logger.info("Admin: Creating new licences");
 
 		if ( !RestUtils.isAdmin(user) ) {
