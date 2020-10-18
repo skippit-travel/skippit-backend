@@ -31,9 +31,12 @@ public class CustomTokenEnhancer implements TokenEnhancer {
 		User user = (User) authentication.getPrincipal();
 		UserBusinessAccountAssoc assoc = userBusinessAccountAssocRepository.findByUserId(user.getId());
 
-		AuthId authId = TransformAuthUser.toAuthId(user);
-		authId.setAccountComplete(assoc != null);
-		additionalInfo.put("id_token", authId);
+		// Add id_token to jwt if idtoken scope is present
+		if ( accessToken.getScope().contains("idtoken") ) {
+			AuthId authId = TransformAuthUser.toAuthId(user);
+			authId.setAccountComplete(assoc != null);
+			additionalInfo.put("id_token", authId);
+		}
 
 		((DefaultOAuth2AccessToken) accessToken).setAdditionalInformation(additionalInfo);
 		return accessToken;

@@ -61,7 +61,7 @@ public class LoginService {
         // Setup authentication parameters
         Map<String, String> authParams = new HashMap<>();
         authParams.put("grant", "password");
-        authParams.put("scope", "read write");
+        authParams.put("scope", "any token idtoken");
         authParams.put("client_id", clientId);
         authParams.put("username", user.getUsername());
 
@@ -71,8 +71,9 @@ public class LoginService {
 
         // Setup scopes
         Set<String> scopes = new HashSet<>();
-        scopes.add("read");
-        scopes.add("write");
+        scopes.add("any");
+        scopes.add("token");
+        scopes.add("idtoken");
 
         // Setup oauth2 request
         OAuth2Request request = new OAuth2Request(authParams, clientId, null, true, scopes, null, null, responseTypes, null);

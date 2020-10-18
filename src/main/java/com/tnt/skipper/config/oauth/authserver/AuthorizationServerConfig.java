@@ -75,7 +75,7 @@ public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdap
 				.inMemory()
 				.withClient(clientId)
 				.secret(passwordEncoder.encode(clientSecret))
-				.scopes("any")
+				.scopes("any", "token", "idtoken")
 				.autoApprove(true)
 				.authorizedGrantTypes("password", "refresh_token")
 				.accessTokenValiditySeconds(accessTokenValiditySeconds)
