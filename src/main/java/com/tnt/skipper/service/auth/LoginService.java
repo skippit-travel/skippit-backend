@@ -1,21 +1,20 @@
 package com.tnt.skipper.service.auth;
 
-import com.tnt.skipper.model.role.Role;
+import com.tnt.skipper.config.oauth.authserver.AuthUtils;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.role.UserRoleAssocService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.security.oauth2.provider.OAuth2Authentication;
 import org.springframework.security.oauth2.provider.OAuth2Request;
 import org.springframework.security.oauth2.provider.token.DefaultTokenServices;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 
 /**
  *
@@ -29,41 +28,46 @@ public class LoginService {
     @Value("${skipper.auth.web.client-id}")
     private String clientId;
 
-    private DefaultTokenServices tokenServices;
-    private UserRoleAssocService userRoleAssocService;
+    private final DefaultTokenServices tokenServices;
 
     /**
      * Constructor
      *
-     * @param tokenServices
-     * @param userRoleAssocService
+     * @param tokenServices DefaultTokenServices
      */
     @Autowired
-    public LoginService(DefaultTokenServices tokenServices, UserRoleAssocService userRoleAssocService) {
+    public LoginService(DefaultTokenServices tokenServices) {
         this.tokenServices = tokenServices;
-        this.userRoleAssocService = userRoleAssocService;
     }
 
     /**
      *
-     * @param user
-     * @return
+     * @param user Logged in user
+     * @return The response
      */
     public OAuth2AccessToken nativeWebLogin(User user) {
 
-        // Get roles for user and convert to authorities
-        List<Role> roles = userRoleAssocService.getRolesByUserId(user.getId());
-        Set<GrantedAuthority> grantedAuthorities = roles
-                .stream()
-                .map(role -> new SimpleGrantedAuthority(role.getCode()))
-                .collect(Collectors.toSet());
+        // Create the oauth2 request
+        OAuth2Authentication authentication = convertAuthentication(user);
+
+        // Create jwt token
+        OAuth2AccessToken jwtToken = tokenServices.createAccessToken(authentication);
+        return AuthUtils.prepareAccessToken(jwtToken);
+    }
+
+    /**
+     *
+     * @param user ExperlyUser
+     * @return The created OAuth2Authentication
+     */
+    private OAuth2Authentication convertAuthentication(User user) {
 
         // Setup authentication parameters
-        Map<String, String> authParams = new HashMap<>();
-        authParams.put("grant", "password");
-        authParams.put("scope", "any token idtoken");
-        authParams.put("client_id", clientId);
-        authParams.put("username", user.getUsername());
+        Map<String, String> authorizationParameters = new HashMap<>();
+        authorizationParameters.put("grant", "password");
+        authorizationParameters.put("scope", "any token idtoken");
+        authorizationParameters.put("client_id", clientId);
+        authorizationParameters.put("username", user.getUsername());
 
         // Setup response types
         Set<String> responseTypes = new HashSet<>();
@@ -76,12 +80,10 @@ public class LoginService {
         scopes.add("idtoken");
 
         // Setup oauth2 request
-        OAuth2Request request = new OAuth2Request(authParams, clientId, null, true, scopes, null, null, responseTypes, null);
-        OAuth2Authentication authenticationRequest = new OAuth2Authentication(request, new UsernamePasswordAuthenticationToken(user, "N/A", grantedAuthorities));
+        OAuth2Request request = new OAuth2Request(authorizationParameters, clientId, null, true, scopes, null, null, responseTypes, null);
+        OAuth2Authentication authenticationRequest = new OAuth2Authentication(request, new UsernamePasswordAuthenticationToken(user, "N/A", user.getAuthorities()));
         authenticationRequest.setAuthenticated(true);
 
-        // Create jwt token
-        OAuth2AccessToken jwtToken = tokenServices.createAccessToken(authenticationRequest);
-        return jwtToken;
+        return authenticationRequest;
     }
 }

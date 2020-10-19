@@ -1,5 +1,6 @@
 package com.tnt.skipper.transform;
 
+import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.dto.SettingsDto;
 import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.model.user.User;
@@ -15,9 +16,15 @@ import java.util.stream.Collectors;
 public class TransformUser {
 
 	/**
+	 * Private constructor to hide the public implicit one
+	 */
+	private TransformUser() {}
+
+	/**
+	 * Transform UserDto to User
 	 *
-	 * @param dto
-	 * @return
+	 * @param dto The dto to be transformed
+	 * @return The transform User
 	 */
 	public static User fromDto(UserDto dto) {
 		User ent = new User();
@@ -27,9 +34,10 @@ public class TransformUser {
 	}
 
 	/**
+	 * Transform User to UserDto
 	 *
-	 * @param ent
-	 * @return
+	 * @param ent User to be transformed
+	 * @return The transformed UserDto
 	 */
 	public static UserDto toDto(User ent) {
 		if ( ent == null ) return null;
@@ -47,11 +55,25 @@ public class TransformUser {
 	}
 
 	/**
+	 * Transform AuthUser to User
 	 *
-	 * @param ent
-	 * @return
+	 * @param authUser The user to be transformed
+	 * @return The transformed User
 	 */
-	public static SettingsDto settingsToDto(User ent) {
+	public static User authToUser(AuthUser authUser) {
+		if ( authUser == null ) return null;
+		User user = new User();
+		user.setId(authUser.getId());
+		return user;
+	}
+
+	/**
+	 * User to SettingsDto
+	 *
+	 * @param ent The user to be transformed
+	 * @return The transformed SettingsDto
+	 */
+	public static SettingsDto toSettingsDto(User ent) {
 		SettingsDto dto = new SettingsDto();
 		dto.setEmail(ent.getEmail());
 		dto.setFirstName(ent.getUserDetails().getFirstName());

@@ -1,5 +1,7 @@
 package com.tnt.skipper.rest.user;
 
+import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
+import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.SettingsDto;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
@@ -9,7 +11,6 @@ import com.tnt.skipper.service.user.UserService;
 import com.tnt.skipper.transform.TransformUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.web.bind.annotation.*;
@@ -26,15 +27,18 @@ import java.time.ZoneId;
 @RequestMapping(value = "${skipper.rest.base-url}/me")
 public class MeRest {
 
-	private UserService userService;
-	private LoginService loginService;
-	private PasswordEncoder passwordEncoder;
-	private UserDetailsService userDetailsService;
+	private final UserService userService;
+	private final LoginService loginService;
+	private final PasswordEncoder passwordEncoder;
+	private final UserDetailsService userDetailsService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param userService
+	 * @param userService UserService
+	 * @param loginService LoginService
+	 * @param passwordEncoder PasswordEncoder
+	 * @param userDetailsService UserDetailsService
 	 */
 	@Autowired
 	public MeRest(UserService userService, LoginService loginService, PasswordEncoder passwordEncoder, UserDetailsService userDetailsService) {
@@ -47,23 +51,24 @@ public class MeRest {
 
 	/**
 	 *
-	 * @param user
-	 * @return
+	 * @param authUser Logged in user
+	 * @return The response
 	 */
 	@GetMapping("/settings")
-	public ResponseEntity<?> settings(@CurrentUser User user) {
-		User userDb = userService.findOne(user.getId());
-		return ResponseEntity.ok(TransformUser.settingsToDto(user));
+	public ResponseEntity<Object> settings(@CurrentUser AuthUser authUser) {
+		User user = userService.findOne(authUser.getId());
+		return ResponseEntity.ok(TransformUser.toSettingsDto(user));
 	}
 
 	/**
+	 * Update user name
 	 *
-	 * @param user
-	 * @param dto
-	 * @return
+	 * @param user Logged in user
+	 * @param dto SettingsDto containing id and name
+	 * @return The response
 	 */
 	@PutMapping("/name")
-	public ResponseEntity<?> name(@CurrentUser User user, @RequestBody SettingsDto dto) {
+	public ResponseEntity<Object> name(@CurrentUser AuthUser user, @RequestBody SettingsDto dto) {
 		User userDb = userService.findOne(user.getId());
 		UserDetails userDetails = userDb.getUserDetails();
 		userDetails.setFirstName(dto.getFirstName());
@@ -77,13 +82,15 @@ public class MeRest {
 	}
 
 	/**
+	 * Update user email
 	 *
-	 * @param user
-	 * @param dto
-	 * @return
+	 * @param user Logged in user
+	 * @param dto SettingsDto containing id and email
+	 * @return The response
 	 */
 	@PutMapping("/email")
-	public ResponseEntity<?> email(@CurrentUser User user, @RequestBody SettingsDto dto) {
+	public ResponseEntity<Object> email(@CurrentUser AuthUser user, @RequestBody SettingsDto dto) {
+		// TODO: check for email uniqueness here
 		User userDb = userService.findOne(user.getId());
 		userDb.setEmail(dto.getEmail());
 		userDb = userService.save(userDb);
@@ -93,13 +100,14 @@ public class MeRest {
 	}
 
 	/**
+	 * Change user password
 	 *
-	 * @param user
-	 * @param dto
-	 * @return
+	 * @param user Logged in user
+	 * @param dto SettingsDto containing id and password
+	 * @return The response
 	 */
 	@PutMapping("/password")
-	public ResponseEntity<?> password(@CurrentUser User user, @RequestBody SettingsDto dto) {
+	public ResponseEntity<Object> password(@CurrentUser AuthUser user, @RequestBody SettingsDto dto) {
 		User userDb = userService.findOne(user.getId());
 		userDb.setPassword(passwordEncoder.encode(dto.getPasswordNew()));
 		userDb.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));

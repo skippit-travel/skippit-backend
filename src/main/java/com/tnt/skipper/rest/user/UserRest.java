@@ -1,14 +1,14 @@
 package com.tnt.skipper.rest.user;
 
+import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
+import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.business.BusinessAccountService;
 import com.tnt.skipper.service.user.UserService;
 import com.tnt.skipper.transform.TransformUser;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,49 +27,47 @@ import java.util.stream.StreamSupport;
 @RequestMapping(value = "${skipper.rest.base-url}/users")
 public class UserRest {
 
-    private UserService userService;
-    private BusinessAccountService businessAccountService;
+    private final UserService userService;
+    private final BusinessAccountService businessAccountService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param userService
-	 * @param businessAccountService
+	 * @param userService UserService
+	 * @param businessAccountService BusinessAccountService
 	 */
 	@Autowired
-	public UserRest(
-    		UserService userService,
-			BusinessAccountService businessAccountService) {
+	public UserRest(UserService userService, BusinessAccountService businessAccountService) {
     	this.userService = userService;
     	this.businessAccountService = businessAccountService;
 	}
 
 	/**
-	 *
-	 * @return
+	 * Get all users
+	 * @return The response
 	 */
     @GetMapping
-    public ResponseEntity<?> get() {
+    public ResponseEntity<Object> get() {
         Iterable<User> users = userService.findAll();
 		List<UserDto> userDtos = StreamSupport.stream(users.spliterator(), false)
 				.map(TransformUser::toDto)
 				.collect(Collectors.toList());
-        return new ResponseEntity<>(userDtos, HttpStatus.OK);
+        return ResponseEntity.ok(userDtos);
     }
 
 	/**
 	 *
-	 * @param user
-	 * @return
+	 * @param user Logged in user
+	 * @return The response
 	 */
 	@DeleteMapping
-    public ResponseEntity<?> delete(@CurrentUser User user) {
+    public ResponseEntity<Object> delete(@CurrentUser AuthUser user) {
 
 		// Delete account with associations and user
-		businessAccountService.deleteAccount(user);
+		businessAccountService.deleteAccount(user.getId());
     	userService.delete(user.getId());
 
     	// Send the response
-		return new ResponseEntity<>(HttpStatus.OK, HttpStatus.OK);
+		return ResponseEntity.ok("");
 	}
 }

@@ -1,5 +1,7 @@
 package com.tnt.skipper.rest.book.payments;
 
+import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
+import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.order.OrderDto;
@@ -14,12 +16,12 @@ import com.tnt.skipper.service.availability.AvailabilityService;
 import com.tnt.skipper.service.order.OrderService;
 import com.tnt.skipper.transform.TransformBusinessAccount;
 import com.tnt.skipper.transform.TransformOrder;
+import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -34,16 +36,16 @@ import java.util.List;
 @RequestMapping(value = "${skipper.rest.base-url}/payments/book")
 public class PaymentsBookRest {
 
-	private OrderService orderService;
-	private AvailabilityService availabilityService;
-	private BusinessAccountService businessAccountService;
+	private final OrderService orderService;
+	private final AvailabilityService availabilityService;
+	private final BusinessAccountService businessAccountService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param orderService
-	 * @param availabilityService
-	 * @param businessAccountService
+	 * @param orderService OrderService
+	 * @param availabilityService AvailabilityService
+	 * @param businessAccountService BusinessAccountService
 	 */
 	@Autowired
 	public PaymentsBookRest(OrderService orderService, AvailabilityService availabilityService, BusinessAccountService businessAccountService) {
@@ -54,15 +56,13 @@ public class PaymentsBookRest {
 
 	/**
 	 *
-	 * @param user
-	 * @param account
-	 * @param from
-	 * @param to
-	 * @return
+	 * @param account Account to get
+	 * @param from Date from
+	 * @param to Date to
+	 * @return The response
 	 */
 	@GetMapping
-	public ResponseEntity<?> get(
-			@CurrentUser User user,
+	public ResponseEntity<Object> get(
 			@RequestParam("account") Long account,
 			@RequestParam("from")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -86,12 +86,12 @@ public class PaymentsBookRest {
 
 	/**
 	 *
-	 * @param user
-	 * @param dto
-	 * @return
+	 * @param authUser Logged in user
+	 * @param dto Order to be created
+	 * @return The response
 	 */
 	@PostMapping
-	public ResponseEntity<?> create(@CurrentUser User user, @RequestBody OrderDto dto) {
+	public ResponseEntity<Object> create(@CurrentUser AuthUser authUser, @RequestBody OrderDto dto) {
 
 		List<AvailabilityItem> availabilities = availabilityService.getItemsForAccountBetweenDates(dto.getAccount().getId(), dto.getFrom(), dto.getTo());
 		Long eurocents = availabilities
@@ -101,6 +101,7 @@ public class PaymentsBookRest {
 				.reduce(0L, Long::sum);
 
 		// Transform dto to entity
+		User user = TransformUser.authToUser(authUser);
 		Order order = TransformOrder.fromDto(dto);
 		order.setBookStatus(BookStatus.PAYMENT_PENDING);
 		order.setUser(user);
@@ -111,19 +112,19 @@ public class PaymentsBookRest {
 
 		// Send the response
 		BaseModelDto response = new BaseModelDto(order.getId());
-		return ResponseEntity.status(HttpStatus.CREATED).body(response);
+		return ResponseEntity
+				.status(HttpStatus.CREATED)
+				.body(response);
 	}
 
 	/**
 	 *
-	 * @param user
-	 * @param order
-	 * @return
+	 * @param order Order to be confirmed
+	 * @return The response
 	 */
 	@PutMapping
-	public ResponseEntity<?> confirm(@CurrentUser User user, @RequestBody Long order) {
+	public ResponseEntity<Object> confirm(@RequestBody Long order) {
 		orderService.updateBookStatus(order, BookStatus.PAYMENT_CONFIRMED);
-
 		return ResponseEntity.ok(HttpStatus.OK);
 	}
 }

@@ -1,6 +1,6 @@
 package com.tnt.skipper.config.oauth.authserver;
 
-import com.tnt.skipper.config.oauth.authid.AuthId;
+import com.tnt.skipper.config.oauth.idtoken.IdToken;
 import com.tnt.skipper.model.account.business.assoc.UserBusinessAccountAssoc;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.account.business.assoc.UserBusinessAccountAssocRepository;
@@ -33,9 +33,9 @@ public class CustomTokenEnhancer implements TokenEnhancer {
 
 		// Add id_token to jwt if idtoken scope is present
 		if ( accessToken.getScope().contains("idtoken") ) {
-			AuthId authId = TransformAuthUser.toAuthId(user);
-			authId.setAccountComplete(assoc != null);
-			additionalInfo.put("id_token", authId);
+			IdToken idToken = TransformIdToken.toIdToken(user);
+			idToken.setAccountComplete(assoc != null);
+			additionalInfo.put("id_token", idToken);
 		}
 
 		((DefaultOAuth2AccessToken) accessToken).setAdditionalInformation(additionalInfo);

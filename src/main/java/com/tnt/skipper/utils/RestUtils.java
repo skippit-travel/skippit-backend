@@ -1,7 +1,7 @@
 package com.tnt.skipper.utils;
 
-import com.tnt.skipper.model.role.Role;
-import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
+import com.tnt.skipper.model.role.PermissionEnum;
 
 /**
  *
@@ -10,9 +10,20 @@ import com.tnt.skipper.model.user.User;
  */
 public class RestUtils {
 
-	public static boolean isAdmin(User user) {
+	/**
+	 * Private constructor to hide the public implicit one
+	 */
+	private RestUtils() {}
+
+	/**
+	 * Does user has admin ADMIN_AUTHORITY
+	 *
+	 * @param user The AuthUser to check
+	 * @return Is the user admin
+	 */
+	public static boolean isAdmin(AuthUser user) {
 		return user.getAuthorities()
 				.stream()
-				.anyMatch(a -> a.getAuthority().equals(Role.ADMIN));
+				.anyMatch(a -> a.getAuthority().equals(PermissionEnum.ADMIN_AUTHORITY.toString()));
 	}
 }

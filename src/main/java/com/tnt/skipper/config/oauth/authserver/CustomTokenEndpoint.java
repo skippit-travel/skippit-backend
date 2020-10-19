@@ -31,7 +31,7 @@ public class CustomTokenEndpoint extends TokenEndpoint {
 	 * @throws HttpRequestMethodNotSupportedException Throws if other method but POST is used
 	 */
 	@PostMapping
-	public ResponseEntity<?> postAccessToken(
+	public ResponseEntity<Object> postAccessToken(
 			Principal principal,
 			@RequestParam Map<String, String> parameters,
 			HttpServletRequest request,
@@ -58,7 +58,8 @@ public class CustomTokenEndpoint extends TokenEndpoint {
 		// Create the refresh token cookie
 		AuthUtils.createRefreshTokenCookie(Objects.requireNonNull(responseEntity.getBody()).getRefreshToken().getValue(), response);
 
-		return responseEntity;
+		// Prepare the new access token and send it back
+		return ResponseEntity.ok(AuthUtils.prepareAccessToken(responseEntity.getBody()));
 	}
 
 	/**

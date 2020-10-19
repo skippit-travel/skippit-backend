@@ -200,7 +200,9 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	/**
 	 * Update account values and associations
 	 *
-	 * @param dto
+	 * @param user User to associate with new account
+	 * @param dto Account dto
+	 * @return The updated account
 	 */
 	public BusinessAccount updateBasics(User user, BusinessAccountDto dto) {
 
@@ -212,14 +214,14 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 		// Copy basics and save
 		TransformBusinessAccount.copyBasics(dto, account);
 		account = save(account);
-		logger.info("Update skipper account with id: " + account.getId());
+		logger.info("Update skipper account with id: {}", account.getId());
 
 		// If account id null associate new account with user
 		if ( dto.getId() == null ) {
 			// Save new User - Skipper association
 			UserBusinessAccountAssoc ubaAssoc = new UserBusinessAccountAssoc(user, account);
 			userAccountAssocRepo.save(ubaAssoc);
-			logger.info("Created association between user: " + user.getId() + " and skipper account: " + account.getId() + " with assoc id: " + ubaAssoc.getId());
+			logger.info("Created association between user: {} and skipper account: {} with assoc id: {}", user.getId(), account.getId(), ubaAssoc.getId());
 		}
 
 		return account;
@@ -290,12 +292,12 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * 3. Delete account
 	 * 4. Delete user
 	 *
-	 * @param user
+	 * @param userId The user to be deleted along with their account
 	 */
-	public void deleteAccount(User user) {
-		UserBusinessAccountAssoc userAccountAssoc = userAccountAssocRepo.findByUserId(user.getId());
+	public void deleteAccountByUser(Long userId) {
+		UserBusinessAccountAssoc userAccountAssoc = userAccountAssocRepo.findByUserId(userId);
 		deleteAccount(userAccountAssoc.getAccount().getId());
-		userRepo.markDeleted(user.getId());
+		userRepo.markDeleted(userId);
 	}
 
 	/**
@@ -303,7 +305,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * 2. Delete user - account association
 	 * 3. Delete account
 	 *
-	 * @param accountId
+	 * @param accountId The account to be deleted
 	 */
 	public void deleteAccount(Long accountId) {
 		businessAccountAssocsService.deleteAssociations(accountId);

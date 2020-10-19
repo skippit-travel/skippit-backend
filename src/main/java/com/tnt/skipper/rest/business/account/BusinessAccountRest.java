@@ -1,5 +1,6 @@
 package com.tnt.skipper.rest.business.account;
 
+import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.file.FileDto;
@@ -10,6 +11,7 @@ import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.business.BusinessAccountService;
 import com.tnt.skipper.service.file.SkipperFileService;
 import com.tnt.skipper.transform.TransformFile;
+import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.validation.account.business.BusinessAccountBasicsValidation;
 import com.tnt.skipper.validation.account.business.BusinessAccountCharacterValidation;
 import com.tnt.skipper.validation.account.business.BusinessAccountCharacteristicsValidation;
@@ -46,19 +48,18 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping(value = "${skipper.rest.base-url}/business-account")
 public class BusinessAccountRest {
-
 	private Logger logger = LoggerFactory.getLogger(BusinessAccountRest.class);
 
 	@Value("${skipper.upload.path.images}")
 	private String PHOTOS_PATH;
-	private SkipperFileService skipperFileService;
-	private BusinessAccountService businessAccountService;
+	private final SkipperFileService skipperFileService;
+	private final BusinessAccountService businessAccountService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param skipperFileService
-	 * @param businessAccountService
+	 * @param skipperFileService SkipperFileService
+	 * @param businessAccountService BusinessAccountService
 	 */
 	@Autowired
 	public BusinessAccountRest(SkipperFileService skipperFileService, BusinessAccountService businessAccountService) {
@@ -68,22 +69,23 @@ public class BusinessAccountRest {
 
 	/**
 	 *
-	 * @param user
-	 * @return
+	 * @param user Logged in user
+	 * @return The response
 	 */
 	@GetMapping
-	public ResponseEntity<?> get(@CurrentUser User user) {
+	public ResponseEntity<Object> get(@CurrentUser AuthUser user) {
 		return ResponseEntity.ok(businessAccountService.getDtoByUser(user.getId()));
 	}
 
 	/**
 	 * Step 1 - Basics
-	 * @param user
-	 * @param dto
-	 * @return
+	 * @param authUser Logged in user
+	 * @param dto Account dto
+	 * @return The update basics response
 	 */
 	@PutMapping(value = "/basics")
-	public ResponseEntity<?> basics(@CurrentUser User user, @Validated({ BusinessAccountBasicsValidation.class }) @RequestBody BusinessAccountDto dto) {
+	public ResponseEntity<Object> basics(@CurrentUser AuthUser authUser, @Validated({ BusinessAccountBasicsValidation.class }) @RequestBody BusinessAccountDto dto) {
+		User user = TransformUser.authToUser(authUser);
 
 		// Update account basics
 		BusinessAccount account = businessAccountService.updateBasics(user, dto);
@@ -97,17 +99,19 @@ public class BusinessAccountRest {
 
 	/**
 	 * Step 2 - Photos
-	 * @param user
-	 * @param files
-	 * @param type
-	 * @return
-	 * @throws IOException
+	 *
+	 * @param user Logged in user
+	 * @param files Images to be uploaded
+	 * @param type The type of the images being uploaded
+	 * @return The response
+	 * @throws IOException Writing and reading from file might result in exception
 	 */
 	@PostMapping(value = "/photos")
-	public ResponseEntity<?> upload(
-			@CurrentUser User user,
+	public ResponseEntity<Object> upload(
+			@CurrentUser AuthUser user,
 			@RequestParam MultipartFile[] files,
-			@RequestParam PhotoType type) throws IOException {
+			@RequestParam PhotoType type
+	) throws IOException {
 
 		// Get account for user
 		BusinessAccount account = businessAccountService.findByUser(user.getId());
@@ -179,12 +183,12 @@ public class BusinessAccountRest {
 	 * Step 2 - Photos
 	 * Delete photos
 	 *
-	 * @param user
-	 * @param id
-	 * @return
+	 * @param user Logged in user
+	 * @param id Photo id to be deleted
+	 * @return The response
 	 */
 	@DeleteMapping(value = "/photos/{id}")
-	public ResponseEntity<?> deletePhoto(@CurrentUser User user, @PathVariable Long id) {
+	public ResponseEntity<?> deletePhoto(@CurrentUser AuthUser user, @PathVariable Long id) {
 		// TODO: check if logged in user is the owner of the photo before deleting
 
 		// Delete the photo
@@ -203,12 +207,12 @@ public class BusinessAccountRest {
 	/**
 	 * Step 3 - Characteristics
 	 *
-	 * @param user
-	 * @param dto
-	 * @return
+	 * @param user Logged in user
+	 * @param dto Account with characteristics details
+	 * @return The response
 	 */
 	@PutMapping(value = "/characteristics")
-	public ResponseEntity<?> characteristics(@CurrentUser User user, @Validated({ BusinessAccountCharacteristicsValidation.class }) @RequestBody BusinessAccountDto dto) {
+	public ResponseEntity<Object> characteristics(@CurrentUser AuthUser user, @Validated({ BusinessAccountCharacteristicsValidation.class }) @RequestBody BusinessAccountDto dto) {
 
 		// Get account for user
 		BusinessAccount account = businessAccountService.findByUser(user.getId());
@@ -225,12 +229,13 @@ public class BusinessAccountRest {
 
 	/**
 	 * Step 4 - Licence
-	 * @param user
-	 * @param dto
-	 * @return
+	 *
+	 * @param user Logged in user
+	 * @param dto Account with licence details
+	 * @return The response
 	 */
 	@PutMapping(value = "/licence")
-	public ResponseEntity<?> licence(@CurrentUser User user, @Validated({ BusinessAccountLicenceValidation.class }) @RequestBody BusinessAccountDto dto) {
+	public ResponseEntity<Object> licence(@CurrentUser AuthUser user, @Validated({ BusinessAccountLicenceValidation.class }) @RequestBody BusinessAccountDto dto) {
 
 		// Get account for user
 		BusinessAccount account = businessAccountService.findByUser(user.getId());
@@ -248,12 +253,12 @@ public class BusinessAccountRest {
 	/**
 	 * Step 5 - Character
 	 *
-	 * @param user
-	 * @param dto
-	 * @return
+	 * @param user Logged in user
+	 * @param dto Account with character details
+	 * @return The response
 	 */
 	@PutMapping(value = "/character")
-	public ResponseEntity<?> character(@CurrentUser User user, @Validated({ BusinessAccountCharacterValidation.class }) @RequestBody BusinessAccountDto dto) {
+	public ResponseEntity<Object> character(@CurrentUser AuthUser user, @Validated({ BusinessAccountCharacterValidation.class }) @RequestBody BusinessAccountDto dto) {
 
 		// Get account for user
 		BusinessAccount account = businessAccountService.findByUser(user.getId());
@@ -270,32 +275,31 @@ public class BusinessAccountRest {
 
 	/**
 	 *
-	 * @param user
-	 * @return
+	 * @param user Logged in user
+	 * @return The response
 	 */
 	@DeleteMapping
-	public ResponseEntity<?> delete(@CurrentUser User user) {
+	public ResponseEntity<Object> delete(@CurrentUser AuthUser user) {
 
 		// Delete account, associations and user
-		businessAccountService.deleteAccount(user);
+		businessAccountService.deleteAccount(user.getId());
 
 		// Send the response
-		return new ResponseEntity<>(HttpStatus.OK, HttpStatus.OK);
+		return ResponseEntity.ok("");
 	}
 
 	/**
 	 *
-	 * @param user
-	 * @param id
-	 * @return
+	 * @param id The id of account to be deleted
+	 * @return The response
 	 */
 	@DeleteMapping(value = "/{id}")
-	public ResponseEntity<?> delete(@CurrentUser User user, @PathVariable Long id) {
+	public ResponseEntity<Object> delete(@PathVariable Long id) {
 
 		// Delete account and associations
 		businessAccountService.deleteAccount(id);
 
 		// Send the response
-		return new ResponseEntity<>(HttpStatus.OK, HttpStatus.OK);
+		return ResponseEntity.ok("");
 	}
 }
