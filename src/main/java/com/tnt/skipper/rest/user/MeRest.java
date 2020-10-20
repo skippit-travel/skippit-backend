@@ -15,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletResponse;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
@@ -65,10 +66,11 @@ public class MeRest {
 	 *
 	 * @param user Logged in user
 	 * @param dto SettingsDto containing id and name
+	 * @param response The http response where to set the refresh token cookie
 	 * @return The response
 	 */
 	@PutMapping("/name")
-	public ResponseEntity<Object> name(@CurrentUser AuthUser user, @RequestBody SettingsDto dto) {
+	public ResponseEntity<Object> name(@CurrentUser AuthUser user, @RequestBody SettingsDto dto, HttpServletResponse response) {
 		User userDb = userService.findOne(user.getId());
 		UserDetails userDetails = userDb.getUserDetails();
 		userDetails.setFirstName(dto.getFirstName());
@@ -77,7 +79,7 @@ public class MeRest {
 
 		userDb.setUserDetails(userDetails);
 
-		OAuth2AccessToken jwt = loginService.nativeWebLogin(userDb);
+		OAuth2AccessToken jwt = loginService.nativeWebLogin(userDb, response);
 		return ResponseEntity.ok(jwt);
 	}
 
@@ -86,16 +88,17 @@ public class MeRest {
 	 *
 	 * @param user Logged in user
 	 * @param dto SettingsDto containing id and email
+	 * @param response The http response where to set the refresh token cookie
 	 * @return The response
 	 */
 	@PutMapping("/email")
-	public ResponseEntity<Object> email(@CurrentUser AuthUser user, @RequestBody SettingsDto dto) {
+	public ResponseEntity<Object> email(@CurrentUser AuthUser user, @RequestBody SettingsDto dto, HttpServletResponse response) {
 		// TODO: check for email uniqueness here
 		User userDb = userService.findOne(user.getId());
 		userDb.setEmail(dto.getEmail());
 		userDb = userService.save(userDb);
 
-		OAuth2AccessToken jwt = loginService.nativeWebLogin(userDb);
+		OAuth2AccessToken jwt = loginService.nativeWebLogin(userDb, response);
 		return ResponseEntity.ok(jwt);
 	}
 
@@ -104,16 +107,17 @@ public class MeRest {
 	 *
 	 * @param user Logged in user
 	 * @param dto SettingsDto containing id and password
+	 * @param response The http response where to set the refresh token cookie
 	 * @return The response
 	 */
 	@PutMapping("/password")
-	public ResponseEntity<Object> password(@CurrentUser AuthUser user, @RequestBody SettingsDto dto) {
+	public ResponseEntity<Object> password(@CurrentUser AuthUser user, @RequestBody SettingsDto dto, HttpServletResponse response) {
 		User userDb = userService.findOne(user.getId());
 		userDb.setPassword(passwordEncoder.encode(dto.getPasswordNew()));
 		userDb.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
 		userDb = userService.save(userDb);
 
-		OAuth2AccessToken jwt = loginService.nativeWebLogin(userDb);
+		OAuth2AccessToken jwt = loginService.nativeWebLogin(userDb, response);
 		return ResponseEntity.ok(jwt);
 	}
 }

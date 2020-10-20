@@ -1,4 +1,4 @@
-package com.tnt.skipper.config.oauth.authserver;
+package com.tnt.skipper.config.oauth.idtoken;
 
 import com.tnt.skipper.config.oauth.idtoken.IdToken;
 import com.tnt.skipper.model.user.User;

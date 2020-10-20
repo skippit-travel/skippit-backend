@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletResponse;
 import java.util.Collections;
 
 /**
@@ -24,53 +25,57 @@ import java.util.Collections;
 @RestController
 @RequestMapping(value = "${skipper.rest.oauth-url}/confirm")
 public class ConfirmRest {
+    private final Logger logger = LoggerFactory.getLogger(ConfirmRest.class);
 
-    private Logger logger = LoggerFactory.getLogger(ConfirmRest.class);
-
-    private UserService userService;
-    private LoginService loginService;
-    private ErrorMessageService errorMsgService;
+    private final UserService userService;
+    private final LoginService loginService;
+    private final ErrorMessageService errorMsgService;
 
     /**
      * Constructor
      *
-     * @param userSerivce
-     * @param loginService
+     * @param userService UserService
+     * @param loginService LoginService
+     * @param errorMsgService ErrorMessageService
      */
     @Autowired
-    public ConfirmRest(UserService userSerivce, LoginService loginService, ErrorMessageService errorMsgService) {
-        this.userService = userSerivce;
+    public ConfirmRest(UserService userService, LoginService loginService, ErrorMessageService errorMsgService) {
+        this.userService = userService;
         this.loginService = loginService;
         this.errorMsgService = errorMsgService;
     }
 
     /**
+     * Confirmation actions
      *
-     * @param token
-     * @return
+     * @param token Confirmation token
+     * @param response The http response where to set the refresh token cookie
+     * @return The response
      */
     @PutMapping
-    public ResponseEntity<?> put(@RequestBody String token) {
-        logger.info("Confirm register request with token: " + token);
+    public ResponseEntity<Object> put(@RequestBody String token, HttpServletResponse response) {
+        logger.info("Confirm register request with token: {}", token);
 
         User user = userService.findByConfirmationToken(token);
         if ( user == null ) {
-            logger.info("Could not find user with register confirmation token: " + token);
+            logger.info("Could not find user with register confirmation token: {}", token);
             ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorMsgService.getError("error.not-found")));
-            return new ResponseEntity(veDto, HttpStatus.CONFLICT);
+            return ResponseEntity
+                    .status(HttpStatus.CONFLICT)
+                    .body(veDto);
         }
 
         // Make user confirmed
         user.setConfirmationToken(null);
         user.setStatus(Status.ACTIVE);
         userService.save(user);
-        logger.info("User confirmed: " + user.getEmail());
+        logger.info("User confirmed: {}", user.getEmail());
 
         // Log user after confirmation success
-        OAuth2AccessToken jwtToken = loginService.nativeWebLogin(user);
-        logger.info("User: " + user.getEmail() + " logged in after confirmation with jwt: " + jwtToken);
+        OAuth2AccessToken jwtToken = loginService.nativeWebLogin(user, response);
+        logger.info("User: {} logged in after confirmation with jwt: {}", user.getEmail(), jwtToken);
 
         // Send the response
-        return new ResponseEntity(jwtToken, HttpStatus.OK);
+        return ResponseEntity.ok(jwtToken);
     }
 }

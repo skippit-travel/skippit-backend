@@ -1,6 +1,6 @@
 package com.tnt.skipper.service.auth;
 
-import com.tnt.skipper.config.oauth.authserver.AuthUtils;
+import com.tnt.skipper.config.oauth.authserver.AccessTokenUtils;
 import com.tnt.skipper.model.user.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,6 +11,7 @@ import org.springframework.security.oauth2.provider.OAuth2Request;
 import org.springframework.security.oauth2.provider.token.DefaultTokenServices;
 import org.springframework.stereotype.Service;
 
+import javax.servlet.http.HttpServletResponse;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -45,14 +46,16 @@ public class LoginService {
      * @param user Logged in user
      * @return The response
      */
-    public OAuth2AccessToken nativeWebLogin(User user) {
+    public OAuth2AccessToken nativeWebLogin(User user, HttpServletResponse response) {
 
         // Create the oauth2 request
         OAuth2Authentication authentication = convertAuthentication(user);
 
-        // Create jwt token
+        // Create the JWT token
         OAuth2AccessToken jwtToken = tokenServices.createAccessToken(authentication);
-        return AuthUtils.prepareAccessToken(jwtToken);
+
+        // Create the new access token based on Spring's one
+        return AccessTokenUtils.processAccessToken(jwtToken, response);
     }
 
     /**

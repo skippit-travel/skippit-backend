@@ -1,6 +1,7 @@
 package com.tnt.skipper.config.oauth.authserver;
 
 import com.tnt.skipper.config.oauth.idtoken.IdToken;
+import com.tnt.skipper.config.oauth.idtoken.TransformIdToken;
 import com.tnt.skipper.model.account.business.assoc.UserBusinessAccountAssoc;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.account.business.assoc.UserBusinessAccountAssocRepository;

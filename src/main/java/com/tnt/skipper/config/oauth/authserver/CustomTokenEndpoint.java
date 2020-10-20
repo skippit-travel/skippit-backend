@@ -39,12 +39,12 @@ public class CustomTokenEndpoint extends TokenEndpoint {
 	) throws HttpRequestMethodNotSupportedException {
 
 		// If grant type is refresh_token then set the refresh token from the cookie to the parameters
-		if ( AuthUtils.REFRESH_TOKEN.equals(parameters.get("grant_type")) ) {
+		if ( AccessTokenUtils.REFRESH_TOKEN.equals(parameters.get("grant_type")) ) {
 			Cookie[] cookies = request.getCookies();
 			Optional<Cookie> refreshCookie = Optional.ofNullable(cookies)
 					.stream()
 					.flatMap(Arrays::stream)
-					.filter(cookie -> AuthUtils.REFRESH_TOKEN.equals(cookie.getName()))
+					.filter(cookie -> AccessTokenUtils.REFRESH_TOKEN.equals(cookie.getName()))
 					.findFirst();
 			if ( !refreshCookie.isPresent() ) {
 				return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Refresh token expired");
@@ -56,10 +56,10 @@ public class CustomTokenEndpoint extends TokenEndpoint {
 		ResponseEntity<OAuth2AccessToken> responseEntity = super.postAccessToken(principal, parameters);
 
 		// Create the refresh token cookie
-		AuthUtils.createRefreshTokenCookie(Objects.requireNonNull(responseEntity.getBody()).getRefreshToken().getValue(), response);
+		AccessTokenUtils.createRefreshTokenCookie(Objects.requireNonNull(responseEntity.getBody()).getRefreshToken().getValue(), response);
 
 		// Prepare the new access token and send it back
-		return ResponseEntity.ok(AuthUtils.prepareAccessToken(responseEntity.getBody()));
+		return ResponseEntity.ok(AccessTokenUtils.removeRefreshTokenFromBody(responseEntity.getBody()));
 	}
 
 	/**
@@ -69,7 +69,7 @@ public class CustomTokenEndpoint extends TokenEndpoint {
 	 */
 	@PostMapping("/revoke")
 	public ResponseEntity<Object> logout(HttpServletResponse response) {
-		AuthUtils.removeRefreshTokenCookie(response);
+		AccessTokenUtils.removeRefreshTokenCookie(response);
 		return ResponseEntity.ok("");
 	}
 }

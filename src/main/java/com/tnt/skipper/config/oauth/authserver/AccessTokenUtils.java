@@ -11,14 +11,31 @@ import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletResponse;
 import java.util.Map;
 
-public class AuthUtils {
+public class AccessTokenUtils {
 
 	public static final String REFRESH_TOKEN = "refresh_token";
 
 	/**
 	 * Private constructor to hide the public implicit one
 	 */
-	private AuthUtils() {}
+	private AccessTokenUtils() {}
+
+	/**
+	 * 1. Creates the refresh token cookie
+	 * 2. Removes the refresh token from body
+	 *
+	 * @param accessTokenTmp The temporary access token created by spring security
+	 * @param response The response where we set the refresh cookie
+	 * @return The processed access token
+	 */
+	public static OAuth2AccessToken processAccessToken(OAuth2AccessToken accessTokenTmp, HttpServletResponse response) {
+
+		// Create the refresh token cookie
+		AccessTokenUtils.createRefreshTokenCookie(accessTokenTmp.getRefreshToken().getValue(), response);
+
+		// Prepare the new access token and send it back
+		return AccessTokenUtils.removeRefreshTokenFromBody(accessTokenTmp);
+	}
 
 	/**
 	 * Prepare new access token, not containing the refresh token since it's in the cookie
@@ -26,7 +43,7 @@ public class AuthUtils {
 	 * @param accessTokenTmp Initial access token
 	 * @return New access token
 	 */
-	public static OAuth2AccessToken prepareAccessToken(OAuth2AccessToken accessTokenTmp) {
+	public static OAuth2AccessToken removeRefreshTokenFromBody(OAuth2AccessToken accessTokenTmp) {
 		DefaultOAuth2AccessToken accessToken = new DefaultOAuth2AccessToken(accessTokenTmp.getValue());
 		accessToken.setTokenType(accessTokenTmp.getTokenType());
 		accessToken.setScope(accessTokenTmp.getScope());
