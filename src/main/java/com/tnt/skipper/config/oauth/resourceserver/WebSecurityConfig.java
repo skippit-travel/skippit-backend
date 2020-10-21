@@ -21,6 +21,9 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 			.and()
 				.authorizeRequests()
 				.antMatchers(HttpMethod.POST, "/oauth/token/revoke").permitAll()
+				.antMatchers(HttpMethod.POST, "/oauth/register").permitAll()
+				.antMatchers(HttpMethod.POST, "/oauth/confirm").permitAll()
+				.antMatchers(HttpMethod.POST, "/oauth/forgot").permitAll()
 
 				.antMatchers("/api/search/**").permitAll()
 				.antMatchers(HttpMethod.GET,"/api/commons/**").permitAll()
@@ -28,7 +31,7 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 				.antMatchers(HttpMethod.GET,"/api/availability/check/**").permitAll()
 				.regexMatchers(HttpMethod.GET, "\\A/api/availabilities/\\?accountId=[0-9]+\\Z").permitAll()
 
-				.antMatchers("/**").authenticated()
+				.anyRequest().authenticated()
 			.and()
 				.oauth2ResourceServer()
 				.jwt();
