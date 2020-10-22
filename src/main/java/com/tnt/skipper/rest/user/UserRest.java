@@ -24,7 +24,7 @@ import java.util.stream.StreamSupport;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/users")
+@RequestMapping(value = "${skippit.rest.api-url}/users")
 public class UserRest {
 
     private final UserService userService;

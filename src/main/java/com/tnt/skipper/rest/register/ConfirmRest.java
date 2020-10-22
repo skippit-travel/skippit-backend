@@ -23,7 +23,7 @@ import java.util.Collections;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.oauth-url}/confirm")
+@RequestMapping(value = "${skippit.rest.oauth-url}/confirm")
 public class ConfirmRest {
     private final Logger logger = LoggerFactory.getLogger(ConfirmRest.class);
 

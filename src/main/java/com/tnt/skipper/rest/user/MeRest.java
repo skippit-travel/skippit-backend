@@ -25,7 +25,7 @@ import java.time.ZoneId;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/me")
+@RequestMapping(value = "${skippit.rest.api-url}/me")
 public class MeRest {
 
 	private final UserService userService;

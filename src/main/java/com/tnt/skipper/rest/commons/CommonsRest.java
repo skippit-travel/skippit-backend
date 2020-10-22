@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/commons")
+@RequestMapping(value = "${skippit.rest.api-url}/commons")
 public class CommonsRest {
 
 	private LicenceService licenceService;

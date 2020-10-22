@@ -26,7 +26,7 @@ import java.util.Set;
 public class LoginService {
     public static final String SPRING_KEY = "com.tnt.skipper.service.auth.LoginService";
 
-    @Value("${skipper.auth.web.client-id}")
+    @Value("${skippit.oauth2.client.web-react.client-id}")
     private String clientId;
 
     private final DefaultTokenServices tokenServices;

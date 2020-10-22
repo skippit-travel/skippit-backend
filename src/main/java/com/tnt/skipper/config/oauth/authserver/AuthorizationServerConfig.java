@@ -36,16 +36,16 @@ import java.util.Arrays;
 @Import(AuthorizationServerEndpointsConfiguration.class)
 public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdapter {
 
-	@Value("${oauth2jwt.client.web.client-id}")
+	@Value("${skippit.oauth2.client.web-react.client-id}")
 	private String clientId;
 
-	@Value("${oauth2jwt.client.web.client-secret}")
+	@Value("${skippit.oauth2.client.web-react.client-secret}")
 	private String clientSecret;
 
-	@Value("${oauth2jwt.authorization-server.access-token-validity}")
+	@Value("${skippit.oauth2.authorization-server.access-token-validity}")
 	private int accessTokenValiditySeconds;
 
-	@Value("${oauth2jwt.authorization-server.refresh-token-validity}")
+	@Value("${skippit.oauth2.authorization-server.refresh-token-validity}")
 	private int refreshTokenValiditySeconds;
 
 	private final KeyPair keyPair;

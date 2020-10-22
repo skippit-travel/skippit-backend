@@ -17,7 +17,7 @@ import java.util.Map;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/availability/check")
+@RequestMapping(value = "${skippit.rest.api-url}/availability/check")
 public class CheckAvailabilityRest {
 
     private BookFacade bookFacade;

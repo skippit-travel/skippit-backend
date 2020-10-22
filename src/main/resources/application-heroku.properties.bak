@@ -7,9 +7,9 @@ logging.level.org.springframework.security=INFO
 # =    DATA SOURCE
 # ===============================
 spring.datasource.driver-class-name=org.postgresql.Driver
-spring.datasource.url=jdbc:postgresql://localhost:5432/skipper
-spring.datasource.username=skipper
-spring.datasource.password=skipper
+spring.datasource.url=jdbc:postgresql://ec2-54-246-85-151.eu-west-1.compute.amazonaws.com:5432/dkf432osna4ck
+spring.datasource.username=jgukarzvdzygoz
+spring.datasource.password=a2f07248a74e160e0be794c0cd9f56b1e63a3ccafe6b9192c073dc274d2255e2
 
 # ===============================
 # =    JPA / HIBERNATE
@@ -23,9 +23,9 @@ spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
 # ===============================
 # =    SMTP EMAIL
 # ===============================
-spring.mail.host=smtp.sendgrid.net
-spring.mail.username=apikey
-spring.mail.password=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
+spring.mail.host=smtp.mailtrap.io
+spring.mail.username=c7767b010522f4
+spring.mail.password=697d7035af1f3d
 spring.mail.port=25
 spring.mail.properties.mail.smtp.auth=true
 spring.mail.properties.mail.smtp.starttls.enable=true
@@ -38,10 +38,10 @@ spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://localhost:8080/.wel
 oauth2jwt.authorization-server.access-token-validity=600
 oauth2jwt.authorization-server.refresh-token-validity=604800
 oauth2jwt.authorization-server.rsa.alias=oauth2jwt
-oauth2jwt.authorization-server.rsa.password=oauth2jwt
+oauth2jwt.authorization-server.rsa.password=B5iIZF6rZGr4zmYD2g3Qostd2gL9fkzq
 oauth2jwt.authorization-server.rsa.keystore=keystore.jks
 oauth2jwt.client.web.client-id=web-react
-oauth2jwt.client.web.client-secret=web-react-secret
+oauth2jwt.client.web.client-secret=VtjZ8Q4F9L02npT5LgPlcv7n7KKpH6Ia
 
 skipper.rest.api.resource-id=skipper-api
 skipper.auth.web.client-id=web-client
@@ -52,7 +52,7 @@ skipper.auth.ios.client-id=ios-client
 skipper.auth.jwt.signing-key=0dedkxHLNRC^$oIS
 skipper.auth.access-token-validity=10000
 skipper.auth.refresh-token-validity=30000
-skipper.auth.register.confirmation-link=http://95.216.216.20/auth/confirm
+skipper.auth.register.confirmation-link=http://local.skipper.com/auth/confirm
 
 # ===============================
 # =    JACKSON
@@ -62,9 +62,8 @@ spring.jackson.serialization.write_dates_as_timestamps=false
 # ===============================
 # =    REST
 # ===============================
-spring.data.rest.detection-strategy=annotated
 skipper.rest.oauth-url=/oauth
-skipper.rest.base-url=/api
+skippit.rest.api-url=/api
 
 # ===============================
 # =    SKIPPER EMAIL Properties
@@ -76,8 +75,8 @@ skipper.email.noreply=Skipper <noreply@skipper.gr>
 # ===============================
 spring.servlet.multipart.max-file-size=10240KB
 spring.servlet.multipart.max-request-size=10240KB
-skipper.upload.path.images=/home/skipper/deploy/uploads/images
-skipper.upload.path.docs=/home/skipper/deploy/uploads/docs
+skipper.upload.path.images=/home/thanos/Devel/deploy/skipper/images
+skipper.upload.path.docs=/home/thanos/Devel/deploy/skipper/docs
 
 # ===============================
 # =    BRAINTREE
@@ -85,3 +84,8 @@ skipper.upload.path.docs=/home/skipper/deploy/uploads/docs
 braintree.merchant-id=23q4gcy4x4kht53t
 braintree.public-key=xq2v4dxrz2yvcv5x
 braintree.private-key=b950acc24903bd2f1791627eb2120c86
+
+# ===============================
+# =    SKIPPIT
+# ===============================
+skippit.initialize.database=false

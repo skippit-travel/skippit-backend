@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/availabilities")
+@RequestMapping(value = "${skippit.rest.api-url}/availabilities")
 public class AvailabilityRest {
 
 	private final AvailabilityService availabilityService;

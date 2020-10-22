@@ -46,11 +46,11 @@ import java.util.stream.Collectors;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/business-account")
+@RequestMapping(value = "${skippit.rest.api-url}/business-account")
 public class BusinessAccountRest {
 	private Logger logger = LoggerFactory.getLogger(BusinessAccountRest.class);
 
-	@Value("${skipper.upload.path.images}")
+	@Value("${skippit.paths.upload.images}")
 	private String PHOTOS_PATH;
 	private final SkipperFileService skipperFileService;
 	private final BusinessAccountService businessAccountService;

@@ -33,7 +33,7 @@ import java.util.List;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/payments/book")
+@RequestMapping(value = "${skippit.rest.api-url}/payments/book")
 public class PaymentsBookRest {
 
 	private final OrderService orderService;

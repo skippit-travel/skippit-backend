@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/admin/area-groups")
+@RequestMapping(value = "${skippit.rest.api-url}/admin/area-groups")
 public class AreaGroupRest {
 
 	private AreaGroupService areaGroupService;

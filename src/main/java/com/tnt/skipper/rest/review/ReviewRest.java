@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/reviews")
+@RequestMapping(value = "${skippit.rest.api-url}/reviews")
 public class ReviewRest {
 	private final Logger logger = LoggerFactory.getLogger(ReviewRest.class);
 

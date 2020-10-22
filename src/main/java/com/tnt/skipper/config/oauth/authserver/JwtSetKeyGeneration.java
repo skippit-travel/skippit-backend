@@ -12,13 +12,13 @@ import java.security.KeyPair;
 @Configuration
 public class JwtSetKeyGeneration {
 
-	@Value("${oauth2jwt.authorization-server.rsa.alias}")
+	@Value("${skippit.oauth2.authorization-server.rsa.alias}")
 	private String rsaAlias;
 
-	@Value("${oauth2jwt.authorization-server.rsa.keystore}")
+	@Value("${skippit.oauth2.authorization-server.rsa.keystore}")
 	private String rsaKeystore;
 
-	@Value("${oauth2jwt.authorization-server.rsa.password}")
+	@Value("${skippit.oauth2.authorization-server.rsa.password}")
 	private String rsaPassword;
 
 	@Bean

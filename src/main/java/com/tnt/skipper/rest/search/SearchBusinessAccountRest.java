@@ -22,7 +22,7 @@ import java.util.List;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/search/business-accounts")
+@RequestMapping(value = "${skippit.rest.api-url}/search/business-accounts")
 public class SearchBusinessAccountRest {
 
 	private BusinessAccountService businessAccountService;

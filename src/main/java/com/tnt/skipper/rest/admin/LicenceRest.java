@@ -24,7 +24,7 @@ import java.util.List;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/admin/licences")
+@RequestMapping(value = "${skippit.rest.api-url}/admin/licences")
 public class LicenceRest {
 	private final Logger logger = LoggerFactory.getLogger(LicenceRest.class);
 

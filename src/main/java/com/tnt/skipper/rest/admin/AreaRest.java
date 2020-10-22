@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  *
  */
 @RestController
-@RequestMapping(value = "${skipper.rest.base-url}/admin/areas")
+@RequestMapping(value = "${skippit.rest.api-url}/admin/areas")
 public class AreaRest {
 
 	private AreaService areaService;

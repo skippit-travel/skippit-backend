@@ -36,8 +36,8 @@ public class EmailTemplateService {
      * @param confirmToken
      */
     public void sendRegisterConfirmationEmail(String email, String confirmToken) {
-        String confirmationURL = env.getProperty("skipper.auth.register.confirmation-link");
-        String noreply = env.getProperty("skipper.email.noreply");
+        String confirmationURL = env.getProperty("skippit.oauth2.register.confirmation-link");
+        String noreply = env.getProperty("skippit.email.noreply");
 
         String subject = "Registration Confirmation";
         StringBuilder body = new StringBuilder();

@@ -63,7 +63,7 @@ spring.jackson.serialization.write_dates_as_timestamps=false
 # =    REST
 # ===============================
 skipper.rest.oauth-url=/oauth
-skipper.rest.base-url=/api
+skippit.rest.api-url=/api
 
 # ===============================
 # =    SKIPPER EMAIL Properties

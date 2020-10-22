@@ -22,7 +22,7 @@ import java.time.LocalDate;
 import java.util.Arrays;
 
 @Service
-@ConditionalOnProperty(prefix = "skippit", name = "initialize.database", havingValue = "true")
+@ConditionalOnProperty(prefix = "skippit", name = "database.initialize", havingValue = "true")
 public class InitializeDatabase {
 
 	private final RoleService roleService;
