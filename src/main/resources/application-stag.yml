@@ -54,7 +54,7 @@ skippit:
       refresh-token-validity: 604800
       rsa:
         alias: oauth2jwt
-        password: B5iIZF6rZGr4zmYD2g3Qostd2gL9fkzq
+        password: e3qRURsG7zL0G7o2T4jCFCfI5SsPezga
         keystore: keystore.jks
     client:
       web-react:
