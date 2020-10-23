@@ -10,6 +10,8 @@ import org.springframework.security.oauth2.provider.OAuth2Authentication;
 import org.springframework.security.oauth2.provider.OAuth2Request;
 import org.springframework.security.oauth2.provider.token.DefaultTokenServices;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.servlet.http.HttpServletResponse;
 import java.util.HashMap;
@@ -23,6 +25,7 @@ import java.util.Set;
  *
  */
 @Service(LoginService.SPRING_KEY)
+@Transactional(propagation= Propagation.REQUIRED)
 public class LoginService {
     public static final String SPRING_KEY = "com.tnt.skipper.service.auth.LoginService";
 
