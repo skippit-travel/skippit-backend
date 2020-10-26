@@ -79,6 +79,11 @@
 			"name": "braintree.private-key",
 			"type": "java.lang.String",
 			"description": "Description for braintree.private-key."
+		},
+		{
+			"name": "skippit.oauth2.authorization-server.refresh-token-cookie.secure",
+			"type": "java.lang.String",
+			"description": "Description for skippit.oauth2.authorization-server.refresh-token-cookie.secure."
 		}
 	]
 }

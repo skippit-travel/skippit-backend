@@ -1,5 +1,6 @@
 package com.tnt.skipper.config.oauth.authserver;
 
+import lombok.Setter;
 import org.springframework.security.jwt.Jwt;
 import org.springframework.security.jwt.JwtHelper;
 import org.springframework.security.oauth2.common.DefaultOAuth2AccessToken;
@@ -9,11 +10,15 @@ import org.springframework.security.oauth2.common.util.JsonParserFactory;
 
 import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletResponse;
+import java.util.Calendar;
 import java.util.Map;
 
 public class AccessTokenUtils {
 
 	public static final String REFRESH_TOKEN = "refresh_token";
+
+	@Setter
+	private static Boolean secure;
 
 	/**
 	 * Private constructor to hide the public implicit one
@@ -64,12 +69,14 @@ public class AccessTokenUtils {
 		Jwt jwt = JwtHelper.decode(refreshToken);
 		String claimsStr = jwt.getClaims();
 		Map<String, Object> claims = objectMapper.parseMap(claimsStr);
-		Integer expiration = (Integer) claims.get("exp");
+
+		Integer refreshTokenExpiration = (Integer) claims.get("exp");
+		int refreshCookieExpiration = refreshTokenExpiration - (int) (Calendar.getInstance().getTimeInMillis() / 1000);
 
 		Cookie cookie = new Cookie(REFRESH_TOKEN, refreshToken);
-		cookie.setSecure(true);
+		cookie.setSecure(secure);
 		cookie.setHttpOnly(true);
-		cookie.setMaxAge(expiration);
+		cookie.setMaxAge(refreshCookieExpiration);
 		cookie.setPath("/oauth/token");
 		response.addCookie(cookie);
 	}

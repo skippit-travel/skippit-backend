@@ -15,7 +15,6 @@ import javax.servlet.http.HttpServletResponse;
 import java.security.Principal;
 import java.util.Arrays;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 @RequestMapping("/oauth/token")
@@ -55,11 +54,10 @@ public class CustomTokenEndpoint extends TokenEndpoint {
 		// Call super for default actions
 		ResponseEntity<OAuth2AccessToken> responseEntity = super.postAccessToken(principal, parameters);
 
-		// Create the refresh token cookie
-		AccessTokenUtils.createRefreshTokenCookie(Objects.requireNonNull(responseEntity.getBody()).getRefreshToken().getValue(), response);
+		// Create the new access token based on Spring's one
+		OAuth2AccessToken accessToken = AccessTokenUtils.processAccessToken(responseEntity.getBody(), response);
 
-		// Prepare the new access token and send it back
-		return ResponseEntity.ok(AccessTokenUtils.removeRefreshTokenFromBody(responseEntity.getBody()));
+		return ResponseEntity.ok(accessToken);
 	}
 
 	/**
