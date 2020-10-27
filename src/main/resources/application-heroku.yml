@@ -47,7 +47,7 @@ spring:
 
 skippit:
   database:
-    initialize: false
+    initialize: true
   oauth2:
     authorization-server:
       access-token-validity: 600
