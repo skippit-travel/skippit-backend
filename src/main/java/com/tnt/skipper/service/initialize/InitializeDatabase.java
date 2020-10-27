@@ -104,15 +104,59 @@ public class InitializeDatabase {
 	}
 
 	private void initializeAdminUsers() {
-		UserDetails adminDetails = new UserDetails(1L, "Thanos", "Tourikas");
-		User admin = new User(1L, "thanos.tourik@gmail.com", "{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2", LocalDate.now(), adminDetails);
+		String password = "{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2";
 
-		UserRoleAssoc userRole = new UserRoleAssoc();
-		userRole.setRole(roleService.findOne(1L));
-		userRole.setUser(admin);
+		Role admin = roleService.findOne(1L);
+		Role business = roleService.findOne(2L);
+		Role user = roleService.findOne(3L);
 
-		userDetailsService.save(adminDetails);
-		userService.save(admin);
-		userRoleAssocService.save(userRole);
+		UserDetails thanosAdminDetails = new UserDetails(1L, "Thanos", "Tourikas");
+		UserDetails thanosBusinessDetails = new UserDetails(2L, "Thanos", "Tourikas");
+		UserDetails thanosUserDetails = new UserDetails(3L, "Thanos", "Tourikas");
+
+		UserDetails billAdminDetails = new UserDetails(4L, "Vasilis", "Kortsimelidis");
+		UserDetails billBusinessDetails = new UserDetails(5L, "Vasilis", "Kortsimelidis");
+		UserDetails billUserDetails = new UserDetails(6L, "Vasilis", "Kortsimelidis");
+
+		User thanosAdmin = new User(1L, "thanos.tourik@gmail.com", password, LocalDate.now(), thanosAdminDetails);
+		User thanosBusiness = new User(2L, "thanos.tourik+business@gmail.com", password, LocalDate.now(), thanosBusinessDetails);
+		User thanosUser = new User(3L, "thanos.tourik+user@gmail.com", password, LocalDate.now(), thanosUserDetails);
+
+		User billAdmin = new User(4L, "vaskort@gmail.com", password, LocalDate.now(), billAdminDetails);
+		User billBusiness = new User(5L, "vaskort+business@gmail.com", password, LocalDate.now(), billBusinessDetails);
+		User billUser = new User(6L, "vaskort+user@gmail.com", password, LocalDate.now(), billUserDetails);
+
+		UserRoleAssoc thanosAdminAssoc = new UserRoleAssoc(thanosAdmin, admin);
+		UserRoleAssoc thanosBusinessAssoc = new UserRoleAssoc(thanosBusiness, business);
+		UserRoleAssoc thanosUserAssoc = new UserRoleAssoc(thanosUser, user);
+
+		UserRoleAssoc billAdminAssoc = new UserRoleAssoc(billAdmin, admin);
+		UserRoleAssoc billBusinessAssoc = new UserRoleAssoc(billBusiness, business);
+		UserRoleAssoc billUserAssoc = new UserRoleAssoc(billUser, user);
+
+		userDetailsService.save(Arrays.asList(
+				thanosAdminDetails,
+				thanosBusinessDetails,
+				thanosUserDetails,
+				billAdminDetails,
+				billBusinessDetails,
+				billUserDetails
+		));
+		userService.save(Arrays.asList(
+				thanosAdmin,
+				thanosBusiness,
+				thanosUser,
+				billAdmin,
+				billBusiness,
+				billUser
+		));
+		userRoleAssocService.save(Arrays.asList(
+				thanosAdminAssoc,
+				thanosBusinessAssoc,
+				thanosUserAssoc,
+				billAdminAssoc,
+				billBusinessAssoc,
+				billUserAssoc
+		));
 	}
 }
