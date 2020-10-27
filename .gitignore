@@ -1,4 +1,6 @@
+application-local.yml
 application-local.properties
+application-local.properties.bak
 /target/
 # !.mvn/wrapper/maven-wrapper.jar
 
