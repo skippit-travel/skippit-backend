@@ -88,7 +88,7 @@ public class AccessTokenUtils {
 	public static void removeRefreshTokenCookie(HttpServletResponse response) {
 		// Set the refresh_token cookie to the response with 0 expiration
 		Cookie cookie = new Cookie(REFRESH_TOKEN, "");
-		cookie.setSecure(true);
+		cookie.setSecure(secure);
 		cookie.setHttpOnly(true);
 		cookie.setMaxAge(0);
 		cookie.setPath("/oauth/token");
