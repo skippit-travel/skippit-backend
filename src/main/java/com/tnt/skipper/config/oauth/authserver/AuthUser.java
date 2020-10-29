@@ -19,16 +19,11 @@ public class AuthUser implements UserDetails {
 
 	@Getter
 	private final Long id;
+	@Getter
+	private final String name;
 	private final String username;
 	private final String password;
 	private final Collection<? extends GrantedAuthority> authorities;
-
-//	public AuthUser(Long id, String username, String password, Collection<GrantedAuthority> authorities) {
-//		this.id = id;
-//		this.username = username;
-//		this.password = password;
-//		this.authorities = authorities;
-//	}
 
 	@Override
 	public Collection<? extends GrantedAuthority> getAuthorities() {

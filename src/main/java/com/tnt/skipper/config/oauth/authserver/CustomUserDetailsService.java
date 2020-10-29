@@ -36,6 +36,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 				.findByEmail(username)
 				.map(u -> new AuthUser(
 						u.getId(),
+						u.getName(),
 						u.getEmail(),
 						u.getPassword(),
 						u.getAuthorities()
