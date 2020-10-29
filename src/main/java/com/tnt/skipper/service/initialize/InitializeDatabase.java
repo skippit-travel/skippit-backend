@@ -2,11 +2,14 @@ package com.tnt.skipper.service.initialize;
 
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
+import com.tnt.skipper.model.role.PermissionEnum;
 import com.tnt.skipper.model.role.Role;
+import com.tnt.skipper.model.role.RolePermissionAssoc;
 import com.tnt.skipper.model.role.UserRoleAssoc;
 import com.tnt.skipper.model.tag.Character;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
+import com.tnt.skipper.repository.role.RolePermissionRepository;
 import com.tnt.skipper.service.language.LanguageService;
 import com.tnt.skipper.service.licence.LicenceService;
 import com.tnt.skipper.service.role.RoleService;
@@ -32,6 +35,7 @@ public class InitializeDatabase {
 	private final CharacterService characterService;
 	private final UserDetailsService userDetailsService;
 	private final UserRoleAssocService userRoleAssocService;
+	private final RolePermissionRepository rolePermissionRepository;
 
 	/**
 	 *
@@ -42,6 +46,7 @@ public class InitializeDatabase {
 	 * @param characterService CharacterService
 	 * @param userDetailsService UserDetailsService
 	 * @param userRoleAssocService UserRoleAssocService
+	 * @param rolePermissionRepository RolePermissionRepository
 	 */
 	@Autowired
 	public InitializeDatabase(
@@ -51,7 +56,8 @@ public class InitializeDatabase {
 			LanguageService languageService,
 			CharacterService characterService,
 			UserDetailsService userDetailsService,
-			UserRoleAssocService userRoleAssocService
+			UserRoleAssocService userRoleAssocService,
+			RolePermissionRepository rolePermissionRepository
 	) {
 		this.roleService = roleService;
 		this.userService = userService;
@@ -60,6 +66,7 @@ public class InitializeDatabase {
 		this.characterService = characterService;
 		this.userDetailsService = userDetailsService;
 		this.userRoleAssocService = userRoleAssocService;
+		this.rolePermissionRepository = rolePermissionRepository;
 
 		this.initializeRoles();
 		this.initializeLang();
@@ -73,6 +80,15 @@ public class InitializeDatabase {
 		Role business = new Role(2L, "role.business.account", "Business Account");
 		Role user = new Role(3L, "role.user", "User");
 		roleService.save(Arrays.asList(admin, business, user));
+
+		RolePermissionAssoc adminAssoc = new RolePermissionAssoc(admin, PermissionEnum.ADMIN_AUTHORITY);
+		RolePermissionAssoc businessAssoc = new RolePermissionAssoc(admin, PermissionEnum.BUSINESS_AUTHORITY);
+		RolePermissionAssoc userAssoc = new RolePermissionAssoc(admin, PermissionEnum.USER_AUTHORITY);
+		rolePermissionRepository.saveAll(Arrays.asList(
+				adminAssoc,
+				businessAssoc,
+				userAssoc
+		));
 	}
 
 	private void initializeLang() {
