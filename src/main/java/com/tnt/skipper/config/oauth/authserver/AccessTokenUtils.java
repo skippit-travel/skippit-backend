@@ -1,6 +1,8 @@
 package com.tnt.skipper.config.oauth.authserver;
 
 import lombok.Setter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.jwt.Jwt;
 import org.springframework.security.jwt.JwtHelper;
 import org.springframework.security.oauth2.common.DefaultOAuth2AccessToken;
@@ -14,6 +16,7 @@ import java.util.Calendar;
 import java.util.Map;
 
 public class AccessTokenUtils {
+	private final static Logger logger = LoggerFactory.getLogger(AccessTokenUtils.class);
 
 	public static final String REFRESH_TOKEN = "refresh_token";
 
@@ -36,9 +39,11 @@ public class AccessTokenUtils {
 	public static OAuth2AccessToken processAccessToken(OAuth2AccessToken accessTokenTmp, HttpServletResponse response) {
 
 		// Create the refresh token cookie
+		logger.info("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@ Call AccessTokenUtils.createRefreshTokenCookie()");
 		AccessTokenUtils.createRefreshTokenCookie(accessTokenTmp.getRefreshToken().getValue(), response);
 
 		// Prepare the new access token and send it back
+		logger.info("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@ Call AccessTokenUtils.removeRefreshTokenFromBody()");
 		return AccessTokenUtils.removeRefreshTokenFromBody(accessTokenTmp);
 	}
 
