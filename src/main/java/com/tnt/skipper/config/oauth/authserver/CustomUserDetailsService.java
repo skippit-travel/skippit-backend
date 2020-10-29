@@ -1,6 +1,5 @@
 package com.tnt.skipper.config.oauth.authserver;
 
-import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Primary;
@@ -31,11 +30,16 @@ public class CustomUserDetailsService implements UserDetailsService {
 	}
 
 	@Override
-	// TODO: probably return AuthUser instead of User
 	public UserDetails loadUserByUsername(String username) {
 
-		Optional<User> user = userService
-				.findByEmail(username);
+		Optional<AuthUser> user = userService
+				.findByEmail(username)
+				.map(u -> new AuthUser(
+						u.getId(),
+						u.getEmail(),
+						u.getPassword(),
+						u.getAuthorities()
+				));
 
 		if ( user.isPresent() ) {
 			return user.get();

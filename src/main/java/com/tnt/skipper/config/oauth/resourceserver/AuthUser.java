@@ -6,6 +6,13 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 
+/**
+ *
+ * AuthUser for Resource Server
+ *
+ * @author TnT
+ *
+ */
 public class AuthUser implements UserDetails {
 
 	@Getter
