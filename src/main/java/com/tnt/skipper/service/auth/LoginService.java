@@ -73,7 +73,7 @@ public class LoginService {
         authorizationParameters.put("grant", "password");
         authorizationParameters.put("scope", "any token idtoken");
         authorizationParameters.put("client_id", clientId);
-        authorizationParameters.put("username", user.getUsername());
+        authorizationParameters.put("username", user.getEmail());
 
         // Setup response types
         Set<String> responseTypes = new HashSet<>();
