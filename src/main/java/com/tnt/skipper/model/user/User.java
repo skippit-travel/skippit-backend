@@ -1,10 +1,7 @@
 package com.tnt.skipper.model.user;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.role.PermissionEnum;
 import com.tnt.skipper.model.role.Role;
-import com.tnt.skipper.model.role.RolePermissionAssoc;
-import com.tnt.skipper.utils.ListUtils;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -12,15 +9,12 @@ import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.WhereJoinTable;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.util.StringUtils;
 
 import javax.persistence.*;
 import java.time.LocalDate;
 import java.util.Collection;
-import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  *
@@ -48,7 +42,7 @@ import java.util.stream.Collectors;
         @Parameter(name = "increment_size", value = "1")
     }
 )
-public class User extends BaseModel implements org.springframework.security.core.userdetails.UserDetails {
+public class User extends BaseModel {
 
     @Column(name = "email")
     private String email;
@@ -110,51 +104,5 @@ public class User extends BaseModel implements org.springframework.security.core
         else {
             return email;
         }
-    }
-
-    //
-    // Overrides from UserDetails
-    //
-    @Override
-    public String getUsername() {
-        return email;
-    }
-
-    @Override
-    public String getPassword() {
-        return password;
-    }
-
-    @Override
-    public Collection<? extends GrantedAuthority> getAuthorities() {
-        if ( !ListUtils.isEmpty(authorities) ) return authorities;
-        return roles
-                .stream()
-                .map(Role::getPermissionAssocs)
-                .flatMap(List::stream)
-                .map(RolePermissionAssoc::getPermission)
-                .map(PermissionEnum::toString)
-                .map(SimpleGrantedAuthority::new)
-                .collect(Collectors.toSet());
-    }
-
-    @Override
-    public boolean isAccountNonExpired() {
-        return true;
-    }
-
-    @Override
-    public boolean isAccountNonLocked() {
-        return true;
-    }
-
-    @Override
-    public boolean isCredentialsNonExpired() {
-        return true;
-    }
-
-    @Override
-    public boolean isEnabled() {
-        return true;
     }
 }

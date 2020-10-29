@@ -1,7 +1,5 @@
 package com.tnt.skipper.config.oauth.authserver;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.common.OAuth2AccessToken;
@@ -21,7 +19,6 @@ import java.util.Optional;
 
 @RequestMapping("/oauth/token")
 public class CustomTokenEndpoint extends TokenEndpoint {
-	private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
 	/**
 	 * Get access token endpoint
@@ -55,11 +52,9 @@ public class CustomTokenEndpoint extends TokenEndpoint {
 		}
 
 		// Call super for default actions
-		logger.info("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@ Call super.postAccessToken()");
 		ResponseEntity<OAuth2AccessToken> responseEntity = super.postAccessToken(principal, parameters);
 
 		// Create the new access token based on Spring's one
-		logger.info("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@ Call AccessTokenUtils.processAccessToken()");
 		OAuth2AccessToken accessToken = AccessTokenUtils.processAccessToken(responseEntity.getBody(), response);
 
 		return ResponseEntity.ok(accessToken);
