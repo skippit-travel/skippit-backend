@@ -82,8 +82,8 @@ public class InitializeDatabase {
 		roleService.save(Arrays.asList(admin, business, user));
 
 		RolePermissionAssoc adminAssoc = new RolePermissionAssoc(admin, PermissionEnum.ADMIN_AUTHORITY);
-		RolePermissionAssoc businessAssoc = new RolePermissionAssoc(admin, PermissionEnum.BUSINESS_AUTHORITY);
-		RolePermissionAssoc userAssoc = new RolePermissionAssoc(admin, PermissionEnum.USER_AUTHORITY);
+		RolePermissionAssoc businessAssoc = new RolePermissionAssoc(business, PermissionEnum.BUSINESS_AUTHORITY);
+		RolePermissionAssoc userAssoc = new RolePermissionAssoc(user, PermissionEnum.USER_AUTHORITY);
 		rolePermissionRepository.saveAll(Arrays.asList(
 				adminAssoc,
 				businessAssoc,
