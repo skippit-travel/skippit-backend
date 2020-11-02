@@ -1,7 +1,9 @@
 package com.tnt.skipper.model.user;
 
 import com.tnt.skipper.model.base.BaseModel;
+import com.tnt.skipper.model.role.PermissionEnum;
 import com.tnt.skipper.model.role.Role;
+import com.tnt.skipper.model.role.RolePermissionAssoc;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -9,12 +11,15 @@ import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.WhereJoinTable;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.util.StringUtils;
 
 import javax.persistence.*;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  *
@@ -72,8 +77,6 @@ public class User extends BaseModel {
     @WhereJoinTable(clause = "status = 'ACTIVE'")
     private Set<Role> roles;
 
-    private transient Collection<? extends GrantedAuthority> authorities;
-
     /**
      * Constructor
      *
@@ -104,5 +107,16 @@ public class User extends BaseModel {
         else {
             return email;
         }
+    }
+
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return roles
+                .stream()
+                .map(Role::getPermissionAssocs)
+                .flatMap(List::stream)
+                .map(RolePermissionAssoc::getPermission)
+                .map(PermissionEnum::toString)
+                .map(SimpleGrantedAuthority::new)
+                .collect(Collectors.toSet());
     }
 }
