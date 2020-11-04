@@ -1,5 +1,7 @@
 package com.tnt.skipper.config.oauth.authserver;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.common.OAuth2AccessToken;
@@ -19,6 +21,7 @@ import java.util.Optional;
 
 @RequestMapping("/oauth/token")
 public class CustomTokenEndpoint extends TokenEndpoint {
+	private final Logger logger = LoggerFactory.getLogger(CustomTokenEndpoint.class);
 
 	/**
 	 * Get access token endpoint
@@ -36,6 +39,8 @@ public class CustomTokenEndpoint extends TokenEndpoint {
 			HttpServletRequest request,
 			HttpServletResponse response
 	) throws HttpRequestMethodNotSupportedException {
+
+		logger.info("Custom postAccessToken()");
 
 		// If grant type is refresh_token then set the refresh token from the cookie to the parameters
 		if ( AccessTokenUtils.REFRESH_TOKEN.equals(parameters.get("grant_type")) ) {
