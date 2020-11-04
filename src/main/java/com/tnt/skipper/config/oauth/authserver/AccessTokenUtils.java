@@ -1,6 +1,8 @@
 package com.tnt.skipper.config.oauth.authserver;
 
 import lombok.Setter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.jwt.Jwt;
 import org.springframework.security.jwt.JwtHelper;
 import org.springframework.security.oauth2.common.DefaultOAuth2AccessToken;
@@ -14,6 +16,7 @@ import java.util.Calendar;
 import java.util.Map;
 
 public class AccessTokenUtils {
+	private static final Logger logger = LoggerFactory.getLogger(AccessTokenUtils.class);
 	public static final String REFRESH_TOKEN = "refresh_token";
 
 	@Setter
@@ -34,6 +37,8 @@ public class AccessTokenUtils {
 	 */
 	public static OAuth2AccessToken processAccessToken(OAuth2AccessToken accessTokenTmp, HttpServletResponse response) {
 
+		logger.info("processAccessToken()");
+
 		// Create the refresh token cookie
 		AccessTokenUtils.createRefreshTokenCookie(accessTokenTmp.getRefreshToken().getValue(), response);
 
@@ -48,6 +53,9 @@ public class AccessTokenUtils {
 	 * @return New access token
 	 */
 	public static OAuth2AccessToken removeRefreshTokenFromBody(OAuth2AccessToken accessTokenTmp) {
+
+		logger.info("removeRefreshTokenFromBody()");
+
 		DefaultOAuth2AccessToken accessToken = new DefaultOAuth2AccessToken(accessTokenTmp.getValue());
 		accessToken.setTokenType(accessTokenTmp.getTokenType());
 		accessToken.setScope(accessTokenTmp.getScope());
@@ -63,6 +71,8 @@ public class AccessTokenUtils {
 	 * @param response The servlet response in which to add the cookie
 	 */
 	public static void createRefreshTokenCookie(String refreshToken, HttpServletResponse response) {
+
+		logger.info("removeRefreshTokenFromBody()");
 
 		JsonParser objectMapper = JsonParserFactory.create();
 		Jwt jwt = JwtHelper.decode(refreshToken);
