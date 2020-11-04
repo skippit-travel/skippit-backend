@@ -3,6 +3,7 @@ package com.tnt.skipper.model.area;
 import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
 
 import javax.persistence.*;
@@ -14,6 +15,7 @@ import javax.persistence.*;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
+@NoArgsConstructor
 @Entity
 @Table(name = "skpr_area", indexes = {
 		@Index(columnList = "id", name = "skpr_area_id_idx"),
@@ -29,6 +31,18 @@ import javax.persistence.*;
 		}
 )
 public class Area extends BaseModel {
+
+	/**
+	 * Constructor
+	 *
+	 * @param id The area id
+	 * @param code Area code
+	 * @param areaGroup AreaGroup where it belongs
+	 */
+	public Area(Long id, String code, AreaGroup areaGroup) {
+		this.code = code;
+		this.areaGroup = areaGroup;
+	}
 
 	@ManyToOne(cascade = {CascadeType.DETACH})
 	@JoinColumn(name = "area_group_fk")

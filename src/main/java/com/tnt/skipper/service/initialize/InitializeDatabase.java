@@ -1,20 +1,22 @@
 package com.tnt.skipper.service.initialize;
 
+import com.tnt.skipper.model.area.Area;
+import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.role.PermissionEnum;
 import com.tnt.skipper.model.role.Role;
 import com.tnt.skipper.model.role.RolePermissionAssoc;
 import com.tnt.skipper.model.role.UserRoleAssoc;
-import com.tnt.skipper.model.tag.Character;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.repository.role.RolePermissionRepository;
+import com.tnt.skipper.service.area.AreaGroupService;
+import com.tnt.skipper.service.area.AreaService;
 import com.tnt.skipper.service.language.LanguageService;
 import com.tnt.skipper.service.licence.LicenceService;
 import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.role.UserRoleAssocService;
-import com.tnt.skipper.service.tag.CharacterService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,9 +32,10 @@ public class InitializeDatabase {
 
 	private final RoleService roleService;
 	private final UserService userService;
+	private final AreaService areaService;
 	private final LicenceService licenceService;
 	private final LanguageService languageService;
-	private final CharacterService characterService;
+	private final AreaGroupService areaGroupService;
 	private final UserDetailsService userDetailsService;
 	private final UserRoleAssocService userRoleAssocService;
 	private final RolePermissionRepository rolePermissionRepository;
@@ -41,9 +44,10 @@ public class InitializeDatabase {
 	 *
 	 * @param roleService RoleService
 	 * @param userService UserService
+	 * @param areaService AreaService
 	 * @param licenceService LicenceService
 	 * @param languageService LanguageService
-	 * @param characterService CharacterService
+	 * @param areaGroupService AreaGroupService
 	 * @param userDetailsService UserDetailsService
 	 * @param userRoleAssocService UserRoleAssocService
 	 * @param rolePermissionRepository RolePermissionRepository
@@ -52,18 +56,20 @@ public class InitializeDatabase {
 	public InitializeDatabase(
 			RoleService roleService,
 			UserService userService,
+			AreaService areaService,
 			LicenceService licenceService,
 			LanguageService languageService,
-			CharacterService characterService,
+			AreaGroupService areaGroupService,
 			UserDetailsService userDetailsService,
 			UserRoleAssocService userRoleAssocService,
 			RolePermissionRepository rolePermissionRepository
 	) {
 		this.roleService = roleService;
 		this.userService = userService;
+		this.areaService = areaService;
 		this.licenceService = licenceService;
 		this.languageService = languageService;
-		this.characterService = characterService;
+		this.areaGroupService = areaGroupService;
 		this.userDetailsService = userDetailsService;
 		this.userRoleAssocService = userRoleAssocService;
 		this.rolePermissionRepository = rolePermissionRepository;
@@ -71,13 +77,13 @@ public class InitializeDatabase {
 		this.initializeRoles();
 		this.initializeLang();
 		this.initializeLicence();
-		this.initializeCharacter();
+		this.initializeAreas();
 		this.initializeAdminUsers();
 	}
 
 	private void initializeRoles() {
 		Role admin = new Role(1L, "role.admin", "Admin");
-		Role business = new Role(2L, "role.business.account", "Business Account");
+		Role business = new Role(2L, "role.business", "Business");
 		Role user = new Role(3L, "role.user", "User");
 		roleService.save(Arrays.asList(admin, business, user));
 
@@ -104,19 +110,22 @@ public class InitializeDatabase {
 		licenceService.save(Arrays.asList(licence1, licence2, licence3));
 	}
 
-	private void initializeWorkingArea() {
-//		INSERT INTO public.skpr_working_area (id, active, code, descr, status) VALUES (1, true, 'area.ionian', 'Ιόνιο', 'ACTIVE');
-//		INSERT INTO public.skpr_working_area (id, active, code, descr, status) VALUES (5, true, 'area.dodecanese', 'Δωδεκάνησα', 'ACTIVE');
-//		INSERT INTO public.skpr_working_area (id, active, code, descr, status) VALUES (3, true, 'area.cyclades', 'Κυκλάδες', 'ACTIVE');
-//		INSERT INTO public.skpr_working_area (id, active, code, descr, status) VALUES (6, true, 'area.all.greece', 'Όλη την Ελλάδα', 'ACTIVE');
-//		INSERT INTO public.skpr_working_area (id, active, code, descr, status) VALUES (2, true, 'area.saronic', 'Σαρωνικός', 'ACTIVE');
-//		INSERT INTO public.skpr_working_area (id, active, code, descr, status) VALUES (4, true, 'area.sporades', 'Σποράδες', 'ACTIVE');
-	}
+	private void initializeAreas() {
+		AreaGroup cyclades = new AreaGroup(1L, "area.group.cyclades");
+		AreaGroup ionian = new AreaGroup(2L, "area.group.ionian");
+		AreaGroup sporades = new AreaGroup(3L, "area.group.sporades");
+		AreaGroup dodecanese = new AreaGroup(4L, "area.group.dodecanese");
+		AreaGroup saronic = new AreaGroup(5L, "area.group.saronic");
+		areaGroupService.save(Arrays.asList(
+				cyclades,
+				ionian,
+				sporades,
+				dodecanese,
+				saronic
+		));
 
-	private void initializeCharacter() {
-		Character party = new Character(1L, "char.party", "Party");
-		Character relax = new Character(2L, "char.relax", "Relax");
-		characterService.save(Arrays.asList(party, relax));
+		Area mykonos = new Area(1L, "area.mykonos", cyclades);
+		areaService.save(Arrays.asList(mykonos));
 	}
 
 	private void initializeAdminUsers() {

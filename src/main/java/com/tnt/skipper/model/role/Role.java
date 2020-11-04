@@ -34,7 +34,7 @@ import java.util.List;
 public class Role extends BaseModel {
 
         public static final String ADMIN = "role.admin";
-        public static final String BUSINESS_ACCOUNT = "role.business.account";
+        public static final String BUSINESS_ACCOUNT = "role.business";
 
         /**
          * Constructor

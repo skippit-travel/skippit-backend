@@ -16,6 +16,7 @@ import java.util.Set;
  */
 @Entity
 @Data
+@NoArgsConstructor
 @EqualsAndHashCode(callSuper = true, exclude = {"areas"})
 @ToString(exclude = {"areas"})
 @Table(name = "skpr_area_group", indexes = {
@@ -30,8 +31,18 @@ import java.util.Set;
 				@Parameter(name = "increment_size", value = "1")
 		}
 )
-// DO NOT USE @Data HERE CAUSE IT MESSES WITH THE LAZY FETCHING
 public class AreaGroup extends BaseModel {
+
+	/**
+	 * Constructor
+	 *
+	 * @param id The AreaGroup id
+	 * @param code The AreaGroup code
+	 */
+	public AreaGroup(Long id, String code) {
+		this.id = id;
+		this.code = code;
+	}
 
 	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "areaGroup")
 	@Where(clause = "status = 'ACTIVE'")
