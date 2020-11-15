@@ -24,6 +24,7 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 				.antMatchers(HttpMethod.POST, "/oauth/register").permitAll()
 				.antMatchers(HttpMethod.POST, "/oauth/confirm").permitAll()
 				.antMatchers(HttpMethod.POST, "/oauth/forgot").permitAll()
+				.antMatchers(HttpMethod.PUT, "/oauth/forgot").permitAll()
 
 				.antMatchers("/api/search/**").permitAll()
 				.antMatchers(HttpMethod.GET,"/api/commons/**").permitAll()

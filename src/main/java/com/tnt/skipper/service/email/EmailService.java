@@ -15,12 +15,12 @@ import org.springframework.stereotype.Service;
 public class EmailService {
     public static final String SPRING_KEY = "com.tnt.skipper.service.email.EmailService";
 
-    private JavaMailSender mailSender;
+    private final JavaMailSender mailSender;
 
     /**
      * Constructor
      *
-     * @param mailSender
+     * @param mailSender JavaMailSender
      */
     @Autowired
     public EmailService(JavaMailSender mailSender) {
@@ -30,7 +30,7 @@ public class EmailService {
     /**
      * Send email
      *
-     * @param email
+     * @param email The email to be sent
      */
     @Async
     public void sendEmail(SimpleMailMessage email) {

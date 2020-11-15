@@ -3,7 +3,7 @@ package com.tnt.skipper.rest.register;
 import com.tnt.skipper.dto.register.RegisterDto;
 import com.tnt.skipper.dto.validation.ValidationErrorDto;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.email.EmailTemplateService;
+import com.tnt.skipper.service.email.EmailFacade;
 import com.tnt.skipper.service.message.ErrorMessageService;
 import com.tnt.skipper.service.register.RegisterService;
 import com.tnt.skipper.service.user.UserService;
@@ -33,7 +33,7 @@ public class RegisterRest {
     private final UserService userService;
     private final RegisterService registerService;
     private final ErrorMessageService errorMsgService;
-    private final EmailTemplateService emailTemplateService;
+    private final EmailFacade emailFacade;
 
 
     /**
@@ -42,17 +42,17 @@ public class RegisterRest {
      * @param userService UserService
      * @param registerService RegisterService
      * @param errorMsgService ErrorMessageService
-     * @param emailTemplateService EmailTemplateService
+     * @param emailFacade EmailTemplateService
      */
     public RegisterRest(
             UserService userService,
             RegisterService registerService,
             ErrorMessageService errorMsgService,
-            EmailTemplateService emailTemplateService) {
+            EmailFacade emailFacade) {
         this.userService = userService;
         this.registerService = registerService;
         this.errorMsgService = errorMsgService;
-        this.emailTemplateService = emailTemplateService;
+        this.emailFacade = emailFacade;
     }
 
     /**
@@ -80,7 +80,7 @@ public class RegisterRest {
 
         // Send confirmation email
         try {
-            emailTemplateService.sendRegisterConfirmationEmail(user.getEmail(), user.getConfirmationToken());
+            emailFacade.sendRegisterConfirmationEmail(user.getEmail(), user.getConfirmationToken());
             logger.info("Register confirmation email sent to user: {}", user.getEmail());
         }
         catch (Exception e) {

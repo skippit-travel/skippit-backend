@@ -63,6 +63,16 @@ public class UserService extends AbstractService<User, UserRepository> {
     }
 
     /**
+     * Find user by forgot password token
+     *
+     * @param forgotPasswordToken Forgot password token
+     * @return The found user
+     */
+    public Optional<User> findByForgotPasswordToken(String forgotPasswordToken) {
+        return getRepo().findByForgotPasswordToken(forgotPasswordToken);
+    }
+
+    /**
      * Add role to the user
      *
      * @param user The user in which to add role

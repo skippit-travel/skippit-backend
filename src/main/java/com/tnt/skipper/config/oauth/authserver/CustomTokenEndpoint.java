@@ -17,7 +17,7 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
 
-@RequestMapping("/oauth/token")
+@RequestMapping("${skippit.rest.oauth-url}/token")
 public class CustomTokenEndpoint extends TokenEndpoint {
 
 	/**

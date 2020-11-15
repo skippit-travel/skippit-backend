@@ -41,11 +41,6 @@
 			"description": "Description for skippit.oauth2.client.web-react.client-secret."
 		},
 		{
-			"name": "skippit.oauth2.register.confirmation-link",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.register.confirmation-link."
-		},
-		{
 			"name": "skippit.paths.upload.images",
 			"type": "java.lang.String",
 			"description": "Description for skippit.paths.upload.images."
@@ -84,6 +79,21 @@
 			"name": "skippit.oauth2.authorization-server.refresh-token-cookie.secure",
 			"type": "java.lang.String",
 			"description": "Description for skippit.oauth2.authorization-server.refresh-token-cookie.secure."
+		},
+		{
+			"name": "skippit.web.domain",
+			"type": "java.lang.String",
+			"description": "Description for skippit.web.domain."
+		},
+		{
+			"name": "skippit.web.paths.register-confirmation",
+			"type": "java.lang.String",
+			"description": "Description for skippit.web.paths.register-confirmation."
+		},
+		{
+			"name": "skippit.web.paths.forgot-password-change",
+			"type": "java.lang.String",
+			"description": "Description for skippit.web.paths.forgot-password-change."
 		}
 	]
 }

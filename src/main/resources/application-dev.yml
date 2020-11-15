@@ -62,8 +62,6 @@ skippit:
       web-react:
         client-id: web-react
         client-secret: web-react-secret
-    register:
-      confirmation-link: http://local.skippit.com/auth/confirm
   paths:
     upload:
       images: /home/thanos/Devel/deploy/skipper/images
@@ -72,6 +70,11 @@ skippit:
   rest:
     oauth-url: /oauth
     api-url: /api
+  web:
+    domain: http://local.skippit.com
+    paths:
+      register-confirmation: /auth/confirm
+      forgot-password-change: /auth/forgot/change
 
 braintree:
   merchant-id: 23q4gcy4x4kht53t

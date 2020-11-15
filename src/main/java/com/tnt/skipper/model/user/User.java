@@ -61,6 +61,9 @@ public class User extends BaseModel {
     @Column(name = "confirmation_token")
     private String confirmationToken;
 
+    @Column(name = "forgot_password_token")
+    private String forgotPasswordToken;
+
     @ManyToOne(cascade = {CascadeType.REMOVE})
     @JoinColumn(name = "user_details_fk")
     private UserDetails userDetails;
