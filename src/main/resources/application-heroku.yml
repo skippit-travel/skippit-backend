@@ -21,8 +21,8 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
   mail:
     host: smtp.mailtrap.io
-    username: c7767b010522f4
-    password: 697d7035af1f3d
+    username: f5064a09793b51
+    password: b1a89d844e5567
     port: 25
     properties:
       mail:
