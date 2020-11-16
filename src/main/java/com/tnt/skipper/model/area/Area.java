@@ -40,6 +40,7 @@ public class Area extends BaseModel {
 	 * @param areaGroup AreaGroup where it belongs
 	 */
 	public Area(Long id, String code, AreaGroup areaGroup) {
+		this.id = id;
 		this.code = code;
 		this.areaGroup = areaGroup;
 	}
