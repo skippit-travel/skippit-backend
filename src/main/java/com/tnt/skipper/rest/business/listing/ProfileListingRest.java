@@ -6,16 +6,16 @@ import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.listing.ProfileListingFacade;
 import com.tnt.skipper.transform.TransformUser;
-import com.tnt.skipper.validation.account.business.BusinessAccountBasicsValidation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import javax.validation.Valid;
 
 /**
  *
@@ -47,7 +47,7 @@ public class ProfileListingRest {
 	@PutMapping
 	public ResponseEntity<Object> save(
 			@CurrentUser AuthUser authUser,
-			@RequestBody @Validated({ BusinessAccountBasicsValidation.class }) BusinessAccountDto dto
+			@RequestBody @Valid BusinessAccountDto dto
 	) {
 		logger.info("Save profile, user id: {}", authUser.getId());
 		User user = TransformUser.authToUser(authUser);
