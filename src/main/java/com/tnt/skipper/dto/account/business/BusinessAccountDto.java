@@ -14,9 +14,11 @@ import com.tnt.skipper.validation.account.business.BusinessAccountCharacteristic
 import com.tnt.skipper.validation.account.business.BusinessAccountLicenceValidation;
 import com.tnt.skipper.validation.account.business.BusinessAccountPhotosValidation;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -26,14 +28,17 @@ import java.util.List;
  *
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class BusinessAccountDto extends BaseModelDto {
 
 	private Status status = Status.PENDING;
 
+	@Size(min = 2, message = "validation.error.firstName.short")
 	@NotEmpty(message = "validation.error.firstName.null", groups = {BusinessAccountBasicsValidation.class})
 	private String firstName;
 
+	@Size(min = 2, message = "validation.error.lastName.short")
 	@NotEmpty(message = "validation.error.lastName.null", groups = {BusinessAccountBasicsValidation.class})
 	private String lastName;
 

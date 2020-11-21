@@ -2,6 +2,7 @@ package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.utils.ListUtils;
 import org.springframework.util.StringUtils;
@@ -17,20 +18,15 @@ import java.util.stream.Collectors;
 public class TransformBusinessAccount {
 
 	/**
-	 *
-	 * @param dto
-	 * @param ent
+	 * Private constructor to hide the public implicit one
 	 */
-	public static void copyBasics(BusinessAccountDto dto, BusinessAccount ent) {
-		ent.setBio(dto.getBio());
-		ent.setPhone(dto.getPhone());
-		ent.setBirthday(dto.getBirthday());
-	}
+	private TransformBusinessAccount() {}
 
 	/**
 	 * Transform BusinessAccountDto to BusinessAccount
 	 *
-	 * @param dto
+	 * @param dto Dto to be transformed
+	 * @return The transformed BusinessAccount
 	 */
 	public static BusinessAccount fromDto(BusinessAccountDto dto) {
 		if ( dto == null ) return null;
@@ -44,11 +40,20 @@ public class TransformBusinessAccount {
 
 	/**
 	 *
+	 * @return
+	 */
+	public static BusinessAccountDto toDtoMin(BusinessAccount ent) {
+		BusinessAccountDto dto = new BusinessAccountDto();
+		return TransformBusinessAccount.toDtoMin(dto, ent);
+	}
+
+	/**
+	 *
 	 * @param dto
 	 * @param ent
 	 * @return
 	 */
-	public static BusinessAccountDto setDtoMin(BusinessAccountDto dto, BusinessAccount ent) {
+	public static BusinessAccountDto toDtoMin(BusinessAccountDto dto, BusinessAccount ent) {
 		dto = TransformBase.toDto(dto, ent);
 		dto.setStatus(ent.getStatus());
 		dto.setBio(ent.getBio());
@@ -65,19 +70,10 @@ public class TransformBusinessAccount {
 			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
 		}
 		if ( !ListUtils.isEmpty(ent.getTypeAssocs()) ) {
-			dto.setTypes(ent.getTypeAssocs().stream().map(ta -> ta.getType()).collect(Collectors.toList()));
+			dto.setTypes(ent.getTypeAssocs().stream().map(BusinessAccountTypeAssoc::getType).collect(Collectors.toList()));
 		}
 		return dto;
 	}
-
-    /**
-     *
-     * @return
-     */
-    public static BusinessAccountDto toDtoMin(BusinessAccount ent) {
-        BusinessAccountDto dto = new BusinessAccountDto();
-        return TransformBusinessAccount.setDtoMin(dto, ent);
-    }
 
 	/**
 	 *
@@ -112,12 +108,23 @@ public class TransformBusinessAccount {
 	 * @return
 	 */
 	public static BusinessAccountDto setDto(BusinessAccountDto dto, BusinessAccount ent) {
-		dto = TransformBusinessAccount.setDtoMin(dto, ent);
-		dto.setLicences(ent.getLicences().stream().collect(Collectors.toList()));
-		dto.setLanguages(ent.getLanguages().stream().collect(Collectors.toList()));
+		dto = TransformBusinessAccount.toDtoMin(dto, ent);
+		dto.setLicences(new ArrayList<>(ent.getLicences()));
+		dto.setLanguages(new ArrayList<>(ent.getLanguages()));
 		dto.setAreaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()));
-		dto.setCharacters(ent.getCharacters().stream().collect(Collectors.toList()));
+		dto.setCharacters(new ArrayList<>(ent.getCharacters()));
 		return dto;
+	}
+
+	/**
+	 *
+	 * @param dto Dto from which to copy
+	 * @param ent Entity to which to copy
+	 */
+	public static void copyFromDto(BusinessAccountDto dto, BusinessAccount ent) {
+		if ( !StringUtils.isEmpty(dto.getBio()) ) ent.setBio(dto.getBio());
+		if ( !StringUtils.isEmpty(dto.getPhone()) )ent.setPhone(dto.getPhone());
+		if ( dto.getBirthday() != null ) ent.setBirthday(dto.getBirthday());
 	}
 
 	/**
@@ -138,7 +145,7 @@ public class TransformBusinessAccount {
 			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
 		}
 		if ( !ListUtils.isEmpty(ent.getTypeAssocs()) ) {
-			dto.setTypes(ent.getTypeAssocs().stream().map(ta -> ta.getType()).collect(Collectors.toList()));
+			dto.setTypes(ent.getTypeAssocs().stream().map(BusinessAccountTypeAssoc::getType).collect(Collectors.toList()));
 		}
 		return dto;
 	}

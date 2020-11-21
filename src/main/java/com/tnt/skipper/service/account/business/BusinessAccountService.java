@@ -45,35 +45,36 @@ import java.util.Set;
 @Service(BusinessAccountService.SPRING_KEY)
 public class BusinessAccountService extends AbstractService<BusinessAccount, BusinessAccountRepository> {
 	public static final String SPRING_KEY = "com.tnt.skipper.service.account.business.BusinessAccountService";
+	private final Logger logger = LoggerFactory.getLogger(BusinessAccountService.class);
 
-	private Logger logger = LoggerFactory.getLogger(this.getClass());
-
-	@Autowired
-	private Validator validator;
-
-	private UserRepository userRepo;
-	private BusinessAccountRepository businessAccountRepo;
-	private UserBusinessAccountAssocRepository userAccountAssocRepo;
-	private BusinessAccountAssocsService businessAccountAssocsService;
+	private final Validator validator;
+	private final UserRepository userRepo;
+	private final BusinessAccountRepository businessAccountRepo;
+	private final UserBusinessAccountAssocRepository userAccountAssocRepo;
+	private final BusinessAccountAssocsService businessAccountAssocsService;
 
 
 	/**
 	 * Constructor
 	 *
-	 * @param repo
-	 * @param userRepo
-	 * @param businessAccountRepo
-	 * @param userAccountAssocRepo
-	 * @param businessAccountAssocsService
+	 * @param repo BusinessAccountRepository
+	 * @param validator Validator
+	 * @param userRepo UserRepository
+	 * @param businessAccountRepo BusinessAccountRepository
+	 * @param userAccountAssocRepo UserBusinessAccountAssocRepository
+	 * @param businessAccountAssocsService BusinessAccountAssocsService
 	 */
 	@Autowired
 	public BusinessAccountService(
 			BusinessAccountRepository repo,
+			Validator validator,
 			UserRepository userRepo,
 			BusinessAccountRepository businessAccountRepo,
 			UserBusinessAccountAssocRepository userAccountAssocRepo,
-			BusinessAccountAssocsService businessAccountAssocsService) {
+			BusinessAccountAssocsService businessAccountAssocsService
+	) {
 		super(repo);
+		this.validator = validator;
 		this.userRepo = userRepo;
 		this.businessAccountRepo = businessAccountRepo;
 		this.userAccountAssocRepo = userAccountAssocRepo;
@@ -82,9 +83,10 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 
 	/**
 	 *
-	 * @param page
-	 * @param size
-	 * @return
+	 * @param filters Search filters
+	 * @param page Current page
+	 * @param size Page size
+	 * @return The search result
 	 */
 	public Page<BusinessAccountDto> search(Filters filters, Integer page, Integer size) {
 		Sort sort = Sort.by(Sort.Direction.DESC, "insertedAt");
@@ -120,8 +122,8 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 
 	/**
 	 *
-	 * @param id
-	 * @return
+	 * @param id Business account id to fetch
+	 * @return The business account
 	 */
 	public BusinessAccount getActiveById(Long id) {
 		return businessAccountRepo.findOneByIdAndStatus(id, Status.ACTIVE);
@@ -129,9 +131,9 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 
 	/**
 	 *
-	 * @param id
-	 * @param days
-	 * @return
+	 * @param id Business account id to fetch
+	 * @param days Days to check availability
+	 * @return The business account
 	 */
 	public BusinessAccount getActiveOverviewById(Long id, List<LocalDate> days) {
 
@@ -212,7 +214,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 				: findOne(dto.getId());
 
 		// Copy basics and save
-		TransformBusinessAccount.copyBasics(dto, account);
+		TransformBusinessAccount.copyFromDto(dto, account);
 		account = save(account);
 		logger.info("Update skipper account with id: {}", account.getId());
 
