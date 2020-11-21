@@ -11,27 +11,32 @@ import com.tnt.skipper.model.base.BaseModel;
 public class TransformBase {
 
 	/**
-	 *
-	 * @param ent
-	 * @param dto
-	 * @param <T>
-	 * @param <R>
-	 * @return
+	 * Private constructor to hide the public implicit one
 	 */
-	public static <T extends BaseModel, R extends BaseModelDto> T fromDto(T ent, R dto) {
+	private TransformBase() {}
+
+	/**
+	 *
+	 * @param ent Entity to be transformed
+	 * @param dto Dto where to copy
+	 * @param <T> Entity generic
+	 * @param <D> Dto generic
+	 * @return The transformed entity
+	 */
+	public static <T extends BaseModel, D extends BaseModelDto> T fromDto(T ent, D dto) {
 		ent.setId(dto.getId());
 		return ent;
 	}
 
 	/**
 	 *
-	 * @param dto
-	 * @param ent
-	 * @param <T>
-	 * @param <R>
-	 * @return
+	 * @param dto Dto to be transformed
+	 * @param ent Entity where to copy
+	 * @param <T> Entity generic
+	 * @param <D> Dto generic
+	 * @return The transformed dto
 	 */
-	public static <T extends BaseModel, R extends BaseModelDto> R toDto(R dto, T ent) {
+	public static <T extends BaseModel, D extends BaseModelDto> D toDto(D dto, T ent) {
 		dto.setId(ent.getId());
 		return dto;
 	}

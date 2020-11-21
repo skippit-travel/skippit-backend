@@ -24,4 +24,13 @@ public class UserBusinessAccountAssocService extends AbstractService<UserBusines
     public UserBusinessAccountAssocService(UserBusinessAccountAssocRepository repo) {
         super(repo);
     }
+
+    /**
+     *
+     * @param id The user id for which to find assoc
+     * @return The assoc found
+     */
+    public UserBusinessAccountAssoc findByUserId(Long id) {
+        return getRepo().findByUserId(id);
+    }
 }
