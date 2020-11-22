@@ -20,6 +20,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -30,6 +32,7 @@ import java.util.stream.Collectors;
  *
  */
 @Service(BusinessAccountAssocsService.SPRING_KEY)
+@Transactional(propagation= Propagation.REQUIRED)
 public class BusinessAccountAssocsService {
 	public static final String SPRING_KEY = "com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsService";
 
