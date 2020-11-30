@@ -250,15 +250,6 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	}
 
 	/**
-	 * Update Character
-	 *
-	 * @param dto
-	 */
-	public void updateCharacter(Account account, BusinessAccountDto dto) {
-		accountAssocsService.updateCharactersAssociations(account, dto.getCharacters());
-	}
-
-	/**
 	 *
 	 * @param account
 	 */

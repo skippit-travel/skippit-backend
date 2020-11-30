@@ -10,10 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
 
@@ -36,6 +33,17 @@ public class ProfileListingRest {
 	 */
 	public ProfileListingRest(ProfileListingFacade profileListingFacade) {
 		this.profileListingFacade = profileListingFacade;
+	}
+
+	/**
+	 *
+	 * @param user Logged in user
+	 * @return The response
+	 */
+	@GetMapping
+	public ResponseEntity<Object> get(@CurrentUser AuthUser user) {
+		BusinessAccountDto dto = profileListingFacade.get(user.getId());
+		return ResponseEntity.ok(dto);
 	}
 
 	/**

@@ -1,7 +1,7 @@
 package com.tnt.skipper.specifications.search;
 
 import com.tnt.skipper.model.account.business.Account;
-import com.tnt.skipper.model.account.business.BusinessAccountType;
+import com.tnt.skipper.model.account.business.AccountType;
 import com.tnt.skipper.model.account.business.assoc.AccountTypeAssoc;
 import com.tnt.skipper.model.area.Area;
 import com.tnt.skipper.model.area.AreaGroup;
@@ -37,11 +37,11 @@ public class SearchAccountSpecs {
         };
     }
 
-	public static Specification<Account> hasTypes(List<BusinessAccountType> types) {
+	public static Specification<Account> hasTypes(List<AccountType> types) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
 			Join<Account, AccountTypeAssoc> join = root.join("typeAssocs", JoinType.LEFT);
-			return join.<BusinessAccountType>get("type").in(types);
+			return join.<AccountType>get("type").in(types);
 		};
 	}
 

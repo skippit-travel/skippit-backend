@@ -2,7 +2,7 @@ package com.tnt.skipper.model.account.business.assoc;
 
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.account.business.Account;
-import com.tnt.skipper.model.account.business.BusinessAccountType;
+import com.tnt.skipper.model.account.business.AccountType;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -43,5 +43,5 @@ public class AccountTypeAssoc extends BaseModel {
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "type")
-	private BusinessAccountType type;
+	private AccountType type;
 }

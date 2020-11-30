@@ -1,9 +1,8 @@
 package com.tnt.skipper.rest.commons;
 
-import com.tnt.skipper.dto.account.business.BusinessAccountTypeDto;
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.commons.CommonsDto;
-import com.tnt.skipper.model.account.business.BusinessAccountType;
+import com.tnt.skipper.model.account.business.AccountType;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.service.area.AreaGroupService;
@@ -16,9 +15,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  *
@@ -60,12 +59,8 @@ public class CommonsRest {
 	 */
 	@GetMapping
 	public ResponseEntity<CommonsDto> get() {
-		List<BusinessAccountTypeDto> types = Stream.of(BusinessAccountType.SKIPPER, BusinessAccountType.DECKHAND, BusinessAccountType.HOSTESS)
-				.map(BusinessAccountTypeDto::new)
-				.collect(Collectors.toList());
-
 		CommonsDto commons = new CommonsDto();
-		commons.setBusinessAccountTypes(types);
+		commons.setBusinessAccountTypes(Arrays.asList(AccountType.SKIPPER, AccountType.DECKHAND, AccountType.HOSTESS));
 		commons.setLicences(licenceService.findAll());
 		commons.setLanguages(languageService.findAll());
 		commons.setCharacters(characterService.findAll());
@@ -79,11 +74,12 @@ public class CommonsRest {
 	 * @return All account types
 	 */
 	@GetMapping(value = "/business-account-types")
-	public ResponseEntity<List<BusinessAccountTypeDto>> getBusinessAccountTypes() {
-		List<BusinessAccountTypeDto> types = Stream.of(BusinessAccountType.SKIPPER, BusinessAccountType.DECKHAND, BusinessAccountType.HOSTESS)
-				.map(BusinessAccountTypeDto::new)
-				.collect(Collectors.toList());
-		return ResponseEntity.ok(types);
+	public ResponseEntity<List<AccountType>> getBusinessAccountTypes() {
+		return ResponseEntity.ok(Arrays.asList(
+				AccountType.SKIPPER,
+				AccountType.DECKHAND,
+				AccountType.HOSTESS)
+		);
 	}
 
 	/**

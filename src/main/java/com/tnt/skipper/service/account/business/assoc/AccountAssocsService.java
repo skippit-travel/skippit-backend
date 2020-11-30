@@ -3,7 +3,7 @@ package com.tnt.skipper.service.account.business.assoc;
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.model.account.business.Account;
-import com.tnt.skipper.model.account.business.BusinessAccountType;
+import com.tnt.skipper.model.account.business.AccountType;
 import com.tnt.skipper.model.account.business.assoc.AccountAreaGroupAssoc;
 import com.tnt.skipper.model.account.business.assoc.AccountLanguageAssoc;
 import com.tnt.skipper.model.account.business.assoc.AccountLicenceAssoc;
@@ -83,7 +83,7 @@ public class AccountAssocsService {
 	 * @param account Account to be associated with {@param types}
 	 * @param types Types to be associated with {@param account}
 	 */
-	public void createTypeAssociations(Account account, List<BusinessAccountType> types) {
+	public void createTypeAssociations(Account account, List<AccountType> types) {
 		List<AccountTypeAssoc> typeAssocs = types.stream().map(type -> new AccountTypeAssoc(account, type)).collect(Collectors.toList());
 		accountTypeAssocRepo.saveAll(typeAssocs);
 		logger.info(
@@ -150,7 +150,7 @@ public class AccountAssocsService {
 	 * @param account Account to be associated with {@param types}
 	 * @param types Types to be associated with {@param account}
 	 */
-	public void updateTypeAssociations(Account account, List<BusinessAccountType> types) {
+	public void updateTypeAssociations(Account account, List<AccountType> types) {
 		List<AccountTypeAssoc> typeAssocs = accountTypeAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
 
 		// Delete the old associations
@@ -164,7 +164,7 @@ public class AccountAssocsService {
 		}
 
 		// Create the new associations
-		List<BusinessAccountType> toCreate = types
+		List<AccountType> toCreate = types
 				.stream()
 				.filter(type -> !typeAssocs.stream().map(AccountTypeAssoc::getType).collect(Collectors.toList()).contains(type))
 				.collect(Collectors.toList());

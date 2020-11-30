@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.file.FileDto;
-import com.tnt.skipper.model.account.business.BusinessAccountType;
+import com.tnt.skipper.model.account.business.AccountType;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
@@ -55,7 +55,7 @@ public class BusinessAccountDto extends BaseModelDto {
 	private List<Licence> licences;
 
 	@NotEmpty(message = "validation.error.types.null", groups = {BusinessAccountCharacteristicsValidation.class})
-	private List<BusinessAccountType> types;
+	private List<AccountType> types;
 
 	@NotEmpty(message = "validation.error.languages.null", groups = {BusinessAccountCharacteristicsValidation.class})
 	private List<Language> languages;

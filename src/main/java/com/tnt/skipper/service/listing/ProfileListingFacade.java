@@ -14,6 +14,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+/**
+ *
+ * @author TnT
+ *
+ */
 @Service(ProfileListingFacade.SPRING_KEY)
 public class ProfileListingFacade {
 	public static final String SPRING_KEY = "com.tnt.skipper.service.listing.ProfileListingFacade";
@@ -39,6 +44,15 @@ public class ProfileListingFacade {
 		this.accountService = accountService;
 		this.accountAssocsService = accountAssocsService;
 		this.userAccountAssocService = userAccountAssocService;
+	}
+
+	/**
+	 *
+	 * @param id The id of account to get
+	 * @return The AccountDto fetched
+	 */
+	public BusinessAccountDto get(Long id) {
+		return accountService.getDtoByUser(id);
 	}
 
 	/**

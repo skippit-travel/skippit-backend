@@ -1,6 +1,6 @@
 package com.tnt.skipper.dto.search;
 
-import com.tnt.skipper.model.account.business.BusinessAccountType;
+import com.tnt.skipper.model.account.business.AccountType;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -20,7 +20,7 @@ public class Filters implements Serializable {
 	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
 	private LocalDate date;
 	private Integer days;
-	private List<BusinessAccountType> types;
+	private List<AccountType> types;
 	private List<String> languages;
 	private List<String> characters;
 	private List<String> workingAreas;
