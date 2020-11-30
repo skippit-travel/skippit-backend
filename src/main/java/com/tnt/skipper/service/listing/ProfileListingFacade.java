@@ -7,7 +7,7 @@ import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.business.AccountService;
 import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsService;
 import com.tnt.skipper.service.account.business.assoc.UserBusinessAccountAssocService;
-import com.tnt.skipper.transform.TransformBusinessAccount;
+import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,7 +56,7 @@ public class ProfileListingFacade {
 				: new Account();
 
 		// Copy values from dto to account
-		TransformBusinessAccount.copyFromDto(dto, account);
+		TransformAccount.copyFromDto(dto, account);
 		account = accountService.save(account);
 		logger.info("Update business account with id: {}", account.getId());
 

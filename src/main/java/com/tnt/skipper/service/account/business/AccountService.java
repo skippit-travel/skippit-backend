@@ -13,7 +13,7 @@ import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsService;
 import com.tnt.skipper.specifications.base.BaseModelSpecs;
 import com.tnt.skipper.specifications.search.account.business.SearchBusinessAccountSpecs;
-import com.tnt.skipper.transform.TransformBusinessAccount;
+import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.utils.DateUtils;
 import com.tnt.skipper.utils.ListUtils;
 import com.tnt.skipper.validation.account.business.BusinessAccountBasicsValidation;
@@ -117,7 +117,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 		}
 
 		Page<Account> baPage = getRepo().findAll(specs, pageable);
-		return baPage.map(TransformBusinessAccount::toDtoMin);
+		return baPage.map(TransformAccount::toDtoMin);
 	}
 
 	/**
@@ -187,7 +187,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
 		if ( assoc == null ) return dto;
 
-		return TransformBusinessAccount.setDto(dto, assoc.getAccount());
+		return TransformAccount.setDto(dto, assoc.getAccount());
 	}
 
 	/**
@@ -214,7 +214,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 				: findOne(dto.getId());
 
 		// Copy basics and save
-		TransformBusinessAccount.copyFromDto(dto, account);
+		TransformAccount.copyFromDto(dto, account);
 		account = save(account);
 		logger.info("Update skipper account with id: {}", account.getId());
 
@@ -269,7 +269,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 		User user = assoc.getUser();
 
 		// Transform entity to dto
-		BusinessAccountDto dto = TransformBusinessAccount.toDto(account);
+		BusinessAccountDto dto = TransformAccount.toDto(account);
 		dto.setFirstName(user.getUserDetails().getFirstName());
 		dto.setLastName(user.getUserDetails().getLastName());
 

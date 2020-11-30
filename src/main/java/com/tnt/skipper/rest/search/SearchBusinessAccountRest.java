@@ -4,7 +4,7 @@ import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.search.Filters;
 import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.service.account.business.AccountService;
-import com.tnt.skipper.transform.TransformBusinessAccount;
+import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -62,7 +62,7 @@ public class SearchBusinessAccountRest {
 	public ResponseEntity<?> get(@PathVariable Long id) {
 		Account account = accountService.getActiveById(id);
 		if ( account == null ) return ResponseEntity.status(HttpStatus.NOT_FOUND).body(HttpStatus.NOT_FOUND);
-		return ResponseEntity.ok(TransformBusinessAccount.toDto(account));
+		return ResponseEntity.ok(TransformAccount.toDto(account));
 	}
 
 	/**

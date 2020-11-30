@@ -15,12 +15,12 @@ import java.util.stream.Collectors;
  * @author TnT
  *
  */
-public class TransformBusinessAccount {
+public class TransformAccount {
 
 	/**
 	 * Private constructor to hide the public implicit one
 	 */
-	private TransformBusinessAccount() {}
+	private TransformAccount() {}
 
 	/**
 	 * Transform BusinessAccountDto to BusinessAccount
@@ -44,7 +44,7 @@ public class TransformBusinessAccount {
 	 */
 	public static BusinessAccountDto toDtoMin(Account ent) {
 		BusinessAccountDto dto = new BusinessAccountDto();
-		return TransformBusinessAccount.toDtoMin(dto, ent);
+		return TransformAccount.toDtoMin(dto, ent);
 	}
 
 	/**
@@ -81,7 +81,7 @@ public class TransformBusinessAccount {
 	 */
 	public static BusinessAccountDto toDto(Account ent) {
 		if ( ent == null ) return null;
-		BusinessAccountDto dto = TransformBusinessAccount.toDtoMin(ent);
+		BusinessAccountDto dto = TransformAccount.toDtoMin(ent);
 		if ( ent.getAvailabilityConfig() != null ) {
 			dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
 		}
@@ -108,7 +108,7 @@ public class TransformBusinessAccount {
 	 * @return
 	 */
 	public static BusinessAccountDto setDto(BusinessAccountDto dto, Account ent) {
-		dto = TransformBusinessAccount.toDtoMin(dto, ent);
+		dto = TransformAccount.toDtoMin(dto, ent);
 		dto.setLicences(new ArrayList<>(ent.getLicences()));
 		dto.setLanguages(new ArrayList<>(ent.getLanguages()));
 		dto.setAreaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()));
