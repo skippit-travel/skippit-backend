@@ -32,35 +32,35 @@ public class AccountDto extends BaseModelDto {
 	private Status status = Status.PENDING;
 
 	@Size(min = 2, message = "validation.error.firstName.short")
-	@NotEmpty(message = "validation.error.firstName.null", groups = {BusinessAccountBasicsValidation.class})
+	@NotEmpty(message = "validation.error.firstName.null", groups = {AccountBasicsValidation.class})
 	private String firstName;
 
 	@Size(min = 2, message = "validation.error.lastName.short")
-	@NotEmpty(message = "validation.error.lastName.null", groups = {BusinessAccountBasicsValidation.class})
+	@NotEmpty(message = "validation.error.lastName.null", groups = {AccountBasicsValidation.class})
 	private String lastName;
 
-	@NotEmpty(message = "validation.error.bio.null", groups = {BusinessAccountBasicsValidation.class})
+	@NotEmpty(message = "validation.error.bio.null", groups = {AccountBasicsValidation.class})
 	private String bio;
 
-	@NotEmpty(message = "validation.error.phone.null", groups = {BusinessAccountBasicsValidation.class})
+	@NotEmpty(message = "validation.error.phone.null", groups = {AccountBasicsValidation.class})
 	private String phone;
 
-	@NotNull(message = "validation.error.birthday.null", groups = {BusinessAccountBasicsValidation.class})
+	@NotNull(message = "validation.error.birthday.null", groups = {AccountBasicsValidation.class})
 	private LocalDate birthday;
 
-	@NotEmpty(message = "validation.error.photos.null", groups = {BusinessAccountPhotosValidation.class})
+	@NotEmpty(message = "validation.error.photos.null", groups = {AccountPhotosValidation.class})
 	private List<FileDto> photos;
 
-	@NotEmpty(message = "validation.error.licences.null", groups = {BusinessAccountLicenceValidation.class})
+	@NotEmpty(message = "validation.error.licences.null", groups = {AccountLicenceValidation.class})
 	private List<Licence> licences;
 
-	@NotEmpty(message = "validation.error.types.null", groups = {BusinessAccountCharacteristicsValidation.class})
+	@NotEmpty(message = "validation.error.types.null", groups = {AccountCharacteristicsValidation.class})
 	private List<AccountType> types;
 
-	@NotEmpty(message = "validation.error.languages.null", groups = {BusinessAccountCharacteristicsValidation.class})
+	@NotEmpty(message = "validation.error.languages.null", groups = {AccountCharacteristicsValidation.class})
 	private List<Language> languages;
 
-	@NotEmpty(message = "validation.error.areaGroups.null", groups = {BusinessAccountCharacteristicsValidation.class})
+	@NotEmpty(message = "validation.error.areaGroups.null", groups = {AccountCharacteristicsValidation.class})
 	private List<AreaGroupDto> areaGroups;
 
 	@NotEmpty(message = "validation.error.characters.null", groups = {BusinessAccountCharacterValidation.class})

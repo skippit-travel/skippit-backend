@@ -16,10 +16,10 @@ import com.tnt.skipper.specifications.search.SearchAccountSpecs;
 import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.utils.DateUtils;
 import com.tnt.skipper.utils.ListUtils;
-import com.tnt.skipper.validation.account.business.BusinessAccountBasicsValidation;
-import com.tnt.skipper.validation.account.business.BusinessAccountCharacteristicsValidation;
-import com.tnt.skipper.validation.account.business.BusinessAccountLicenceValidation;
-import com.tnt.skipper.validation.account.business.BusinessAccountPhotosValidation;
+import com.tnt.skipper.validation.account.business.AccountBasicsValidation;
+import com.tnt.skipper.validation.account.business.AccountCharacteristicsValidation;
+import com.tnt.skipper.validation.account.business.AccountLicenceValidation;
+import com.tnt.skipper.validation.account.business.AccountPhotosValidation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -267,10 +267,10 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 		// If no validation errors set status to ACTIVE
 		Set<ConstraintViolation<AccountDto>> errors = validator.validate(
 				dto,
-				BusinessAccountBasicsValidation.class,
-				BusinessAccountPhotosValidation.class,
-				BusinessAccountLicenceValidation.class,
-				BusinessAccountCharacteristicsValidation.class);
+				AccountBasicsValidation.class,
+				AccountPhotosValidation.class,
+				AccountLicenceValidation.class,
+				AccountCharacteristicsValidation.class);
 		if ( ListUtils.isEmpty(errors) ) {
 			updateStatus(account.getId(), Status.ACTIVE);
 		}
