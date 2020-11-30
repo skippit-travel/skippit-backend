@@ -3,7 +3,10 @@ package com.tnt.skipper.model.account.business.assoc;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -15,6 +18,9 @@ import javax.persistence.*;
  *
  */
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
+@EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "skpr_business_account_type_assoc", indexes = {
 		@Index(columnList = "id", name = "skpr_business_account_type_assoc_id_idx"),
@@ -29,7 +35,7 @@ import javax.persistence.*;
 				@Parameter(name = "increment_size", value = "1")
 		}
 )
-public class BusinessAccountTypeAssoc extends BaseModel {
+public class AccountTypeAssoc extends BaseModel {
 
 	@ManyToOne
 	@JoinColumn(name = "account_fk")
@@ -38,21 +44,4 @@ public class BusinessAccountTypeAssoc extends BaseModel {
 	@Enumerated(EnumType.STRING)
 	@Column(name = "type")
 	private BusinessAccountType type;
-
-	/**
-	 * Constructor
-	 *
-	 */
-	public BusinessAccountTypeAssoc() {}
-
-	/**
-	 * Constructor
-	 *
-	 * @param account
-	 * @param type
-	 */
-	public BusinessAccountTypeAssoc(Account account, BusinessAccountType type) {
-		this.account = account;
-		this.type = type;
-	}
 }

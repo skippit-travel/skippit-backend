@@ -2,8 +2,8 @@ package com.tnt.skipper.config.oauth.authserver;
 
 import com.tnt.skipper.config.oauth.idtoken.IdToken;
 import com.tnt.skipper.config.oauth.idtoken.TransformIdToken;
-import com.tnt.skipper.model.account.business.assoc.UserBusinessAccountAssoc;
-import com.tnt.skipper.repository.account.business.assoc.UserBusinessAccountAssocRepository;
+import com.tnt.skipper.model.account.business.assoc.UserAccountAssoc;
+import com.tnt.skipper.repository.account.business.assoc.UserAccountAssocRepository;
 import org.springframework.security.oauth2.common.DefaultOAuth2AccessToken;
 import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.security.oauth2.provider.OAuth2Authentication;
@@ -14,14 +14,14 @@ import java.util.Map;
 
 public class CustomTokenEnhancer implements TokenEnhancer {
 
-	private final UserBusinessAccountAssocRepository userBusinessAccountAssocRepository;
+	private final UserAccountAssocRepository userAccountAssocRepository;
 
 	/**
 	 * Constructor
 	 *
 	 */
-	public CustomTokenEnhancer(UserBusinessAccountAssocRepository userBusinessAccountAssocRepository) {
-		this.userBusinessAccountAssocRepository = userBusinessAccountAssocRepository;
+	public CustomTokenEnhancer(UserAccountAssocRepository userAccountAssocRepository) {
+		this.userAccountAssocRepository = userAccountAssocRepository;
 	}
 
 	@Override
@@ -29,7 +29,7 @@ public class CustomTokenEnhancer implements TokenEnhancer {
 		Map<String, Object> additionalInfo = new HashMap<>();
 
 		AuthUser user = (AuthUser) authentication.getPrincipal();
-		UserBusinessAccountAssoc assoc = userBusinessAccountAssocRepository.findByUserId(user.getId());
+		UserAccountAssoc assoc = userAccountAssocRepository.findByUserId(user.getId());
 
 		// Add id_token to jwt if idtoken scope is present
 		if ( accessToken.getScope().contains("idtoken") ) {

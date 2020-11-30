@@ -2,7 +2,7 @@ package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.model.account.business.Account;
-import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
+import com.tnt.skipper.model.account.business.assoc.AccountTypeAssoc;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.utils.ListUtils;
 import org.springframework.util.StringUtils;
@@ -70,7 +70,7 @@ public class TransformAccount {
 			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
 		}
 		if ( !ListUtils.isEmpty(ent.getTypeAssocs()) ) {
-			dto.setTypes(ent.getTypeAssocs().stream().map(BusinessAccountTypeAssoc::getType).collect(Collectors.toList()));
+			dto.setTypes(ent.getTypeAssocs().stream().map(AccountTypeAssoc::getType).collect(Collectors.toList()));
 		}
 		return dto;
 	}
@@ -145,7 +145,7 @@ public class TransformAccount {
 			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
 		}
 		if ( !ListUtils.isEmpty(ent.getTypeAssocs()) ) {
-			dto.setTypes(ent.getTypeAssocs().stream().map(BusinessAccountTypeAssoc::getType).collect(Collectors.toList()));
+			dto.setTypes(ent.getTypeAssocs().stream().map(AccountTypeAssoc::getType).collect(Collectors.toList()));
 		}
 		return dto;
 	}

@@ -2,7 +2,7 @@ package com.tnt.skipper.model.account.business;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
+import com.tnt.skipper.model.account.business.assoc.AccountTypeAssoc;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.BaseModel;
@@ -69,7 +69,7 @@ public class Account extends BaseModel {
 
 	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
-	private List<BusinessAccountTypeAssoc> typeAssocs;
+	private List<AccountTypeAssoc> typeAssocs;
 
 	@ManyToMany
 	@JoinTable(

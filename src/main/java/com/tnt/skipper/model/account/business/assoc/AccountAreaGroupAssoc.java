@@ -3,7 +3,10 @@ package com.tnt.skipper.model.account.business.assoc;
 import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.base.BaseModel;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -15,6 +18,9 @@ import javax.persistence.*;
  *
  */
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
+@EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "skpr_business_account_area_group_assoc", indexes = {
         @Index(columnList = "id", name = "skpr_business_account_area_group_assoc_id_idx"),
@@ -30,7 +36,7 @@ import javax.persistence.*;
                 @Parameter(name = "increment_size", value = "1")
         }
 )
-public class BusinessAccountAreaGroupAssoc extends BaseModel {
+public class AccountAreaGroupAssoc extends BaseModel {
 
     @ManyToOne
     @JoinColumn(name = "account_fk")
@@ -39,21 +45,4 @@ public class BusinessAccountAreaGroupAssoc extends BaseModel {
     @ManyToOne
     @JoinColumn(name = "area_group_fk")
     private AreaGroup areaGroup;
-
-    /**
-     * Constructor
-     *
-     */
-    public BusinessAccountAreaGroupAssoc() {}
-
-    /**
-     * Constructor
-     *
-     * @param account
-     * @param areaGroup
-     */
-    public BusinessAccountAreaGroupAssoc(Account account, AreaGroup areaGroup) {
-        this.account = account;
-        this.areaGroup = areaGroup;
-    }
 }

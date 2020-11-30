@@ -2,11 +2,11 @@ package com.tnt.skipper.service.listing;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.model.account.business.Account;
-import com.tnt.skipper.model.account.business.assoc.UserBusinessAccountAssoc;
+import com.tnt.skipper.model.account.business.assoc.UserAccountAssoc;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.business.AccountService;
 import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsService;
-import com.tnt.skipper.service.account.business.assoc.UserBusinessAccountAssocService;
+import com.tnt.skipper.service.account.business.assoc.UserAccountAssocService;
 import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.utils.ListUtils;
 import org.slf4j.Logger;
@@ -21,24 +21,24 @@ public class ProfileListingFacade {
 
 	private final AccountService accountService;
 	private final BusinessAccountAssocsService businessAccountAssocsService;
-	private final UserBusinessAccountAssocService userBusinessAccountAssocService;
+	private final UserAccountAssocService userAccountAssocService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param accountService BusinessAccountService
 	 * @param businessAccountAssocsService BusinessAccountAssocsService
-	 * @param userBusinessAccountAssocService UserBusinessAccountAssocService
+	 * @param userAccountAssocService UserBusinessAccountAssocService
 	 */
 	@Autowired
 	public ProfileListingFacade(
 			AccountService accountService,
 			BusinessAccountAssocsService businessAccountAssocsService,
-			UserBusinessAccountAssocService userBusinessAccountAssocService
+			UserAccountAssocService userAccountAssocService
 	) {
 		this.accountService = accountService;
 		this.businessAccountAssocsService = businessAccountAssocsService;
-		this.userBusinessAccountAssocService = userBusinessAccountAssocService;
+		this.userAccountAssocService = userAccountAssocService;
 	}
 
 	/**
@@ -50,7 +50,7 @@ public class ProfileListingFacade {
 	public Account saveProfile(User user, BusinessAccountDto dto) {
 
 		// Get the account from database
-		UserBusinessAccountAssoc userAccountAssoc = userBusinessAccountAssocService.findByUserId(user.getId());
+		UserAccountAssoc userAccountAssoc = userAccountAssocService.findByUserId(user.getId());
 		Account account = userAccountAssoc != null
 				? userAccountAssoc.getAccount()
 				: new Account();
@@ -62,8 +62,8 @@ public class ProfileListingFacade {
 
 		// If account id null associate new business account with user
 		if ( userAccountAssoc == null ) {
-			UserBusinessAccountAssoc ubaAssoc = new UserBusinessAccountAssoc(user, account);
-			userBusinessAccountAssocService.save(ubaAssoc);
+			UserAccountAssoc ubaAssoc = new UserAccountAssoc(user, account);
+			userAccountAssocService.save(ubaAssoc);
 			logger.info("Created association between user: {} and skipper account: {} with assoc id: {}", user.getId(), account.getId(), ubaAssoc.getId());
 		}
 

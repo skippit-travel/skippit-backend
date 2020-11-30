@@ -3,11 +3,11 @@ package com.tnt.skipper.service.account.business;
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.search.Filters;
 import com.tnt.skipper.model.account.business.Account;
-import com.tnt.skipper.model.account.business.assoc.UserBusinessAccountAssoc;
+import com.tnt.skipper.model.account.business.assoc.UserAccountAssoc;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.account.business.AccountRepository;
-import com.tnt.skipper.repository.account.business.assoc.UserBusinessAccountAssocRepository;
+import com.tnt.skipper.repository.account.business.assoc.UserAccountAssocRepository;
 import com.tnt.skipper.repository.user.UserRepository;
 import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsService;
@@ -50,7 +50,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	private final Validator validator;
 	private final UserRepository userRepo;
 	private final AccountRepository businessAccountRepo;
-	private final UserBusinessAccountAssocRepository userAccountAssocRepo;
+	private final UserAccountAssocRepository userAccountAssocRepo;
 	private final BusinessAccountAssocsService businessAccountAssocsService;
 
 
@@ -70,7 +70,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 			Validator validator,
 			UserRepository userRepo,
 			AccountRepository businessAccountRepo,
-			UserBusinessAccountAssocRepository userAccountAssocRepo,
+			UserAccountAssocRepository userAccountAssocRepo,
 			BusinessAccountAssocsService businessAccountAssocsService
 	) {
 		super(repo);
@@ -165,7 +165,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @return
 	 */
 	public Account findByUser(Long id) {
-		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
+		UserAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
 		if ( assoc == null ) return null;
 		return assoc.getAccount();
 	}
@@ -184,7 +184,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 			dto.setLastName(user.get().getUserDetails().getLastName());
 		}
 
-		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
+		UserAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
 		if ( assoc == null ) return dto;
 
 		return TransformAccount.setDto(dto, assoc.getAccount());
@@ -221,7 +221,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 		// If account id null associate new account with user
 		if ( dto.getId() == null ) {
 			// Save new User - Skipper association
-			UserBusinessAccountAssoc ubaAssoc = new UserBusinessAccountAssoc(user, account);
+			UserAccountAssoc ubaAssoc = new UserAccountAssoc(user, account);
 			userAccountAssocRepo.save(ubaAssoc);
 			logger.info("Created association between user: {} and skipper account: {} with assoc id: {}", user.getId(), account.getId(), ubaAssoc.getId());
 		}
@@ -265,7 +265,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	public void validateAndUpdateStatus(Account account) {
 
 		// Find user for account
-		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByAccountId(account.getId());
+		UserAccountAssoc assoc = userAccountAssocRepo.findByAccountId(account.getId());
 		User user = assoc.getUser();
 
 		// Transform entity to dto
@@ -297,7 +297,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @param userId The user to be deleted along with their account
 	 */
 	public void deleteAccountByUser(Long userId) {
-		UserBusinessAccountAssoc userAccountAssoc = userAccountAssocRepo.findByUserId(userId);
+		UserAccountAssoc userAccountAssoc = userAccountAssocRepo.findByUserId(userId);
 		deleteAccount(userAccountAssoc.getAccount().getId());
 		userRepo.markDeleted(userId);
 	}
