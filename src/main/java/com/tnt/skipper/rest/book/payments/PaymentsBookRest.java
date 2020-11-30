@@ -2,7 +2,7 @@ package com.tnt.skipper.rest.book.payments;
 
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
-import com.tnt.skipper.dto.account.business.BusinessAccountDto;
+import com.tnt.skipper.dto.account.business.AccountDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.order.OrderDto;
 import com.tnt.skipper.model.account.business.Account;
@@ -78,7 +78,7 @@ public class PaymentsBookRest {
 
 		Long price = accountService.getBookAccountPrice(account, days);
 
-		BusinessAccountDto dto = TransformAccount.toBookOverviewDto(businessAccount);
+		AccountDto dto = TransformAccount.toBookOverviewDto(businessAccount);
 		dto.setEurocents(price);
 
 		return ResponseEntity.ok(dto);

@@ -2,7 +2,7 @@ package com.tnt.skipper.dto.order;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.UserDto;
-import com.tnt.skipper.dto.account.business.BusinessAccountDto;
+import com.tnt.skipper.dto.account.business.AccountDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.model.order.BookStatus;
 import lombok.Data;
@@ -28,7 +28,7 @@ public class OrderDto extends BaseModelDto {
 	protected LocalDateTime insertedAt;
 
 	@NotNull
-	private BusinessAccountDto account;
+	private AccountDto account;
 
 	@NotNull
 	private Long eurocents;

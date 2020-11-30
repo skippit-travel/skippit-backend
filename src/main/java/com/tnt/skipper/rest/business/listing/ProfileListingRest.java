@@ -2,7 +2,7 @@ package com.tnt.skipper.rest.business.listing;
 
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
-import com.tnt.skipper.dto.account.business.BusinessAccountDto;
+import com.tnt.skipper.dto.account.business.AccountDto;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.listing.ProfileListingFacade;
 import com.tnt.skipper.transform.TransformUser;
@@ -42,7 +42,7 @@ public class ProfileListingRest {
 	 */
 	@GetMapping
 	public ResponseEntity<Object> get(@CurrentUser AuthUser user) {
-		BusinessAccountDto dto = profileListingFacade.get(user.getId());
+		AccountDto dto = profileListingFacade.get(user.getId());
 		return ResponseEntity.ok(dto);
 	}
 
@@ -55,7 +55,7 @@ public class ProfileListingRest {
 	@PutMapping
 	public ResponseEntity<Object> save(
 			@CurrentUser AuthUser authUser,
-			@RequestBody @Valid BusinessAccountDto dto
+			@RequestBody @Valid AccountDto dto
 	) {
 		logger.info("Save profile, user id: {}", authUser.getId());
 		User user = TransformUser.authToUser(authUser);

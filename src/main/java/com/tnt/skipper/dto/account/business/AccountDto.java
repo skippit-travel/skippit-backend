@@ -27,7 +27,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public class BusinessAccountDto extends BaseModelDto {
+public class AccountDto extends BaseModelDto {
 
 	private Status status = Status.PENDING;
 

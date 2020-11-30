@@ -1,6 +1,6 @@
 package com.tnt.skipper.service.account.business;
 
-import com.tnt.skipper.dto.account.business.BusinessAccountDto;
+import com.tnt.skipper.dto.account.business.AccountDto;
 import com.tnt.skipper.dto.search.Filters;
 import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.account.business.assoc.UserAccountAssoc;
@@ -88,7 +88,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @param size Page size
 	 * @return The search result
 	 */
-	public Page<BusinessAccountDto> search(Filters filters, Integer page, Integer size) {
+	public Page<AccountDto> search(Filters filters, Integer page, Integer size) {
 		Sort sort = Sort.by(Sort.Direction.DESC, "insertedAt");
 		Pageable pageable = PageRequest.of(page, size, sort);
 
@@ -175,8 +175,8 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @param id
 	 * @return
 	 */
-	public BusinessAccountDto getDtoByUser(Long id) {
-		BusinessAccountDto dto = new BusinessAccountDto();
+	public AccountDto getDtoByUser(Long id) {
+		AccountDto dto = new AccountDto();
 
 		Optional<User> user = userRepo.findById(id);
 		if ( user.isPresent() && user.get().getUserDetails() != null ) {
@@ -206,7 +206,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @param dto Account dto
 	 * @return The updated account
 	 */
-	public Account updateBasics(User user, BusinessAccountDto dto) {
+	public Account updateBasics(User user, AccountDto dto) {
 
 		// Get the account from database
 		Account account = dto.getId() == null
@@ -234,7 +234,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 *
 	 * @param dto
 	 */
-	public void updateCharacteristics(Account account, BusinessAccountDto dto) {
+	public void updateCharacteristics(Account account, AccountDto dto) {
 		accountAssocsService.updateTypeAssociations(account, dto.getTypes());
 		accountAssocsService.updateLanguageAssociations(account, dto.getLanguages());
 		accountAssocsService.updateAreaGroupAssociations(account, dto.getAreaGroups());
@@ -245,7 +245,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 *
 	 * @param dto
 	 */
-	public void updateLicence(Account account, BusinessAccountDto dto) {
+	public void updateLicence(Account account, AccountDto dto) {
 		accountAssocsService.updateLicenceAssociations(account, dto.getLicences());
 	}
 
@@ -260,12 +260,12 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 		User user = assoc.getUser();
 
 		// Transform entity to dto
-		BusinessAccountDto dto = TransformAccount.toDto(account);
+		AccountDto dto = TransformAccount.toDto(account);
 		dto.setFirstName(user.getUserDetails().getFirstName());
 		dto.setLastName(user.getUserDetails().getLastName());
 
 		// If no validation errors set status to ACTIVE
-		Set<ConstraintViolation<BusinessAccountDto>> errors = validator.validate(
+		Set<ConstraintViolation<AccountDto>> errors = validator.validate(
 				dto,
 				BusinessAccountBasicsValidation.class,
 				BusinessAccountPhotosValidation.class,

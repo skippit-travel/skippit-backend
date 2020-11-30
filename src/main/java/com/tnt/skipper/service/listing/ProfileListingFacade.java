@@ -1,6 +1,6 @@
 package com.tnt.skipper.service.listing;
 
-import com.tnt.skipper.dto.account.business.BusinessAccountDto;
+import com.tnt.skipper.dto.account.business.AccountDto;
 import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.account.business.assoc.UserAccountAssoc;
 import com.tnt.skipper.model.user.User;
@@ -51,7 +51,7 @@ public class ProfileListingFacade {
 	 * @param id The id of account to get
 	 * @return The AccountDto fetched
 	 */
-	public BusinessAccountDto get(Long id) {
+	public AccountDto get(Long id) {
 		return accountService.getDtoByUser(id);
 	}
 
@@ -61,7 +61,7 @@ public class ProfileListingFacade {
 	 * @param dto Business account values to save
 	 * @return The updated business account
 	 */
-	public Account saveProfile(User user, BusinessAccountDto dto) {
+	public Account saveProfile(User user, AccountDto dto) {
 
 		// Get the account from database
 		UserAccountAssoc userAccountAssoc = userAccountAssocService.findByUserId(user.getId());

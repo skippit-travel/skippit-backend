@@ -1,6 +1,6 @@
 package com.tnt.skipper.transform;
 
-import com.tnt.skipper.dto.account.business.BusinessAccountDto;
+import com.tnt.skipper.dto.account.business.AccountDto;
 import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.account.business.assoc.AccountTypeAssoc;
 import com.tnt.skipper.model.user.User;
@@ -28,7 +28,7 @@ public class TransformAccount {
 	 * @param dto Dto to be transformed
 	 * @return The transformed BusinessAccount
 	 */
-	public static Account fromDto(BusinessAccountDto dto) {
+	public static Account fromDto(AccountDto dto) {
 		if ( dto == null ) return null;
 		Account ent = new Account();
 		ent = TransformBase.fromDto(ent, dto);
@@ -42,8 +42,8 @@ public class TransformAccount {
 	 *
 	 * @return
 	 */
-	public static BusinessAccountDto toDtoMin(Account ent) {
-		BusinessAccountDto dto = new BusinessAccountDto();
+	public static AccountDto toDtoMin(Account ent) {
+		AccountDto dto = new AccountDto();
 		return TransformAccount.toDtoMin(dto, ent);
 	}
 
@@ -53,7 +53,7 @@ public class TransformAccount {
 	 * @param ent
 	 * @return
 	 */
-	public static BusinessAccountDto toDtoMin(BusinessAccountDto dto, Account ent) {
+	public static AccountDto toDtoMin(AccountDto dto, Account ent) {
 		dto = TransformBase.toDto(dto, ent);
 		dto.setStatus(ent.getStatus());
 		dto.setBio(ent.getBio());
@@ -79,9 +79,9 @@ public class TransformAccount {
 	 *
 	 * @return
 	 */
-	public static BusinessAccountDto toDto(Account ent) {
+	public static AccountDto toDto(Account ent) {
 		if ( ent == null ) return null;
-		BusinessAccountDto dto = TransformAccount.toDtoMin(ent);
+		AccountDto dto = TransformAccount.toDtoMin(ent);
 		if ( ent.getAvailabilityConfig() != null ) {
 			dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
 		}
@@ -107,7 +107,7 @@ public class TransformAccount {
 	 *
 	 * @return
 	 */
-	public static BusinessAccountDto setDto(BusinessAccountDto dto, Account ent) {
+	public static AccountDto setDto(AccountDto dto, Account ent) {
 		dto = TransformAccount.toDtoMin(dto, ent);
 		dto.setLicences(new ArrayList<>(ent.getLicences()));
 		dto.setLanguages(new ArrayList<>(ent.getLanguages()));
@@ -121,7 +121,7 @@ public class TransformAccount {
 	 * @param dto Dto from which to copy
 	 * @param ent Entity to which to copy
 	 */
-	public static void copyFromDto(BusinessAccountDto dto, Account ent) {
+	public static void copyFromDto(AccountDto dto, Account ent) {
 		if ( !StringUtils.isEmpty(dto.getBio()) ) ent.setBio(dto.getBio());
 		if ( !StringUtils.isEmpty(dto.getPhone()) )ent.setPhone(dto.getPhone());
 		if ( dto.getBirthday() != null ) ent.setBirthday(dto.getBirthday());
@@ -131,8 +131,8 @@ public class TransformAccount {
 	 *
 	 * @param ent
 	 */
-	public static BusinessAccountDto toBookOverviewDto(Account ent) {
-		BusinessAccountDto dto = new BusinessAccountDto();
+	public static AccountDto toBookOverviewDto(Account ent) {
+		AccountDto dto = new AccountDto();
 		dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
 		if ( !ListUtils.isEmpty(ent.getUsers()) ) {
 			User user = ent.getUsers().stream().findFirst().get();
