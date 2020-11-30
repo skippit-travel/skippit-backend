@@ -1,7 +1,7 @@
 package com.tnt.skipper.model.review;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
@@ -33,7 +33,7 @@ public class ReviewAssoc extends BaseModel {
 
 	@ManyToOne
 	@JoinColumn(name = "account_fk")
-	private BusinessAccount account;
+	private Account account;
 
 	@ManyToOne
 	@JoinColumn(name = "review_fk")

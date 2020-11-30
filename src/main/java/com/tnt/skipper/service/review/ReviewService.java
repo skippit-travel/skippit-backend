@@ -1,11 +1,11 @@
 package com.tnt.skipper.service.review;
 
 import com.tnt.skipper.dto.review.ReviewDto;
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.review.Review;
 import com.tnt.skipper.model.review.ReviewAssoc;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.repository.account.business.BusinessAccountRepository;
+import com.tnt.skipper.repository.account.business.AccountRepository;
 import com.tnt.skipper.repository.review.ReviewAssocRepository;
 import com.tnt.skipper.repository.review.ReviewRepository;
 import com.tnt.skipper.service.AbstractService;
@@ -27,17 +27,17 @@ public class ReviewService extends AbstractService<Review, ReviewRepository> {
 	public static final String SPRING_KEY = "com.tnt.skipper.service.review.ReviewService";
 
 	private ReviewAssocRepository reviewAssocRepository;
-	private BusinessAccountRepository businessAccountRepository;
+	private AccountRepository accountRepository;
 
 	/**
 	 * Constructor
 	 *
 	 * @param repo
 	 */
-	public ReviewService(ReviewRepository repo, ReviewAssocRepository reviewAssocRepository, BusinessAccountRepository businessAccountRepository) {
+	public ReviewService(ReviewRepository repo, ReviewAssocRepository reviewAssocRepository, AccountRepository accountRepository) {
 		super(repo);
 		this.reviewAssocRepository = reviewAssocRepository;
-		this.businessAccountRepository = businessAccountRepository;
+		this.accountRepository = accountRepository;
 	}
 
 	/**
@@ -65,7 +65,7 @@ public class ReviewService extends AbstractService<Review, ReviewRepository> {
 	 * @return
 	 */
 	public Long createReview(User user, ReviewDto dto) {
-		Optional<BusinessAccount> account = businessAccountRepository.findById(dto.getAccount().getId());
+		Optional<Account> account = accountRepository.findById(dto.getAccount().getId());
 
 		if ( account.isPresent() ) {
 			// Create and save new Review

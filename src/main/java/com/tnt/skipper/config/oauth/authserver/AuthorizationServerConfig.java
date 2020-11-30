@@ -1,6 +1,6 @@
 package com.tnt.skipper.config.oauth.authserver;
 
-import com.tnt.skipper.repository.account.business.assoc.UserBusinessAccountAssocRepository;
+import com.tnt.skipper.repository.account.business.assoc.UserAccountAssocRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -52,7 +52,7 @@ public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdap
 	private final PasswordEncoder passwordEncoder;
 	private final UserDetailsService userDetailsService;
 	private final AuthenticationManager authenticationManager;
-	private final UserBusinessAccountAssocRepository userBusinessAccountAssocRepository;
+	private final UserAccountAssocRepository userAccountAssocRepository;
 
 	@Autowired
 	public AuthorizationServerConfig(
@@ -60,13 +60,13 @@ public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdap
 			PasswordEncoder passwordEncoder,
 			UserDetailsService userDetailsService,
 			AuthenticationConfiguration authenticationConfiguration,
-			UserBusinessAccountAssocRepository userBusinessAccountAssocRepository
+			UserAccountAssocRepository userAccountAssocRepository
 	) throws Exception {
 		this.keyPair = keyPair;
 		this.passwordEncoder = passwordEncoder;
 		this.userDetailsService = userDetailsService;
 		this.authenticationManager = authenticationConfiguration.getAuthenticationManager();
-		this.userBusinessAccountAssocRepository = userBusinessAccountAssocRepository;
+		this.userAccountAssocRepository = userAccountAssocRepository;
 	}
 
 	@Override
@@ -120,7 +120,7 @@ public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdap
 
 	@Bean
 	public TokenEnhancer tokenEnhancer() {
-		return new CustomTokenEnhancer(userBusinessAccountAssocRepository);
+		return new CustomTokenEnhancer(userAccountAssocRepository);
 	}
 
 	@Bean

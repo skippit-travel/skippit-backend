@@ -1,6 +1,6 @@
 package com.tnt.skipper.specifications.availability;
 
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.availability.AvailabilityItem;
@@ -20,9 +20,9 @@ public class AvailabilityItemSpec {
 	public static Specification<AvailabilityItem> account(Long account) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
-			Join<BusinessAccount, Availability> availabilityJoin = root.join("availability", JoinType.LEFT);
-			Join<BusinessAccount, AvailabilityConfig> configJoin = availabilityJoin.join("availabilityConfig", JoinType.LEFT);
-			Join<Availability, BusinessAccount> accountJoin = configJoin.join("account", JoinType.LEFT);
+			Join<Account, Availability> availabilityJoin = root.join("availability", JoinType.LEFT);
+			Join<Account, AvailabilityConfig> configJoin = availabilityJoin.join("availabilityConfig", JoinType.LEFT);
+			Join<Availability, Account> accountJoin = configJoin.join("account", JoinType.LEFT);
 			return criteriaBuilder.equal(accountJoin.<Long>get("id"), account);
 		};
 	}

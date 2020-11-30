@@ -1,44 +1,58 @@
 package com.tnt.skipper.service.listing;
 
-import com.tnt.skipper.dto.account.business.BusinessAccountDto;
-import com.tnt.skipper.model.account.business.BusinessAccount;
-import com.tnt.skipper.model.account.business.assoc.UserBusinessAccountAssoc;
+import com.tnt.skipper.dto.account.business.AccountDto;
+import com.tnt.skipper.model.account.business.Account;
+import com.tnt.skipper.model.account.business.assoc.UserAccountAssoc;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.account.business.BusinessAccountService;
-import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsService;
-import com.tnt.skipper.service.account.business.assoc.UserBusinessAccountAssocService;
-import com.tnt.skipper.transform.TransformBusinessAccount;
+import com.tnt.skipper.service.account.business.AccountService;
+import com.tnt.skipper.service.account.business.assoc.AccountAssocsService;
+import com.tnt.skipper.service.account.business.assoc.UserAccountAssocService;
+import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+/**
+ *
+ * @author TnT
+ *
+ */
 @Service(ProfileListingFacade.SPRING_KEY)
 public class ProfileListingFacade {
 	public static final String SPRING_KEY = "com.tnt.skipper.service.listing.ProfileListingFacade";
 	private final Logger logger = LoggerFactory.getLogger(ProfileListingFacade.class);
 
-	private final BusinessAccountService businessAccountService;
-	private final BusinessAccountAssocsService businessAccountAssocsService;
-	private final UserBusinessAccountAssocService userBusinessAccountAssocService;
+	private final AccountService accountService;
+	private final AccountAssocsService accountAssocsService;
+	private final UserAccountAssocService userAccountAssocService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param businessAccountService BusinessAccountService
-	 * @param businessAccountAssocsService BusinessAccountAssocsService
-	 * @param userBusinessAccountAssocService UserBusinessAccountAssocService
+	 * @param accountService BusinessAccountService
+	 * @param accountAssocsService BusinessAccountAssocsService
+	 * @param userAccountAssocService UserBusinessAccountAssocService
 	 */
 	@Autowired
 	public ProfileListingFacade(
-			BusinessAccountService businessAccountService,
-			BusinessAccountAssocsService businessAccountAssocsService,
-			UserBusinessAccountAssocService userBusinessAccountAssocService
+			AccountService accountService,
+			AccountAssocsService accountAssocsService,
+			UserAccountAssocService userAccountAssocService
 	) {
-		this.businessAccountService = businessAccountService;
-		this.businessAccountAssocsService = businessAccountAssocsService;
-		this.userBusinessAccountAssocService = userBusinessAccountAssocService;
+		this.accountService = accountService;
+		this.accountAssocsService = accountAssocsService;
+		this.userAccountAssocService = userAccountAssocService;
+	}
+
+	/**
+	 *
+	 * @param id The id of account to get
+	 * @return The AccountDto fetched
+	 */
+	public AccountDto get(Long id) {
+		return accountService.getDtoByUser(id);
 	}
 
 	/**
@@ -47,37 +61,37 @@ public class ProfileListingFacade {
 	 * @param dto Business account values to save
 	 * @return The updated business account
 	 */
-	public BusinessAccount saveProfile(User user, BusinessAccountDto dto) {
+	public Account saveProfile(User user, AccountDto dto) {
 
 		// Get the account from database
-		UserBusinessAccountAssoc userAccountAssoc = userBusinessAccountAssocService.findByUserId(user.getId());
-		BusinessAccount account = userAccountAssoc != null
+		UserAccountAssoc userAccountAssoc = userAccountAssocService.findByUserId(user.getId());
+		Account account = userAccountAssoc != null
 				? userAccountAssoc.getAccount()
-				: new BusinessAccount();
+				: new Account();
 
 		// Copy values from dto to account
-		TransformBusinessAccount.copyFromDto(dto, account);
-		account = businessAccountService.save(account);
+		TransformAccount.copyFromDto(dto, account);
+		account = accountService.save(account);
 		logger.info("Update business account with id: {}", account.getId());
 
 		// If account id null associate new business account with user
 		if ( userAccountAssoc == null ) {
-			UserBusinessAccountAssoc ubaAssoc = new UserBusinessAccountAssoc(user, account);
-			userBusinessAccountAssocService.save(ubaAssoc);
+			UserAccountAssoc ubaAssoc = new UserAccountAssoc(user, account);
+			userAccountAssocService.save(ubaAssoc);
 			logger.info("Created association between user: {} and skipper account: {} with assoc id: {}", user.getId(), account.getId(), ubaAssoc.getId());
 		}
 
 		if ( !ListUtils.isEmpty(dto.getTypes()) ) {
-			businessAccountAssocsService.updateTypeAssociations(account, dto.getTypes());
+			accountAssocsService.updateTypeAssociations(account, dto.getTypes());
 		}
 		if ( !ListUtils.isEmpty(dto.getLanguages()) ) {
-			businessAccountAssocsService.updateLanguageAssociations(account, dto.getLanguages());
+			accountAssocsService.updateLanguageAssociations(account, dto.getLanguages());
 		}
 		if ( !ListUtils.isEmpty(dto.getAreaGroups()) ) {
-			businessAccountAssocsService.updateAreaGroupAssociations(account, dto.getAreaGroups());
+			accountAssocsService.updateAreaGroupAssociations(account, dto.getAreaGroups());
 		}
 		if ( !ListUtils.isEmpty(dto.getLicences()) ) {
-			businessAccountAssocsService.updateLicenceAssociations(account, dto.getLicences());
+			accountAssocsService.updateLicenceAssociations(account, dto.getLicences());
 		}
 
 		return account;

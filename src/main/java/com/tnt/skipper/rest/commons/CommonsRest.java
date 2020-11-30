@@ -1,17 +1,13 @@
 package com.tnt.skipper.rest.commons;
 
-import com.tnt.skipper.dto.account.business.BusinessAccountTypeDto;
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.commons.CommonsDto;
-import com.tnt.skipper.model.account.business.BusinessAccountType;
-import com.tnt.skipper.model.area.AreaGroup;
+import com.tnt.skipper.model.account.business.AccountType;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
-import com.tnt.skipper.model.tag.Character;
 import com.tnt.skipper.service.area.AreaGroupService;
 import com.tnt.skipper.service.language.LanguageService;
 import com.tnt.skipper.service.licence.LicenceService;
-import com.tnt.skipper.service.tag.CharacterService;
 import com.tnt.skipper.transform.TransformAreaGroup;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,76 +27,81 @@ import java.util.stream.Collectors;
 @RequestMapping(value = "${skippit.rest.api-url}/commons")
 public class CommonsRest {
 
-	private LicenceService licenceService;
-	private LanguageService languageService;
-	private CharacterService characterService;
-	private AreaGroupService areaGroupService;
+	private final LicenceService licenceService;
+	private final LanguageService languageService;
+	private final AreaGroupService areaGroupService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param licenceService
-	 * @param languageService
-	 * @param characterService
-	 * @param areaGroupService
+	 * @param licenceService LicenceService
+	 * @param languageService LanguageService
+	 * @param areaGroupService AreaGroupService
 	 */
 	public CommonsRest(
 			LicenceService licenceService,
 			LanguageService languageService,
-			CharacterService characterService,
-			AreaGroupService areaGroupService) {
+			AreaGroupService areaGroupService
+	) {
 		this.licenceService = licenceService;
 		this.languageService = languageService;
-		this.characterService = characterService;
 		this.areaGroupService = areaGroupService;
 	}
 
+	/**
+	 *
+	 * @return All commons vocabularies
+	 */
 	@GetMapping
-	public ResponseEntity<?> get() {
-		List<BusinessAccountTypeDto> types = Arrays.asList(BusinessAccountType.SKIPPER, BusinessAccountType.DECKHAND, BusinessAccountType.HOSTESS)
-				.stream()
-				.map(BusinessAccountTypeDto::new)
-				.collect(Collectors.toList());
-
+	public ResponseEntity<CommonsDto> get() {
 		CommonsDto commons = new CommonsDto();
-		commons.setBusinessAccountTypes(types);
+		commons.setBusinessAccountTypes(Arrays.asList(AccountType.SKIPPER, AccountType.DECKHAND, AccountType.HOSTESS));
 		commons.setLicences(licenceService.findAll());
 		commons.setLanguages(languageService.findAll());
-		commons.setCharacters(characterService.findAll());
 		commons.setAreaGroups(areaGroupService.findAll().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()));
 
 		return ResponseEntity.ok(commons);
 	}
 
+	/**
+	 *
+	 * @return All account types
+	 */
 	@GetMapping(value = "/business-account-types")
-	public ResponseEntity<?> getBusinessAccountTypes() {
-		List<BusinessAccountTypeDto> types = Arrays.asList(BusinessAccountType.SKIPPER, BusinessAccountType.DECKHAND, BusinessAccountType.HOSTESS)
-				.stream()
-				.map(BusinessAccountTypeDto::new)
-				.collect(Collectors.toList());
-		return ResponseEntity.ok(types);
+	public ResponseEntity<List<AccountType>> getBusinessAccountTypes() {
+		return ResponseEntity.ok(Arrays.asList(
+				AccountType.SKIPPER,
+				AccountType.DECKHAND,
+				AccountType.HOSTESS)
+		);
 	}
 
+	/**
+	 *
+	 * @return All licences types
+	 */
 	@GetMapping(value = "/licences")
-	public ResponseEntity<?> getLicences() {
+	public ResponseEntity<List<Licence>> getLicences() {
 		List<Licence> licences = licenceService.findAll();
 		return ResponseEntity.ok(licences);
 	}
 
+	/**
+	 *
+	 * @return All languages
+	 */
 	@GetMapping(value = "/languages")
-	public ResponseEntity<?> getLanguages() {
+	public ResponseEntity<List<Language>> getLanguages() {
 		List<Language> languages = languageService.findAll();
 		return ResponseEntity.ok(languages);
 	}
 
-	@GetMapping(value = "/characters")
-	public ResponseEntity<?> getCharacters() {
-		List<Character> characters = characterService.findAll();
-		return ResponseEntity.ok(characters);
-	}
-
+	/**
+	 *
+	 * @return All area groups
+	 */
 	@GetMapping(value = "/area-groups")
-	public ResponseEntity<?> getAreaGroups() {
+	public ResponseEntity<List<AreaGroupDto>> getAreaGroups() {
 		List<AreaGroupDto> areaGroups = areaGroupService.findAll()
 				.stream()
 				.map(TransformAreaGroup::toDto)

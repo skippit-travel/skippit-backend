@@ -1,9 +1,12 @@
 package com.tnt.skipper.model.account.business.assoc;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.licence.Licence;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -15,6 +18,9 @@ import javax.persistence.*;
  *
  */
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
+@EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "skpr_business_account_licence_assoc", indexes = {
 		@Index(columnList = "id", name = "skpr_business_account_licence_assoc_id_idx"),
@@ -30,30 +36,13 @@ import javax.persistence.*;
 				@Parameter(name = "increment_size", value = "1")
 		}
 )
-public class BusinessAccountLicenceAssoc extends BaseModel {
+public class AccountLicenceAssoc extends BaseModel {
 
 	@ManyToOne
 	@JoinColumn(name = "account_fk")
-	private BusinessAccount account;
+	private Account account;
 
 	@ManyToOne
 	@JoinColumn(name = "licence_fk")
 	private Licence licence;
-
-	/**
-	 * Constructor
-	 *
-	 */
-	public BusinessAccountLicenceAssoc() {}
-
-	/**
-	 * Constructor
-	 *
-	 * @param account
-	 * @param licence
-	 */
-	public BusinessAccountLicenceAssoc(BusinessAccount account, Licence licence) {
-		this.account = account;
-		this.licence = licence;
-	}
 }

@@ -1,25 +1,25 @@
 package com.tnt.skipper.service.account.business;
 
-import com.tnt.skipper.dto.account.business.BusinessAccountDto;
+import com.tnt.skipper.dto.account.business.AccountDto;
 import com.tnt.skipper.dto.search.Filters;
-import com.tnt.skipper.model.account.business.BusinessAccount;
-import com.tnt.skipper.model.account.business.assoc.UserBusinessAccountAssoc;
+import com.tnt.skipper.model.account.business.Account;
+import com.tnt.skipper.model.account.business.assoc.UserAccountAssoc;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.repository.account.business.BusinessAccountRepository;
-import com.tnt.skipper.repository.account.business.assoc.UserBusinessAccountAssocRepository;
+import com.tnt.skipper.repository.account.business.AccountRepository;
+import com.tnt.skipper.repository.account.business.assoc.UserAccountAssocRepository;
 import com.tnt.skipper.repository.user.UserRepository;
 import com.tnt.skipper.service.AbstractService;
-import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsService;
+import com.tnt.skipper.service.account.business.assoc.AccountAssocsService;
 import com.tnt.skipper.specifications.base.BaseModelSpecs;
-import com.tnt.skipper.specifications.search.account.business.SearchBusinessAccountSpecs;
-import com.tnt.skipper.transform.TransformBusinessAccount;
+import com.tnt.skipper.specifications.search.SearchAccountSpecs;
+import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.utils.DateUtils;
 import com.tnt.skipper.utils.ListUtils;
-import com.tnt.skipper.validation.account.business.BusinessAccountBasicsValidation;
-import com.tnt.skipper.validation.account.business.BusinessAccountCharacteristicsValidation;
-import com.tnt.skipper.validation.account.business.BusinessAccountLicenceValidation;
-import com.tnt.skipper.validation.account.business.BusinessAccountPhotosValidation;
+import com.tnt.skipper.validation.account.business.AccountBasicsValidation;
+import com.tnt.skipper.validation.account.business.AccountCharacteristicsValidation;
+import com.tnt.skipper.validation.account.business.AccountLicenceValidation;
+import com.tnt.skipper.validation.account.business.AccountPhotosValidation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,16 +42,16 @@ import java.util.Set;
  * @author TnT
  *
  */
-@Service(BusinessAccountService.SPRING_KEY)
-public class BusinessAccountService extends AbstractService<BusinessAccount, BusinessAccountRepository> {
-	public static final String SPRING_KEY = "com.tnt.skipper.service.account.business.BusinessAccountService";
-	private final Logger logger = LoggerFactory.getLogger(BusinessAccountService.class);
+@Service(AccountService.SPRING_KEY)
+public class AccountService extends AbstractService<Account, AccountRepository> {
+	public static final String SPRING_KEY = "com.tnt.skipper.service.account.business.AccountService";
+	private final Logger logger = LoggerFactory.getLogger(AccountService.class);
 
 	private final Validator validator;
 	private final UserRepository userRepo;
-	private final BusinessAccountRepository businessAccountRepo;
-	private final UserBusinessAccountAssocRepository userAccountAssocRepo;
-	private final BusinessAccountAssocsService businessAccountAssocsService;
+	private final AccountRepository businessAccountRepo;
+	private final UserAccountAssocRepository userAccountAssocRepo;
+	private final AccountAssocsService accountAssocsService;
 
 
 	/**
@@ -62,23 +62,23 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param userRepo UserRepository
 	 * @param businessAccountRepo BusinessAccountRepository
 	 * @param userAccountAssocRepo UserBusinessAccountAssocRepository
-	 * @param businessAccountAssocsService BusinessAccountAssocsService
+	 * @param accountAssocsService BusinessAccountAssocsService
 	 */
 	@Autowired
-	public BusinessAccountService(
-			BusinessAccountRepository repo,
+	public AccountService(
+			AccountRepository repo,
 			Validator validator,
 			UserRepository userRepo,
-			BusinessAccountRepository businessAccountRepo,
-			UserBusinessAccountAssocRepository userAccountAssocRepo,
-			BusinessAccountAssocsService businessAccountAssocsService
+			AccountRepository businessAccountRepo,
+			UserAccountAssocRepository userAccountAssocRepo,
+			AccountAssocsService accountAssocsService
 	) {
 		super(repo);
 		this.validator = validator;
 		this.userRepo = userRepo;
 		this.businessAccountRepo = businessAccountRepo;
 		this.userAccountAssocRepo = userAccountAssocRepo;
-		this.businessAccountAssocsService = businessAccountAssocsService;
+		this.accountAssocsService = accountAssocsService;
 	}
 
 	/**
@@ -88,36 +88,33 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param size Page size
 	 * @return The search result
 	 */
-	public Page<BusinessAccountDto> search(Filters filters, Integer page, Integer size) {
+	public Page<AccountDto> search(Filters filters, Integer page, Integer size) {
 		Sort sort = Sort.by(Sort.Direction.DESC, "insertedAt");
 		Pageable pageable = PageRequest.of(page, size, sort);
 
-		Specification<BusinessAccount> specs = Specification.where(BaseModelSpecs.isActive());
+		Specification<Account> specs = Specification.where(BaseModelSpecs.isActive());
 		if ( filters != null ) {
 			if ( !ListUtils.isEmpty(filters.getTypes()) ) {
-				specs = specs.and(SearchBusinessAccountSpecs.hasTypes(filters.getTypes()));
+				specs = specs.and(SearchAccountSpecs.hasTypes(filters.getTypes()));
 			}
 			if ( !ListUtils.isEmpty(filters.getLanguages()) ) {
-				specs = specs.and(SearchBusinessAccountSpecs.speaks(filters.getLanguages()));
-			}
-			if ( !ListUtils.isEmpty(filters.getCharacters()) ) {
-				specs = specs.and(SearchBusinessAccountSpecs.withCharacters(filters.getCharacters()));
+				specs = specs.and(SearchAccountSpecs.speaks(filters.getLanguages()));
 			}
 			if ( !ListUtils.isEmpty(filters.getWorkingAreas()) ) {
-				specs = specs.and(SearchBusinessAccountSpecs.worksIn(filters.getWorkingAreas()));
+				specs = specs.and(SearchAccountSpecs.worksIn(filters.getWorkingAreas()));
 			}
 			if ( filters.getDays() != null ) {
-				specs = specs.and(SearchBusinessAccountSpecs.daysRange(filters.getDays()));
+				specs = specs.and(SearchAccountSpecs.daysRange(filters.getDays()));
 			}
 			if ( filters.getDate() != null ) {
 				LocalDate start = filters.getDate();
 				LocalDate stop = start.plusDays(filters.getDays() - 1);
-				specs = specs.and(SearchBusinessAccountSpecs.available(DateUtils.getDateRange(start, stop)));
+				specs = specs.and(SearchAccountSpecs.available(DateUtils.getDateRange(start, stop)));
 			}
 		}
 
-		Page<BusinessAccount> baPage = getRepo().findAll(specs, pageable);
-		return baPage.map(TransformBusinessAccount::toDtoMin);
+		Page<Account> baPage = getRepo().findAll(specs, pageable);
+		return baPage.map(TransformAccount::toDtoMin);
 	}
 
 	/**
@@ -125,7 +122,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param id Business account id to fetch
 	 * @return The business account
 	 */
-	public BusinessAccount getActiveById(Long id) {
+	public Account getActiveById(Long id) {
 		return businessAccountRepo.findOneByIdAndStatus(id, Status.ACTIVE);
 	}
 
@@ -135,16 +132,16 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param days Days to check availability
 	 * @return The business account
 	 */
-	public BusinessAccount getActiveOverviewById(Long id, List<LocalDate> days) {
+	public Account getActiveOverviewById(Long id, List<LocalDate> days) {
 
 //		String ha = days.stream().map(d -> d.format(DateTimeFormatter.ISO_DATE)).collect(Collectors.joining(",", "(", ")"));
 //		Object[] test = getRepo().getActiveOverviewById(id, ha);
 
-		Specification<BusinessAccount> specs = Specification
+		Specification<Account> specs = Specification
 				.where(BaseModelSpecs.isActive())
 				.and(BaseModelSpecs.withId(id))
-				.and(SearchBusinessAccountSpecs.available(days));
-		Optional<BusinessAccount> account = getRepo().findOne(specs);
+				.and(SearchAccountSpecs.available(days));
+		Optional<Account> account = getRepo().findOne(specs);
 
 		return account.isPresent() ? account.get() : null;
 	}
@@ -164,8 +161,8 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param id
 	 * @return
 	 */
-	public BusinessAccount findByUser(Long id) {
-		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
+	public Account findByUser(Long id) {
+		UserAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
 		if ( assoc == null ) return null;
 		return assoc.getAccount();
 	}
@@ -175,8 +172,8 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param id
 	 * @return
 	 */
-	public BusinessAccountDto getDtoByUser(Long id) {
-		BusinessAccountDto dto = new BusinessAccountDto();
+	public AccountDto getDtoByUser(Long id) {
+		AccountDto dto = new AccountDto();
 
 		Optional<User> user = userRepo.findById(id);
 		if ( user.isPresent() && user.get().getUserDetails() != null ) {
@@ -184,10 +181,10 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 			dto.setLastName(user.get().getUserDetails().getLastName());
 		}
 
-		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
+		UserAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
 		if ( assoc == null ) return dto;
 
-		return TransformBusinessAccount.setDto(dto, assoc.getAccount());
+		return TransformAccount.setDto(dto, assoc.getAccount());
 	}
 
 	/**
@@ -206,22 +203,22 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param dto Account dto
 	 * @return The updated account
 	 */
-	public BusinessAccount updateBasics(User user, BusinessAccountDto dto) {
+	public Account updateBasics(User user, AccountDto dto) {
 
 		// Get the account from database
-		BusinessAccount account = dto.getId() == null
-				? new BusinessAccount()
+		Account account = dto.getId() == null
+				? new Account()
 				: findOne(dto.getId());
 
 		// Copy basics and save
-		TransformBusinessAccount.copyFromDto(dto, account);
+		TransformAccount.copyFromDto(dto, account);
 		account = save(account);
 		logger.info("Update skipper account with id: {}", account.getId());
 
 		// If account id null associate new account with user
 		if ( dto.getId() == null ) {
 			// Save new User - Skipper association
-			UserBusinessAccountAssoc ubaAssoc = new UserBusinessAccountAssoc(user, account);
+			UserAccountAssoc ubaAssoc = new UserAccountAssoc(user, account);
 			userAccountAssocRepo.save(ubaAssoc);
 			logger.info("Created association between user: {} and skipper account: {} with assoc id: {}", user.getId(), account.getId(), ubaAssoc.getId());
 		}
@@ -234,10 +231,10 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 *
 	 * @param dto
 	 */
-	public void updateCharacteristics(BusinessAccount account, BusinessAccountDto dto) {
-		businessAccountAssocsService.updateTypeAssociations(account, dto.getTypes());
-		businessAccountAssocsService.updateLanguageAssociations(account, dto.getLanguages());
-		businessAccountAssocsService.updateAreaGroupAssociations(account, dto.getAreaGroups());
+	public void updateCharacteristics(Account account, AccountDto dto) {
+		accountAssocsService.updateTypeAssociations(account, dto.getTypes());
+		accountAssocsService.updateLanguageAssociations(account, dto.getLanguages());
+		accountAssocsService.updateAreaGroupAssociations(account, dto.getAreaGroups());
 	}
 
 	/**
@@ -245,41 +242,32 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 *
 	 * @param dto
 	 */
-	public void updateLicence(BusinessAccount account, BusinessAccountDto dto) {
-		businessAccountAssocsService.updateLicenceAssociations(account, dto.getLicences());
-	}
-
-	/**
-	 * Update Character
-	 *
-	 * @param dto
-	 */
-	public void updateCharacter(BusinessAccount account, BusinessAccountDto dto) {
-		businessAccountAssocsService.updateCharactersAssociations(account, dto.getCharacters());
+	public void updateLicence(Account account, AccountDto dto) {
+		accountAssocsService.updateLicenceAssociations(account, dto.getLicences());
 	}
 
 	/**
 	 *
 	 * @param account
 	 */
-	public void validateAndUpdateStatus(BusinessAccount account) {
+	public void validateAndUpdateStatus(Account account) {
 
 		// Find user for account
-		UserBusinessAccountAssoc assoc = userAccountAssocRepo.findByAccountId(account.getId());
+		UserAccountAssoc assoc = userAccountAssocRepo.findByAccountId(account.getId());
 		User user = assoc.getUser();
 
 		// Transform entity to dto
-		BusinessAccountDto dto = TransformBusinessAccount.toDto(account);
+		AccountDto dto = TransformAccount.toDto(account);
 		dto.setFirstName(user.getUserDetails().getFirstName());
 		dto.setLastName(user.getUserDetails().getLastName());
 
 		// If no validation errors set status to ACTIVE
-		Set<ConstraintViolation<BusinessAccountDto>> errors = validator.validate(
+		Set<ConstraintViolation<AccountDto>> errors = validator.validate(
 				dto,
-				BusinessAccountBasicsValidation.class,
-				BusinessAccountPhotosValidation.class,
-				BusinessAccountLicenceValidation.class,
-				BusinessAccountCharacteristicsValidation.class);
+				AccountBasicsValidation.class,
+				AccountPhotosValidation.class,
+				AccountLicenceValidation.class,
+				AccountCharacteristicsValidation.class);
 		if ( ListUtils.isEmpty(errors) ) {
 			updateStatus(account.getId(), Status.ACTIVE);
 		}
@@ -297,7 +285,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param userId The user to be deleted along with their account
 	 */
 	public void deleteAccountByUser(Long userId) {
-		UserBusinessAccountAssoc userAccountAssoc = userAccountAssocRepo.findByUserId(userId);
+		UserAccountAssoc userAccountAssoc = userAccountAssocRepo.findByUserId(userId);
 		deleteAccount(userAccountAssoc.getAccount().getId());
 		userRepo.markDeleted(userId);
 	}
@@ -310,7 +298,7 @@ public class BusinessAccountService extends AbstractService<BusinessAccount, Bus
 	 * @param accountId The account to be deleted
 	 */
 	public void deleteAccount(Long accountId) {
-		businessAccountAssocsService.deleteAssociations(accountId);
+		accountAssocsService.deleteAssociations(accountId);
 		userAccountAssocRepo.markDeleteByAccountId(accountId);
 		businessAccountRepo.markDeleted(accountId);
 	}

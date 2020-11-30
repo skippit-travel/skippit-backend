@@ -57,7 +57,7 @@ skippit:
       rsa:
         alias: oauth2jwt
         password: oauth2jwt
-        keystore: keystore.jks
+        keystore: keystore/local.jks
     client:
       web-react:
         client-id: web-react

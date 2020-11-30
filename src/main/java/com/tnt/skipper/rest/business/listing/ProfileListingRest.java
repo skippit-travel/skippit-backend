@@ -2,7 +2,7 @@ package com.tnt.skipper.rest.business.listing;
 
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
-import com.tnt.skipper.dto.account.business.BusinessAccountDto;
+import com.tnt.skipper.dto.account.business.AccountDto;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.listing.ProfileListingFacade;
 import com.tnt.skipper.transform.TransformUser;
@@ -10,10 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
 
@@ -39,6 +36,17 @@ public class ProfileListingRest {
 	}
 
 	/**
+	 *
+	 * @param user Logged in user
+	 * @return The response
+	 */
+	@GetMapping
+	public ResponseEntity<Object> get(@CurrentUser AuthUser user) {
+		AccountDto dto = profileListingFacade.get(user.getId());
+		return ResponseEntity.ok(dto);
+	}
+
+	/**
 	 * Step 1 - Basics
 	 * @param authUser Logged in user
 	 * @param dto Account dto
@@ -47,7 +55,7 @@ public class ProfileListingRest {
 	@PutMapping
 	public ResponseEntity<Object> save(
 			@CurrentUser AuthUser authUser,
-			@RequestBody @Valid BusinessAccountDto dto
+			@RequestBody @Valid AccountDto dto
 	) {
 		logger.info("Save profile, user id: {}", authUser.getId());
 		User user = TransformUser.authToUser(authUser);

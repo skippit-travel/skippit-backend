@@ -1,8 +1,8 @@
 package com.tnt.skipper.transform;
 
-import com.tnt.skipper.dto.account.business.BusinessAccountDto;
-import com.tnt.skipper.model.account.business.BusinessAccount;
-import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
+import com.tnt.skipper.dto.account.business.AccountDto;
+import com.tnt.skipper.model.account.business.Account;
+import com.tnt.skipper.model.account.business.assoc.AccountTypeAssoc;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.utils.ListUtils;
 import org.springframework.util.StringUtils;
@@ -15,12 +15,12 @@ import java.util.stream.Collectors;
  * @author TnT
  *
  */
-public class TransformBusinessAccount {
+public class TransformAccount {
 
 	/**
 	 * Private constructor to hide the public implicit one
 	 */
-	private TransformBusinessAccount() {}
+	private TransformAccount() {}
 
 	/**
 	 * Transform BusinessAccountDto to BusinessAccount
@@ -28,9 +28,9 @@ public class TransformBusinessAccount {
 	 * @param dto Dto to be transformed
 	 * @return The transformed BusinessAccount
 	 */
-	public static BusinessAccount fromDto(BusinessAccountDto dto) {
+	public static Account fromDto(AccountDto dto) {
 		if ( dto == null ) return null;
-		BusinessAccount ent = new BusinessAccount();
+		Account ent = new Account();
 		ent = TransformBase.fromDto(ent, dto);
 		ent.setBio(StringUtils.trimWhitespace(dto.getBio()));
 		ent.setPhone(StringUtils.trimWhitespace(dto.getPhone()));
@@ -42,9 +42,9 @@ public class TransformBusinessAccount {
 	 *
 	 * @return
 	 */
-	public static BusinessAccountDto toDtoMin(BusinessAccount ent) {
-		BusinessAccountDto dto = new BusinessAccountDto();
-		return TransformBusinessAccount.toDtoMin(dto, ent);
+	public static AccountDto toDtoMin(Account ent) {
+		AccountDto dto = new AccountDto();
+		return TransformAccount.toDtoMin(dto, ent);
 	}
 
 	/**
@@ -53,7 +53,7 @@ public class TransformBusinessAccount {
 	 * @param ent
 	 * @return
 	 */
-	public static BusinessAccountDto toDtoMin(BusinessAccountDto dto, BusinessAccount ent) {
+	public static AccountDto toDtoMin(AccountDto dto, Account ent) {
 		dto = TransformBase.toDto(dto, ent);
 		dto.setStatus(ent.getStatus());
 		dto.setBio(ent.getBio());
@@ -70,7 +70,7 @@ public class TransformBusinessAccount {
 			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
 		}
 		if ( !ListUtils.isEmpty(ent.getTypeAssocs()) ) {
-			dto.setTypes(ent.getTypeAssocs().stream().map(BusinessAccountTypeAssoc::getType).collect(Collectors.toList()));
+			dto.setTypes(ent.getTypeAssocs().stream().map(AccountTypeAssoc::getType).collect(Collectors.toList()));
 		}
 		return dto;
 	}
@@ -79,9 +79,9 @@ public class TransformBusinessAccount {
 	 *
 	 * @return
 	 */
-	public static BusinessAccountDto toDto(BusinessAccount ent) {
+	public static AccountDto toDto(Account ent) {
 		if ( ent == null ) return null;
-		BusinessAccountDto dto = TransformBusinessAccount.toDtoMin(ent);
+		AccountDto dto = TransformAccount.toDtoMin(ent);
 		if ( ent.getAvailabilityConfig() != null ) {
 			dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
 		}
@@ -94,9 +94,6 @@ public class TransformBusinessAccount {
 		if ( !ListUtils.isEmpty(ent.getAreaGroups()) ) {
 			dto.setAreaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()));
 		}
-		if ( !ListUtils.isEmpty(ent.getCharacters()) ) {
-			dto.setCharacters(new ArrayList<>(ent.getCharacters()));
-		}
 		if ( !ListUtils.isEmpty(ent.getPhotos()) ) {
 			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
 		}
@@ -107,12 +104,11 @@ public class TransformBusinessAccount {
 	 *
 	 * @return
 	 */
-	public static BusinessAccountDto setDto(BusinessAccountDto dto, BusinessAccount ent) {
-		dto = TransformBusinessAccount.toDtoMin(dto, ent);
+	public static AccountDto setDto(AccountDto dto, Account ent) {
+		dto = TransformAccount.toDtoMin(dto, ent);
 		dto.setLicences(new ArrayList<>(ent.getLicences()));
 		dto.setLanguages(new ArrayList<>(ent.getLanguages()));
 		dto.setAreaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()));
-		dto.setCharacters(new ArrayList<>(ent.getCharacters()));
 		return dto;
 	}
 
@@ -121,7 +117,7 @@ public class TransformBusinessAccount {
 	 * @param dto Dto from which to copy
 	 * @param ent Entity to which to copy
 	 */
-	public static void copyFromDto(BusinessAccountDto dto, BusinessAccount ent) {
+	public static void copyFromDto(AccountDto dto, Account ent) {
 		if ( !StringUtils.isEmpty(dto.getBio()) ) ent.setBio(dto.getBio());
 		if ( !StringUtils.isEmpty(dto.getPhone()) )ent.setPhone(dto.getPhone());
 		if ( dto.getBirthday() != null ) ent.setBirthday(dto.getBirthday());
@@ -131,8 +127,8 @@ public class TransformBusinessAccount {
 	 *
 	 * @param ent
 	 */
-	public static BusinessAccountDto toBookOverviewDto(BusinessAccount ent) {
-		BusinessAccountDto dto = new BusinessAccountDto();
+	public static AccountDto toBookOverviewDto(Account ent) {
+		AccountDto dto = new AccountDto();
 		dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
 		if ( !ListUtils.isEmpty(ent.getUsers()) ) {
 			User user = ent.getUsers().stream().findFirst().get();
@@ -145,7 +141,7 @@ public class TransformBusinessAccount {
 			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
 		}
 		if ( !ListUtils.isEmpty(ent.getTypeAssocs()) ) {
-			dto.setTypes(ent.getTypeAssocs().stream().map(BusinessAccountTypeAssoc::getType).collect(Collectors.toList()));
+			dto.setTypes(ent.getTypeAssocs().stream().map(AccountTypeAssoc::getType).collect(Collectors.toList()));
 		}
 		return dto;
 	}

@@ -1,11 +1,9 @@
 package com.tnt.skipper.model.account.business.assoc;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.user.User;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
+import lombok.*;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -17,6 +15,8 @@ import javax.persistence.*;
  *
  */
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
 @ToString(exclude = {"user", "account"})
 @Entity
@@ -34,7 +34,7 @@ import javax.persistence.*;
                 @Parameter(name = "increment_size", value = "1")
         }
 )
-public class UserBusinessAccountAssoc extends BaseModel {
+public class UserAccountAssoc extends BaseModel {
 
     @ManyToOne
     @JoinColumn(name = "user_fk")
@@ -42,22 +42,5 @@ public class UserBusinessAccountAssoc extends BaseModel {
 
     @ManyToOne
     @JoinColumn(name = "account_fk")
-    private BusinessAccount account;
-
-    /**
-     * Default Constructor
-     *
-     */
-    public UserBusinessAccountAssoc() {}
-
-    /**
-     * Constructor
-     *
-     * @param user
-     * @param account
-     */
-    public UserBusinessAccountAssoc(User user, BusinessAccount account) {
-        this.user = user;
-        this.account = account;
-    }
+    private Account account;
 }

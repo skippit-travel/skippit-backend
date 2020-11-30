@@ -1,7 +1,6 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.availability.AvailabilityDto;
-import com.tnt.skipper.model.account.business.BusinessAccount;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 

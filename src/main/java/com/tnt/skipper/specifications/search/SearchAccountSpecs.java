@@ -1,8 +1,8 @@
-package com.tnt.skipper.specifications.search.account.business;
+package com.tnt.skipper.specifications.search;
 
-import com.tnt.skipper.model.account.business.BusinessAccount;
-import com.tnt.skipper.model.account.business.BusinessAccountType;
-import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
+import com.tnt.skipper.model.account.business.Account;
+import com.tnt.skipper.model.account.business.AccountType;
+import com.tnt.skipper.model.account.business.assoc.AccountTypeAssoc;
 import com.tnt.skipper.model.area.Area;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
@@ -10,7 +10,6 @@ import com.tnt.skipper.model.availability.AvailabilityItem;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.order.Order;
-import com.tnt.skipper.model.tag.Character;
 import org.springframework.data.jpa.domain.Specification;
 
 import javax.persistence.criteria.*;
@@ -23,54 +22,51 @@ import java.util.List;
  * @author TnT
  *
  */
-public class SearchBusinessAccountSpecs {
+public class SearchAccountSpecs {
 
-    public static Specification<BusinessAccount> id(Long id) {
+	/**
+	 * Private constructor to hide the public implicit one
+	 */
+	private SearchAccountSpecs() {}
+
+    public static Specification<Account> id(Long id) {
         return (root, query, criteriaBuilder) -> {
             query.distinct(true);
             return criteriaBuilder.equal(root.get("id"), id);
         };
     }
 
-	public static Specification<BusinessAccount> hasTypes(List<BusinessAccountType> types) {
+	public static Specification<Account> hasTypes(List<AccountType> types) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
-			Join<BusinessAccount, BusinessAccountTypeAssoc> join = root.join("typeAssocs", JoinType.LEFT);
-			return join.<BusinessAccountType>get("type").in(types);
+			Join<Account, AccountTypeAssoc> join = root.join("typeAssocs", JoinType.LEFT);
+			return join.<AccountType>get("type").in(types);
 		};
 	}
 
-	public static Specification<BusinessAccount> speaks(List<String> langs) {
+	public static Specification<Account> speaks(List<String> langs) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
-			Join<BusinessAccount, Language> join = root.join("languages", JoinType.LEFT);
+			Join<Account, Language> join = root.join("languages", JoinType.LEFT);
 			return join.<String>get("code").in(langs);
 		};
 	}
 
-	public static Specification<BusinessAccount> withCharacters(List<String> characters) {
+	public static Specification<Account> worksIn(List<String> areas) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
-			Join<BusinessAccount, Character> join = root.join("characters", JoinType.LEFT);
-			return join.<String>get("code").in(characters);
-		};
-	}
-
-	public static Specification<BusinessAccount> worksIn(List<String> areas) {
-		return (root, query, criteriaBuilder) -> {
-			query.distinct(true);
-			Join<BusinessAccount, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
-			Join<BusinessAccount, Area> areasJoin = areaGroupsJoin.join("areas", JoinType.LEFT);
+			Join<Account, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
+			Join<Account, Area> areasJoin = areaGroupsJoin.join("areas", JoinType.LEFT);
 
 			return areasJoin.<String>get("code").in(areas);
 		};
 	}
 
-	public static Specification<BusinessAccount> daysRange(Integer days) {
+	public static Specification<Account> daysRange(Integer days) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
 
-			Join<BusinessAccount, AvailabilityConfig> configJoin = root.join("availabilityConfig", JoinType.LEFT);
+			Join<Account, AvailabilityConfig> configJoin = root.join("availabilityConfig", JoinType.LEFT);
 
 			Predicate minDays = criteriaBuilder.or(
 					configJoin.get("minDays").isNull(),
@@ -86,7 +82,7 @@ public class SearchBusinessAccountSpecs {
 		};
 	}
 
-	public static Specification<BusinessAccount> available(List<LocalDate> days) {
+	public static Specification<Account> available(List<LocalDate> days) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
 
@@ -100,9 +96,9 @@ public class SearchBusinessAccountSpecs {
 	}
 
 	private static Predicate getDateSub(
-			CriteriaQuery query,
+			CriteriaQuery<?> query,
 			CriteriaBuilder criteriaBuilder,
-			Root<BusinessAccount> root,
+			Root<Account> root,
 			LocalDate date) {
 
 		Subquery<Long> bookSub = query.subquery(Long.class);
