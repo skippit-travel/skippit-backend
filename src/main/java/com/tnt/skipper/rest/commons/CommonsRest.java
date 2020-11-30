@@ -8,7 +8,6 @@ import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.service.area.AreaGroupService;
 import com.tnt.skipper.service.language.LanguageService;
 import com.tnt.skipper.service.licence.LicenceService;
-import com.tnt.skipper.service.tag.CharacterService;
 import com.tnt.skipper.transform.TransformAreaGroup;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,7 +29,6 @@ public class CommonsRest {
 
 	private final LicenceService licenceService;
 	private final LanguageService languageService;
-	private final CharacterService characterService;
 	private final AreaGroupService areaGroupService;
 
 	/**
@@ -38,18 +36,15 @@ public class CommonsRest {
 	 *
 	 * @param licenceService LicenceService
 	 * @param languageService LanguageService
-	 * @param characterService CharacterService
 	 * @param areaGroupService AreaGroupService
 	 */
 	public CommonsRest(
 			LicenceService licenceService,
 			LanguageService languageService,
-			CharacterService characterService,
 			AreaGroupService areaGroupService
 	) {
 		this.licenceService = licenceService;
 		this.languageService = languageService;
-		this.characterService = characterService;
 		this.areaGroupService = areaGroupService;
 	}
 
@@ -63,7 +58,6 @@ public class CommonsRest {
 		commons.setBusinessAccountTypes(Arrays.asList(AccountType.SKIPPER, AccountType.DECKHAND, AccountType.HOSTESS));
 		commons.setLicences(licenceService.findAll());
 		commons.setLanguages(languageService.findAll());
-		commons.setCharacters(characterService.findAll());
 		commons.setAreaGroups(areaGroupService.findAll().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()));
 
 		return ResponseEntity.ok(commons);

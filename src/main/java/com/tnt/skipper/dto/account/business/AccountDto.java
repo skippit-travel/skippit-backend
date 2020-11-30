@@ -8,7 +8,6 @@ import com.tnt.skipper.model.account.business.AccountType;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
-import com.tnt.skipper.model.tag.Character;
 import com.tnt.skipper.validation.account.business.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -62,9 +61,6 @@ public class AccountDto extends BaseModelDto {
 
 	@NotEmpty(message = "validation.error.areaGroups.null", groups = {AccountCharacteristicsValidation.class})
 	private List<AreaGroupDto> areaGroups;
-
-	@NotEmpty(message = "validation.error.characters.null", groups = {BusinessAccountCharacterValidation.class})
-	private List<Character> characters;
 
 	private Boolean requireApproval;
 	private Long eurocents;

@@ -9,7 +9,6 @@ import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.file.SkipperFile;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
-import com.tnt.skipper.model.tag.Character;
 import com.tnt.skipper.model.user.User;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -94,14 +93,6 @@ public class Account extends BaseModel {
 			inverseJoinColumns = @JoinColumn(name = "area_group_fk", referencedColumnName = "id"))
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
 	protected Set<AreaGroup> areaGroups;
-
-	@ManyToMany(cascade = CascadeType.DETACH)
-	@JoinTable(
-			name = "skpr_business_account_character_assoc",
-			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
-			inverseJoinColumns = @JoinColumn(name = "character_fk", referencedColumnName = "id"))
-	@WhereJoinTable(clause = "status = 'ACTIVE'")
-	protected Set<Character> characters;
 
 	@OneToOne(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")

@@ -94,9 +94,6 @@ public class TransformAccount {
 		if ( !ListUtils.isEmpty(ent.getAreaGroups()) ) {
 			dto.setAreaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()));
 		}
-		if ( !ListUtils.isEmpty(ent.getCharacters()) ) {
-			dto.setCharacters(new ArrayList<>(ent.getCharacters()));
-		}
 		if ( !ListUtils.isEmpty(ent.getPhotos()) ) {
 			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
 		}
@@ -112,7 +109,6 @@ public class TransformAccount {
 		dto.setLicences(new ArrayList<>(ent.getLicences()));
 		dto.setLanguages(new ArrayList<>(ent.getLanguages()));
 		dto.setAreaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()));
-		dto.setCharacters(new ArrayList<>(ent.getCharacters()));
 		return dto;
 	}
 

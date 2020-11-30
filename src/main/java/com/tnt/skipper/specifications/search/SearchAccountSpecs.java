@@ -10,7 +10,6 @@ import com.tnt.skipper.model.availability.AvailabilityItem;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.order.Order;
-import com.tnt.skipper.model.tag.Character;
 import org.springframework.data.jpa.domain.Specification;
 
 import javax.persistence.criteria.*;
@@ -50,14 +49,6 @@ public class SearchAccountSpecs {
 			query.distinct(true);
 			Join<Account, Language> join = root.join("languages", JoinType.LEFT);
 			return join.<String>get("code").in(langs);
-		};
-	}
-
-	public static Specification<Account> withCharacters(List<String> characters) {
-		return (root, query, criteriaBuilder) -> {
-			query.distinct(true);
-			Join<Account, Character> join = root.join("characters", JoinType.LEFT);
-			return join.<String>get("code").in(characters);
 		};
 	}
 
