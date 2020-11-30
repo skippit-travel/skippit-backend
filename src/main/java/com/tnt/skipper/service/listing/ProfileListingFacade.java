@@ -1,10 +1,10 @@
 package com.tnt.skipper.service.listing;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.account.business.assoc.UserBusinessAccountAssoc;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.account.business.BusinessAccountService;
+import com.tnt.skipper.service.account.business.AccountService;
 import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsService;
 import com.tnt.skipper.service.account.business.assoc.UserBusinessAccountAssocService;
 import com.tnt.skipper.transform.TransformBusinessAccount;
@@ -19,24 +19,24 @@ public class ProfileListingFacade {
 	public static final String SPRING_KEY = "com.tnt.skipper.service.listing.ProfileListingFacade";
 	private final Logger logger = LoggerFactory.getLogger(ProfileListingFacade.class);
 
-	private final BusinessAccountService businessAccountService;
+	private final AccountService accountService;
 	private final BusinessAccountAssocsService businessAccountAssocsService;
 	private final UserBusinessAccountAssocService userBusinessAccountAssocService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param businessAccountService BusinessAccountService
+	 * @param accountService BusinessAccountService
 	 * @param businessAccountAssocsService BusinessAccountAssocsService
 	 * @param userBusinessAccountAssocService UserBusinessAccountAssocService
 	 */
 	@Autowired
 	public ProfileListingFacade(
-			BusinessAccountService businessAccountService,
+			AccountService accountService,
 			BusinessAccountAssocsService businessAccountAssocsService,
 			UserBusinessAccountAssocService userBusinessAccountAssocService
 	) {
-		this.businessAccountService = businessAccountService;
+		this.accountService = accountService;
 		this.businessAccountAssocsService = businessAccountAssocsService;
 		this.userBusinessAccountAssocService = userBusinessAccountAssocService;
 	}
@@ -47,17 +47,17 @@ public class ProfileListingFacade {
 	 * @param dto Business account values to save
 	 * @return The updated business account
 	 */
-	public BusinessAccount saveProfile(User user, BusinessAccountDto dto) {
+	public Account saveProfile(User user, BusinessAccountDto dto) {
 
 		// Get the account from database
 		UserBusinessAccountAssoc userAccountAssoc = userBusinessAccountAssocService.findByUserId(user.getId());
-		BusinessAccount account = userAccountAssoc != null
+		Account account = userAccountAssoc != null
 				? userAccountAssoc.getAccount()
-				: new BusinessAccount();
+				: new Account();
 
 		// Copy values from dto to account
 		TransformBusinessAccount.copyFromDto(dto, account);
-		account = businessAccountService.save(account);
+		account = accountService.save(account);
 		logger.info("Update business account with id: {}", account.getId());
 
 		// If account id null associate new business account with user

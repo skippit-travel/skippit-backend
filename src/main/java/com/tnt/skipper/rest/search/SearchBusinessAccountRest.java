@@ -2,8 +2,8 @@ package com.tnt.skipper.rest.search;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.search.Filters;
-import com.tnt.skipper.model.account.business.BusinessAccount;
-import com.tnt.skipper.service.account.business.BusinessAccountService;
+import com.tnt.skipper.model.account.business.Account;
+import com.tnt.skipper.service.account.business.AccountService;
 import com.tnt.skipper.transform.TransformBusinessAccount;
 import com.tnt.skipper.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,16 +25,16 @@ import java.util.List;
 @RequestMapping(value = "${skippit.rest.api-url}/search/business-accounts")
 public class SearchBusinessAccountRest {
 
-	private BusinessAccountService businessAccountService;
+	private AccountService accountService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param businessAccountService
+	 * @param accountService
 	 */
 	@Autowired
-	public SearchBusinessAccountRest(BusinessAccountService businessAccountService) {
-		this.businessAccountService = businessAccountService;
+	public SearchBusinessAccountRest(AccountService accountService) {
+		this.accountService = accountService;
 	}
 
 	/**
@@ -49,7 +49,7 @@ public class SearchBusinessAccountRest {
 			Filters filters,
 			@RequestParam(name = "page", required = false) Integer page,
 			@RequestParam(name = "size", required = false) Integer size) {
-		Page<BusinessAccountDto> accounts = businessAccountService.search(filters, page != null ? page : 0, size != null ? size : 6);
+		Page<BusinessAccountDto> accounts = accountService.search(filters, page != null ? page : 0, size != null ? size : 6);
 		return ResponseEntity.ok(accounts);
 	}
 
@@ -60,7 +60,7 @@ public class SearchBusinessAccountRest {
 	 */
 	@GetMapping(value = "/{id}")
 	public ResponseEntity<?> get(@PathVariable Long id) {
-		BusinessAccount account = businessAccountService.getActiveById(id);
+		Account account = accountService.getActiveById(id);
 		if ( account == null ) return ResponseEntity.status(HttpStatus.NOT_FOUND).body(HttpStatus.NOT_FOUND);
 		return ResponseEntity.ok(TransformBusinessAccount.toDto(account));
 	}
@@ -83,7 +83,7 @@ public class SearchBusinessAccountRest {
 		LocalDate stop = date.plusDays(daysCount - 1);
 		List<LocalDate> days = DateUtils.getDateRange(date, stop);
 
-		Long price = businessAccountService.getBookAccountPrice(id, days);
+		Long price = accountService.getBookAccountPrice(id, days);
 
 		return ResponseEntity.ok(price);
 	}
@@ -106,7 +106,7 @@ public class SearchBusinessAccountRest {
 			LocalDate to) {
 
 		List<LocalDate> days = DateUtils.getDateRange(from, to);
-		Long price = businessAccountService.getBookAccountPrice(id, days);
+		Long price = accountService.getBookAccountPrice(id, days);
 
 		return ResponseEntity.ok(price);
 	}

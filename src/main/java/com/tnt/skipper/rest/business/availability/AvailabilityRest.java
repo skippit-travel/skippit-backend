@@ -4,11 +4,11 @@ import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.availability.AvailabilityConfigDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.service.account.business.BusinessAccountService;
+import com.tnt.skipper.service.account.business.AccountService;
 import com.tnt.skipper.service.availability.AvailabilityConfigService;
 import com.tnt.skipper.service.availability.AvailabilityService;
 import com.tnt.skipper.transform.TransformAvailbilityConfig;
@@ -32,24 +32,24 @@ import java.util.stream.Collectors;
 public class AvailabilityRest {
 
 	private final AvailabilityService availabilityService;
-	private final BusinessAccountService businessAccountService;
+	private final AccountService accountService;
 	private final AvailabilityConfigService availabilityConfigService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param availabilityService AvailabilityService
-	 * @param businessAccountService BusinessAccountService
+	 * @param accountService BusinessAccountService
 	 * @param availabilityConfigService AvailabilityConfigService
 	 */
 	@Autowired
 	public AvailabilityRest(
 			AvailabilityService availabilityService,
-			BusinessAccountService businessAccountService,
+			AccountService accountService,
 			AvailabilityConfigService availabilityConfigService
 	) {
 		this.availabilityService = availabilityService;
-		this.businessAccountService = businessAccountService;
+		this.accountService = accountService;
 		this.availabilityConfigService = availabilityConfigService;
 	}
 
@@ -62,7 +62,7 @@ public class AvailabilityRest {
 	public ResponseEntity<Object> get(@CurrentUser AuthUser user) {
 
 		// Find the availabilities for user's account
-		BusinessAccount account = businessAccountService.findByUser(user.getId());
+		Account account = accountService.findByUser(user.getId());
 		AvailabilityConfig availabilityConfig = account.getAvailabilityConfig();
 
 		// Send the response
@@ -80,7 +80,7 @@ public class AvailabilityRest {
 	public ResponseEntity<Object> get(@RequestParam Long accountId) {
 
 		// Find the availabilities for user's account by id
-		BusinessAccount account = businessAccountService.findOne(accountId);
+		Account account = accountService.findOne(accountId);
 		AvailabilityConfig availabilityConfig = account.getAvailabilityConfig();
 
 		// Send the response
@@ -96,7 +96,7 @@ public class AvailabilityRest {
 	@PostMapping
 	public ResponseEntity<Object> post(@CurrentUser AuthUser user, @RequestBody @Valid AvailabilityConfigDto dto) {
 
-		BusinessAccount account = businessAccountService.findByUser(user.getId());
+		Account account = accountService.findByUser(user.getId());
 
 		if ( dto.getId() != null ) {
 

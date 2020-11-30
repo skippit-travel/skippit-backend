@@ -48,7 +48,7 @@ import java.util.Set;
             @Parameter(name = "increment_size", value = "1")
     }
 )
-public class BusinessAccount extends BaseModel {
+public class Account extends BaseModel {
 
 	@Column(name = "bio", columnDefinition="TEXT")
     protected String bio;

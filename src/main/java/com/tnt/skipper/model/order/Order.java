@@ -1,6 +1,6 @@
 package com.tnt.skipper.model.order;
 
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.user.User;
 import lombok.Data;
@@ -52,7 +52,7 @@ public class Order extends BaseModel {
 
 	@ManyToOne
 	@JoinColumn(name = "account_fk")
-	private BusinessAccount account;
+	private Account account;
 
 	@Column(name = "braintree_id")
 	private String braintreeId;

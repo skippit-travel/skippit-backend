@@ -2,7 +2,7 @@ package com.tnt.skipper.service.account.business.assoc;
 
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
 import com.tnt.skipper.model.account.business.assoc.*;
 import com.tnt.skipper.model.area.AreaGroup;
@@ -83,7 +83,7 @@ public class BusinessAccountAssocsService {
 	 * @param account
 	 * @param types
 	 */
-	public void createTypeAssociations(BusinessAccount account, List<BusinessAccountType> types) {
+	public void createTypeAssociations(Account account, List<BusinessAccountType> types) {
 		List<BusinessAccountTypeAssoc> typeAssocs = types.stream().map(type -> new BusinessAccountTypeAssoc(account, type)).collect(Collectors.toList());
 		businessAccountTypeAssocRepo.saveAll(typeAssocs);
 		logger.info("Created association between account: " + account.getId() +
@@ -95,7 +95,7 @@ public class BusinessAccountAssocsService {
 	 * @param account
 	 * @param licenceIds
 	 */
-	public void createLicenceAssociations(BusinessAccount account, List<Long> licenceIds) {
+	public void createLicenceAssociations(Account account, List<Long> licenceIds) {
 		List<Licence> licences = licenceRepo.findByIdIn(licenceIds);
 		List<BusinessAccountLicenceAssoc> licenceAssocs = licences.stream().map(licence -> new BusinessAccountLicenceAssoc(account, licence)).collect(Collectors.toList());
 		businessAccountLicenceAssocRepo.saveAll(licenceAssocs);
@@ -108,7 +108,7 @@ public class BusinessAccountAssocsService {
 	 * @param account
 	 * @param langIds
 	 */
-	public void createLanguageAssociations(BusinessAccount account, List<Long> langIds) {
+	public void createLanguageAssociations(Account account, List<Long> langIds) {
 		List<Language> langs = languageRepo.findByIdIn(langIds);
 		List<BusinessAccountLanguageAssoc> langAssocs = langs.stream().map(lang -> new BusinessAccountLanguageAssoc(account, lang)).collect(Collectors.toList());
 		businessAccountLanguageAssocRepo.saveAll(langAssocs);
@@ -121,7 +121,7 @@ public class BusinessAccountAssocsService {
 	 * @param account
 	 * @param areaGroupIds
 	 */
-	public void createAreaGroupAssociations(BusinessAccount account, List<Long> areaGroupIds) {
+	public void createAreaGroupAssociations(Account account, List<Long> areaGroupIds) {
 		List<AreaGroup> areaGroups = areaGroupRepo.findByIdIn(areaGroupIds);
 		List<BusinessAccountAreaGroupAssoc> workingAreaAssocs = areaGroups.stream().map(areaGroup -> new BusinessAccountAreaGroupAssoc(account, areaGroup)).collect(Collectors.toList());
 		businessAccountAreaGroupAssocRepo.saveAll(workingAreaAssocs);
@@ -134,7 +134,7 @@ public class BusinessAccountAssocsService {
 	 * @param account
 	 * @param characterIds
 	 */
-	public void createCharacterAssociations(BusinessAccount account, List<Long> characterIds) {
+	public void createCharacterAssociations(Account account, List<Long> characterIds) {
 		List<Character> characters = characterRepo.findByIdIn(characterIds);
 		List<BusinessAccountCharacterAssoc> characterAssocs = characters.stream().map(character -> new BusinessAccountCharacterAssoc(account, character)).collect(Collectors.toList());
 		businessAccountCharacterAssocRepo.saveAll(characterAssocs);
@@ -147,7 +147,7 @@ public class BusinessAccountAssocsService {
 	 * @param account
 	 * @param types
 	 */
-	public void updateTypeAssociations(BusinessAccount account, List<BusinessAccountType> types) {
+	public void updateTypeAssociations(Account account, List<BusinessAccountType> types) {
 		List<BusinessAccountTypeAssoc> typeAssocs = businessAccountTypeAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
 
 		// Delete the old associations
@@ -175,7 +175,7 @@ public class BusinessAccountAssocsService {
 	 * @param account
 	 * @param licences
 	 */
-	public void updateLicenceAssociations(BusinessAccount account, List<Licence> licences) {
+	public void updateLicenceAssociations(Account account, List<Licence> licences) {
 		List<BusinessAccountLicenceAssoc> licenceAssocs = businessAccountLicenceAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
 
 		List<Long> licenceIds = licences
@@ -208,7 +208,7 @@ public class BusinessAccountAssocsService {
 	 * @param account
 	 * @param languages
 	 */
-	public void updateLanguageAssociations(BusinessAccount account, List<Language> languages) {
+	public void updateLanguageAssociations(Account account, List<Language> languages) {
 		List<BusinessAccountLanguageAssoc> langAssocs = businessAccountLanguageAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
 
 		List<Long> langIds = languages
@@ -241,7 +241,7 @@ public class BusinessAccountAssocsService {
 	 * @param account
 	 * @param areaGroups
 	 */
-	public void updateAreaGroupAssociations(BusinessAccount account, List<AreaGroupDto> areaGroups) {
+	public void updateAreaGroupAssociations(Account account, List<AreaGroupDto> areaGroups) {
 		List<BusinessAccountAreaGroupAssoc> areaGroupAssocs = businessAccountAreaGroupAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
 
 		List<Long> areaGroupIds = areaGroups
@@ -274,7 +274,7 @@ public class BusinessAccountAssocsService {
 	 * @param account
 	 * @param characters
 	 */
-	public void updateCharactersAssociations(BusinessAccount account, List<Character> characters) {
+	public void updateCharactersAssociations(Account account, List<Character> characters) {
 		List<BusinessAccountCharacterAssoc> characterAssocs = businessAccountCharacterAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
 
 		List<Long> characterIds = characters

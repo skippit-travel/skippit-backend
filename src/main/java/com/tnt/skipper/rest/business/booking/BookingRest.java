@@ -3,9 +3,9 @@ package com.tnt.skipper.rest.business.booking;
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.order.OrderDto;
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.order.Order;
-import com.tnt.skipper.service.account.business.BusinessAccountService;
+import com.tnt.skipper.service.account.business.AccountService;
 import com.tnt.skipper.service.order.OrderService;
 import com.tnt.skipper.transform.TransformOrder;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,18 +28,18 @@ import java.util.stream.Collectors;
 public class BookingRest {
 
 	private final OrderService orderService;
-	private final BusinessAccountService businessAccountService;
+	private final AccountService accountService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param orderService OrderService
-	 * @param businessAccountService BusinessAccountService
+	 * @param accountService BusinessAccountService
 	 */
 	@Autowired
-	public BookingRest(OrderService orderService, BusinessAccountService businessAccountService) {
+	public BookingRest(OrderService orderService, AccountService accountService) {
 		this.orderService = orderService;
-		this.businessAccountService = businessAccountService;
+		this.accountService = accountService;
 	}
 
 	/**
@@ -50,7 +50,7 @@ public class BookingRest {
 	@GetMapping
 	public ResponseEntity<Object> get(@CurrentUser AuthUser user) {
 
-		BusinessAccount account = businessAccountService.findByUser(user.getId());
+		Account account = accountService.findByUser(user.getId());
 		List<Order> orders = orderService.findForAccount(account.getId());
 
 		if ( orders == null ) {

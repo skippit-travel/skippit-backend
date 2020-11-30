@@ -1,7 +1,7 @@
 package com.tnt.skipper.model.account.business.assoc;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.language.Language;
 import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
@@ -34,7 +34,7 @@ public class BusinessAccountLanguageAssoc extends BaseModel {
 
     @ManyToOne
     @JoinColumn(name = "account_fk")
-    private BusinessAccount account;
+    private Account account;
 
     @ManyToOne
     @JoinColumn(name = "language_fk")
@@ -52,7 +52,7 @@ public class BusinessAccountLanguageAssoc extends BaseModel {
      * @param account
      * @param language
      */
-    public BusinessAccountLanguageAssoc(BusinessAccount account, Language language) {
+    public BusinessAccountLanguageAssoc(Account account, Language language) {
         this.account = account;
         this.language = language;
     }

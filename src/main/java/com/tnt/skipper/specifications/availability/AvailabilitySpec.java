@@ -1,6 +1,6 @@
 package com.tnt.skipper.specifications.availability;
 
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.availability.AvailabilityItem;
@@ -50,7 +50,7 @@ public class AvailabilitySpec {
 
             // Join with Order table
             Join<Availability, AvailabilityConfig> configJoin = root.join("availabilityConfig", JoinType.LEFT);
-            Join<AvailabilityConfig, BusinessAccount> accountJoin = configJoin.join("account", JoinType.LEFT);
+            Join<AvailabilityConfig, Account> accountJoin = configJoin.join("account", JoinType.LEFT);
 
             // Filter days
             List<Predicate> preds = new ArrayList<>();

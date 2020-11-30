@@ -1,7 +1,7 @@
 package com.tnt.skipper.model.account.business.assoc;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.licence.Licence;
 import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
@@ -34,7 +34,7 @@ public class BusinessAccountLicenceAssoc extends BaseModel {
 
 	@ManyToOne
 	@JoinColumn(name = "account_fk")
-	private BusinessAccount account;
+	private Account account;
 
 	@ManyToOne
 	@JoinColumn(name = "licence_fk")
@@ -52,7 +52,7 @@ public class BusinessAccountLicenceAssoc extends BaseModel {
 	 * @param account
 	 * @param licence
 	 */
-	public BusinessAccountLicenceAssoc(BusinessAccount account, Licence licence) {
+	public BusinessAccountLicenceAssoc(Account account, Licence licence) {
 		this.account = account;
 		this.licence = licence;
 	}

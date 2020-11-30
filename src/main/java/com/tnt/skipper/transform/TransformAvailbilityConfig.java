@@ -1,7 +1,7 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.availability.AvailabilityConfigDto;
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 
 import java.util.stream.Collectors;
@@ -19,7 +19,7 @@ public class TransformAvailbilityConfig {
 	 * @param dto
 	 * @return
 	 */
-	public static AvailabilityConfig fromDto(BusinessAccount account, AvailabilityConfigDto dto) {
+	public static AvailabilityConfig fromDto(Account account, AvailabilityConfigDto dto) {
 		AvailabilityConfig ent = new AvailabilityConfig();
 		ent.setId(dto.getId());
 		ent.setMinDays(dto.getMinDays());

@@ -1,6 +1,6 @@
 package com.tnt.skipper.model.account.business.assoc;
 
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
@@ -34,7 +34,7 @@ public class BusinessAccountAreaGroupAssoc extends BaseModel {
 
     @ManyToOne
     @JoinColumn(name = "account_fk")
-    private BusinessAccount account;
+    private Account account;
 
     @ManyToOne
     @JoinColumn(name = "area_group_fk")
@@ -52,7 +52,7 @@ public class BusinessAccountAreaGroupAssoc extends BaseModel {
      * @param account
      * @param areaGroup
      */
-    public BusinessAccountAreaGroupAssoc(BusinessAccount account, AreaGroup areaGroup) {
+    public BusinessAccountAreaGroupAssoc(Account account, AreaGroup areaGroup) {
         this.account = account;
         this.areaGroup = areaGroup;
     }

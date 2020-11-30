@@ -4,7 +4,7 @@ import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.account.business.BusinessAccountService;
+import com.tnt.skipper.service.account.business.AccountService;
 import com.tnt.skipper.service.user.UserService;
 import com.tnt.skipper.transform.TransformUser;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,18 +28,18 @@ import java.util.stream.StreamSupport;
 public class UserRest {
 
     private final UserService userService;
-    private final BusinessAccountService businessAccountService;
+    private final AccountService accountService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param userService UserService
-	 * @param businessAccountService BusinessAccountService
+	 * @param accountService BusinessAccountService
 	 */
 	@Autowired
-	public UserRest(UserService userService, BusinessAccountService businessAccountService) {
+	public UserRest(UserService userService, AccountService accountService) {
     	this.userService = userService;
-    	this.businessAccountService = businessAccountService;
+    	this.accountService = accountService;
 	}
 
 	/**
@@ -64,7 +64,7 @@ public class UserRest {
     public ResponseEntity<Object> delete(@CurrentUser AuthUser user) {
 
 		// Delete account with associations and user
-		businessAccountService.deleteAccount(user.getId());
+		accountService.deleteAccount(user.getId());
     	userService.delete(user.getId());
 
     	// Send the response

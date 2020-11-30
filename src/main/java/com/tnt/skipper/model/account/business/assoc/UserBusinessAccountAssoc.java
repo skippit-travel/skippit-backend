@@ -1,7 +1,7 @@
 package com.tnt.skipper.model.account.business.assoc;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.user.User;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -42,7 +42,7 @@ public class UserBusinessAccountAssoc extends BaseModel {
 
     @ManyToOne
     @JoinColumn(name = "account_fk")
-    private BusinessAccount account;
+    private Account account;
 
     /**
      * Default Constructor
@@ -56,7 +56,7 @@ public class UserBusinessAccountAssoc extends BaseModel {
      * @param user
      * @param account
      */
-    public UserBusinessAccountAssoc(User user, BusinessAccount account) {
+    public UserBusinessAccountAssoc(User user, Account account) {
         this.user = user;
         this.account = account;
     }

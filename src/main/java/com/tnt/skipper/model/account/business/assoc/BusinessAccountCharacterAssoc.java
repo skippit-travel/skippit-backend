@@ -1,6 +1,6 @@
 package com.tnt.skipper.model.account.business.assoc;
 
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.tag.Character;
 import lombok.Data;
@@ -34,7 +34,7 @@ public class BusinessAccountCharacterAssoc extends BaseModel {
 
 	@ManyToOne
 	@JoinColumn(name = "account_fk")
-	private BusinessAccount account;
+	private Account account;
 
 	@ManyToOne
 	@JoinColumn(name = "character_fk")
@@ -52,7 +52,7 @@ public class BusinessAccountCharacterAssoc extends BaseModel {
 	 * @param account
 	 * @param character
 	 */
-	public BusinessAccountCharacterAssoc(BusinessAccount account, Character character) {
+	public BusinessAccountCharacterAssoc(Account account, Character character) {
 		this.account = account;
 		this.character = character;
 	}

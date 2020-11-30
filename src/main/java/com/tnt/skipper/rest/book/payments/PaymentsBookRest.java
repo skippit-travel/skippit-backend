@@ -5,13 +5,13 @@ import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.order.OrderDto;
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityItem;
 import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.account.business.BusinessAccountService;
+import com.tnt.skipper.service.account.business.AccountService;
 import com.tnt.skipper.service.availability.AvailabilityService;
 import com.tnt.skipper.service.order.OrderService;
 import com.tnt.skipper.transform.TransformBusinessAccount;
@@ -38,20 +38,20 @@ public class PaymentsBookRest {
 
 	private final OrderService orderService;
 	private final AvailabilityService availabilityService;
-	private final BusinessAccountService businessAccountService;
+	private final AccountService accountService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param orderService OrderService
 	 * @param availabilityService AvailabilityService
-	 * @param businessAccountService BusinessAccountService
+	 * @param accountService BusinessAccountService
 	 */
 	@Autowired
-	public PaymentsBookRest(OrderService orderService, AvailabilityService availabilityService, BusinessAccountService businessAccountService) {
+	public PaymentsBookRest(OrderService orderService, AvailabilityService availabilityService, AccountService accountService) {
 		this.orderService = orderService;
 		this.availabilityService = availabilityService;
-		this.businessAccountService = businessAccountService;
+		this.accountService = accountService;
 	}
 
 	/**
@@ -73,10 +73,10 @@ public class PaymentsBookRest {
 	) {
 
 		List<LocalDate> days = DateUtils.getDateRange(from, to);
-		BusinessAccount businessAccount = businessAccountService.getActiveOverviewById(account, days);
+		Account businessAccount = accountService.getActiveOverviewById(account, days);
 		if ( businessAccount == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
 
-		Long price = businessAccountService.getBookAccountPrice(account, days);
+		Long price = accountService.getBookAccountPrice(account, days);
 
 		BusinessAccountDto dto = TransformBusinessAccount.toBookOverviewDto(businessAccount);
 		dto.setEurocents(price);

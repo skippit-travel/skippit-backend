@@ -1,6 +1,6 @@
 package com.tnt.skipper.model.availability;
 
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -43,9 +43,9 @@ public class AvailabilityConfig extends BaseModel {
 	@Column(name = "require_approval")
 	private Boolean requireApproval = Boolean.FALSE;
 
-	@ManyToOne
+	@OneToOne
 	@JoinColumn(name = "account_fk")
-	private BusinessAccount account;
+	private Account account;
 
 	@OneToMany(cascade = { CascadeType.ALL }, fetch = FetchType.LAZY, mappedBy = "availabilityConfig")
 //	@Where(clause = "status = 'AVAILABLE'")

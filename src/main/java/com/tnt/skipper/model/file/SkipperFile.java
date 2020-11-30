@@ -1,8 +1,7 @@
 package com.tnt.skipper.model.file;
 
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.user.User;
 import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
@@ -64,7 +63,7 @@ public class SkipperFile extends BaseModel {
 
 	@ManyToOne
 	@JoinColumn(name = "account_fk")
-	private BusinessAccount account;
+	private Account account;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "type")

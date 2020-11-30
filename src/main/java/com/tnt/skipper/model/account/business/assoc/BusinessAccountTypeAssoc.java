@@ -1,7 +1,7 @@
 package com.tnt.skipper.model.account.business.assoc;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
 import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
@@ -33,7 +33,7 @@ public class BusinessAccountTypeAssoc extends BaseModel {
 
 	@ManyToOne
 	@JoinColumn(name = "account_fk")
-	private BusinessAccount account;
+	private Account account;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "type")
@@ -51,7 +51,7 @@ public class BusinessAccountTypeAssoc extends BaseModel {
 	 * @param account
 	 * @param type
 	 */
-	public BusinessAccountTypeAssoc(BusinessAccount account, BusinessAccountType type) {
+	public BusinessAccountTypeAssoc(Account account, BusinessAccountType type) {
 		this.account = account;
 		this.type = type;
 	}

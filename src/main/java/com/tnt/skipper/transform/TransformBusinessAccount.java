@@ -1,7 +1,7 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.account.business.BusinessAccountDto;
-import com.tnt.skipper.model.account.business.BusinessAccount;
+import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.account.business.assoc.BusinessAccountTypeAssoc;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.utils.ListUtils;
@@ -28,9 +28,9 @@ public class TransformBusinessAccount {
 	 * @param dto Dto to be transformed
 	 * @return The transformed BusinessAccount
 	 */
-	public static BusinessAccount fromDto(BusinessAccountDto dto) {
+	public static Account fromDto(BusinessAccountDto dto) {
 		if ( dto == null ) return null;
-		BusinessAccount ent = new BusinessAccount();
+		Account ent = new Account();
 		ent = TransformBase.fromDto(ent, dto);
 		ent.setBio(StringUtils.trimWhitespace(dto.getBio()));
 		ent.setPhone(StringUtils.trimWhitespace(dto.getPhone()));
@@ -42,7 +42,7 @@ public class TransformBusinessAccount {
 	 *
 	 * @return
 	 */
-	public static BusinessAccountDto toDtoMin(BusinessAccount ent) {
+	public static BusinessAccountDto toDtoMin(Account ent) {
 		BusinessAccountDto dto = new BusinessAccountDto();
 		return TransformBusinessAccount.toDtoMin(dto, ent);
 	}
@@ -53,7 +53,7 @@ public class TransformBusinessAccount {
 	 * @param ent
 	 * @return
 	 */
-	public static BusinessAccountDto toDtoMin(BusinessAccountDto dto, BusinessAccount ent) {
+	public static BusinessAccountDto toDtoMin(BusinessAccountDto dto, Account ent) {
 		dto = TransformBase.toDto(dto, ent);
 		dto.setStatus(ent.getStatus());
 		dto.setBio(ent.getBio());
@@ -79,7 +79,7 @@ public class TransformBusinessAccount {
 	 *
 	 * @return
 	 */
-	public static BusinessAccountDto toDto(BusinessAccount ent) {
+	public static BusinessAccountDto toDto(Account ent) {
 		if ( ent == null ) return null;
 		BusinessAccountDto dto = TransformBusinessAccount.toDtoMin(ent);
 		if ( ent.getAvailabilityConfig() != null ) {
@@ -107,7 +107,7 @@ public class TransformBusinessAccount {
 	 *
 	 * @return
 	 */
-	public static BusinessAccountDto setDto(BusinessAccountDto dto, BusinessAccount ent) {
+	public static BusinessAccountDto setDto(BusinessAccountDto dto, Account ent) {
 		dto = TransformBusinessAccount.toDtoMin(dto, ent);
 		dto.setLicences(new ArrayList<>(ent.getLicences()));
 		dto.setLanguages(new ArrayList<>(ent.getLanguages()));
@@ -121,7 +121,7 @@ public class TransformBusinessAccount {
 	 * @param dto Dto from which to copy
 	 * @param ent Entity to which to copy
 	 */
-	public static void copyFromDto(BusinessAccountDto dto, BusinessAccount ent) {
+	public static void copyFromDto(BusinessAccountDto dto, Account ent) {
 		if ( !StringUtils.isEmpty(dto.getBio()) ) ent.setBio(dto.getBio());
 		if ( !StringUtils.isEmpty(dto.getPhone()) )ent.setPhone(dto.getPhone());
 		if ( dto.getBirthday() != null ) ent.setBirthday(dto.getBirthday());
@@ -131,7 +131,7 @@ public class TransformBusinessAccount {
 	 *
 	 * @param ent
 	 */
-	public static BusinessAccountDto toBookOverviewDto(BusinessAccount ent) {
+	public static BusinessAccountDto toBookOverviewDto(Account ent) {
 		BusinessAccountDto dto = new BusinessAccountDto();
 		dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
 		if ( !ListUtils.isEmpty(ent.getUsers()) ) {
