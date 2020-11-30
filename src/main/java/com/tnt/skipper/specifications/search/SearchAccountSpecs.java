@@ -1,4 +1,4 @@
-package com.tnt.skipper.specifications.search.account.business;
+package com.tnt.skipper.specifications.search;
 
 import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.account.business.BusinessAccountType;
@@ -23,7 +23,12 @@ import java.util.List;
  * @author TnT
  *
  */
-public class SearchBusinessAccountSpecs {
+public class SearchAccountSpecs {
+
+	/**
+	 * Private constructor to hide the public implicit one
+	 */
+	private SearchAccountSpecs() {}
 
     public static Specification<Account> id(Long id) {
         return (root, query, criteriaBuilder) -> {
@@ -100,7 +105,7 @@ public class SearchBusinessAccountSpecs {
 	}
 
 	private static Predicate getDateSub(
-			CriteriaQuery query,
+			CriteriaQuery<?> query,
 			CriteriaBuilder criteriaBuilder,
 			Root<Account> root,
 			LocalDate date) {

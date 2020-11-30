@@ -12,7 +12,7 @@ import com.tnt.skipper.repository.user.UserRepository;
 import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsService;
 import com.tnt.skipper.specifications.base.BaseModelSpecs;
-import com.tnt.skipper.specifications.search.account.business.SearchBusinessAccountSpecs;
+import com.tnt.skipper.specifications.search.SearchAccountSpecs;
 import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.utils.DateUtils;
 import com.tnt.skipper.utils.ListUtils;
@@ -95,24 +95,24 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 		Specification<Account> specs = Specification.where(BaseModelSpecs.isActive());
 		if ( filters != null ) {
 			if ( !ListUtils.isEmpty(filters.getTypes()) ) {
-				specs = specs.and(SearchBusinessAccountSpecs.hasTypes(filters.getTypes()));
+				specs = specs.and(SearchAccountSpecs.hasTypes(filters.getTypes()));
 			}
 			if ( !ListUtils.isEmpty(filters.getLanguages()) ) {
-				specs = specs.and(SearchBusinessAccountSpecs.speaks(filters.getLanguages()));
+				specs = specs.and(SearchAccountSpecs.speaks(filters.getLanguages()));
 			}
 			if ( !ListUtils.isEmpty(filters.getCharacters()) ) {
-				specs = specs.and(SearchBusinessAccountSpecs.withCharacters(filters.getCharacters()));
+				specs = specs.and(SearchAccountSpecs.withCharacters(filters.getCharacters()));
 			}
 			if ( !ListUtils.isEmpty(filters.getWorkingAreas()) ) {
-				specs = specs.and(SearchBusinessAccountSpecs.worksIn(filters.getWorkingAreas()));
+				specs = specs.and(SearchAccountSpecs.worksIn(filters.getWorkingAreas()));
 			}
 			if ( filters.getDays() != null ) {
-				specs = specs.and(SearchBusinessAccountSpecs.daysRange(filters.getDays()));
+				specs = specs.and(SearchAccountSpecs.daysRange(filters.getDays()));
 			}
 			if ( filters.getDate() != null ) {
 				LocalDate start = filters.getDate();
 				LocalDate stop = start.plusDays(filters.getDays() - 1);
-				specs = specs.and(SearchBusinessAccountSpecs.available(DateUtils.getDateRange(start, stop)));
+				specs = specs.and(SearchAccountSpecs.available(DateUtils.getDateRange(start, stop)));
 			}
 		}
 
@@ -143,7 +143,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 		Specification<Account> specs = Specification
 				.where(BaseModelSpecs.isActive())
 				.and(BaseModelSpecs.withId(id))
-				.and(SearchBusinessAccountSpecs.available(days));
+				.and(SearchAccountSpecs.available(days));
 		Optional<Account> account = getRepo().findOne(specs);
 
 		return account.isPresent() ? account.get() : null;
