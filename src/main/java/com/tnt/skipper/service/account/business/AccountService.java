@@ -10,7 +10,7 @@ import com.tnt.skipper.repository.account.business.AccountRepository;
 import com.tnt.skipper.repository.account.business.assoc.UserAccountAssocRepository;
 import com.tnt.skipper.repository.user.UserRepository;
 import com.tnt.skipper.service.AbstractService;
-import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsService;
+import com.tnt.skipper.service.account.business.assoc.AccountAssocsService;
 import com.tnt.skipper.specifications.base.BaseModelSpecs;
 import com.tnt.skipper.specifications.search.SearchAccountSpecs;
 import com.tnt.skipper.transform.TransformAccount;
@@ -51,7 +51,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	private final UserRepository userRepo;
 	private final AccountRepository businessAccountRepo;
 	private final UserAccountAssocRepository userAccountAssocRepo;
-	private final BusinessAccountAssocsService businessAccountAssocsService;
+	private final AccountAssocsService accountAssocsService;
 
 
 	/**
@@ -62,7 +62,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @param userRepo UserRepository
 	 * @param businessAccountRepo BusinessAccountRepository
 	 * @param userAccountAssocRepo UserBusinessAccountAssocRepository
-	 * @param businessAccountAssocsService BusinessAccountAssocsService
+	 * @param accountAssocsService BusinessAccountAssocsService
 	 */
 	@Autowired
 	public AccountService(
@@ -71,14 +71,14 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 			UserRepository userRepo,
 			AccountRepository businessAccountRepo,
 			UserAccountAssocRepository userAccountAssocRepo,
-			BusinessAccountAssocsService businessAccountAssocsService
+			AccountAssocsService accountAssocsService
 	) {
 		super(repo);
 		this.validator = validator;
 		this.userRepo = userRepo;
 		this.businessAccountRepo = businessAccountRepo;
 		this.userAccountAssocRepo = userAccountAssocRepo;
-		this.businessAccountAssocsService = businessAccountAssocsService;
+		this.accountAssocsService = accountAssocsService;
 	}
 
 	/**
@@ -235,9 +235,9 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @param dto
 	 */
 	public void updateCharacteristics(Account account, BusinessAccountDto dto) {
-		businessAccountAssocsService.updateTypeAssociations(account, dto.getTypes());
-		businessAccountAssocsService.updateLanguageAssociations(account, dto.getLanguages());
-		businessAccountAssocsService.updateAreaGroupAssociations(account, dto.getAreaGroups());
+		accountAssocsService.updateTypeAssociations(account, dto.getTypes());
+		accountAssocsService.updateLanguageAssociations(account, dto.getLanguages());
+		accountAssocsService.updateAreaGroupAssociations(account, dto.getAreaGroups());
 	}
 
 	/**
@@ -246,7 +246,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @param dto
 	 */
 	public void updateLicence(Account account, BusinessAccountDto dto) {
-		businessAccountAssocsService.updateLicenceAssociations(account, dto.getLicences());
+		accountAssocsService.updateLicenceAssociations(account, dto.getLicences());
 	}
 
 	/**
@@ -255,7 +255,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @param dto
 	 */
 	public void updateCharacter(Account account, BusinessAccountDto dto) {
-		businessAccountAssocsService.updateCharactersAssociations(account, dto.getCharacters());
+		accountAssocsService.updateCharactersAssociations(account, dto.getCharacters());
 	}
 
 	/**
@@ -310,7 +310,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @param accountId The account to be deleted
 	 */
 	public void deleteAccount(Long accountId) {
-		businessAccountAssocsService.deleteAssociations(accountId);
+		accountAssocsService.deleteAssociations(accountId);
 		userAccountAssocRepo.markDeleteByAccountId(accountId);
 		businessAccountRepo.markDeleted(accountId);
 	}

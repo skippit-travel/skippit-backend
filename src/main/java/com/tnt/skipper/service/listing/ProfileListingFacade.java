@@ -5,7 +5,7 @@ import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.account.business.assoc.UserAccountAssoc;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.business.AccountService;
-import com.tnt.skipper.service.account.business.assoc.BusinessAccountAssocsService;
+import com.tnt.skipper.service.account.business.assoc.AccountAssocsService;
 import com.tnt.skipper.service.account.business.assoc.UserAccountAssocService;
 import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.utils.ListUtils;
@@ -20,24 +20,24 @@ public class ProfileListingFacade {
 	private final Logger logger = LoggerFactory.getLogger(ProfileListingFacade.class);
 
 	private final AccountService accountService;
-	private final BusinessAccountAssocsService businessAccountAssocsService;
+	private final AccountAssocsService accountAssocsService;
 	private final UserAccountAssocService userAccountAssocService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param accountService BusinessAccountService
-	 * @param businessAccountAssocsService BusinessAccountAssocsService
+	 * @param accountAssocsService BusinessAccountAssocsService
 	 * @param userAccountAssocService UserBusinessAccountAssocService
 	 */
 	@Autowired
 	public ProfileListingFacade(
 			AccountService accountService,
-			BusinessAccountAssocsService businessAccountAssocsService,
+			AccountAssocsService accountAssocsService,
 			UserAccountAssocService userAccountAssocService
 	) {
 		this.accountService = accountService;
-		this.businessAccountAssocsService = businessAccountAssocsService;
+		this.accountAssocsService = accountAssocsService;
 		this.userAccountAssocService = userAccountAssocService;
 	}
 
@@ -68,16 +68,16 @@ public class ProfileListingFacade {
 		}
 
 		if ( !ListUtils.isEmpty(dto.getTypes()) ) {
-			businessAccountAssocsService.updateTypeAssociations(account, dto.getTypes());
+			accountAssocsService.updateTypeAssociations(account, dto.getTypes());
 		}
 		if ( !ListUtils.isEmpty(dto.getLanguages()) ) {
-			businessAccountAssocsService.updateLanguageAssociations(account, dto.getLanguages());
+			accountAssocsService.updateLanguageAssociations(account, dto.getLanguages());
 		}
 		if ( !ListUtils.isEmpty(dto.getAreaGroups()) ) {
-			businessAccountAssocsService.updateAreaGroupAssociations(account, dto.getAreaGroups());
+			accountAssocsService.updateAreaGroupAssociations(account, dto.getAreaGroups());
 		}
 		if ( !ListUtils.isEmpty(dto.getLicences()) ) {
-			businessAccountAssocsService.updateLicenceAssociations(account, dto.getLicences());
+			accountAssocsService.updateLicenceAssociations(account, dto.getLicences());
 		}
 
 		return account;
