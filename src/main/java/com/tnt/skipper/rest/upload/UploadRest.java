@@ -1,30 +1,20 @@
-package com.tnt.skipper.rest.business.account;
+package com.tnt.skipper.rest.upload;
 
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
-import com.tnt.skipper.dto.account.business.BusinessAccountDto;
 import com.tnt.skipper.dto.file.FileDto;
 import com.tnt.skipper.model.account.business.Account;
 import com.tnt.skipper.model.file.PhotoType;
 import com.tnt.skipper.model.file.SkipperFile;
-import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.business.AccountService;
 import com.tnt.skipper.service.file.SkipperFileService;
 import com.tnt.skipper.transform.TransformFile;
-import com.tnt.skipper.transform.TransformUser;
-import com.tnt.skipper.validation.account.business.BusinessAccountBasicsValidation;
-import com.tnt.skipper.validation.account.business.BusinessAccountCharacterValidation;
-import com.tnt.skipper.validation.account.business.BusinessAccountCharacteristicsValidation;
-import com.tnt.skipper.validation.account.business.BusinessAccountLicenceValidation;
 import org.imgscalr.Scalr;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -46,55 +36,26 @@ import java.util.stream.Collectors;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/business-account")
-public class BusinessAccountRest {
-	private Logger logger = LoggerFactory.getLogger(BusinessAccountRest.class);
+@RequestMapping(value = "${skippit.rest.api-url}/upload")
+public class UploadRest {
 
 	@Value("${skippit.paths.upload.images}")
 	private String PHOTOS_PATH;
-	private final SkipperFileService skipperFileService;
 	private final AccountService accountService;
+	private final SkipperFileService skipperFileService;
 
 	/**
-	 * Constructor
 	 *
+	 * @param accountService AccountService
 	 * @param skipperFileService SkipperFileService
-	 * @param accountService BusinessAccountService
 	 */
 	@Autowired
-	public BusinessAccountRest(SkipperFileService skipperFileService, AccountService accountService) {
-		this.skipperFileService = skipperFileService;
+	public UploadRest(
+			AccountService accountService,
+			SkipperFileService skipperFileService
+	) {
 		this.accountService = accountService;
-	}
-
-	/**
-	 *
-	 * @param user Logged in user
-	 * @return The response
-	 */
-	@GetMapping
-	public ResponseEntity<Object> get(@CurrentUser AuthUser user) {
-		return ResponseEntity.ok(accountService.getDtoByUser(user.getId()));
-	}
-
-	/**
-	 * Step 1 - Basics
-	 * @param authUser Logged in user
-	 * @param dto Account dto
-	 * @return The update basics response
-	 */
-	@PutMapping(value = "/basics")
-	public ResponseEntity<Object> basics(@CurrentUser AuthUser authUser, @Validated({ BusinessAccountBasicsValidation.class }) @RequestBody BusinessAccountDto dto) {
-		User user = TransformUser.authToUser(authUser);
-
-		// Update account basics
-		Account account = accountService.updateBasics(user, dto);
-
-		// Validate and update status
-		accountService.validateAndUpdateStatus(account);
-
-		// Send the response
-		return ResponseEntity.ok(HttpStatus.OK);
+		this.skipperFileService = skipperFileService;
 	}
 
 	/**
@@ -188,7 +149,7 @@ public class BusinessAccountRest {
 	 * @return The response
 	 */
 	@DeleteMapping(value = "/photos/{id}")
-	public ResponseEntity<?> deletePhoto(@CurrentUser AuthUser user, @PathVariable Long id) {
+	public ResponseEntity<Object> deletePhoto(@CurrentUser AuthUser user, @PathVariable Long id) {
 		// TODO: check if logged in user is the owner of the photo before deleting
 
 		// Delete the photo
@@ -202,104 +163,5 @@ public class BusinessAccountRest {
 
 		// Send the response
 		return ResponseEntity.ok(HttpStatus.OK);
-	}
-
-	/**
-	 * Step 3 - Characteristics
-	 *
-	 * @param user Logged in user
-	 * @param dto Account with characteristics details
-	 * @return The response
-	 */
-	@PutMapping(value = "/characteristics")
-	public ResponseEntity<Object> characteristics(@CurrentUser AuthUser user, @Validated({ BusinessAccountCharacteristicsValidation.class }) @RequestBody BusinessAccountDto dto) {
-
-		// Get account for user
-		Account account = accountService.findByUser(user.getId());
-
-		// Update account characteristics
-		accountService.updateCharacteristics(account, dto);
-
-		// Validate and update status
-		accountService.validateAndUpdateStatus(account);
-
-		// Send the response
-		return ResponseEntity.ok(HttpStatus.OK);
-	}
-
-	/**
-	 * Step 4 - Licence
-	 *
-	 * @param user Logged in user
-	 * @param dto Account with licence details
-	 * @return The response
-	 */
-	@PutMapping(value = "/licence")
-	public ResponseEntity<Object> licence(@CurrentUser AuthUser user, @Validated({ BusinessAccountLicenceValidation.class }) @RequestBody BusinessAccountDto dto) {
-
-		// Get account for user
-		Account account = accountService.findByUser(user.getId());
-
-		// Update account licence
-		accountService.updateLicence(account, dto);
-
-		// Validate and update status
-		accountService.validateAndUpdateStatus(account);
-
-		// Send the response
-		return ResponseEntity.ok(HttpStatus.OK);
-	}
-
-	/**
-	 * Step 5 - Character
-	 *
-	 * @param user Logged in user
-	 * @param dto Account with character details
-	 * @return The response
-	 */
-	@PutMapping(value = "/character")
-	public ResponseEntity<Object> character(@CurrentUser AuthUser user, @Validated({ BusinessAccountCharacterValidation.class }) @RequestBody BusinessAccountDto dto) {
-
-		// Get account for user
-		Account account = accountService.findByUser(user.getId());
-
-		// Update account character
-		accountService.updateCharacter(account, dto);
-
-		// Validate and update status
-		accountService.validateAndUpdateStatus(account);
-
-		// Send the response
-		return ResponseEntity.ok(HttpStatus.OK);
-	}
-
-	/**
-	 *
-	 * @param user Logged in user
-	 * @return The response
-	 */
-	@DeleteMapping
-	public ResponseEntity<Object> delete(@CurrentUser AuthUser user) {
-
-		// Delete account, associations and user
-		accountService.deleteAccount(user.getId());
-
-		// Send the response
-		return ResponseEntity.ok("");
-	}
-
-	/**
-	 *
-	 * @param id The id of account to be deleted
-	 * @return The response
-	 */
-	@DeleteMapping(value = "/{id}")
-	public ResponseEntity<Object> delete(@PathVariable Long id) {
-
-		// Delete account and associations
-		accountService.deleteAccount(id);
-
-		// Send the response
-		return ResponseEntity.ok("");
 	}
 }
