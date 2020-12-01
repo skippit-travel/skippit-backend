@@ -1,8 +1,8 @@
-package com.tnt.skipper.model.account.business;
+package com.tnt.skipper.model.account;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.tnt.skipper.model.account.business.assoc.AccountTypeAssoc;
+import com.tnt.skipper.model.account.assoc.AccountTypeAssoc;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.BaseModel;

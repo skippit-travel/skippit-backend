@@ -1,6 +1,6 @@
 package com.tnt.skipper.specifications.availability;
 
-import com.tnt.skipper.model.account.business.Account;
+import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.availability.AvailabilityItem;

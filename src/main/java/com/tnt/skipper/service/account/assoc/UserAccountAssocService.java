@@ -1,7 +1,7 @@
-package com.tnt.skipper.service.account.business.assoc;
+package com.tnt.skipper.service.account.assoc;
 
-import com.tnt.skipper.model.account.business.assoc.UserAccountAssoc;
-import com.tnt.skipper.repository.account.business.assoc.UserAccountAssocRepository;
+import com.tnt.skipper.model.account.assoc.UserAccountAssoc;
+import com.tnt.skipper.repository.account.assoc.UserAccountAssocRepository;
 import com.tnt.skipper.service.AbstractService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

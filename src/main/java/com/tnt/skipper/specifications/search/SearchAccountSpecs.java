@@ -1,8 +1,8 @@
 package com.tnt.skipper.specifications.search;
 
-import com.tnt.skipper.model.account.business.Account;
-import com.tnt.skipper.model.account.business.AccountType;
-import com.tnt.skipper.model.account.business.assoc.AccountTypeAssoc;
+import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.account.AccountType;
+import com.tnt.skipper.model.account.assoc.AccountTypeAssoc;
 import com.tnt.skipper.model.area.Area;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.availability.AvailabilityConfig;

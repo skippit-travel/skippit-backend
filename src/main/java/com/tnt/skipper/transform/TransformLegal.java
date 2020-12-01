@@ -1,7 +1,7 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.account.business.LegalDto;
-import com.tnt.skipper.model.account.business.Legal;
+import com.tnt.skipper.model.account.Legal;
 
 /**
  *

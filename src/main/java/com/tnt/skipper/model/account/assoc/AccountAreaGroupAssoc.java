@@ -1,6 +1,6 @@
-package com.tnt.skipper.model.account.business.assoc;
+package com.tnt.skipper.model.account.assoc;
 
-import com.tnt.skipper.model.account.business.Account;
+import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.base.BaseModel;
 import lombok.AllArgsConstructor;

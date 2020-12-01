@@ -1,8 +1,8 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.account.business.AccountDto;
-import com.tnt.skipper.model.account.business.Account;
-import com.tnt.skipper.model.account.business.assoc.AccountTypeAssoc;
+import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.account.assoc.AccountTypeAssoc;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.utils.ListUtils;
 import org.springframework.util.StringUtils;

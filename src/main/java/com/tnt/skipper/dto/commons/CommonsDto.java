@@ -1,7 +1,7 @@
 package com.tnt.skipper.dto.commons;
 
 import com.tnt.skipper.dto.area.AreaGroupDto;
-import com.tnt.skipper.model.account.business.AccountType;
+import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import lombok.Data;

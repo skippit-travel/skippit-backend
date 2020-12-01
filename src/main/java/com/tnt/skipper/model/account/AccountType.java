@@ -1,4 +1,4 @@
-package com.tnt.skipper.model.account.business;
+package com.tnt.skipper.model.account;
 
 /**
  *

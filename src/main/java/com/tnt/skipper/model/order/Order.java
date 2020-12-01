@@ -1,6 +1,6 @@
 package com.tnt.skipper.model.order;
 
-import com.tnt.skipper.model.account.business.Account;
+import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.user.User;
 import lombok.Data;

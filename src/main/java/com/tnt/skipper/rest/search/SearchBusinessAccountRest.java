@@ -2,8 +2,8 @@ package com.tnt.skipper.rest.search;
 
 import com.tnt.skipper.dto.account.business.AccountDto;
 import com.tnt.skipper.dto.search.Filters;
-import com.tnt.skipper.model.account.business.Account;
-import com.tnt.skipper.service.account.business.AccountService;
+import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;

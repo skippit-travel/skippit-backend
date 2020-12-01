@@ -2,7 +2,7 @@ package com.tnt.skipper.rest.commons;
 
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.commons.CommonsDto;
-import com.tnt.skipper.model.account.business.AccountType;
+import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.service.area.AreaGroupService;

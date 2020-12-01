@@ -1,7 +1,7 @@
-package com.tnt.skipper.model.account.business.assoc;
+package com.tnt.skipper.model.account.assoc;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.account.business.Account;
+import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.licence.Licence;
 import lombok.AllArgsConstructor;
 import lombok.Data;

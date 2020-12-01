@@ -1,6 +1,6 @@
 package com.tnt.skipper.model.file;
 
-import com.tnt.skipper.model.account.business.Account;
+import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
 import org.hibernate.annotations.GenericGenerator;
