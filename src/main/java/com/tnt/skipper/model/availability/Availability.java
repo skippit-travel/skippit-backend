@@ -17,16 +17,16 @@ import java.util.List;
  */
 @Data
 @Entity
-@Table(name = "skpr_availability",
+@Table(name = "skp_availability",
 		indexes = {
-				@Index(columnList = "id", name = "skpr_availability_id_idx"),
-				@Index(columnList = "availability_config_fk", name = "skpr_availability_availability_config_fk_idx")
+				@Index(columnList = "id", name = "availability_id_idx"),
+				@Index(columnList = "availability_config_fk", name = "availability_availability_config_fk_idx")
 		})
 @GenericGenerator(
 		name = "SEQ_STORE",
 		strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
 		parameters = {
-				@Parameter(name = "sequence_name", value = "skpr_availability_id_seq"),
+				@Parameter(name = "sequence_name", value = "availability_id_seq"),
 				@Parameter(name = "initial_value", value = "1"),
 				@Parameter(name = "increment_size", value = "1")
 		}

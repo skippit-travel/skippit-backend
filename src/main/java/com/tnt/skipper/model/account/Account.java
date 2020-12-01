@@ -35,14 +35,14 @@ import java.util.Set;
 @ToString(exclude = {"availabilityConfig"})
 @NoArgsConstructor
 @Entity
-@Table(name = "skpr_business_account", indexes = {
-    @Index(columnList = "id", name = "skpr_business_account_id_idx")
+@Table(name = "skp_account", indexes = {
+    @Index(columnList = "id", name = "account_id_idx")
 })
 @GenericGenerator(
     name = "SEQ_STORE",
     strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
     parameters = {
-            @Parameter(name = "sequence_name", value = "skpr_business_account_id_seq"),
+            @Parameter(name = "sequence_name", value = "account_id_seq"),
             @Parameter(name = "initial_value", value = "1"),
             @Parameter(name = "increment_size", value = "1")
     }
@@ -63,7 +63,7 @@ public class Account extends BaseModel {
 
 	@ManyToMany
 	@JoinTable(
-			name = "skpr_user_business_account_assoc",
+			name = "skp_user_account_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "user_fk", referencedColumnName = "id"))
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
@@ -75,7 +75,7 @@ public class Account extends BaseModel {
 
 	@ManyToMany
 	@JoinTable(
-			name = "skpr_business_account_licence_assoc",
+			name = "skp_account_licence_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "licence_fk", referencedColumnName = "id"))
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
@@ -83,7 +83,7 @@ public class Account extends BaseModel {
 
 	@ManyToMany
 	@JoinTable(
-			name = "skpr_business_account_language_assoc",
+			name = "skp_account_language_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "language_fk", referencedColumnName = "id"))
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
@@ -91,7 +91,7 @@ public class Account extends BaseModel {
 
 	@ManyToMany(cascade = CascadeType.DETACH)
 	@JoinTable(
-			name = "skpr_business_account_area_group_assoc",
+			name = "skp_account_area_group_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "area_group_fk", referencedColumnName = "id"))
 	@WhereJoinTable(clause = "status = 'ACTIVE'")

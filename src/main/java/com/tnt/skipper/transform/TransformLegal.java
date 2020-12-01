@@ -29,7 +29,7 @@ public class TransformLegal {
 		dto.setTaxpayerId(ent.getTaxpayerId());
 		dto.setTaxAuthority(ent.getTaxAuthority());
 		dto.setAddress(ent.getAddress());
-		dto.setPhone(ent.getPhone());
+//		dto.setPhone(ent.getPhone());
 		dto.setIban(ent.getIban());
 		return dto;
 	}
@@ -48,7 +48,7 @@ public class TransformLegal {
 		ent.setTaxpayerId(dto.getTaxpayerId());
 		ent.setTaxAuthority(dto.getTaxAuthority());
 		ent.setAddress(dto.getAddress());
-		ent.setPhone(dto.getPhone());
+//		ent.setPhone(dto.getPhone());
 		ent.setIban(dto.getIban());
 		return ent;
 	}

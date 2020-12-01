@@ -22,14 +22,14 @@ import java.time.LocalDate;
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 @Entity
-@Table(name = "skpr_user_details", indexes = {
-    @Index(columnList = "id", name = "skpr_user_details_id_idx")
+@Table(name = "skp_user_details", indexes = {
+    @Index(columnList = "id", name = "user_details_id_idx")
 })
 @GenericGenerator(
         name = "SEQ_STORE",
         strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
         parameters = {
-                @Parameter(name = "sequence_name", value = "skpr_user_details_id_seq"),
+                @Parameter(name = "sequence_name", value = "user_details_id_seq"),
                 @Parameter(name = "initial_value", value = "1"),
                 @Parameter(name = "increment_size", value = "1")
         }
