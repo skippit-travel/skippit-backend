@@ -58,6 +58,9 @@ public class Account extends BaseModel {
 	@Column(name = "birthday")
 	protected LocalDate birthday;
 
+	@Embedded
+	private Legal legal;
+
 	@ManyToMany
 	@JoinTable(
 			name = "skpr_user_business_account_assoc",
@@ -84,7 +87,7 @@ public class Account extends BaseModel {
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "language_fk", referencedColumnName = "id"))
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
-	protected Set<Language> languages;
+	private Set<Language> languages;
 
 	@ManyToMany(cascade = CascadeType.DETACH)
 	@JoinTable(
@@ -92,11 +95,11 @@ public class Account extends BaseModel {
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "area_group_fk", referencedColumnName = "id"))
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
-	protected Set<AreaGroup> areaGroups;
+	private Set<AreaGroup> areaGroups;
 
 	@OneToOne(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
-	protected AvailabilityConfig availabilityConfig;
+	private AvailabilityConfig availabilityConfig;
 
 	@OneToMany(cascade = CascadeType.DETACH,fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")

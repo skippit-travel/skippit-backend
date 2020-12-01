@@ -23,7 +23,7 @@ public class TransformAccount {
 	private TransformAccount() {}
 
 	/**
-	 * Transform BusinessAccountDto to BusinessAccount
+	 * Transform AccountDto to Account
 	 *
 	 * @param dto Dto to be transformed
 	 * @return The transformed BusinessAccount
@@ -35,12 +35,15 @@ public class TransformAccount {
 		ent.setBio(StringUtils.trimWhitespace(dto.getBio()));
 		ent.setPhone(StringUtils.trimWhitespace(dto.getPhone()));
 		ent.setBirthday(dto.getBirthday());
+		ent.setLegal(TransformLegal.fromDto(dto.getLegal()));
 		return ent;
 	}
 
 	/**
+	 * Transform Account to AccountDto
 	 *
-	 * @return
+	 * @param ent Account entity to be transformed
+	 * @return The transformed dto
 	 */
 	public static AccountDto toDtoMin(Account ent) {
 		AccountDto dto = new AccountDto();
@@ -48,10 +51,11 @@ public class TransformAccount {
 	}
 
 	/**
+	 * Transform Account to AccountDto
 	 *
-	 * @param dto
-	 * @param ent
-	 * @return
+	 * @param dto AccountDto where to to copy the entity
+	 * @param ent Account entity to be transformed
+	 * @return The transformed dto
 	 */
 	public static AccountDto toDtoMin(AccountDto dto, Account ent) {
 		dto = TransformBase.toDto(dto, ent);
@@ -76,12 +80,15 @@ public class TransformAccount {
 	}
 
 	/**
+	 * Transform Account to AccountDto
 	 *
-	 * @return
+	 * @param ent Account entity to be transformed
+	 * @return The transformed dto
 	 */
 	public static AccountDto toDto(Account ent) {
 		if ( ent == null ) return null;
 		AccountDto dto = TransformAccount.toDtoMin(ent);
+		dto.setLegal(TransformLegal.toDto(ent.getLegal()));
 		if ( ent.getAvailabilityConfig() != null ) {
 			dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
 		}
@@ -101,8 +108,11 @@ public class TransformAccount {
 	}
 
 	/**
+	 * Transform Account to AccountDto
 	 *
-	 * @return
+	 * @param dto AccountDto where to to copy the entity
+	 * @param ent Account entity to be transformed
+	 * @return The transformed dto
 	 */
 	public static AccountDto setDto(AccountDto dto, Account ent) {
 		dto = TransformAccount.toDtoMin(dto, ent);
@@ -113,6 +123,7 @@ public class TransformAccount {
 	}
 
 	/**
+	 * Transform AccountDto to Account
 	 *
 	 * @param dto Dto from which to copy
 	 * @param ent Entity to which to copy
@@ -124,8 +135,10 @@ public class TransformAccount {
 	}
 
 	/**
+	 * Transform Account to AccountDto
 	 *
-	 * @param ent
+	 * @param ent Account entity to be transformed
+	 * @return The transformed dto
 	 */
 	public static AccountDto toBookOverviewDto(Account ent) {
 		AccountDto dto = new AccountDto();

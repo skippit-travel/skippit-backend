@@ -64,4 +64,5 @@ public class AccountDto extends BaseModelDto {
 
 	private Boolean requireApproval;
 	private Long eurocents;
+	private LegalDto legal;
 }
