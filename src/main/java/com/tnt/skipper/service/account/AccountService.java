@@ -206,12 +206,12 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	public Account updateBasics(User user, AccountDto dto) {
 
 		// Get the account from database
-		Account account = dto.getId() == null
+		Account accountOld = dto.getId() == null
 				? new Account()
 				: findOne(dto.getId());
 
 		// Copy basics and save
-		TransformAccount.copyFromDto(dto, account);
+		Account account = TransformAccount.copyFromDto(dto, accountOld);
 		account = save(account);
 		logger.info("Update skipper account with id: {}", account.getId());
 

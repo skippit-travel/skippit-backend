@@ -65,12 +65,12 @@ public class ProfileListingFacade {
 
 		// Get the account from database
 		UserAccountAssoc userAccountAssoc = userAccountAssocService.findByUserId(user.getId());
-		Account account = userAccountAssoc != null
+		Account accountOld = userAccountAssoc != null
 				? userAccountAssoc.getAccount()
 				: new Account();
 
 		// Copy values from dto to account
-		TransformAccount.copyFromDto(dto, account);
+		Account account = TransformAccount.copyFromDto(dto, accountOld);
 		account = accountService.save(account);
 		logger.info("Update business account with id: {}", account.getId());
 
