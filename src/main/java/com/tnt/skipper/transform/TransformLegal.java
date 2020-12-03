@@ -2,6 +2,7 @@ package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.account.business.LegalDto;
 import com.tnt.skipper.model.account.Legal;
+import org.springframework.util.StringUtils;
 
 /**
  *
@@ -51,5 +52,23 @@ public class TransformLegal {
 //		ent.setPhone(dto.getPhone());
 		ent.setIban(dto.getIban());
 		return ent;
+	}
+
+	/**
+	 * Transform non empty props from LegalDto to Legal
+	 *
+	 * @param dto Dto to be transformed
+	 * @return Transformed entity
+	 */
+	public static Legal copyFromDto(LegalDto dto, Legal ent) {
+		Legal entNew = new Legal();
+		entNew.setCompanyName(!StringUtils.isEmpty(dto.getCompanyName()) ? StringUtils.trimAllWhitespace(dto.getCompanyName()) : ent.getCompanyName());
+		entNew.setActivity(!StringUtils.isEmpty(dto.getActivity()) ? StringUtils.trimAllWhitespace(dto.getActivity()) : ent.getActivity());
+		entNew.setTaxpayerId(!StringUtils.isEmpty(dto.getTaxpayerId()) ? StringUtils.trimAllWhitespace(dto.getTaxpayerId()) : ent.getTaxpayerId());
+		entNew.setTaxAuthority(!StringUtils.isEmpty(dto.getTaxAuthority()) ? StringUtils.trimAllWhitespace(dto.getTaxAuthority()) : ent.getTaxAuthority());
+		entNew.setAddress(!StringUtils.isEmpty(dto.getAddress()) ? StringUtils.trimAllWhitespace(dto.getAddress()) : ent.getAddress());
+//		entNew.setPhone(!StringUtils.isEmpty(dto.getPhone()) ? StringUtils.trimAllWhitespace(dto.getPhone()) : ent.getPhone());
+		entNew.setIban(!StringUtils.isEmpty(dto.getIban()) ? StringUtils.trimAllWhitespace(dto.getIban()) : ent.getIban());
+		return entNew;
 	}
 }

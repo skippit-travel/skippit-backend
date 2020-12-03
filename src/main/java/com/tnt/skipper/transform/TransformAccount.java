@@ -128,10 +128,13 @@ public class TransformAccount {
 	 * @param dto Dto from which to copy
 	 * @param ent Entity to which to copy
 	 */
-	public static void copyFromDto(AccountDto dto, Account ent) {
-		if ( !StringUtils.isEmpty(dto.getBio()) ) ent.setBio(dto.getBio());
-		if ( !StringUtils.isEmpty(dto.getPhone()) )ent.setPhone(dto.getPhone());
-		if ( dto.getBirthday() != null ) ent.setBirthday(dto.getBirthday());
+	public static Account copyFromDto(AccountDto dto, Account ent) {
+		Account entNew = new Account();
+		entNew.setBio(!StringUtils.isEmpty(dto.getBio()) ? dto.getBio() : ent.getBio());
+		entNew.setPhone(!StringUtils.isEmpty(dto.getPhone()) ? StringUtils.trimAllWhitespace(dto.getPhone()) : ent.getPhone());
+		entNew.setBirthday(dto.getBirthday() != null ? dto.getBirthday() : ent.getBirthday());
+		ent.setLegal(dto.getLegal() != null ? TransformLegal.copyFromDto(dto.getLegal(), ent.getLegal()) : ent.getLegal());
+		return entNew;
 	}
 
 	/**
