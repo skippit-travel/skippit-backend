@@ -1,12 +1,12 @@
 package com.tnt.skipper.service.listing;
 
 import com.tnt.skipper.dto.account.business.AccountDto;
-import com.tnt.skipper.model.account.business.Account;
-import com.tnt.skipper.model.account.business.assoc.UserAccountAssoc;
+import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.account.assoc.UserAccountAssoc;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.account.business.AccountService;
-import com.tnt.skipper.service.account.business.assoc.AccountAssocsService;
-import com.tnt.skipper.service.account.business.assoc.UserAccountAssocService;
+import com.tnt.skipper.service.account.AccountService;
+import com.tnt.skipper.service.account.assoc.AccountAssocsService;
+import com.tnt.skipper.service.account.assoc.UserAccountAssocService;
 import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.utils.ListUtils;
 import org.slf4j.Logger;

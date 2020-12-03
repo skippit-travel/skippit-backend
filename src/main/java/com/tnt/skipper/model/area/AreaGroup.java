@@ -19,14 +19,14 @@ import java.util.Set;
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true, exclude = {"areas"})
 @ToString(exclude = {"areas"})
-@Table(name = "skpr_area_group", indexes = {
-		@Index(columnList = "id", name = "skpr_area_group_id_idx")
+@Table(name = "skp_area_group", indexes = {
+		@Index(columnList = "id", name = "area_group_id_idx")
 })
 @GenericGenerator(
 		name = "SEQ_STORE",
 		strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
 		parameters = {
-				@Parameter(name = "sequence_name", value = "skpr_area_group_id_seq"),
+				@Parameter(name = "sequence_name", value = "area_group_id_seq"),
 				@Parameter(name = "initial_value", value = "1"),
 				@Parameter(name = "increment_size", value = "1")
 		}

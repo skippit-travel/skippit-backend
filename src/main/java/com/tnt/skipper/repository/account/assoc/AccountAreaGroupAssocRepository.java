@@ -1,7 +1,7 @@
-package com.tnt.skipper.repository.account.business.assoc;
+package com.tnt.skipper.repository.account.assoc;
 
+import com.tnt.skipper.model.account.assoc.AccountAreaGroupAssoc;
 import com.tnt.skipper.model.base.Status;
-import com.tnt.skipper.model.account.business.assoc.AccountTypeAssoc;
 import com.tnt.skipper.repository.AbstractRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -16,9 +16,9 @@ import java.util.List;
  *
  */
 @Repository
-public interface AccountTypeAssocRepository extends AbstractRepository<AccountTypeAssoc> {
+public interface AccountAreaGroupAssocRepository extends AbstractRepository<AccountAreaGroupAssoc> {
 
-	List<AccountTypeAssoc> findAllByAccountIdAndStatus(@Param("accountId") Long accountId, @Param("status") Status status);
+	List<AccountAreaGroupAssoc> findAllByAccountIdAndStatus(@Param("accountId") Long accountId, @Param("status") Status status);
 
 	@Modifying
 	@Query("UPDATE #{#entityName} set status = 'DELETED' WHERE account_fk = :accountId")

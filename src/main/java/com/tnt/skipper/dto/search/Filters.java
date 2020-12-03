@@ -1,6 +1,6 @@
 package com.tnt.skipper.dto.search;
 
-import com.tnt.skipper.model.account.business.AccountType;
+import com.tnt.skipper.model.account.AccountType;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
 

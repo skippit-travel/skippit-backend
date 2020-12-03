@@ -1,11 +1,11 @@
 package com.tnt.skipper.service.review;
 
 import com.tnt.skipper.dto.review.ReviewDto;
-import com.tnt.skipper.model.account.business.Account;
+import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.review.Review;
 import com.tnt.skipper.model.review.ReviewAssoc;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.repository.account.business.AccountRepository;
+import com.tnt.skipper.repository.account.AccountRepository;
 import com.tnt.skipper.repository.review.ReviewAssocRepository;
 import com.tnt.skipper.repository.review.ReviewRepository;
 import com.tnt.skipper.service.AbstractService;

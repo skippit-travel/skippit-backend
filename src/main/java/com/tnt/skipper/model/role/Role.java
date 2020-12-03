@@ -18,14 +18,14 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Entity
-@Table(name = "skpr_role", indexes = {
-        @Index(columnList = "id", name = "skpr_role_id_idx")
+@Table(name = "skp_role", indexes = {
+        @Index(columnList = "id", name = "role_id_idx")
 })
 @GenericGenerator(
         name = "SEQ_STORE",
         strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
         parameters = {
-                @Parameter(name = "sequence_name", value = "skpr_role_id_seq"),
+                @Parameter(name = "sequence_name", value = "role_id_seq"),
                 @Parameter(name = "initial_value", value = "1"),
                 @Parameter(name = "increment_size", value = "1")
         }

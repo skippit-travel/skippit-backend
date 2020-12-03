@@ -1,8 +1,8 @@
-package com.tnt.skipper.model.account.business;
+package com.tnt.skipper.model.account;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.tnt.skipper.model.account.business.assoc.AccountTypeAssoc;
+import com.tnt.skipper.model.account.assoc.AccountTypeAssoc;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.BaseModel;
@@ -35,14 +35,14 @@ import java.util.Set;
 @ToString(exclude = {"availabilityConfig"})
 @NoArgsConstructor
 @Entity
-@Table(name = "skpr_business_account", indexes = {
-    @Index(columnList = "id", name = "skpr_business_account_id_idx")
+@Table(name = "skp_account", indexes = {
+    @Index(columnList = "id", name = "account_id_idx")
 })
 @GenericGenerator(
     name = "SEQ_STORE",
     strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
     parameters = {
-            @Parameter(name = "sequence_name", value = "skpr_business_account_id_seq"),
+            @Parameter(name = "sequence_name", value = "account_id_seq"),
             @Parameter(name = "initial_value", value = "1"),
             @Parameter(name = "increment_size", value = "1")
     }
@@ -58,9 +58,12 @@ public class Account extends BaseModel {
 	@Column(name = "birthday")
 	protected LocalDate birthday;
 
+	@Embedded
+	private Legal legal;
+
 	@ManyToMany
 	@JoinTable(
-			name = "skpr_user_business_account_assoc",
+			name = "skp_user_account_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "user_fk", referencedColumnName = "id"))
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
@@ -72,7 +75,7 @@ public class Account extends BaseModel {
 
 	@ManyToMany
 	@JoinTable(
-			name = "skpr_business_account_licence_assoc",
+			name = "skp_account_licence_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "licence_fk", referencedColumnName = "id"))
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
@@ -80,23 +83,23 @@ public class Account extends BaseModel {
 
 	@ManyToMany
 	@JoinTable(
-			name = "skpr_business_account_language_assoc",
+			name = "skp_account_language_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "language_fk", referencedColumnName = "id"))
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
-	protected Set<Language> languages;
+	private Set<Language> languages;
 
 	@ManyToMany(cascade = CascadeType.DETACH)
 	@JoinTable(
-			name = "skpr_business_account_area_group_assoc",
+			name = "skp_account_area_group_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "area_group_fk", referencedColumnName = "id"))
 	@WhereJoinTable(clause = "status = 'ACTIVE'")
-	protected Set<AreaGroup> areaGroups;
+	private Set<AreaGroup> areaGroups;
 
 	@OneToOne(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
-	protected AvailabilityConfig availabilityConfig;
+	private AvailabilityConfig availabilityConfig;
 
 	@OneToMany(cascade = CascadeType.DETACH,fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")

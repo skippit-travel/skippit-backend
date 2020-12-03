@@ -1,4 +1,4 @@
-package com.tnt.skipper.validation.account.business;
+package com.tnt.skipper.validation.account;
 
 /**
  *

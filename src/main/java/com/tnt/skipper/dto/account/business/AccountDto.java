@@ -4,11 +4,14 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.file.FileDto;
-import com.tnt.skipper.model.account.business.AccountType;
+import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
-import com.tnt.skipper.validation.account.business.*;
+import com.tnt.skipper.validation.account.AccountBasicsValidation;
+import com.tnt.skipper.validation.account.AccountCharacteristicsValidation;
+import com.tnt.skipper.validation.account.AccountLicenceValidation;
+import com.tnt.skipper.validation.account.AccountPhotosValidation;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -64,4 +67,5 @@ public class AccountDto extends BaseModelDto {
 
 	private Boolean requireApproval;
 	private Long eurocents;
+	private LegalDto legal;
 }

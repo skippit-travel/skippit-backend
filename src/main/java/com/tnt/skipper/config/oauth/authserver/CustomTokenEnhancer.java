@@ -2,8 +2,8 @@ package com.tnt.skipper.config.oauth.authserver;
 
 import com.tnt.skipper.config.oauth.idtoken.IdToken;
 import com.tnt.skipper.config.oauth.idtoken.TransformIdToken;
-import com.tnt.skipper.model.account.business.assoc.UserAccountAssoc;
-import com.tnt.skipper.repository.account.business.assoc.UserAccountAssocRepository;
+import com.tnt.skipper.model.account.assoc.UserAccountAssoc;
+import com.tnt.skipper.repository.account.assoc.UserAccountAssocRepository;
 import org.springframework.security.oauth2.common.DefaultOAuth2AccessToken;
 import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.security.oauth2.provider.OAuth2Authentication;

@@ -1,6 +1,6 @@
-package com.tnt.skipper.repository.account.business;
+package com.tnt.skipper.repository.account;
 
-import com.tnt.skipper.model.account.business.Account;
+import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.repository.AbstractRepository;
 import org.springframework.data.jpa.repository.Modifying;

@@ -1,7 +1,7 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.availability.AvailabilityConfigDto;
-import com.tnt.skipper.model.account.business.Account;
+import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 
 import java.util.stream.Collectors;

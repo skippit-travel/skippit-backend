@@ -1,7 +1,7 @@
-package com.tnt.skipper.model.account.business.assoc;
+package com.tnt.skipper.model.account.assoc;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.account.business.Account;
+import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.user.User;
 import lombok.*;
 import org.hibernate.annotations.GenericGenerator;
@@ -20,16 +20,16 @@ import javax.persistence.*;
 @EqualsAndHashCode(callSuper = true)
 @ToString(exclude = {"user", "account"})
 @Entity
-@Table(name = "skpr_user_business_account_assoc", indexes = {
-        @Index(columnList = "id", name = "skpr_user_business_account_assoc_id_idx"),
-        @Index(columnList = "user_fk", name = "skpr_user_business_account_assoc_user_fk_idx"),
-        @Index(columnList = "account_fk", name = "skpr_user_business_account_assoc_account_fk_idx")
+@Table(name = "skp_user_account_assoc", indexes = {
+        @Index(columnList = "id", name = "user_account_assoc_id_idx"),
+        @Index(columnList = "user_fk", name = "user_account_assoc_user_fk_idx"),
+        @Index(columnList = "account_fk", name = "user_account_assoc_account_fk_idx")
 })
 @GenericGenerator(
         name = "SEQ_STORE",
         strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
         parameters = {
-                @Parameter(name = "sequence_name", value = "skpr_user_business_account_assoc_id_seq"),
+                @Parameter(name = "sequence_name", value = "user_account_assoc_id_seq"),
                 @Parameter(name = "initial_value", value = "1"),
                 @Parameter(name = "increment_size", value = "1")
         }

@@ -30,19 +30,19 @@ import java.util.stream.Collectors;
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 @Entity
-@Table(name = "skpr_user",
+@Table(name = "skp_user",
     uniqueConstraints = {
         @UniqueConstraint(columnNames = "email")
     },
     indexes = {
-        @Index(columnList = "id", name = "skpr_user_id_idx"),
-        @Index(columnList = "user_details_fk", name = "skpr_user_login_user_details_fk_idx")
+        @Index(columnList = "id", name = "user_id_idx"),
+        @Index(columnList = "user_details_fk", name = "user_login_user_details_fk_idx")
 })
 @GenericGenerator(
     name = "SEQ_STORE",
     strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
     parameters = {
-        @Parameter(name = "sequence_name", value = "skpr_user_id_seq"),
+        @Parameter(name = "sequence_name", value = "user_id_seq"),
         @Parameter(name = "initial_value", value = "1"),
         @Parameter(name = "increment_size", value = "1")
     }
@@ -74,7 +74,7 @@ public class User extends BaseModel {
 
     @ManyToMany(cascade = CascadeType.DETACH)
     @JoinTable(
-            name = "skpr_user_role_assoc",
+            name = "skp_user_role_assoc",
             joinColumns = @JoinColumn(name = "user_fk", referencedColumnName = "id"),
             inverseJoinColumns = @JoinColumn(name = "role_fk", referencedColumnName = "id"))
     @WhereJoinTable(clause = "status = 'ACTIVE'")
