@@ -172,19 +172,11 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @param id
 	 * @return
 	 */
-	public AccountDto getDtoByUser(Long id) {
-		AccountDto dto = new AccountDto();
-
-		Optional<User> user = userRepo.findById(id);
-		if ( user.isPresent() && user.get().getUserDetails() != null ) {
-			dto.setFirstName(user.get().getUserDetails().getFirstName());
-			dto.setLastName(user.get().getUserDetails().getLastName());
-		}
-
+	public Account getByUser(Long id) {
 		UserAccountAssoc assoc = userAccountAssocRepo.findByUserId(id);
-		if ( assoc == null ) return dto;
-
-		return TransformAccount.setDto(dto, assoc.getAccount());
+		return assoc != null
+				? assoc.getAccount()
+				: null;
 	}
 
 	/**
