@@ -52,7 +52,8 @@ public class ProfileListingFacade {
 	 * @return The AccountDto fetched
 	 */
 	public AccountDto get(Long id) {
-		return accountService.getDtoByUser(id);
+		Account account = accountService.getByUser(id);
+		return TransformAccount.toDto(account);
 	}
 
 	/**

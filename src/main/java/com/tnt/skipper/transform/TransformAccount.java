@@ -108,21 +108,6 @@ public class TransformAccount {
 	}
 
 	/**
-	 * Transform Account to AccountDto
-	 *
-	 * @param dto AccountDto where to to copy the entity
-	 * @param ent Account entity to be transformed
-	 * @return The transformed dto
-	 */
-	public static AccountDto setDto(AccountDto dto, Account ent) {
-		dto = TransformAccount.toDtoMin(dto, ent);
-		dto.setLicences(new ArrayList<>(ent.getLicences()));
-		dto.setLanguages(new ArrayList<>(ent.getLanguages()));
-		dto.setAreaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()));
-		return dto;
-	}
-
-	/**
 	 * Transform AccountDto to Account
 	 *
 	 * @param dto Dto from which to copy
