@@ -4,6 +4,7 @@ import lombok.Data;
 
 import javax.persistence.Column;
 import javax.persistence.Embeddable;
+import java.io.Serializable;
 
 /**
  *
@@ -12,7 +13,8 @@ import javax.persistence.Embeddable;
  */
 @Data
 @Embeddable
-public class Legal {
+public class Legal implements Serializable {
+	private static final long serialVersionUID = 1L;
 
 	@Column(name = "company_name")
 	private String companyName;
