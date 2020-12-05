@@ -1,13 +1,11 @@
 package com.tnt.skipper.model.account.assoc;
 
-import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.user.User;
 import lombok.*;
-import org.hibernate.annotations.GenericGenerator;
-import org.hibernate.annotations.Parameter;
 
 import javax.persistence.*;
+import java.io.Serializable;
 
 /**
  *
@@ -16,31 +14,39 @@ import javax.persistence.*;
  */
 @Data
 @NoArgsConstructor
-@AllArgsConstructor
-@EqualsAndHashCode(callSuper = true)
+@RequiredArgsConstructor
 @ToString(exclude = {"user", "account"})
 @Entity
 @Table(name = "skp_user_account_assoc", indexes = {
-        @Index(columnList = "id", name = "user_account_assoc_id_idx"),
+        @Index(columnList = "user_fk,account_fk", name = "user_account_assoc_idx"),
         @Index(columnList = "user_fk", name = "user_account_assoc_user_fk_idx"),
         @Index(columnList = "account_fk", name = "user_account_assoc_account_fk_idx")
 })
-@GenericGenerator(
-        name = "SEQ_STORE",
-        strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
-        parameters = {
-                @Parameter(name = "sequence_name", value = "user_account_assoc_id_seq"),
-                @Parameter(name = "initial_value", value = "1"),
-                @Parameter(name = "increment_size", value = "1")
-        }
-)
-public class UserAccountAssoc extends BaseModel {
+public class UserAccountAssoc {
 
+    @EmbeddedId
+    private ID id;
+
+    @NonNull
     @ManyToOne
+    @MapsId("userFk")
     @JoinColumn(name = "user_fk")
     private User user;
 
+    @NonNull
     @ManyToOne
+    @MapsId("accountFk")
     @JoinColumn(name = "account_fk")
     private Account account;
+
+    @Data
+    @Embeddable
+    public static class ID implements Serializable {
+
+        @Column(name = "user_fk")
+        private Long userFk;
+
+        @Column(name = "account_fk")
+        private Long accountFk;
+    }
 }

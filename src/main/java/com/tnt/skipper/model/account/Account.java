@@ -2,7 +2,6 @@ package com.tnt.skipper.model.account;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.tnt.skipper.model.account.assoc.AccountTypeAssoc;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.BaseModel;
@@ -17,12 +16,11 @@ import lombok.ToString;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.Where;
-import org.hibernate.annotations.WhereJoinTable;
 
 import javax.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Set;
 
 /**
@@ -59,51 +57,53 @@ public class Account extends BaseModel {
 	protected LocalDate birthday;
 
 	@Embedded
-	private Legal legal;
+	private Legal legal = new Legal();
 
-	@ManyToMany
+	@ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
 	@JoinTable(
 			name = "skp_user_account_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
-			inverseJoinColumns = @JoinColumn(name = "user_fk", referencedColumnName = "id"))
-	@WhereJoinTable(clause = "status = 'ACTIVE'")
+			inverseJoinColumns = @JoinColumn(name = "user_fk", referencedColumnName = "id")
+	)
 	private Set<User> users;
+
+	@ElementCollection(targetClass = AccountType.class)
+	@CollectionTable(name = "skp_account_type_assoc", joinColumns = @JoinColumn(name = "account_fk"))
+	@Column(name = "type", nullable = false)
+	@Enumerated(EnumType.STRING)
+	private Set<AccountType> types = new HashSet<>();
 
 	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
-	private List<AccountTypeAssoc> typeAssocs;
-
-	@ManyToMany
-	@JoinTable(
-			name = "skp_account_licence_assoc",
-			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
-			inverseJoinColumns = @JoinColumn(name = "licence_fk", referencedColumnName = "id"))
-	@WhereJoinTable(clause = "status = 'ACTIVE'")
-	private Set<Licence> licences;
-
-	@ManyToMany
-	@JoinTable(
-			name = "skp_account_language_assoc",
-			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
-			inverseJoinColumns = @JoinColumn(name = "language_fk", referencedColumnName = "id"))
-	@WhereJoinTable(clause = "status = 'ACTIVE'")
-	private Set<Language> languages;
-
-	@ManyToMany(cascade = CascadeType.DETACH)
-	@JoinTable(
-			name = "skp_account_area_group_assoc",
-			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
-			inverseJoinColumns = @JoinColumn(name = "area_group_fk", referencedColumnName = "id"))
-	@WhereJoinTable(clause = "status = 'ACTIVE'")
-	private Set<AreaGroup> areaGroups;
+	private Set<SkipperFile> photos = new HashSet<>();
 
 	@OneToOne(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
 	private AvailabilityConfig availabilityConfig;
 
-	@OneToMany(cascade = CascadeType.DETACH,fetch = FetchType.LAZY, mappedBy = "account")
-	@Where(clause = "status = 'ACTIVE'")
-	private List<SkipperFile> photos;
+	@ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
+	@JoinTable(
+			name = "skp_account_licence_assoc",
+			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
+			inverseJoinColumns = @JoinColumn(name = "licence_fk", referencedColumnName = "id")
+	)
+	private Set<Licence> licences = new HashSet<>();
+
+	@ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
+	@JoinTable(
+			name = "skp_account_language_assoc",
+			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
+			inverseJoinColumns = @JoinColumn(name = "language_fk", referencedColumnName = "id")
+	)
+	private Set<Language> languages = new HashSet<>();
+
+	@ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
+	@JoinTable(
+			name = "skp_account_area_group_assoc",
+			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
+			inverseJoinColumns = @JoinColumn(name = "area_group_fk", referencedColumnName = "id")
+	)
+	private Set<AreaGroup> areaGroups = new HashSet<>();
 
 	@JsonProperty
 	@JsonInclude

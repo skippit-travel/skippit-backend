@@ -4,15 +4,16 @@ import com.tnt.skipper.dto.account.business.AccountDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.account.assoc.UserAccountAssoc;
 import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.repository.account.assoc.UserAccountAssocRepository;
 import com.tnt.skipper.service.account.AccountService;
-import com.tnt.skipper.service.account.assoc.AccountAssocsService;
-import com.tnt.skipper.service.account.assoc.UserAccountAssocService;
 import com.tnt.skipper.transform.TransformAccount;
-import com.tnt.skipper.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.Collections;
+import java.util.HashSet;
 
 /**
  *
@@ -25,25 +26,21 @@ public class ProfileListingFacade {
 	private final Logger logger = LoggerFactory.getLogger(ProfileListingFacade.class);
 
 	private final AccountService accountService;
-	private final AccountAssocsService accountAssocsService;
-	private final UserAccountAssocService userAccountAssocService;
+	private final UserAccountAssocRepository userAccountAssocRepository;
 
 	/**
 	 * Constructor
 	 *
 	 * @param accountService BusinessAccountService
-	 * @param accountAssocsService BusinessAccountAssocsService
-	 * @param userAccountAssocService UserBusinessAccountAssocService
+	 * @param userAccountAssocRepository UserAccountAssocRepository
 	 */
 	@Autowired
 	public ProfileListingFacade(
 			AccountService accountService,
-			AccountAssocsService accountAssocsService,
-			UserAccountAssocService userAccountAssocService
+			UserAccountAssocRepository userAccountAssocRepository
 	) {
 		this.accountService = accountService;
-		this.accountAssocsService = accountAssocsService;
-		this.userAccountAssocService = userAccountAssocService;
+		this.userAccountAssocRepository = userAccountAssocRepository;
 	}
 
 	/**
@@ -65,35 +62,16 @@ public class ProfileListingFacade {
 	public Account saveProfile(User user, AccountDto dto) {
 
 		// Get the account from database
-		UserAccountAssoc userAccountAssoc = userAccountAssocService.findByUserId(user.getId());
+		UserAccountAssoc userAccountAssoc = userAccountAssocRepository.findByUserId(user.getId());
 		Account accountOld = userAccountAssoc != null
 				? userAccountAssoc.getAccount()
 				: new Account();
 
 		// Copy values from dto to account
 		Account account = TransformAccount.copyFromDto(dto, accountOld);
+		account.setUsers(new HashSet<>(Collections.singleton(user)));
 		account = accountService.save(account);
-		logger.info("Update business account with id: {}", account.getId());
-
-		// If account id null associate new business account with user
-		if ( userAccountAssoc == null ) {
-			UserAccountAssoc ubaAssoc = new UserAccountAssoc(user, account);
-			userAccountAssocService.save(ubaAssoc);
-			logger.info("Created association between user: {} and skipper account: {} with assoc id: {}", user.getId(), account.getId(), ubaAssoc.getId());
-		}
-
-		if ( !ListUtils.isEmpty(dto.getTypes()) ) {
-			accountAssocsService.updateTypeAssociations(account, dto.getTypes());
-		}
-		if ( !ListUtils.isEmpty(dto.getLanguages()) ) {
-			accountAssocsService.updateLanguageAssociations(account, dto.getLanguages());
-		}
-		if ( !ListUtils.isEmpty(dto.getAreaGroups()) ) {
-			accountAssocsService.updateAreaGroupAssociations(account, dto.getAreaGroups());
-		}
-		if ( !ListUtils.isEmpty(dto.getLicences()) ) {
-			accountAssocsService.updateLicenceAssociations(account, dto.getLicences());
-		}
+		logger.info("Update account with id: {}", account.getId());
 
 		return account;
 	}

@@ -61,6 +61,8 @@ public class TransformLegal {
 	 * @return Transformed entity
 	 */
 	public static Legal copyFromDto(LegalDto dto, Legal ent) {
+		if ( dto == null ) return ent;
+		if ( ent == null ) ent = new Legal();
 		Legal entNew = new Legal();
 		entNew.setCompanyName(!StringUtils.isEmpty(dto.getCompanyName()) ? StringUtils.trimAllWhitespace(dto.getCompanyName()) : ent.getCompanyName());
 		entNew.setActivity(!StringUtils.isEmpty(dto.getActivity()) ? StringUtils.trimAllWhitespace(dto.getActivity()) : ent.getActivity());
