@@ -1,11 +1,7 @@
 package com.tnt.skipper.repository.account.assoc;
 
-import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.account.assoc.AccountLicenceAssoc;
-import com.tnt.skipper.repository.AbstractRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -16,11 +12,7 @@ import java.util.List;
  *
  */
 @Repository
-public interface AccountLicenceAssocRepository extends AbstractRepository<AccountLicenceAssoc> {
-
-	List<AccountLicenceAssoc> findAllByAccountIdAndStatus(@Param("accountId") Long accountId, @Param("status") Status status);
-
-	@Modifying
-	@Query("UPDATE #{#entityName} set status = 'DELETED' WHERE account_fk = :accountId")
-	void markDeleteByAccountId(@Param("accountId") Long accountId);
+public interface AccountLicenceAssocRepository extends CrudRepository<AccountLicenceAssoc, AccountLicenceAssoc.ID> {
+	List<AccountLicenceAssoc> findAllByAccountId(Long accountId);
+	void deleteAllByAccountId(Long accountId);
 }

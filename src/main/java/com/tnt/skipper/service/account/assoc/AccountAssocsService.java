@@ -10,7 +10,6 @@ import com.tnt.skipper.model.account.assoc.AccountLicenceAssoc;
 import com.tnt.skipper.model.account.assoc.AccountTypeAssoc;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.repository.account.assoc.AccountAreaGroupAssocRepository;
@@ -154,16 +153,15 @@ public class AccountAssocsService {
 	 * @param types Types to be associated with {@param account}
 	 */
 	public void updateTypeAssociations(Account account, List<AccountType> types) {
-		List<AccountTypeAssoc> typeAssocs = accountTypeAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
+		List<AccountTypeAssoc> typeAssocs = accountTypeAssocRepo.findAllByAccountId(account.getId());
 
 		// Delete the old associations
-		List<Long> toDelete = typeAssocs
+		List<AccountTypeAssoc> toDelete = typeAssocs
 				.stream()
 				.filter(assoc -> !types.contains(assoc.getType()))
-				.map(BaseModel::getId)
 				.collect(Collectors.toList());
 		if ( !toDelete.isEmpty() ) {
-			accountTypeAssocRepo.markDeleted(toDelete);
+			accountTypeAssocRepo.deleteAll(toDelete);
 		}
 
 		// Create the new associations
@@ -183,7 +181,7 @@ public class AccountAssocsService {
 	 * @param licences Licences to be associated with {@param account}
 	 */
 	public void updateLicenceAssociations(Account account, List<Licence> licences) {
-		List<AccountLicenceAssoc> licenceAssocs = accountLicenceAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
+		List<AccountLicenceAssoc> licenceAssocs = accountLicenceAssocRepo.findAllByAccountId(account.getId());
 
 		List<Long> licenceIds = licences
 				.stream()
@@ -191,13 +189,12 @@ public class AccountAssocsService {
 				.collect(Collectors.toList());
 
 		// Delete the old associations
-		List<Long> toDelete = licenceAssocs
+		List<AccountLicenceAssoc> toDelete = licenceAssocs
 				.stream()
 				.filter(assoc -> !licenceIds.contains(assoc.getLicence().getId()))
-				.map(BaseModel::getId)
 				.collect(Collectors.toList());
 		if ( !toDelete.isEmpty() ) {
-			accountLicenceAssocRepo.markDeleted(toDelete);
+			accountLicenceAssocRepo.deleteAll(toDelete);
 		}
 
 		// Create the new associations
@@ -217,7 +214,7 @@ public class AccountAssocsService {
 	 * @param languages Languages to be associated with {@param account}
 	 */
 	public void updateLanguageAssociations(Account account, List<Language> languages) {
-		List<AccountLanguageAssoc> langAssocs = accountLanguageAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
+		List<AccountLanguageAssoc> langAssocs = accountLanguageAssocRepo.findAllByAccountId(account.getId());
 
 		List<Long> langIds = languages
 				.stream()
@@ -225,13 +222,12 @@ public class AccountAssocsService {
 				.collect(Collectors.toList());
 
 		// Delete the old associations
-		List<Long> toDelete = langAssocs
+		List<AccountLanguageAssoc> toDelete = langAssocs
 				.stream()
 				.filter(assoc -> !langIds.contains(assoc.getLanguage().getId()))
-				.map(BaseModel::getId)
 				.collect(Collectors.toList());
 		if ( !toDelete.isEmpty() ) {
-			accountLanguageAssocRepo.markDeleted(toDelete);
+			accountLanguageAssocRepo.deleteAll(toDelete);
 		}
 
 		// Create the new associations
@@ -251,7 +247,7 @@ public class AccountAssocsService {
 	 * @param areaGroups Area groups to be associated with {@param account}
 	 */
 	public void updateAreaGroupAssociations(Account account, List<AreaGroupDto> areaGroups) {
-		List<AccountAreaGroupAssoc> areaGroupAssocs = accountAreaGroupAssocRepo.findAllByAccountIdAndStatus(account.getId(), Status.ACTIVE);
+		List<AccountAreaGroupAssoc> areaGroupAssocs = accountAreaGroupAssocRepo.findAllByAccountId(account.getId());
 
 		List<Long> areaGroupIds = areaGroups
 				.stream()
@@ -259,13 +255,12 @@ public class AccountAssocsService {
 				.collect(Collectors.toList());
 
 		// Delete the old associations
-		List<Long> toDelete = areaGroupAssocs
+		List<AccountAreaGroupAssoc> toDelete = areaGroupAssocs
 				.stream()
 				.filter(assoc -> !areaGroupIds.contains(assoc.getAreaGroup().getId()))
-				.map(BaseModel::getId)
 				.collect(Collectors.toList());
 		if ( !toDelete.isEmpty() ) {
-			accountAreaGroupAssocRepo.markDeleted(toDelete);
+			accountAreaGroupAssocRepo.deleteAll(toDelete);
 		}
 
 		// Create the new associations
@@ -284,9 +279,9 @@ public class AccountAssocsService {
 	 * @param account Account for which to delete associations
 	 */
 	public void deleteAssociations(Long account) {
-		accountTypeAssocRepo.markDeleteByAccountId(account);
-		accountLicenceAssocRepo.markDeleteByAccountId(account);
-		accountLanguageAssocRepo.markDeleteByAccountId(account);
-		accountAreaGroupAssocRepo.markDeleteByAccountId(account);
+		accountTypeAssocRepo.deleteAllByAccountId(account);
+		accountLicenceAssocRepo.deleteAllByAccountId(account);
+		accountLanguageAssocRepo.deleteAllByAccountId(account);
+		accountAreaGroupAssocRepo.deleteAllByAccountId(account);
 	}
 }

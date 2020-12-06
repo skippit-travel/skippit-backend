@@ -291,7 +291,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 */
 	public void deleteAccount(Long accountId) {
 		accountAssocsService.deleteAssociations(accountId);
-		userAccountAssocRepo.markDeleteByAccountId(accountId);
+		userAccountAssocRepo.deleteAllByAccountId(accountId);
 		businessAccountRepo.markDeleted(accountId);
 	}
 }

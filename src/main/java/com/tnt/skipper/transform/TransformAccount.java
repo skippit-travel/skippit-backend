@@ -2,12 +2,13 @@ package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.account.business.AccountDto;
 import com.tnt.skipper.model.account.Account;
-import com.tnt.skipper.model.account.assoc.AccountTypeAssoc;
-import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.model.area.AreaGroup;
+import com.tnt.skipper.model.file.SkipperFile;
 import com.tnt.skipper.utils.ListUtils;
 import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.stream.Collectors;
 
 /**
@@ -63,19 +64,12 @@ public class TransformAccount {
 		dto.setBio(ent.getBio());
 		dto.setPhone(ent.getPhone());
 		dto.setBirthday(ent.getBirthday());
-		if ( !ListUtils.isEmpty(ent.getUsers()) ) {
-			User user = ent.getUsers().stream().findFirst().get();
-			if ( user.getUserDetails() != null ) {
-				dto.setFirstName(user.getUserDetails().getFirstName());
-				dto.setLastName(user.getUserDetails().getLastName());
-			}
-		}
+		dto.setTypes(new ArrayList<>(ent.getTypes()));
+
 		if ( !ListUtils.isEmpty(ent.getPhotos()) ) {
 			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
 		}
-		if ( !ListUtils.isEmpty(ent.getTypeAssocs()) ) {
-			dto.setTypes(ent.getTypeAssocs().stream().map(AccountTypeAssoc::getType).collect(Collectors.toList()));
-		}
+
 		return dto;
 	}
 
@@ -114,11 +108,38 @@ public class TransformAccount {
 	 * @param ent Entity to which to copy
 	 */
 	public static Account copyFromDto(AccountDto dto, Account ent) {
-		Account entNew = new Account();
+		Account entNew = ent;
+		entNew.setId(ent.getId());
 		entNew.setBio(!StringUtils.isEmpty(dto.getBio()) ? dto.getBio() : ent.getBio());
 		entNew.setPhone(!StringUtils.isEmpty(dto.getPhone()) ? StringUtils.trimAllWhitespace(dto.getPhone()) : ent.getPhone());
 		entNew.setBirthday(dto.getBirthday() != null ? dto.getBirthday() : ent.getBirthday());
-		ent.setLegal(dto.getLegal() != null ? TransformLegal.copyFromDto(dto.getLegal(), ent.getLegal()) : ent.getLegal());
+		entNew.setLegal(dto.getLegal() != null ? TransformLegal.copyFromDto(dto.getLegal(), ent.getLegal()) : ent.getLegal());
+
+		entNew.setUsers(ent.getUsers());
+		entNew.setTypes(!ListUtils.isEmpty(dto.getTypes()) ? new HashSet<>(dto.getTypes()) : ent.getTypes());
+		entNew.setLicences(!ListUtils.isEmpty(dto.getLicences()) ? new HashSet<>(dto.getLicences()) : ent.getLicences());
+		entNew.setLanguages(!ListUtils.isEmpty(dto.getLanguages()) ? new HashSet<>(dto.getLanguages()) : ent.getLanguages());
+
+		if ( !ListUtils.isEmpty(dto.getAreaGroups()) ) {
+			entNew.setAreaGroups(
+				dto.getAreaGroups()
+					.stream()
+					.map(ag -> TransformBase.fromDto(new AreaGroup(), ag))
+					.collect(Collectors.toSet())
+			);
+		}
+		else {
+			entNew.setAreaGroups(ent.getAreaGroups());
+		}
+
+		if ( !ListUtils.isEmpty(dto.getPhotos()) ) {
+			entNew.setPhotos(
+				dto.getPhotos()
+					.stream()
+					.map(photo -> TransformBase.fromDto(new SkipperFile(), photo))
+					.collect(Collectors.toSet())
+			);
+		}
 		return entNew;
 	}
 
@@ -131,19 +152,12 @@ public class TransformAccount {
 	public static AccountDto toBookOverviewDto(Account ent) {
 		AccountDto dto = new AccountDto();
 		dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
-		if ( !ListUtils.isEmpty(ent.getUsers()) ) {
-			User user = ent.getUsers().stream().findFirst().get();
-			if ( user.getUserDetails() != null ) {
-				dto.setFirstName(user.getUserDetails().getFirstName());
-				dto.setLastName(user.getUserDetails().getLastName());
-			}
-		}
+		dto.setTypes(new ArrayList<>(ent.getTypes()));
+
 		if ( !ListUtils.isEmpty(ent.getPhotos()) ) {
 			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
 		}
-		if ( !ListUtils.isEmpty(ent.getTypeAssocs()) ) {
-			dto.setTypes(ent.getTypeAssocs().stream().map(AccountTypeAssoc::getType).collect(Collectors.toList()));
-		}
+
 		return dto;
 	}
 }
