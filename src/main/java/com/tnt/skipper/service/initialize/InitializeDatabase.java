@@ -6,17 +6,13 @@ import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.role.PermissionEnum;
 import com.tnt.skipper.model.role.Role;
-import com.tnt.skipper.model.role.RolePermissionAssoc;
-import com.tnt.skipper.model.role.UserRoleAssoc;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
-import com.tnt.skipper.repository.role.RolePermissionRepository;
 import com.tnt.skipper.service.area.AreaGroupService;
 import com.tnt.skipper.service.area.AreaService;
 import com.tnt.skipper.service.language.LanguageService;
 import com.tnt.skipper.service.licence.LicenceService;
 import com.tnt.skipper.service.role.RoleService;
-import com.tnt.skipper.service.role.UserRoleAssocService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +21,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Collections;
 
 @Service
 @ConditionalOnProperty(prefix = "skippit", name = "database.initialize", havingValue = "true")
@@ -37,8 +34,6 @@ public class InitializeDatabase {
 	private final LanguageService languageService;
 	private final AreaGroupService areaGroupService;
 	private final UserDetailsService userDetailsService;
-	private final UserRoleAssocService userRoleAssocService;
-	private final RolePermissionRepository rolePermissionRepository;
 
 	/**
 	 *
@@ -49,8 +44,6 @@ public class InitializeDatabase {
 	 * @param languageService LanguageService
 	 * @param areaGroupService AreaGroupService
 	 * @param userDetailsService UserDetailsService
-	 * @param userRoleAssocService UserRoleAssocService
-	 * @param rolePermissionRepository RolePermissionRepository
 	 */
 	@Autowired
 	public InitializeDatabase(
@@ -60,9 +53,7 @@ public class InitializeDatabase {
 			LicenceService licenceService,
 			LanguageService languageService,
 			AreaGroupService areaGroupService,
-			UserDetailsService userDetailsService,
-			UserRoleAssocService userRoleAssocService,
-			RolePermissionRepository rolePermissionRepository
+			UserDetailsService userDetailsService
 	) {
 		this.roleService = roleService;
 		this.userService = userService;
@@ -71,30 +62,19 @@ public class InitializeDatabase {
 		this.languageService = languageService;
 		this.areaGroupService = areaGroupService;
 		this.userDetailsService = userDetailsService;
-		this.userRoleAssocService = userRoleAssocService;
-		this.rolePermissionRepository = rolePermissionRepository;
 
 		this.initializeRoles();
 		this.initializeLang();
 		this.initializeLicence();
 		this.initializeAreas();
-		this.initializeAdminUsers();
+		this.initializeUsers();
 	}
 
 	private void initializeRoles() {
-		Role admin = new Role(1L, "role.admin", "Admin");
-		Role business = new Role(2L, "role.business", "Business");
-		Role user = new Role(3L, "role.user", "User");
+		Role admin = new Role(1L, "role.admin", "Admin", Collections.singleton(PermissionEnum.ADMIN_AUTHORITY));
+		Role business = new Role(2L, "role.business", "Business", Collections.singleton(PermissionEnum.BUSINESS_AUTHORITY));
+		Role user = new Role(3L, "role.user", "User", Collections.singleton(PermissionEnum.USER_AUTHORITY));
 		roleService.save(Arrays.asList(admin, business, user));
-
-		RolePermissionAssoc adminAssoc = new RolePermissionAssoc(admin, PermissionEnum.ADMIN_AUTHORITY);
-		RolePermissionAssoc businessAssoc = new RolePermissionAssoc(business, PermissionEnum.BUSINESS_AUTHORITY);
-		RolePermissionAssoc userAssoc = new RolePermissionAssoc(user, PermissionEnum.USER_AUTHORITY);
-		rolePermissionRepository.saveAll(Arrays.asList(
-				adminAssoc,
-				businessAssoc,
-				userAssoc
-		));
 	}
 
 	private void initializeLang() {
@@ -128,7 +108,7 @@ public class InitializeDatabase {
 		areaService.save(Arrays.asList(mykonos));
 	}
 
-	private void initializeAdminUsers() {
+	private void initializeUsers() {
 		String password = "{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2";
 
 		Role admin = roleService.findOne(1L);
@@ -143,21 +123,13 @@ public class InitializeDatabase {
 		UserDetails billBusinessDetails = new UserDetails(5L, "Vasilis", "Kortsimelidis");
 		UserDetails billUserDetails = new UserDetails(6L, "Vasilis", "Kortsimelidis");
 
-		User thanosAdmin = new User(1L, "thanos.tourik@gmail.com", password, LocalDate.now(), thanosAdminDetails);
-		User thanosBusiness = new User(2L, "thanos.tourik+business@gmail.com", password, LocalDate.now(), thanosBusinessDetails);
-		User thanosUser = new User(3L, "thanos.tourik+user@gmail.com", password, LocalDate.now(), thanosUserDetails);
+		User thanosAdmin = new User(1L, "thanos.tourik@gmail.com", password, LocalDate.now(), thanosAdminDetails, Collections.singleton(admin));
+		User thanosBusiness = new User(2L, "thanos.tourik+business@gmail.com", password, LocalDate.now(), thanosBusinessDetails, Collections.singleton(business));
+		User thanosUser = new User(3L, "thanos.tourik+user@gmail.com", password, LocalDate.now(), thanosUserDetails, Collections.singleton(user));
 
-		User billAdmin = new User(4L, "vaskort@gmail.com", password, LocalDate.now(), billAdminDetails);
-		User billBusiness = new User(5L, "vaskort+business@gmail.com", password, LocalDate.now(), billBusinessDetails);
-		User billUser = new User(6L, "vaskort+user@gmail.com", password, LocalDate.now(), billUserDetails);
-
-		UserRoleAssoc thanosAdminAssoc = new UserRoleAssoc(thanosAdmin, admin);
-		UserRoleAssoc thanosBusinessAssoc = new UserRoleAssoc(thanosBusiness, business);
-		UserRoleAssoc thanosUserAssoc = new UserRoleAssoc(thanosUser, user);
-
-		UserRoleAssoc billAdminAssoc = new UserRoleAssoc(billAdmin, admin);
-		UserRoleAssoc billBusinessAssoc = new UserRoleAssoc(billBusiness, business);
-		UserRoleAssoc billUserAssoc = new UserRoleAssoc(billUser, user);
+		User billAdmin = new User(4L, "vaskort@gmail.com", password, LocalDate.now(), billAdminDetails, Collections.singleton(admin));
+		User billBusiness = new User(5L, "vaskort+business@gmail.com", password, LocalDate.now(), billBusinessDetails, Collections.singleton(business));
+		User billUser = new User(6L, "vaskort+user@gmail.com", password, LocalDate.now(), billUserDetails, Collections.singleton(user));
 
 		userDetailsService.save(Arrays.asList(
 				thanosAdminDetails,
@@ -174,14 +146,6 @@ public class InitializeDatabase {
 				billAdmin,
 				billBusiness,
 				billUser
-		));
-		userRoleAssocService.save(Arrays.asList(
-				thanosAdminAssoc,
-				thanosBusinessAssoc,
-				thanosUserAssoc,
-				billAdminAssoc,
-				billBusinessAssoc,
-				billUserAssoc
 		));
 	}
 }

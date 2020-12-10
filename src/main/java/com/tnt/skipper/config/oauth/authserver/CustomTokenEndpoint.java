@@ -25,7 +25,7 @@ public class CustomTokenEndpoint extends TokenEndpoint {
 	 * @param principal Current user
 	 * @param parameters The request parameters
 	 * @param request The servlet request
-	 * @param response The servlet resposne
+	 * @param response The servlet response
 	 * @return The get access token response
 	 * @throws HttpRequestMethodNotSupportedException Throws if other method but POST is used
 	 */

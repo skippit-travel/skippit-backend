@@ -1,7 +1,7 @@
 package com.tnt.skipper.repository.role;
 
 import com.tnt.skipper.model.role.RolePermissionAssoc;
-import com.tnt.skipper.repository.AbstractRepository;
+import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -10,5 +10,5 @@ import org.springframework.stereotype.Repository;
  *
  */
 @Repository
-public interface RolePermissionRepository extends AbstractRepository<RolePermissionAssoc> {
+public interface RolePermissionRepository extends CrudRepository<RolePermissionAssoc, RolePermissionAssoc.ID> {
 }

@@ -3,13 +3,11 @@ package com.tnt.skipper.model.user;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.role.PermissionEnum;
 import com.tnt.skipper.model.role.Role;
-import com.tnt.skipper.model.role.RolePermissionAssoc;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
-import org.hibernate.annotations.WhereJoinTable;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.util.StringUtils;
@@ -17,7 +15,7 @@ import org.springframework.util.StringUtils;
 import javax.persistence.*;
 import java.time.LocalDate;
 import java.util.Collection;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -76,9 +74,9 @@ public class User extends BaseModel {
     @JoinTable(
             name = "skp_user_role_assoc",
             joinColumns = @JoinColumn(name = "user_fk", referencedColumnName = "id"),
-            inverseJoinColumns = @JoinColumn(name = "role_fk", referencedColumnName = "id"))
-    @WhereJoinTable(clause = "status = 'ACTIVE'")
-    private Set<Role> roles;
+            inverseJoinColumns = @JoinColumn(name = "role_fk", referencedColumnName = "id")
+    )
+    private Set<Role> roles = new HashSet<>();
 
     /**
      * Constructor
@@ -89,12 +87,13 @@ public class User extends BaseModel {
      * @param passwordLastChanged The last time user changed their password
      * @param userDetails The user's details
      */
-    public User(Long id, String email, String password, LocalDate passwordLastChanged, UserDetails userDetails) {
+    public User(Long id, String email, String password, LocalDate passwordLastChanged, UserDetails userDetails, Set<Role> roles) {
         this.id = id;
         this.email = email;
         this.password = password;
         this.passwordLastChanged = passwordLastChanged;
         this.userDetails = userDetails;
+        this.roles = roles;
     }
 
     public String getName() {
@@ -115,9 +114,8 @@ public class User extends BaseModel {
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return roles
                 .stream()
-                .map(Role::getPermissionAssocs)
-                .flatMap(List::stream)
-                .map(RolePermissionAssoc::getPermission)
+                .map(Role::getPermissions)
+                .flatMap(Set::stream)
                 .map(PermissionEnum::toString)
                 .map(SimpleGrantedAuthority::new)
                 .collect(Collectors.toSet());

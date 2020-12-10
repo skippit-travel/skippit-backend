@@ -1,8 +1,7 @@
 package com.tnt.skipper.repository.role;
 
 import com.tnt.skipper.model.role.UserRoleAssoc;
-import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.repository.AbstractRepository;
+import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -13,6 +12,6 @@ import java.util.List;
  *
  */
 @Repository
-public interface UserRoleAssocRepository extends AbstractRepository<UserRoleAssoc> {
+public interface UserRoleAssocRepository extends CrudRepository<UserRoleAssoc, UserRoleAssoc.ID> {
     List<UserRoleAssoc> findAllByUserId(Long id);
 }

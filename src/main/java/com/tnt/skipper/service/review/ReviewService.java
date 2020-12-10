@@ -2,11 +2,11 @@ package com.tnt.skipper.service.review;
 
 import com.tnt.skipper.dto.review.ReviewDto;
 import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.review.AccountReviewAssoc;
 import com.tnt.skipper.model.review.Review;
-import com.tnt.skipper.model.review.ReviewAssoc;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.account.AccountRepository;
-import com.tnt.skipper.repository.review.ReviewAssocRepository;
+import com.tnt.skipper.repository.review.AccountReviewRepository;
 import com.tnt.skipper.repository.review.ReviewRepository;
 import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.utils.ListUtils;
@@ -26,43 +26,45 @@ import java.util.stream.Collectors;
 public class ReviewService extends AbstractService<Review, ReviewRepository> {
 	public static final String SPRING_KEY = "com.tnt.skipper.service.review.ReviewService";
 
-	private ReviewAssocRepository reviewAssocRepository;
-	private AccountRepository accountRepository;
+	private final AccountRepository accountRepository;
+	private final AccountReviewRepository accountReviewRepository;
 
 	/**
 	 * Constructor
 	 *
-	 * @param repo
+	 * @param repo ReviewRepository
+	 * @param accountRepository AccountRepository
+	 * @param accountReviewRepository AccountReviewRepository
 	 */
-	public ReviewService(ReviewRepository repo, ReviewAssocRepository reviewAssocRepository, AccountRepository accountRepository) {
+	public ReviewService(ReviewRepository repo, AccountRepository accountRepository, AccountReviewRepository accountReviewRepository) {
 		super(repo);
-		this.reviewAssocRepository = reviewAssocRepository;
 		this.accountRepository = accountRepository;
+		this.accountReviewRepository = accountReviewRepository;
 	}
 
 	/**
 	 * Get all reviews for account
 	 *
-	 * @param id
-	 * @return
+	 * @param id Id of account to find reviews for
+	 * @return The found reviews
 	 */
 	public List<Review> getReviewsByAccount(Long id) {
-		List<ReviewAssoc> reviewAssocs = reviewAssocRepository.findAllByAccountId(id);
-		if ( ListUtils.isEmpty(reviewAssocs) ) {
+		List<AccountReviewAssoc> accountReviewAssocs = accountReviewRepository.findAllByAccountId(id);
+		if ( ListUtils.isEmpty(accountReviewAssocs) ) {
 			return new ArrayList<>();
 		}
-		return reviewAssocs
+		return accountReviewAssocs
 				.stream()
-				.map(ReviewAssoc::getReview)
+				.map(AccountReviewAssoc::getReview)
 				.collect(Collectors.toList());
 	}
 
 	/**
 	 * Create new Review from user
 	 *
-	 * @param user
-	 * @param dto
-	 * @return
+	 * @param user User who creates the review
+	 * @param dto The review data
+	 * @return The id of created review
 	 */
 	public Long createReview(User user, ReviewDto dto) {
 		Optional<Account> account = accountRepository.findById(dto.getAccount().getId());
@@ -74,10 +76,10 @@ public class ReviewService extends AbstractService<Review, ReviewRepository> {
 			review = save(review);
 
 			// Create and save association with account for new Review
-			ReviewAssoc assoc = new ReviewAssoc();
+			AccountReviewAssoc assoc = new AccountReviewAssoc();
 			assoc.setAccount(account.get());
 			assoc.setReview(review);
-			reviewAssocRepository.save(assoc);
+			accountReviewRepository.save(assoc);
 
 			return review.getId();
 		}
