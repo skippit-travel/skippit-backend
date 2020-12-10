@@ -1,6 +1,7 @@
 package com.tnt.skipper.service.auth;
 
 import com.tnt.skipper.config.oauth.authserver.AccessTokenUtils;
+import com.tnt.skipper.config.oauth.authserver.AuthUser;
 import com.tnt.skipper.model.user.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,6 +32,9 @@ public class LoginService {
 
     @Value("${skippit.oauth2.client.web-react.client-id}")
     private String clientId;
+
+    @Value("${skippit.oauth2.client.web-react.client-secret}")
+    private String clientSecret;
 
     private final DefaultTokenServices tokenServices;
 
@@ -70,9 +74,10 @@ public class LoginService {
 
         // Setup authentication parameters
         Map<String, String> authorizationParameters = new HashMap<>();
-        authorizationParameters.put("grant", "password");
-        authorizationParameters.put("scope", "any token idtoken");
+        authorizationParameters.put("grant_type", "password");
+        authorizationParameters.put("scope", "token idtoken");
         authorizationParameters.put("client_id", clientId);
+        authorizationParameters.put("client_secret", clientSecret);
         authorizationParameters.put("username", user.getEmail());
 
         // Setup response types
@@ -81,13 +86,36 @@ public class LoginService {
 
         // Setup scopes
         Set<String> scopes = new HashSet<>();
-        scopes.add("any");
         scopes.add("token");
         scopes.add("idtoken");
 
+        AuthUser authUser = new AuthUser(
+                user.getId(),
+                user.getName(),
+                user.getEmail(),
+                user.getPassword(),
+                user.getAuthorities()
+        );
+
         // Setup oauth2 request
-        OAuth2Request request = new OAuth2Request(authorizationParameters, clientId, null, true, scopes, null, null, responseTypes, null);
-        OAuth2Authentication authenticationRequest = new OAuth2Authentication(request, new UsernamePasswordAuthenticationToken(user, "N/A", user.getAuthorities()));
+        OAuth2Request request = new OAuth2Request(
+                authorizationParameters,
+                clientId,
+                null,
+                true,
+                scopes,
+                null,
+                null,
+                responseTypes,
+                null
+        );
+
+        OAuth2Authentication authenticationRequest = new OAuth2Authentication(
+                request,
+                new UsernamePasswordAuthenticationToken(authUser,
+                        "N/A",
+                        user.getAuthorities())
+        );
         authenticationRequest.setAuthenticated(true);
 
         return authenticationRequest;

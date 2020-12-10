@@ -2,8 +2,10 @@ package com.tnt.skipper.service.register;
 
 import com.tnt.skipper.dto.register.RegisterDto;
 import com.tnt.skipper.model.base.Status;
+import com.tnt.skipper.model.role.Role;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
+import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -12,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.UUID;
 
 /**
@@ -24,17 +28,26 @@ import java.util.UUID;
 public class RegisterService {
     public static final String SPRING_KEY = "com.tnt.skipper.service.register.RegisterService";
 
-    private UserService userService;
-    private PasswordEncoder passwordEncoder;
-    private UserDetailsService userDetailsService;
+    private final RoleService roleService;
+    private final UserService userService;
+    private final PasswordEncoder passwordEncoder;
+    private final UserDetailsService userDetailsService;
 
     /**
      * Constructor
      *
-     * @param userService
-     * @param passwordEncoder
+     * @param roleService RoleService
+     * @param userService UserService
+     * @param passwordEncoder PasswordEncoder
+     * @param userDetailsService UserDetailsService
      */
-    public RegisterService(UserService userService, PasswordEncoder passwordEncoder, UserDetailsService userDetailsService) {
+    public RegisterService(
+            RoleService roleService,
+            UserService userService,
+            PasswordEncoder passwordEncoder,
+            UserDetailsService userDetailsService
+    ) {
+        this.roleService = roleService;
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.userDetailsService = userDetailsService;
@@ -46,10 +59,11 @@ public class RegisterService {
      * 2. Add User role
      * 3. Add the user to ArangoDB
      *
-     * @param dto
-     * @return
+     * @param dto Dto from which to create user
+     * @return The newly created user
      */
     public User createNativeUser(RegisterDto dto) {
+        Role role = roleService.findOneByCode(dto.getRole());
 
         // Create user details for new user
         UserDetails userDetails = new UserDetails();
@@ -59,6 +73,7 @@ public class RegisterService {
 
         // Create new user
         User user = new User();
+        user.setRoles(new HashSet<>(Collections.singletonList(role)));
         user.setUserDetails(userDetails);
         user.setStatus(Status.PENDING); // Make status PENDING until user confirms his account
         user.setEmail(dto.getEmail());
@@ -66,9 +81,6 @@ public class RegisterService {
         user.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
         user.setConfirmationToken(UUID.randomUUID().toString()); // Generate random 36-character string token for confirmation link
         user = userService.save(user);
-
-        // Add role to the new user
-        userService.addRole(user, dto.getRole());
 
         return user;
     }
