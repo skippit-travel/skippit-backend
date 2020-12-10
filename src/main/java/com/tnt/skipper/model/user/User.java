@@ -3,7 +3,6 @@ package com.tnt.skipper.model.user;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.role.PermissionEnum;
 import com.tnt.skipper.model.role.Role;
-import com.tnt.skipper.model.role.RolePermissionAssoc;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -17,7 +16,6 @@ import javax.persistence.*;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -116,9 +114,8 @@ public class User extends BaseModel {
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return roles
                 .stream()
-                .map(Role::getPermissionAssocs)
-                .flatMap(List::stream)
-                .map(RolePermissionAssoc::getPermission)
+                .map(Role::getPermissions)
+                .flatMap(Set::stream)
                 .map(PermissionEnum::toString)
                 .map(SimpleGrantedAuthority::new)
                 .collect(Collectors.toSet());

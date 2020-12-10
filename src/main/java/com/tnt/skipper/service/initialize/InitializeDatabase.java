@@ -6,10 +6,8 @@ import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.role.PermissionEnum;
 import com.tnt.skipper.model.role.Role;
-import com.tnt.skipper.model.role.RolePermissionAssoc;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
-import com.tnt.skipper.repository.role.RolePermissionRepository;
 import com.tnt.skipper.service.area.AreaGroupService;
 import com.tnt.skipper.service.area.AreaService;
 import com.tnt.skipper.service.language.LanguageService;
@@ -36,7 +34,6 @@ public class InitializeDatabase {
 	private final LanguageService languageService;
 	private final AreaGroupService areaGroupService;
 	private final UserDetailsService userDetailsService;
-	private final RolePermissionRepository rolePermissionRepository;
 
 	/**
 	 *
@@ -47,7 +44,6 @@ public class InitializeDatabase {
 	 * @param languageService LanguageService
 	 * @param areaGroupService AreaGroupService
 	 * @param userDetailsService UserDetailsService
-	 * @param rolePermissionRepository RolePermissionRepository
 	 */
 	@Autowired
 	public InitializeDatabase(
@@ -57,8 +53,7 @@ public class InitializeDatabase {
 			LicenceService licenceService,
 			LanguageService languageService,
 			AreaGroupService areaGroupService,
-			UserDetailsService userDetailsService,
-			RolePermissionRepository rolePermissionRepository
+			UserDetailsService userDetailsService
 	) {
 		this.roleService = roleService;
 		this.userService = userService;
@@ -67,7 +62,6 @@ public class InitializeDatabase {
 		this.languageService = languageService;
 		this.areaGroupService = areaGroupService;
 		this.userDetailsService = userDetailsService;
-		this.rolePermissionRepository = rolePermissionRepository;
 
 		this.initializeRoles();
 		this.initializeLang();
@@ -77,19 +71,10 @@ public class InitializeDatabase {
 	}
 
 	private void initializeRoles() {
-		Role admin = new Role(1L, "role.admin", "Admin");
-		Role business = new Role(2L, "role.business", "Business");
-		Role user = new Role(3L, "role.user", "User");
+		Role admin = new Role(1L, "role.admin", "Admin", Collections.singleton(PermissionEnum.ADMIN_AUTHORITY));
+		Role business = new Role(2L, "role.business", "Business", Collections.singleton(PermissionEnum.BUSINESS_AUTHORITY));
+		Role user = new Role(3L, "role.user", "User", Collections.singleton(PermissionEnum.USER_AUTHORITY));
 		roleService.save(Arrays.asList(admin, business, user));
-
-		RolePermissionAssoc adminAssoc = new RolePermissionAssoc(admin, PermissionEnum.ADMIN_AUTHORITY);
-		RolePermissionAssoc businessAssoc = new RolePermissionAssoc(business, PermissionEnum.BUSINESS_AUTHORITY);
-		RolePermissionAssoc userAssoc = new RolePermissionAssoc(user, PermissionEnum.USER_AUTHORITY);
-		rolePermissionRepository.saveAll(Arrays.asList(
-				adminAssoc,
-				businessAssoc,
-				userAssoc
-		));
 	}
 
 	private void initializeLang() {

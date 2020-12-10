@@ -1,14 +1,12 @@
 package com.tnt.skipper.model.role;
 
-import com.tnt.skipper.model.base.BaseModel;
-import lombok.AllArgsConstructor;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.GenericGenerator;
-import org.hibernate.annotations.Parameter;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 
 import javax.persistence.*;
+import java.io.Serializable;
 
 /**
  *
@@ -16,30 +14,33 @@ import javax.persistence.*;
  *
  */
 @Data
-@EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Entity
 @Table(name = "skp_role_permission_assoc", indexes = {
-		@Index(columnList = "id", name = "role_permission_assoc_id_idx"),
+		@Index(columnList = "role_fk", name = "role_permission_assoc_id_idx"),
 		@Index(columnList = "role_fk", name = "role_permission_assoc_role_fk_idx")
 })
-@GenericGenerator(
-		name = "SEQ_STORE",
-		strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
-		parameters = {
-				@Parameter(name = "sequence_name", value = "role_permission_assoc_id_seq"),
-				@Parameter(name = "initial_value", value = "1"),
-				@Parameter(name = "increment_size", value = "1")
-		}
-)
-public class RolePermissionAssoc extends BaseModel {
+public class RolePermissionAssoc {
 
+	@EmbeddedId
+	private ID id;
+
+	@NonNull
 	@ManyToOne
+	@MapsId("roleFk")
 	@JoinColumn(name = "role_fk")
 	private Role role;
 
+	@NonNull
 	@Enumerated(EnumType.STRING)
 	@Column(name = "permission")
 	private PermissionEnum permission;
+
+	@Data
+	@Embeddable
+	public static class ID implements Serializable {
+		@Column(name = "role_fk")
+		private Long roleFk;
+	}
 }

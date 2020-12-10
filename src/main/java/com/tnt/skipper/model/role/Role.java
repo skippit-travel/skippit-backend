@@ -1,5 +1,6 @@
 package com.tnt.skipper.model.role;
 
+import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -8,7 +9,9 @@ import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
 import javax.persistence.*;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  *
@@ -16,6 +19,7 @@ import java.util.List;
  *
  */
 @Data
+@NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "skp_role", indexes = {
@@ -30,11 +34,19 @@ import java.util.List;
                 @Parameter(name = "increment_size", value = "1")
         }
 )
-@NoArgsConstructor
 public class Role extends BaseModel {
 
         public static final String ADMIN = "role.admin";
         public static final String BUSINESS_ACCOUNT = "role.business";
+
+        @OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "role")
+        private List<RolePermissionAssoc> permissionAssocs;
+
+        @ElementCollection(targetClass = PermissionEnum.class)
+        @CollectionTable(name = "skp_role_permission_assoc", joinColumns = @JoinColumn(name = "role_fk"))
+        @Column(name = "permission", nullable = false)
+        @Enumerated(EnumType.STRING)
+        private Set<PermissionEnum> permissions = new HashSet<>();
 
         /**
          * Constructor
@@ -43,12 +55,10 @@ public class Role extends BaseModel {
          * @param code The role code
          * @param descr The role description
          */
-        public Role(Long id, String code, String descr) {
+        public Role(Long id, String code, String descr, Set<PermissionEnum> permissions) {
                 this.id = id;
                 this.code = code;
                 this.descr = descr;
+                this.permissions = permissions;
         }
-
-        @OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "role")
-        private List<RolePermissionAssoc> permissionAssocs;
 }
