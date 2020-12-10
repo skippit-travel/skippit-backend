@@ -7,7 +7,7 @@ logging:
 spring:
   datasource:
     driver-class-name: org.postgresql.Driver
-    url: jdbc:postgresql://localhost:5432/skipper
+    url: jdbc:postgresql://localhost:5432/skippit
     username: postgres
     password: postgres
   jpa:
@@ -64,9 +64,9 @@ skippit:
         client-secret: web-react-secret
   paths:
     upload:
-      images: /home/thanos/Devel/deploy/skipper/images
+      images: /home/thanos/Devel/deploy/skippit/images
   email:
-    noreply: Skipper <noreply@skippit.gr>
+    noreply: Skippit <noreply@skippit.gr>
   rest:
     oauth-url: /oauth
     api-url: /api
