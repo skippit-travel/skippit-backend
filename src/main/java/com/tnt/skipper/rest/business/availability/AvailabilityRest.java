@@ -63,6 +63,9 @@ public class AvailabilityRest {
 
 		// Find the availabilities for user's account
 		Account account = accountService.findByUser(user.getId());
+		if ( account == null ) {
+			return ResponseEntity.ok("");
+		}
 		AvailabilityConfig availabilityConfig = account.getAvailabilityConfig();
 
 		// Send the response
