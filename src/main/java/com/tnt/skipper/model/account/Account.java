@@ -48,13 +48,16 @@ import java.util.Set;
 public class Account extends BaseModel {
 
 	@Column(name = "bio", columnDefinition="TEXT")
-    protected String bio;
+	private String bio;
 
 	@Column(name = "phone")
-    protected String phone;
+	private String phone;
 
 	@Column(name = "birthday")
-	protected LocalDate birthday;
+	private LocalDate birthday;
+
+	@Column(name = "first_aid")
+	private Boolean firstAid;
 
 	@Embedded
 	private Legal legal = new Legal();
