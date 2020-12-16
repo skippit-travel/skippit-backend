@@ -50,6 +50,8 @@ public class AccountDto extends BaseModelDto {
 	@NotNull(message = "validation.error.birthday.null", groups = {AccountBasicsValidation.class})
 	private LocalDate birthday;
 
+	private Boolean firstAid;
+
 	@NotEmpty(message = "validation.error.photos.null", groups = {AccountPhotosValidation.class})
 	private List<FileDto> photos;
 
