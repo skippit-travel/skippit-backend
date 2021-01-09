@@ -1,14 +1,14 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.account.business.AccountDto;
+import com.tnt.skipper.dto.account.business.SkipperDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.file.SkipperFile;
 import com.tnt.skipper.utils.ListUtils;
 import org.springframework.util.StringUtils;
 
-import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -42,6 +42,28 @@ public class TransformAccount {
 	}
 
 	/**
+	 * Transform Account to SkipperDto
+	 *
+	 * @param ent Account entity to be transformed
+	 * @return The transformed SkipperDto
+	 */
+	public static SkipperDto toSkipper(Account ent) {
+		return SkipperDto
+				.builder()
+				.id(ent.getId())
+				.name(ent.getUsers().iterator().next().getName())
+				.bio(ent.getBio())
+				.photos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()))
+				.types(List.copyOf(ent.getTypes()))
+				.licences(List.copyOf(ent.getLicences()))
+				.languages(List.copyOf(ent.getLanguages()))
+				.areaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()))
+				.firstAid(ent.getFirstAid())
+				.requireApproval(ent.getAvailabilityConfig().getRequireApproval())
+				.build();
+	}
+
+	/**
 	 * Transform Account to AccountDto
 	 *
 	 * @param ent Account entity to be transformed
@@ -67,6 +89,8 @@ public class TransformAccount {
 		dto.setBirthday(ent.getBirthday());
 		dto.setFirstAid(ent.getFirstAid());
 		dto.setTypes(new ArrayList<>(ent.getTypes()));
+
+		dto.setFirstName(ent.getUsers().iterator().next().getName());
 
 		if ( !ListUtils.isEmpty(ent.getPhotos()) ) {
 			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
