@@ -98,13 +98,10 @@ public class User extends BaseModel {
 
     public String getName() {
         if ( !StringUtils.isEmpty(userDetails.getFirstName()) && !StringUtils.isEmpty(userDetails.getLastName()) ) {
-            return userDetails.getFirstName() + " " + userDetails.getLastName();
+            return userDetails.getFirstName() + " " + userDetails.getLastName().charAt(0) + ".";
         }
         else if ( !StringUtils.isEmpty(userDetails.getFirstName()) ) {
             return userDetails.getFirstName();
-        }
-        else if ( !StringUtils.isEmpty(userDetails.getLastName()) ) {
-            return userDetails.getLastName();
         }
         else {
             return email;

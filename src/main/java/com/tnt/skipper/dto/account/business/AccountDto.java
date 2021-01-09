@@ -33,6 +33,8 @@ public class AccountDto extends BaseModelDto {
 
 	private Status status = Status.PENDING;
 
+	private String name;
+
 	@Size(min = 2, message = "validation.error.firstName.short")
 	@NotEmpty(message = "validation.error.firstName.null", groups = {AccountBasicsValidation.class})
 	private String firstName;

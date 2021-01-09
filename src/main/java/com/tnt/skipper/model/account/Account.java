@@ -68,7 +68,7 @@ public class Account extends BaseModel {
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "user_fk", referencedColumnName = "id")
 	)
-	private Set<User> users;
+	private Set<User> users = new HashSet<>();
 
 	@ElementCollection(targetClass = AccountType.class)
 	@CollectionTable(name = "skp_account_type_assoc", joinColumns = @JoinColumn(name = "account_fk"))

@@ -25,12 +25,12 @@ import java.util.List;
 @RequestMapping(value = "${skippit.rest.api-url}/search/business-accounts")
 public class SearchBusinessAccountRest {
 
-	private AccountService accountService;
+	private final AccountService accountService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param accountService
+	 * @param accountService AccountService
 	 */
 	@Autowired
 	public SearchBusinessAccountRest(AccountService accountService) {
@@ -38,14 +38,15 @@ public class SearchBusinessAccountRest {
 	}
 
 	/**
+	 * Search skipper profiles
 	 *
-	 * @param filters
-	 * @param page
-	 * @param size
-	 * @return
+	 * @param filters Search filters
+	 * @param page Page to fetch
+	 * @param size Elements in page
+	 * @return The list of found profiles
 	 */
 	@GetMapping
-	public ResponseEntity<?> search(
+	public ResponseEntity<Page<AccountDto>> search(
 			Filters filters,
 			@RequestParam(name = "page", required = false) Integer page,
 			@RequestParam(name = "size", required = false) Integer size) {
@@ -54,33 +55,40 @@ public class SearchBusinessAccountRest {
 	}
 
 	/**
+	 * Fetch skipper profile by id
 	 *
-	 * @param id
-	 * @return
+	 * @param id The id of the profile to fetch
+	 * @return The found profile
 	 */
 	@GetMapping(value = "/{id}")
-	public ResponseEntity<?> get(@PathVariable Long id) {
+	public ResponseEntity<Object> get(@PathVariable Long id) {
 		Account account = accountService.getActiveById(id);
-		if ( account == null ) return ResponseEntity.status(HttpStatus.NOT_FOUND).body(HttpStatus.NOT_FOUND);
-		return ResponseEntity.ok(TransformAccount.toDto(account));
+		if ( account == null ) {
+			return ResponseEntity
+					.status(HttpStatus.NOT_FOUND)
+					.body(HttpStatus.NOT_FOUND);
+		}
+		return ResponseEntity.ok(TransformAccount.toSkipper(account));
 	}
 
 	/**
+	 * Get pricing for skipper profile
 	 *
-	 * @param id
-	 * @param daysCount
-	 * @param date
-	 * @return
+	 * @param id Skipper id for which to check pricing
+	 * @param daysCount Count of days
+	 * @param date Start date
+	 * @return The calculated pricing
 	 */
 	@GetMapping(value = "/price/{id}", params = {"days", "date"})
-	public ResponseEntity<?> get(
+	public ResponseEntity<Long> get(
 			@PathVariable("id") Long id,
 			@RequestParam("days") Integer daysCount,
 			@RequestParam("date")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-			LocalDate date) {
+			LocalDate date
+	) {
 
-		LocalDate stop = date.plusDays(daysCount - 1);
+		LocalDate stop = date.plusDays(daysCount - 1L);
 		List<LocalDate> days = DateUtils.getDateRange(date, stop);
 
 		Long price = accountService.getBookAccountPrice(id, days);
@@ -89,21 +97,23 @@ public class SearchBusinessAccountRest {
 	}
 
 	/**
+	 * Get pricing for skipper profile
 	 *
-	 * @param id
-	 * @param from
-	 * @param to
-	 * @return
+	 * @param id Skipper id for which to check pricing
+	 * @param from Start date
+	 * @param to End date
+	 * @return The calculated pricing
 	 */
 	@GetMapping(value = "/price/{id}", params = {"from", "to"})
-	public ResponseEntity<?> get(
+	public ResponseEntity<Long> get(
 			@PathVariable("id") Long id,
 			@RequestParam("from")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
 			LocalDate from,
 			@RequestParam("to")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-			LocalDate to) {
+			LocalDate to
+	) {
 
 		List<LocalDate> days = DateUtils.getDateRange(from, to);
 		Long price = accountService.getBookAccountPrice(id, days);
