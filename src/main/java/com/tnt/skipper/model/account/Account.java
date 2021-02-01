@@ -56,9 +56,6 @@ public class Account extends BaseModel {
 	@Column(name = "birthday")
 	private LocalDate birthday;
 
-	@Column(name = "first_aid")
-	private Boolean firstAid;
-
 	@Embedded
 	private Legal legal = new Legal();
 

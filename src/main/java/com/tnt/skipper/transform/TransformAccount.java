@@ -36,7 +36,6 @@ public class TransformAccount {
 		ent.setBio(StringUtils.trimWhitespace(dto.getBio()));
 		ent.setPhone(StringUtils.trimWhitespace(dto.getPhone()));
 		ent.setBirthday(dto.getBirthday());
-		ent.setFirstAid(dto.getFirstAid());
 		ent.setLegal(TransformLegal.fromDto(dto.getLegal()));
 		return ent;
 	}
@@ -57,7 +56,6 @@ public class TransformAccount {
 				.types(List.copyOf(ent.getTypes()))
 				.languages(List.copyOf(ent.getLanguages()))
 				.areaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()))
-				.firstAid(ent.getFirstAid())
 				.requireApproval(ent.getAvailabilityConfig().getRequireApproval())
 				.build();
 	}
@@ -86,7 +84,6 @@ public class TransformAccount {
 		dto.setBio(ent.getBio());
 		dto.setPhone(ent.getPhone());
 		dto.setBirthday(ent.getBirthday());
-		dto.setFirstAid(ent.getFirstAid());
 		dto.setTypes(new ArrayList<>(ent.getTypes()));
 
 		dto.setFirstName(ent.getUsers().iterator().next().getName());
@@ -145,7 +142,6 @@ public class TransformAccount {
 		entNew.setBio(!StringUtils.isEmpty(dto.getBio()) ? dto.getBio() : ent.getBio());
 		entNew.setPhone(!StringUtils.isEmpty(dto.getPhone()) ? StringUtils.trimAllWhitespace(dto.getPhone()) : ent.getPhone());
 		entNew.setBirthday(dto.getBirthday() != null ? dto.getBirthday() : ent.getBirthday());
-		entNew.setFirstAid(dto.getFirstAid() != null ? dto.getFirstAid() : ent.getFirstAid());
 		entNew.setLegal(dto.getLegal() != null ? TransformLegal.copyFromDto(dto.getLegal(), ent.getLegal()) : ent.getLegal());
 
 		entNew.setUsers(ent.getUsers());

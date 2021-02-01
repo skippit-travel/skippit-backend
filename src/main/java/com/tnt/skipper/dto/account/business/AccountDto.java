@@ -53,8 +53,6 @@ public class AccountDto extends BaseModelDto {
 	@NotNull(message = "validation.error.birthday.null", groups = {AccountBasicsValidation.class})
 	private LocalDate birthday;
 
-	private Boolean firstAid;
-
 	@NotEmpty(message = "validation.error.qualifications.null", groups = {AccountBasicsValidation.class})
 	private List<QualificationDto> qualifications;
 
