@@ -55,7 +55,6 @@ public class TransformAccount {
 				.bio(ent.getBio())
 				.photos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()))
 				.types(List.copyOf(ent.getTypes()))
-				.licences(List.copyOf(ent.getLicences()))
 				.languages(List.copyOf(ent.getLanguages()))
 				.areaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()))
 				.firstAid(ent.getFirstAid())
@@ -112,8 +111,13 @@ public class TransformAccount {
 		if ( ent.getAvailabilityConfig() != null ) {
 			dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
 		}
-		if ( !ListUtils.isEmpty(ent.getLicences()) ) {
-			dto.setLicences(new ArrayList<>(ent.getLicences()));
+		if ( !ListUtils.isEmpty(ent.getQualifications()) ) {
+			dto.setQualifications(
+				ent.getQualifications()
+					.stream()
+					.map(TransformQualification::toDto)
+					.collect(Collectors.toList())
+			);
 		}
 		if ( !ListUtils.isEmpty(ent.getLanguages()) ) {
 			dto.setLanguages(new ArrayList<>(ent.getLanguages()));
@@ -129,6 +133,8 @@ public class TransformAccount {
 
 	/**
 	 * Transform AccountDto to Account
+	 * This method handles transformations for all profile listing steps.
+	 * That means that if dto properties are null we need to set from the entity so that we don't lose other step values.
 	 *
 	 * @param dto Dto from which to copy
 	 * @param ent Entity to which to copy
@@ -144,8 +150,19 @@ public class TransformAccount {
 
 		entNew.setUsers(ent.getUsers());
 		entNew.setTypes(!ListUtils.isEmpty(dto.getTypes()) ? new HashSet<>(dto.getTypes()) : ent.getTypes());
-		entNew.setLicences(!ListUtils.isEmpty(dto.getLicences()) ? new HashSet<>(dto.getLicences()) : ent.getLicences());
 		entNew.setLanguages(!ListUtils.isEmpty(dto.getLanguages()) ? new HashSet<>(dto.getLanguages()) : ent.getLanguages());
+
+		if ( !ListUtils.isEmpty(dto.getQualifications()) ) {
+			entNew.setQualifications(
+				dto.getQualifications()
+					.stream()
+					.map(TransformQualification::fromDto)
+					.collect(Collectors.toSet())
+			);
+		}
+		else {
+			entNew.setQualifications(ent.getQualifications());
+		}
 
 		if ( !ListUtils.isEmpty(dto.getAreaGroups()) ) {
 			entNew.setAreaGroups(

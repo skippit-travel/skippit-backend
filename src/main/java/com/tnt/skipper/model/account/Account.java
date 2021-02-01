@@ -7,7 +7,7 @@ import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.file.SkipperFile;
 import com.tnt.skipper.model.language.Language;
-import com.tnt.skipper.model.licence.Licence;
+import com.tnt.skipper.model.qualification.Qualification;
 import com.tnt.skipper.model.user.User;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -80,17 +80,13 @@ public class Account extends BaseModel {
 	@Where(clause = "status = 'ACTIVE'")
 	private Set<SkipperFile> photos = new HashSet<>();
 
+	@OneToMany(targetEntity = Qualification.class, cascade = CascadeType.ALL)
+	@JoinColumn(name = "account_fk", referencedColumnName = "id")
+	private Set<Qualification> qualifications = new HashSet<>();
+
 	@OneToOne(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
 	private AvailabilityConfig availabilityConfig;
-
-	@ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
-	@JoinTable(
-			name = "skp_account_licence_assoc",
-			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
-			inverseJoinColumns = @JoinColumn(name = "licence_fk", referencedColumnName = "id")
-	)
-	private Set<Licence> licences = new HashSet<>();
 
 	@ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
 	@JoinTable(

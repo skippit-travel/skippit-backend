@@ -14,9 +14,9 @@ import java.io.Serializable;
  *
  */
 @Data
-@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
+@SuperBuilder(toBuilder = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class BaseModelDto implements Serializable {
 	private static final long serialVersionUID = 1L;

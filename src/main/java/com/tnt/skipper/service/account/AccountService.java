@@ -8,7 +8,6 @@ import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.account.AccountRepository;
 import com.tnt.skipper.repository.account.assoc.UserAccountAssocRepository;
-import com.tnt.skipper.repository.user.UserRepository;
 import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.service.account.assoc.AccountAssocsService;
 import com.tnt.skipper.specifications.base.BaseModelSpecs;
@@ -48,7 +47,6 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	private final Logger logger = LoggerFactory.getLogger(AccountService.class);
 
 	private final Validator validator;
-	private final UserRepository userRepo;
 	private final AccountRepository businessAccountRepo;
 	private final UserAccountAssocRepository userAccountAssocRepo;
 	private final AccountAssocsService accountAssocsService;
@@ -59,7 +57,6 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 *
 	 * @param repo BusinessAccountRepository
 	 * @param validator Validator
-	 * @param userRepo UserRepository
 	 * @param businessAccountRepo BusinessAccountRepository
 	 * @param userAccountAssocRepo UserBusinessAccountAssocRepository
 	 * @param accountAssocsService BusinessAccountAssocsService
@@ -68,14 +65,12 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	public AccountService(
 			AccountRepository repo,
 			Validator validator,
-			UserRepository userRepo,
 			AccountRepository businessAccountRepo,
 			UserAccountAssocRepository userAccountAssocRepo,
 			AccountAssocsService accountAssocsService
 	) {
 		super(repo);
 		this.validator = validator;
-		this.userRepo = userRepo;
 		this.businessAccountRepo = businessAccountRepo;
 		this.userAccountAssocRepo = userAccountAssocRepo;
 		this.accountAssocsService = accountAssocsService;
@@ -189,56 +184,6 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	}
 
 	/**
-	 * Update account values and associations
-	 *
-	 * @param user User to associate with new account
-	 * @param dto Account dto
-	 * @return The updated account
-	 */
-	public Account updateBasics(User user, AccountDto dto) {
-
-		// Get the account from database
-		Account accountOld = dto.getId() == null
-				? new Account()
-				: findOne(dto.getId());
-
-		// Copy basics and save
-		Account account = TransformAccount.copyFromDto(dto, accountOld);
-		account = save(account);
-		logger.info("Update skipper account with id: {}", account.getId());
-
-		// If account id null associate new account with user
-		if ( dto.getId() == null ) {
-			// Save new User - Skipper association
-			UserAccountAssoc ubaAssoc = new UserAccountAssoc(user, account);
-			userAccountAssocRepo.save(ubaAssoc);
-			logger.info("Created association between user: {} and skipper account: {} with assoc id: {}", user.getId(), account.getId(), ubaAssoc.getId());
-		}
-
-		return account;
-	}
-
-	/**
-	 * Update Characteristics
-	 *
-	 * @param dto
-	 */
-	public void updateCharacteristics(Account account, AccountDto dto) {
-		accountAssocsService.updateTypeAssociations(account, dto.getTypes());
-		accountAssocsService.updateLanguageAssociations(account, dto.getLanguages());
-		accountAssocsService.updateAreaGroupAssociations(account, dto.getAreaGroups());
-	}
-
-	/**
-	 * Update Licence
-	 *
-	 * @param dto
-	 */
-	public void updateLicence(Account account, AccountDto dto) {
-		accountAssocsService.updateLicenceAssociations(account, dto.getLicences());
-	}
-
-	/**
 	 *
 	 * @param account
 	 */
@@ -266,20 +211,6 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 		else {
 			updateStatus(account.getId(), Status.PENDING);
 		}
-	}
-
-	/**
-	 * 1. Delete account associations
-	 * 2. Delete user - account association
-	 * 3. Delete account
-	 * 4. Delete user
-	 *
-	 * @param userId The user to be deleted along with their account
-	 */
-	public void deleteAccountByUser(Long userId) {
-		UserAccountAssoc userAccountAssoc = userAccountAssocRepo.findByUserId(userId);
-		deleteAccount(userAccountAssoc.getAccount().getId());
-		userRepo.markDeleted(userId);
 	}
 
 	/**

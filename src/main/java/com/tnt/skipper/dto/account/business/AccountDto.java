@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.file.FileDto;
+import com.tnt.skipper.dto.qualification.QualificationDto;
 import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
@@ -53,6 +54,9 @@ public class AccountDto extends BaseModelDto {
 	private LocalDate birthday;
 
 	private Boolean firstAid;
+
+	@NotEmpty(message = "validation.error.qualifications.null", groups = {AccountBasicsValidation.class})
+	private List<QualificationDto> qualifications;
 
 	@NotEmpty(message = "validation.error.photos.null", groups = {AccountPhotosValidation.class})
 	private List<FileDto> photos;
