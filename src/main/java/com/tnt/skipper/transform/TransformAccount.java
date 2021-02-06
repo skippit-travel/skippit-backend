@@ -34,7 +34,7 @@ public class TransformAccount {
 		Account ent = new Account();
 		ent = TransformBase.fromDto(ent, dto);
 		ent.setBio(StringUtils.trimWhitespace(dto.getBio()));
-		ent.setPhone(StringUtils.trimWhitespace(dto.getPhone()));
+		ent.setPhone(TransformPhone.fromDto(dto.getPhone()));
 		ent.setBirthday(dto.getBirthday());
 		ent.setLegal(TransformLegal.fromDto(dto.getLegal()));
 		return ent;
@@ -82,7 +82,7 @@ public class TransformAccount {
 		dto = TransformBase.toDto(dto, ent);
 		dto.setStatus(ent.getStatus());
 		dto.setBio(ent.getBio());
-		dto.setPhone(ent.getPhone());
+		dto.setPhone(TransformPhone.toDto(ent.getPhone()));
 		dto.setBirthday(ent.getBirthday());
 		dto.setTypes(new ArrayList<>(ent.getTypes()));
 
@@ -140,7 +140,7 @@ public class TransformAccount {
 		Account entNew = ent;
 		entNew.setId(ent.getId());
 		entNew.setBio(!StringUtils.isEmpty(dto.getBio()) ? dto.getBio() : ent.getBio());
-		entNew.setPhone(!StringUtils.isEmpty(dto.getPhone()) ? StringUtils.trimAllWhitespace(dto.getPhone()) : ent.getPhone());
+		entNew.setPhone(TransformPhone.update(dto.getPhone(), ent.getPhone()));
 		entNew.setBirthday(dto.getBirthday() != null ? dto.getBirthday() : ent.getBirthday());
 		entNew.setLegal(dto.getLegal() != null ? TransformLegal.copyFromDto(dto.getLegal(), ent.getLegal()) : ent.getLegal());
 

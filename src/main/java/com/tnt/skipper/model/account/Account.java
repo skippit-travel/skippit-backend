@@ -50,11 +50,14 @@ public class Account extends BaseModel {
 	@Column(name = "bio", columnDefinition="TEXT")
 	private String bio;
 
-	@Column(name = "phone")
-	private String phone;
-
 	@Column(name = "birthday")
 	private LocalDate birthday;
+
+//	@Column(name = "phone")
+//	private String phone;
+
+	@Embedded
+	private Phone phone = new Phone();
 
 	@Embedded
 	private Legal legal = new Legal();

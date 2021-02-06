@@ -48,7 +48,7 @@ public class AccountDto extends BaseModelDto {
 	private String bio;
 
 	@NotEmpty(message = "validation.error.phone.null", groups = {AccountBasicsValidation.class})
-	private String phone;
+	private PhoneDto phone = new PhoneDto();
 
 	@NotNull(message = "validation.error.birthday.null", groups = {AccountBasicsValidation.class})
 	private LocalDate birthday;
