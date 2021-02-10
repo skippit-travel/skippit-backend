@@ -1,6 +1,7 @@
 package com.tnt.skipper.service.account;
 
 import com.tnt.skipper.dto.account.business.AccountDto;
+import com.tnt.skipper.dto.account.business.AccountTeaserDto;
 import com.tnt.skipper.dto.search.Filters;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.account.assoc.UserAccountAssoc;
@@ -83,7 +84,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @param size Page size
 	 * @return The search result
 	 */
-	public Page<AccountDto> search(Filters filters, Integer page, Integer size) {
+	public Page<AccountTeaserDto> search(Filters filters, Integer page, Integer size) {
 		Sort sort = Sort.by(Sort.Direction.DESC, "insertedAt");
 		Pageable pageable = PageRequest.of(page, size, sort);
 
@@ -103,13 +104,14 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 			}
 			if ( filters.getDate() != null ) {
 				LocalDate start = filters.getDate();
-				LocalDate stop = start.plusDays(filters.getDays() - 1);
+				LocalDate stop = start.plusDays(filters.getDays() - 1L);
 				specs = specs.and(SearchAccountSpecs.available(DateUtils.getDateRange(start, stop)));
 			}
 		}
 
-		Page<Account> baPage = getRepo().findAll(specs, pageable);
-		return baPage.map(TransformAccount::toDtoMin);
+		return getRepo()
+				.findAll(specs, pageable)
+				.map(TransformAccount::toAccountTeaser);
 	}
 
 	/**

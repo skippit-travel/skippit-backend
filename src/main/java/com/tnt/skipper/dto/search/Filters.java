@@ -17,7 +17,7 @@ import java.util.List;
 public class Filters implements Serializable {
 	private static final long serialVersionUID = 1L;
 
-	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
 	private LocalDate date;
 	private Integer days;
 	private List<AccountType> types;
