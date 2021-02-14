@@ -72,7 +72,7 @@ public class PaymentsBookRest {
 			LocalDate to
 	) {
 
-		List<LocalDate> days = DateUtils.getDateRange(from, to);
+		List<LocalDate> days = DateUtils.getDaysRangeExclusive(from, to);
 		Account businessAccount = accountService.getActiveOverviewById(account, days);
 		if ( businessAccount == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
 

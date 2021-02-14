@@ -1,4 +1,4 @@
-package com.tnt.skipper.dto.search;
+package com.tnt.skipper.dto.filters;
 
 import com.tnt.skipper.model.account.AccountType;
 import lombok.Data;
@@ -14,12 +14,14 @@ import java.util.List;
  *
  */
 @Data
-public class Filters implements Serializable {
-	private static final long serialVersionUID = 1L;
+public class SearchFilters implements Serializable {
 
 	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-	private LocalDate date;
-	private Integer days;
+	private LocalDate from;
+
+	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+	private LocalDate to;
+
 	private List<AccountType> types;
 	private List<String> languages;
 	private List<String> characters;

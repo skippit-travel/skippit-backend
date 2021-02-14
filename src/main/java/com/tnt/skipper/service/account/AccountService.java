@@ -2,7 +2,8 @@ package com.tnt.skipper.service.account;
 
 import com.tnt.skipper.dto.account.business.AccountDto;
 import com.tnt.skipper.dto.account.business.AccountTeaserDto;
-import com.tnt.skipper.dto.search.Filters;
+import com.tnt.skipper.dto.filters.PageFilters;
+import com.tnt.skipper.dto.filters.SearchFilters;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.account.assoc.UserAccountAssoc;
 import com.tnt.skipper.model.base.Status;
@@ -78,34 +79,34 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	}
 
 	/**
+	 * Search profile listings
 	 *
-	 * @param filters Search filters
-	 * @param page Current page
-	 * @param size Page size
+	 * @param searchFilters Search filters
+	 * @param pageFilters Page filters
 	 * @return The search result
 	 */
-	public Page<AccountTeaserDto> search(Filters filters, Integer page, Integer size) {
+	public Page<AccountTeaserDto> search(SearchFilters searchFilters, PageFilters pageFilters) {
 		Sort sort = Sort.by(Sort.Direction.DESC, "insertedAt");
-		Pageable pageable = PageRequest.of(page, size, sort);
+		Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), sort);
 
 		Specification<Account> specs = Specification.where(BaseModelSpecs.isActive());
-		if ( filters != null ) {
-			if ( !ListUtils.isEmpty(filters.getTypes()) ) {
-				specs = specs.and(SearchAccountSpecs.hasTypes(filters.getTypes()));
+		if ( searchFilters != null ) {
+			if ( !ListUtils.isEmpty(searchFilters.getTypes()) ) {
+				specs = specs.and(SearchAccountSpecs.hasTypes(searchFilters.getTypes()));
 			}
-			if ( !ListUtils.isEmpty(filters.getLanguages()) ) {
-				specs = specs.and(SearchAccountSpecs.speaks(filters.getLanguages()));
+			if ( !ListUtils.isEmpty(searchFilters.getLanguages()) ) {
+				specs = specs.and(SearchAccountSpecs.speaks(searchFilters.getLanguages()));
 			}
-			if ( !ListUtils.isEmpty(filters.getWorkingAreas()) ) {
-				specs = specs.and(SearchAccountSpecs.worksIn(filters.getWorkingAreas()));
+			if ( !ListUtils.isEmpty(searchFilters.getWorkingAreas()) ) {
+				specs = specs.and(SearchAccountSpecs.worksIn(searchFilters.getWorkingAreas()));
 			}
-			if ( filters.getDays() != null ) {
-				specs = specs.and(SearchAccountSpecs.daysRange(filters.getDays()));
-			}
-			if ( filters.getDate() != null ) {
-				LocalDate start = filters.getDate();
-				LocalDate stop = start.plusDays(filters.getDays() - 1L);
-				specs = specs.and(SearchAccountSpecs.available(DateUtils.getDateRange(start, stop)));
+			if ( searchFilters.getFrom() != null && searchFilters.getTo() != null ) {
+				LocalDate start = searchFilters.getFrom();
+				LocalDate stop = searchFilters.getTo().minusDays(1);
+				List<LocalDate> days = DateUtils.getDaysRangeExclusive(start, stop);
+				specs = specs
+						.and(SearchAccountSpecs.daysRange(days.size()))
+						.and(SearchAccountSpecs.available(days));
 			}
 		}
 
@@ -130,9 +131,6 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @return The business account
 	 */
 	public Account getActiveOverviewById(Long id, List<LocalDate> days) {
-
-//		String ha = days.stream().map(d -> d.format(DateTimeFormatter.ISO_DATE)).collect(Collectors.joining(",", "(", ")"));
-//		Object[] test = getRepo().getActiveOverviewById(id, ha);
 
 		Specification<Account> specs = Specification
 				.where(BaseModelSpecs.isActive())
