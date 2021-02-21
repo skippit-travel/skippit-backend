@@ -11,13 +11,42 @@ import java.util.List;
  */
 public class DateUtils {
 
-    public static List<LocalDate> getDateRange(LocalDate start, LocalDate stop) {
-        List<LocalDate> days = new ArrayList<>();
-        LocalDate current = start;
-        while ( !current.isAfter(stop) ) {
-            days.add(current);
-            current = current.plusDays(1);
+    /**
+     * Private constructor to hide tha public implicit one
+     */
+    private DateUtils() {}
+
+    /**
+     * Get list of days first being {@param start} and last a day before {@param stop}
+     *
+     * @param start First day of the range
+     * @param stop The next day of last day of the range
+     * @return List of days
+     */
+    public static List<LocalDate> getDaysRangeExclusive(LocalDate start, LocalDate stop) {
+        List<LocalDate> localDates = new ArrayList<>();
+        LocalDate localDate = start;
+        while ( localDate.isBefore( stop ) ) {
+            localDates.add( localDate );
+            localDate = localDate.plusDays( 1 );
         }
-        return days;
+        return localDates;
+    }
+
+    /**
+     * Get list of days first being {@param start} and last {@param stop}
+     *
+     * @param start First day of the range
+     * @param stop Last day of the range
+     * @return List of days
+     */
+    public static List<LocalDate> getDaysRangeInclusive(LocalDate start, LocalDate stop) {
+        List<LocalDate> localDates = new ArrayList<>();
+        LocalDate localDate = start;
+        while ( !localDate.isAfter( stop ) ) {
+            localDates.add( localDate );
+            localDate = localDate.plusDays( 1 );
+        }
+        return localDates;
     }
 }

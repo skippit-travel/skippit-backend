@@ -1,7 +1,8 @@
 package com.tnt.skipper.rest.search;
 
-import com.tnt.skipper.dto.account.business.AccountDto;
-import com.tnt.skipper.dto.search.Filters;
+import com.tnt.skipper.dto.account.business.AccountTeaserDto;
+import com.tnt.skipper.dto.filters.PageFilters;
+import com.tnt.skipper.dto.filters.SearchFilters;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.transform.TransformAccount;
@@ -40,17 +41,16 @@ public class SearchBusinessAccountRest {
 	/**
 	 * Search skipper profiles
 	 *
-	 * @param filters Search filters
-	 * @param page Page to fetch
-	 * @param size Elements in page
+	 * @param searchFilters Search filters
+	 * @param pageFilters Page filters
 	 * @return The list of found profiles
 	 */
 	@GetMapping
-	public ResponseEntity<Page<AccountDto>> search(
-			Filters filters,
-			@RequestParam(name = "page", required = false) Integer page,
-			@RequestParam(name = "size", required = false) Integer size) {
-		Page<AccountDto> accounts = accountService.search(filters, page != null ? page : 0, size != null ? size : 6);
+	public ResponseEntity<Page<AccountTeaserDto>> search(
+			SearchFilters searchFilters,
+			PageFilters pageFilters
+	) {
+		Page<AccountTeaserDto> accounts = accountService.search(searchFilters, pageFilters);
 		return ResponseEntity.ok(accounts);
 	}
 
@@ -89,7 +89,7 @@ public class SearchBusinessAccountRest {
 	) {
 
 		LocalDate stop = date.plusDays(daysCount - 1L);
-		List<LocalDate> days = DateUtils.getDateRange(date, stop);
+		List<LocalDate> days = DateUtils.getDaysRangeExclusive(date, stop);
 
 		Long price = accountService.getBookAccountPrice(id, days);
 
@@ -115,7 +115,7 @@ public class SearchBusinessAccountRest {
 			LocalDate to
 	) {
 
-		List<LocalDate> days = DateUtils.getDateRange(from, to);
+		List<LocalDate> days = DateUtils.getDaysRangeExclusive(from, to);
 		Long price = accountService.getBookAccountPrice(id, days);
 
 		return ResponseEntity.ok(price);

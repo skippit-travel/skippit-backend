@@ -27,7 +27,7 @@ public class BookFacade {
         PricingService pricingService = PricingServiceFactory.get(BusinessAccountPricingService.class);
         CheckAvailabilityService availabilityService = CheckAvailabilityFactory.get(CheckAvailabilityService.class);
 
-        List<LocalDate> days = DateUtils.getDateRange(from, to);
+        List<LocalDate> days = DateUtils.getDaysRangeExclusive(from, to);
         List<Availability> availabilities = availabilityService.check(account, days);
         Long eurocents = pricingService.calculate(availabilities, days);
 
