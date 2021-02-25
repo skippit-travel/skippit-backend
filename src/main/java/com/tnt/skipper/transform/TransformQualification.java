@@ -25,7 +25,6 @@ public class TransformQualification {
 		if ( ent == null ) return null;
 		return QualificationDto.builder()
 				.id(ent.getId())
-				.licenceType(ent.getLicenceType())
 				.licence(ent.getLicence())
 				.other(ent.getOther())
 				.build();
@@ -41,7 +40,6 @@ public class TransformQualification {
 		if ( dto == null ) return null;
 		Qualification ent = new Qualification();
 		ent.setId(dto.getId());
-		ent.setLicenceType(dto.getLicenceType());
 		ent.setLicence(dto.getLicence());
 		ent.setOther(dto.getOther());
 		return ent;

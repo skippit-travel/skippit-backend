@@ -8,7 +8,7 @@ import com.tnt.skipper.dto.qualification.QualificationDto;
 import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
-import com.tnt.skipper.model.licence.Licence;
+import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.validation.account.AccountBasicsValidation;
 import com.tnt.skipper.validation.account.AccountCharacteristicsValidation;
 import com.tnt.skipper.validation.account.AccountLicenceValidation;
@@ -53,14 +53,14 @@ public class AccountDto extends BaseModelDto {
 	@NotNull(message = "validation.error.birthday.null", groups = {AccountBasicsValidation.class})
 	private LocalDate birthday;
 
+	@NotEmpty(message = "validation.error.licenceTypes.null", groups = {AccountLicenceValidation.class})
+	private List<LicenceType> licenceTypes;
+
 	@NotEmpty(message = "validation.error.qualifications.null", groups = {AccountBasicsValidation.class})
 	private List<QualificationDto> qualifications;
 
 	@NotEmpty(message = "validation.error.photos.null", groups = {AccountPhotosValidation.class})
 	private List<FileDto> photos;
-
-	@NotEmpty(message = "validation.error.licences.null", groups = {AccountLicenceValidation.class})
-	private List<Licence> licences;
 
 	@NotEmpty(message = "validation.error.types.null", groups = {AccountCharacteristicsValidation.class})
 	private List<AccountType> types;

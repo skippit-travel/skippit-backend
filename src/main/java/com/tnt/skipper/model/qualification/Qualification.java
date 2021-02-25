@@ -27,10 +27,6 @@ import javax.persistence.*;
 )
 public class Qualification extends BaseModel {
 
-	@Enumerated(EnumType.STRING)
-	@Column(name = "licence_type")
-	private LicenceType licenceType;
-
 	@ManyToOne
 	@JoinColumn(name = "licence_fk")
 	private Licence licence;

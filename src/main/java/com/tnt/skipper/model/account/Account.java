@@ -7,6 +7,7 @@ import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.file.SkipperFile;
 import com.tnt.skipper.model.language.Language;
+import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.model.qualification.Qualification;
 import com.tnt.skipper.model.user.User;
 import lombok.Data;
@@ -76,17 +77,19 @@ public class Account extends BaseModel {
 	@Enumerated(EnumType.STRING)
 	private Set<AccountType> types = new HashSet<>();
 
-	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
-	@Where(clause = "status = 'ACTIVE'")
-	private Set<SkipperFile> photos = new HashSet<>();
+	@ElementCollection(targetClass = LicenceType.class)
+	@CollectionTable(name = "skp_licence_type_assoc", joinColumns = @JoinColumn(name = "account_fk"))
+	@Column(name = "type", nullable = false)
+	@Enumerated(EnumType.STRING)
+	private Set<LicenceType> licenceTypes = new HashSet<>();
 
 	@OneToMany(targetEntity = Qualification.class, cascade = CascadeType.ALL)
 	@JoinColumn(name = "account_fk", referencedColumnName = "id")
 	private Set<Qualification> qualifications = new HashSet<>();
 
-	@OneToOne(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
+	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
-	private AvailabilityConfig availabilityConfig;
+	private Set<SkipperFile> photos = new HashSet<>();
 
 	@ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
 	@JoinTable(
@@ -104,6 +107,10 @@ public class Account extends BaseModel {
 	)
 	private Set<AreaGroup> areaGroups = new HashSet<>();
 
+	@OneToOne(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
+	@Where(clause = "status = 'ACTIVE'")
+	private AvailabilityConfig availabilityConfig;
+
 	@JsonProperty
 	@JsonInclude
 	@Override
@@ -118,5 +125,3 @@ public class Account extends BaseModel {
 		return super.getUpdatedAt();
 	}
 }
-
-

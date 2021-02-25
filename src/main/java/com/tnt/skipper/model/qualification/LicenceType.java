@@ -7,6 +7,5 @@ package com.tnt.skipper.model.qualification;
  */
 public enum LicenceType {
 	SAILBOAT,
-	POWERBOAT,
-	BOTH
+	POWERBOAT
 }

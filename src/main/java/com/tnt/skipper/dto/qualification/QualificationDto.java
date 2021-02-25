@@ -22,7 +22,6 @@ import lombok.experimental.SuperBuilder;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class QualificationDto extends BaseModelDto {
-	private LicenceType licenceType;
 	private Licence licence;
 	private String other;
 }

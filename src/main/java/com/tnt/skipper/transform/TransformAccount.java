@@ -125,6 +125,7 @@ public class TransformAccount {
 		if ( ent == null ) return null;
 		AccountDto dto = TransformAccount.toDtoMin(ent);
 		dto.setLegal(TransformLegal.toDto(ent.getLegal()));
+		dto.setLicenceTypes(new ArrayList<>(ent.getLicenceTypes()));
 		if ( ent.getAvailabilityConfig() != null ) {
 			dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
 		}
@@ -165,6 +166,7 @@ public class TransformAccount {
 		entNew.setLegal(dto.getLegal() != null ? TransformLegal.copyFromDto(dto.getLegal(), ent.getLegal()) : ent.getLegal());
 
 		entNew.setUsers(ent.getUsers());
+		entNew.setLicenceTypes(!ListUtils.isEmpty(dto.getLicenceTypes()) ? new HashSet<>(dto.getLicenceTypes()) : ent.getLicenceTypes());
 		entNew.setTypes(!ListUtils.isEmpty(dto.getTypes()) ? new HashSet<>(dto.getTypes()) : ent.getTypes());
 		entNew.setLanguages(!ListUtils.isEmpty(dto.getLanguages()) ? new HashSet<>(dto.getLanguages()) : ent.getLanguages());
 
