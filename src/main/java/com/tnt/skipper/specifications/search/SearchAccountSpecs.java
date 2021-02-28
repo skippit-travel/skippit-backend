@@ -9,6 +9,7 @@ import com.tnt.skipper.model.availability.AvailabilityItem;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.model.qualification.LicenceType;
 import org.springframework.data.jpa.domain.Specification;
 
 import javax.persistence.criteria.*;
@@ -43,6 +44,14 @@ public class SearchAccountSpecs {
 		};
 	}
 
+	public static Specification<Account> hasLicenceTypes(LicenceType licenceType) {
+		return (root, query, criteriaBuilder) -> {
+			query.distinct(true);
+			Join<Account, LicenceType> join = root.join("licenceTypes", JoinType.LEFT);
+			return criteriaBuilder.equal(join, licenceType);
+		};
+	}
+
 	public static Specification<Account> speaks(List<String> langs) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
@@ -55,9 +64,11 @@ public class SearchAccountSpecs {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
 			Join<Account, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
-			Join<Account, Area> areasJoin = areaGroupsJoin.join("areas", JoinType.LEFT);
-
-			return areasJoin.<String>get("code").in(areas);
+			return areaGroupsJoin.<String>get("code").in(areas);
+//			Join<Account, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
+//			Join<Account, Area> areasJoin = areaGroupsJoin.join("areas", JoinType.LEFT);
+//
+//			return areasJoin.<String>get("code").in(areas);
 		};
 	}
 
