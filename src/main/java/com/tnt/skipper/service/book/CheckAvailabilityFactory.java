@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -15,25 +16,27 @@ import java.util.Map;
 public class CheckAvailabilityFactory {
     public static final String SPRING_KEY = "com.tnt.skipper.service.book.CheckAvailabilityFactory";
 
-    private static Map<Class<? extends CheckAvailabilityService>, CheckAvailabilityService> services;
+    private static final Map<Class<? extends CheckAvailabilityService>, CheckAvailabilityService> cache = new HashMap<>();
 
     /**
      * Constructor
      *
-     * @param checkAvailabilityService
+     * @param services List of all autowired CheckAvailabilityServices
      */
     @Autowired
-    public CheckAvailabilityFactory(CheckAvailabilityService checkAvailabilityService) {
-        services = new HashMap<>();
-        services.put(CheckAvailabilityService.class, checkAvailabilityService);
+    private CheckAvailabilityFactory(List<CheckAvailabilityService> services) {
+        for ( CheckAvailabilityService service : services ) {
+            cache.put(service.getClass(), service);
+        }
     }
 
     /**
+     * Get CheckAvailabilityService by class
      *
-     * @param clazz
-     * @return
+     * @param clazz The class of the service to get
+     * @return The CheckAvailabilityService
      */
     public static CheckAvailabilityService get(Class<? extends CheckAvailabilityService> clazz) {
-        return services.get(clazz);
+        return cache.get(clazz);
     }
 }

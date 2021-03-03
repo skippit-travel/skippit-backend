@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -121,14 +122,16 @@ public class AvailabilityRest {
 					.stream()
 					.map(BaseModel::getId)
 					// TODO: when upgrade to java 11 use Predicate.not with method reference
-					.filter(a -> !availabilitiesToSave.contains(a))
+//					.filter(a -> !availabilitiesToSave.contains(a))
+					.filter(Predicate.not(availabilitiesToSave::contains))
 					.collect(Collectors.toList());
 
 			List<Long> itemsToDelete = availabilities
 					.stream()
 					.flatMap(a -> a.getItems().stream())
 					.map(BaseModel::getId)
-					.filter(i -> !itemsToSave.contains(i))
+//					.filter(i -> !itemsToSave.contains(i))
+					.filter(Predicate.not(itemsToSave::contains))
 					.collect(Collectors.toList());
 
 			// Delete old availabilities and availability items

@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -15,25 +16,27 @@ import java.util.Map;
 public class PricingServiceFactory {
     public static final String SPRING_KEY = "com.tnt.skipper.service.book.PricingServiceFactory";
 
-    private static Map<Class<? extends PricingService>, PricingService> services;
+    private static final Map<Class<? extends PricingService>, PricingService> cache = new HashMap<>();
 
     /**
      * Constructor
      *
-     * @param businessAccountPricingService
+     * @param services List of all autowired PricingService
      */
     @Autowired
-    public PricingServiceFactory(BusinessAccountPricingService businessAccountPricingService) {
-        services = new HashMap<>();
-        services.put(BusinessAccountPricingService.class, businessAccountPricingService);
+    private PricingServiceFactory(List<PricingService> services) {
+        for ( PricingService service : services ) {
+            cache.put(service.getClass(), service);
+        }
     }
 
     /**
+     * Get PricingService by class
      *
-     * @param clazz
-     * @return
+     * @param clazz The class of the service to get
+     * @return The PricingService
      */
     public static PricingService get(Class<? extends PricingService> clazz) {
-        return services.get(clazz);
+        return cache.get(clazz);
     }
 }

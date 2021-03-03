@@ -16,6 +16,11 @@ import java.util.List;
 
 public class AvailabilitySpec {
 
+    /**
+     * Private constructor to hide the public implicit one
+     */
+    private AvailabilitySpec() {}
+
     public static Specification<Availability> isActive() {
         return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("status"), Status.ACTIVE);
     }

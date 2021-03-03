@@ -18,10 +18,10 @@ public class BookFacade {
 
     /**
      *
-     * @param account
-     * @param from
-     * @param to
-     * @return
+     * @param account Account for which to check availability
+     * @param from Date from
+     * @param to Date to
+     * @return The eurocents for {@param account} in {@param from} {@param to}
      */
     public Long checkAvailability(Long account, LocalDate from, LocalDate to) {
         PricingService pricingService = PricingServiceFactory.get(BusinessAccountPricingService.class);
@@ -29,8 +29,6 @@ public class BookFacade {
 
         List<LocalDate> days = DateUtils.getDaysRangeExclusive(from, to);
         List<Availability> availabilities = availabilityService.check(account, days);
-        Long eurocents = pricingService.calculate(availabilities, days);
-
-        return eurocents;
+        return pricingService.calculate(availabilities, days);
     }
 }

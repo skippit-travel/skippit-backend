@@ -19,12 +19,12 @@ import java.util.List;
 public class BusinessAccountAvailabilityService implements CheckAvailabilityService {
     public static final String SPRING_KEY = "com.tnt.skipper.service.book.BusinessAccountAvailabilityService";
 
-    private AvailabilityService availabilityService;
+    private final AvailabilityService availabilityService;
 
     /**
      * Constructor
      *
-     * @param availabilityService
+     * @param availabilityService AvailabilityService
      */
     @Autowired
     public BusinessAccountAvailabilityService(AvailabilityService availabilityService) {
@@ -33,9 +33,9 @@ public class BusinessAccountAvailabilityService implements CheckAvailabilityServ
 
     /**
      *
-     * @param account
-     * @param days
-     * @return
+     * @param account Account to check availability for
+     * @param days Days to check for availability
+     * @return The found Availability items
      */
     @Override
     public List<Availability> check(Long account, List<LocalDate> days) {
