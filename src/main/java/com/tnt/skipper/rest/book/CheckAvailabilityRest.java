@@ -49,7 +49,7 @@ public class CheckAvailabilityRest {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate to
     ) {
-        Long eurocents = bookFacade.checkAvailability(id, from, to);
+        Long eurocents = bookFacade.checkAvailability(id, from, to.minusDays(1));
 
         Map<String, Object> response = new HashMap<>();
         response.put("offer", new OfferDto(eurocents));

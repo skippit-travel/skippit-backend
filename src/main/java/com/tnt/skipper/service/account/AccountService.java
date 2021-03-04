@@ -89,33 +89,34 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 		Sort sort = Sort.by(Sort.Direction.DESC, "insertedAt");
 		Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), sort);
 
+		List<LocalDate> days = DateUtils.getDaysRangeExclusive(
+				searchFilters.getFrom(),
+				Optional.ofNullable(searchFilters.getTo())
+						.map(to -> to.minusDays(1))
+						.orElse(null)
+		);
 		Specification<Account> specs = Specification.where(BaseModelSpecs.isActive());
-		if ( searchFilters != null ) {
-			if ( !ListUtils.isEmpty(searchFilters.getTypes()) ) {
-				specs = specs.and(SearchAccountSpecs.hasTypes(searchFilters.getTypes()));
-			}
-			if ( searchFilters.getLicenceType() != null ) {
-				specs = specs.and(SearchAccountSpecs.hasLicenceTypes(searchFilters.getLicenceType()));
-			}
-			if ( !ListUtils.isEmpty(searchFilters.getLanguages()) ) {
-				specs = specs.and(SearchAccountSpecs.speaks(searchFilters.getLanguages()));
-			}
-			if ( !ListUtils.isEmpty(searchFilters.getLocation()) ) {
-				specs = specs.and(SearchAccountSpecs.worksIn(searchFilters.getLocation()));
-			}
-			if ( searchFilters.getFrom() != null && searchFilters.getTo() != null ) {
-				LocalDate start = searchFilters.getFrom();
-				LocalDate stop = searchFilters.getTo().minusDays(1);
-				List<LocalDate> days = DateUtils.getDaysRangeExclusive(start, stop);
-				specs = specs
-						.and(SearchAccountSpecs.daysRange(days.size()))
-						.and(SearchAccountSpecs.available(days));
-			}
+		if ( !ListUtils.isEmpty(searchFilters.getTypes()) ) {
+			specs = specs.and(SearchAccountSpecs.hasTypes(searchFilters.getTypes()));
+		}
+		if ( searchFilters.getLicenceType() != null ) {
+			specs = specs.and(SearchAccountSpecs.hasLicenceTypes(searchFilters.getLicenceType()));
+		}
+		if ( !ListUtils.isEmpty(searchFilters.getLanguages()) ) {
+			specs = specs.and(SearchAccountSpecs.speaks(searchFilters.getLanguages()));
+		}
+		if ( !ListUtils.isEmpty(searchFilters.getLocation()) ) {
+			specs = specs.and(SearchAccountSpecs.worksIn(searchFilters.getLocation()));
+		}
+		if ( !days.isEmpty() ) {
+			specs = specs
+					.and(SearchAccountSpecs.daysRange(days.size()))
+					.and(SearchAccountSpecs.available(days));
 		}
 
 		return getRepo()
 				.findAll(specs, pageable)
-				.map(TransformAccount::toAccountTeaser);
+				.map(account -> TransformAccount.toAccountTeaser(account, days));
 	}
 
 	/**

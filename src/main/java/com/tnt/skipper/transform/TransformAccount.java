@@ -3,13 +3,18 @@ package com.tnt.skipper.transform;
 import com.tnt.skipper.dto.account.business.AccountDto;
 import com.tnt.skipper.dto.account.business.AccountTeaserDto;
 import com.tnt.skipper.dto.account.business.SkipperDto;
+import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.file.PhotoType;
 import com.tnt.skipper.model.file.SkipperFile;
+import com.tnt.skipper.service.book.BusinessAccountPricingService;
+import com.tnt.skipper.service.book.PricingService;
+import com.tnt.skipper.service.book.PricingServiceFactory;
 import com.tnt.skipper.utils.ListUtils;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -27,7 +32,13 @@ public class TransformAccount {
 	 */
 	private TransformAccount() {}
 
-	public static AccountTeaserDto toAccountTeaser(Account ent) {
+	public static AccountTeaserDto toAccountTeaser(Account ent, List<LocalDate> days) {
+
+		PricingService pricingService = PricingServiceFactory.get(BusinessAccountPricingService.class);
+		Long eurocents = !days.isEmpty()
+				? pricingService.calculate(ent.getAvailabilityConfig().getAvailabilities(), days)
+				: null;
+
 		return AccountTeaserDto.builder()
 				.id(ent.getId())
 				.name(ent.getUsers().iterator().next().getName())
@@ -40,6 +51,7 @@ public class TransformAccount {
 						.map(TransformFile::toDto)
 						.orElse(null)
 				)
+				.offer(new OfferDto(eurocents))
 				.build();
 	}
 

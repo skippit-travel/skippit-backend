@@ -2,6 +2,7 @@ package com.tnt.skipper.dto.account.business;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.base.BaseModelDto;
+import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.dto.file.FileDto;
 import com.tnt.skipper.model.account.AccountType;
 import lombok.AllArgsConstructor;
@@ -27,4 +28,5 @@ public class AccountTeaserDto extends BaseModelDto {
 	private String name;
 	private List<AccountType> types;
 	private FileDto profilePhoto;
+	private OfferDto offer;
 }

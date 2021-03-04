@@ -25,7 +25,7 @@ public class BookFacade {
      */
     public Long checkAvailability(Long account, LocalDate from, LocalDate to) {
         PricingService pricingService = PricingServiceFactory.get(BusinessAccountPricingService.class);
-        CheckAvailabilityService availabilityService = CheckAvailabilityFactory.get(CheckAvailabilityService.class);
+        CheckAvailabilityService availabilityService = CheckAvailabilityFactory.get(BusinessAccountAvailabilityService.class);
 
         List<LocalDate> days = DateUtils.getDaysRangeExclusive(from, to);
         List<Availability> availabilities = availabilityService.check(account, days);

@@ -24,6 +24,7 @@ public class DateUtils {
      * @return List of days
      */
     public static List<LocalDate> getDaysRangeExclusive(LocalDate start, LocalDate stop) {
+        if ( start == null || stop == null ) return new ArrayList<>();
         List<LocalDate> localDates = new ArrayList<>();
         LocalDate localDate = start;
         while ( localDate.isBefore( stop ) ) {
