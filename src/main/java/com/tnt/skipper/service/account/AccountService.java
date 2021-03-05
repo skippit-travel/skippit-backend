@@ -29,14 +29,14 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import javax.validation.ConstraintViolation;
 import javax.validation.Validator;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  *
@@ -85,9 +85,14 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @param pageFilters Page filters
 	 * @return The search result
 	 */
-	public Page<AccountTeaserDto> search(SearchFilters searchFilters, PageFilters pageFilters) {
-		Sort sort = Sort.by(Sort.Direction.DESC, "insertedAt");
-		Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), sort);
+	public Page<AccountTeaserDto> search(SearchFilters searchFilters, PageFilters pageFilters, @Nullable String[] sort) {
+
+		List<Sort.Order> orders = Arrays.stream(Optional.ofNullable(sort).orElse(new String[] {}))
+				.map(_sort -> _sort.split(":"))
+				.map(_sort -> new Sort.Order(Sort.Direction.valueOf(_sort[1]), _sort[0]))
+				.collect(Collectors.toList());
+
+		Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), Sort.by(orders));
 
 		List<LocalDate> days = DateUtils.getDaysRangeExclusive(
 				searchFilters.getFrom(),

@@ -48,9 +48,10 @@ public class SearchBusinessAccountRest {
 	@GetMapping
 	public ResponseEntity<Page<AccountTeaserDto>> search(
 			SearchFilters searchFilters,
-			PageFilters pageFilters
+			PageFilters pageFilters,
+			@RequestParam(defaultValue = "insertedAt:ASC") String[] sort
 	) {
-		Page<AccountTeaserDto> accounts = accountService.search(searchFilters, pageFilters);
+		Page<AccountTeaserDto> accounts = accountService.search(searchFilters, pageFilters, sort);
 		return ResponseEntity.ok(accounts);
 	}
 
