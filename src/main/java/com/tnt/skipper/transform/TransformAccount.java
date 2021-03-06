@@ -6,8 +6,8 @@ import com.tnt.skipper.dto.account.business.SkipperDto;
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.area.AreaGroup;
-import com.tnt.skipper.model.file.PhotoType;
 import com.tnt.skipper.model.file.SkippitFile;
+import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.service.book.BusinessAccountPricingService;
 import com.tnt.skipper.service.book.PricingService;
 import com.tnt.skipper.service.book.PricingServiceFactory;
@@ -44,9 +44,9 @@ public class TransformAccount {
 				.name(ent.getUsers().iterator().next().getName())
 				.types(new ArrayList<>(ent.getTypes()))
 				.profilePhoto(
-					ent.getPhotos()
+					ent.getFiles()
 						.stream()
-						.filter(photo -> PhotoType.PROFILE.equals(photo.getType()))
+						.filter(photo -> UploadType.PROFILE.equals(photo.getUploadType()))
 						.findFirst()
 						.map(TransformFile::toDto)
 						.orElse(null)
@@ -84,11 +84,24 @@ public class TransformAccount {
 				.id(ent.getId())
 				.name(ent.getUsers().iterator().next().getName())
 				.bio(ent.getBio())
-				.photos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()))
 				.types(List.copyOf(ent.getTypes()))
 				.languages(List.copyOf(ent.getLanguages()))
 				.areaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()))
 				.requireApproval(ent.getAvailabilityConfig().getRequireApproval())
+				.photos(
+					ent.getFiles()
+						.stream()
+						.filter(file -> SkippitFile.getImagesTypes().contains(SkippitFile.ContentType.get(file.getContentType())))
+						.map(TransformFile::toDto)
+						.collect(Collectors.toList())
+				)
+				.documents(
+					ent.getFiles()
+						.stream()
+						.filter(file -> SkippitFile.getDocumentTypes().contains(SkippitFile.ContentType.get(file.getContentType())))
+						.map(TransformFile::toDto)
+						.collect(Collectors.toList())
+				)
 				.build();
 	}
 
@@ -117,13 +130,7 @@ public class TransformAccount {
 		dto.setPhone(TransformPhone.toDto(ent.getPhone()));
 		dto.setBirthday(ent.getBirthday());
 		dto.setTypes(new ArrayList<>(ent.getTypes()));
-
 		dto.setFirstName(ent.getUsers().iterator().next().getName());
-
-		if ( !ListUtils.isEmpty(ent.getPhotos()) ) {
-			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
-		}
-
 		return dto;
 	}
 
@@ -155,8 +162,21 @@ public class TransformAccount {
 		if ( !ListUtils.isEmpty(ent.getAreaGroups()) ) {
 			dto.setAreaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()));
 		}
-		if ( !ListUtils.isEmpty(ent.getPhotos()) ) {
-			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
+		if ( !ListUtils.isEmpty(ent.getFiles()) ) {
+			dto.setPhotos(
+				ent.getFiles()
+					.stream()
+					.filter(file -> SkippitFile.getImagesTypes().contains(SkippitFile.ContentType.get(file.getContentType())))
+					.map(TransformFile::toDto)
+					.collect(Collectors.toList())
+			);
+			dto.setDocuments(
+				ent.getFiles()
+					.stream()
+					.filter(file -> SkippitFile.getDocumentTypes().contains(SkippitFile.ContentType.get(file.getContentType())))
+					.map(TransformFile::toDto)
+					.collect(Collectors.toList())
+			);
 		}
 		return dto;
 	}
@@ -206,14 +226,6 @@ public class TransformAccount {
 			entNew.setAreaGroups(ent.getAreaGroups());
 		}
 
-		if ( !ListUtils.isEmpty(dto.getPhotos()) ) {
-			entNew.setPhotos(
-				dto.getPhotos()
-					.stream()
-					.map(photo -> TransformBase.fromDto(new SkippitFile(), photo))
-					.collect(Collectors.toSet())
-			);
-		}
 		return entNew;
 	}
 
@@ -228,8 +240,14 @@ public class TransformAccount {
 		dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
 		dto.setTypes(new ArrayList<>(ent.getTypes()));
 
-		if ( !ListUtils.isEmpty(ent.getPhotos()) ) {
-			dto.setPhotos(ent.getPhotos().stream().map(TransformFile::toDto).collect(Collectors.toList()));
+		if ( !ListUtils.isEmpty(ent.getFiles()) ) {
+			dto.setPhotos(
+					ent.getFiles()
+							.stream()
+							.filter(file -> SkippitFile.getImagesTypes().contains(SkippitFile.ContentType.get(file.getContentType())))
+							.map(TransformFile::toDto)
+							.collect(Collectors.toList())
+			);
 		}
 
 		return dto;

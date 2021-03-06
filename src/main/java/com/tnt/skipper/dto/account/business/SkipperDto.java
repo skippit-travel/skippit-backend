@@ -20,6 +20,7 @@ public class SkipperDto extends BaseModelDto {
 	private String bio;
 	private Boolean firstAid;
 	private List<FileDto> photos;
+	private List<FileDto> documents;
 	private List<Licence> licences;
 	private List<AccountType> types;
 	private List<Language> languages;

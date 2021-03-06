@@ -14,7 +14,7 @@ public class TransformFile {
         dto.setId(ent.getId());
         dto.setFilename(ent.getFilename());
         dto.setAlt(ent.getAlt());
-        dto.setType(ent.getType());
+        dto.setUploadType(ent.getUploadType());
         return dto;
     }
 }

@@ -5,10 +5,15 @@ import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
+import lombok.ToString;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
 import javax.persistence.*;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  *
@@ -16,11 +21,12 @@ import javax.persistence.*;
  *
  */
 @Data
-@EqualsAndHashCode(callSuper = true)
+@ToString(exclude = { "ownerCrewProfile" })
+@EqualsAndHashCode(callSuper = true, exclude = { "ownerCrewProfile" })
 @Entity
 @Table(name = "skp_file", indexes = {
 	@Index(columnList = "id", name = "file_id_idx"),
-	@Index(columnList = "account_fk", name = "file_account_fk_idx"),
+	@Index(columnList = "owner_crew_profile_fk", name = "file_owner_crew_profile_fk_idx"),
 })
 @GenericGenerator(
 	name = "SEQ_STORE",
@@ -32,19 +38,6 @@ import javax.persistence.*;
 	}
 )
 public class SkippitFile extends BaseModel {
-
-	public static final Integer SIZE_THUMBNAIL  = 160;
-	public static final Integer SIZE_SMALL      = 320;
-	public static final Integer SIZE_MEDIUM     = 960;
-	public static final Integer SIZE_LARGE      = 1440;
-
-	public static final String CONTENT_TYPE_EXTENSION_JPEG     = ".jpg";
-	public static final String CONTENT_TYPE_EXTENSION_PDF      = ".pdf";
-	public static final String CONTENT_TYPE_EXTENSION_DOC      = ".doc";
-	public static final String CONTENT_TYPE_EXTENSION_EXCEL    = ".xlsx";
-
-	@Column(name = "owner")
-	private String owner;
 
 	@Column(name = "filename")
 	private String filename;
@@ -64,13 +57,61 @@ public class SkippitFile extends BaseModel {
 	@Column(name = "original_size")
 	private Long originalSize;
 
-	@ManyToOne
-	@JoinColumn(name = "account_fk")
-	private Account account;
+	@Enumerated(EnumType.STRING)
+	@Column(name = "upload_type")
+	private UploadType uploadType;
 
 	@Enumerated(EnumType.STRING)
-	@Column(name = "type")
-	private PhotoType type;
+	@Column(name = "owner_type")
+	private OwnerType ownerType;
+
+	@ManyToOne
+	@JoinColumn(name = "owner_crew_profile_fk")
+	private Account ownerCrewProfile;
+
+	public static List<ContentType> getImagesTypes() {
+		return Arrays.asList(
+				ContentType.JPEG,
+				ContentType.PJPEG,
+				ContentType.PNG
+		);
+	}
+
+	public static List<ContentType> getDocumentTypes() {
+		return Arrays.asList(
+				ContentType.PDF,
+				ContentType.DOC,
+				ContentType.DOCX
+		);
+	}
+
+	public enum ContentType {
+		PDF("application/pdf", ".pdf"),
+		DOC("application/msword", ".doc"),
+		DOCX("application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".docx"),
+		JPEG("image/jpeg", ".jpg"),
+		PJPEG("image/pjpeg", ".jpg"),
+		PNG("image/png", ".png");
+
+		@Getter private final String type;
+		@Getter private final String extension;
+
+		ContentType(String type, String extension) {
+			this.type = type;
+			this.extension = extension;
+		}
+
+		private static final Map<String, ContentType> lookup = new HashMap<>();
+		static {
+			for(ContentType type : ContentType.values()) {
+				lookup.put(type.getType(), type);
+			}
+		}
+
+		public static ContentType get(String contentType) {
+			return lookup.get(contentType);
+		}
+	}
 
 	public enum SIZE {
 		ORIGINAL,

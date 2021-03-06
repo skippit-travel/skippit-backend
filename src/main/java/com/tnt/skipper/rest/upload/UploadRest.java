@@ -3,25 +3,17 @@ package com.tnt.skipper.rest.upload;
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.file.FileDto;
-import com.tnt.skipper.model.account.Account;
-import com.tnt.skipper.model.file.PhotoType;
-import com.tnt.skipper.model.file.SkippitFile;
-import com.tnt.skipper.service.account.AccountService;
-import com.tnt.skipper.service.file.ImageService;
-import com.tnt.skipper.service.file.SkippitFileService;
-import com.tnt.skipper.transform.TransformFile;
+import com.tnt.skipper.model.file.OwnerType;
+import com.tnt.skipper.model.file.UploadType;
+import com.tnt.skipper.service.file.UploadFacade;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  *
@@ -29,28 +21,18 @@ import java.util.UUID;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/upload")
+@RequestMapping(value = "${skippit.rest.api-url}/media")
 public class UploadRest {
 
-	private final ImageService imageService;
-	private final AccountService accountService;
-	private final SkippitFileService skippitFileService;
+	private final UploadFacade uploadFacade;
 
 	/**
 	 *
-	 * @param imageService ImageService
-	 * @param accountService AccountService
-	 * @param skippitFileService SkipperFileService
+	 * @param uploadFacade UploadFacade
 	 */
 	@Autowired
-	public UploadRest(
-			ImageService imageService,
-			AccountService accountService,
-			SkippitFileService skippitFileService
-	) {
-		this.imageService = imageService;
-		this.accountService = accountService;
-		this.skippitFileService = skippitFileService;
+	public UploadRest(UploadFacade uploadFacade) {
+		this.uploadFacade = uploadFacade;
 	}
 
 	/**
@@ -58,15 +40,17 @@ public class UploadRest {
 	 *
 	 * @param user Logged in user
 	 * @param files Images to be uploaded
-	 * @param type The type of the images being uploaded
+	 * @param uploadType What the upload refers to
 	 * @return The response
 	 * @throws IOException Writing and reading from file might result in exception
 	 */
-	@PostMapping(value = "/photos")
+	@PostMapping(value = "/upload")
 	public ResponseEntity<Object> upload(
 			@CurrentUser AuthUser user,
-			@RequestParam MultipartFile[] files,
-			@RequestParam PhotoType type
+			@RequestParam UploadType uploadType,
+			@RequestParam(required = false) String owner,
+			@RequestParam OwnerType ownerType,
+			@RequestParam MultipartFile[] files
 	) throws IOException {
 
 		if ( files.length == 0 ) {
@@ -75,63 +59,22 @@ public class UploadRest {
 					.body("No images selected");
 		}
 
-		// Get account for user
-		Account account = accountService.findByUser(user.getId());
-
-		// Array list to hold created photos ids
-		List<FileDto> photoDtos = new ArrayList<>();
-		for ( MultipartFile file : files ) {
-
-			// Save photos
-			if (file.isEmpty()) continue;
-
-			// Create database entry
-			SkippitFile photo = new SkippitFile();
-			photo.setFilename(UUID.randomUUID().toString());
-			photo.setOriginalFilename(file.getOriginalFilename());
-			photo.setContentType(file.getContentType());
-			photo.setOriginalSize(file.getSize());
-			photo.setAccount(account);
-			photo.setType(type);
-			photo = skippitFileService.save(photo);
-
-			// Create files in file system
-			Map<SkippitFile.SIZE, BufferedImage> imageMap = imageService.generateSizes(file);
-			imageService.writeToFileSystem(photo.getFilename(), imageMap);
-
-			// Add photo id to the response object
-			photoDtos.add(TransformFile.toDto((photo)));
-		}
-
-		// Validate and update status
-		accountService.validateAndUpdateStatus(account);
-
-		// Send the response
-		return ResponseEntity.status(HttpStatus.CREATED).body(photoDtos);
+		List<FileDto> dtos = uploadFacade.upload(user, uploadType, owner, ownerType, files);
+		return ResponseEntity
+				.status(HttpStatus.CREATED)
+				.body(dtos);
 	}
 
 	/**
-	 * Step 2 - Photos
-	 * Delete photos
+	 * Delete files
 	 *
 	 * @param user Logged in user
 	 * @param id Photo id to be deleted
 	 * @return The response
 	 */
-	@DeleteMapping(value = "/photos/{id}")
+	@DeleteMapping(value = "/{id}")
 	public ResponseEntity<Object> deletePhoto(@CurrentUser AuthUser user, @PathVariable Long id) {
-		// TODO: check if logged in user is the owner of the photo before deleting
-
-		// Delete the photo
-		skippitFileService.delete(id);
-
-		// Get account for user
-		Account account = accountService.findByUser(user.getId());
-
-		// Validate and update status
-		accountService.validateAndUpdateStatus(account);
-
-		// Send the response
-		return ResponseEntity.ok(HttpStatus.OK);
+		uploadFacade.delete(user, id);
+		return ResponseEntity.ok("");
 	}
 }

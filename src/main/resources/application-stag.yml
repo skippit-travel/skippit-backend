@@ -64,6 +64,7 @@ skippit:
         client-secret: qARNGzJRSgdb9ig66W4fDs4dF6L81zmX
   paths:
     upload:
+      docs: /home/thanos/Devel/deploy/skippit/docs
       images: /home/thanos/Devel/deploy/skipper/images
   email:
     noreply: Skipper <noreply@skippit.gr>

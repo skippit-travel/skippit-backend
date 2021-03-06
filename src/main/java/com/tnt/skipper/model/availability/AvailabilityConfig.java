@@ -4,6 +4,7 @@ import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -16,7 +17,8 @@ import java.util.List;
  *
  */
 @Data
-@EqualsAndHashCode(callSuper = true)
+@ToString(exclude = { "account" })
+@EqualsAndHashCode(callSuper = true, exclude = { "account" })
 @Entity
 @Table(name = "skp_availability_config",
 		indexes = {
@@ -43,7 +45,7 @@ public class AvailabilityConfig extends BaseModel {
 	@Column(name = "require_approval")
 	private Boolean requireApproval = Boolean.FALSE;
 
-	@OneToOne
+	@OneToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "account_fk")
 	private Account account;
 

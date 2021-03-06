@@ -41,6 +41,11 @@
 			"description": "Description for skippit.oauth2.client.web-react.client-secret."
 		},
 		{
+			"name": "skippit.paths.upload.docs",
+			"type": "java.lang.String",
+			"description": "Description for skippit.paths.upload.docs."
+		},
+		{
 			"name": "skippit.paths.upload.images",
 			"type": "java.lang.String",
 			"description": "Description for skippit.paths.upload.images."

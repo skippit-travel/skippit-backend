@@ -61,6 +61,7 @@ public class AccountDto extends BaseModelDto {
 
 	@NotEmpty(message = "validation.error.photos.null", groups = {AccountPhotosValidation.class})
 	private List<FileDto> photos;
+	private List<FileDto> documents;
 
 	@NotEmpty(message = "validation.error.types.null", groups = {AccountCharacteristicsValidation.class})
 	private List<AccountType> types;

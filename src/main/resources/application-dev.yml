@@ -64,6 +64,7 @@ skippit:
         client-secret: web-react-secret
   paths:
     upload:
+      docs: /home/thanos/Devel/deploy/skippit/docs
       images: /home/thanos/Devel/deploy/skippit/images
   email:
     noreply: Skippit <noreply@skippit.gr>
