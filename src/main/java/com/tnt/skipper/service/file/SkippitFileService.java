@@ -1,7 +1,7 @@
 package com.tnt.skipper.service.file;
 
-import com.tnt.skipper.model.file.SkipperFile;
-import com.tnt.skipper.repository.file.SkipperFileRepository;
+import com.tnt.skipper.model.file.SkippitFile;
+import com.tnt.skipper.repository.file.SkippitFileRepository;
 import com.tnt.skipper.service.AbstractService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -11,8 +11,8 @@ import org.springframework.stereotype.Service;
  * @author TnT
  *
  */
-@Service(SkipperFileService.SPRING_KEY)
-public class SkipperFileService extends AbstractService<SkipperFile, SkipperFileRepository> {
+@Service(SkippitFileService.SPRING_KEY)
+public class SkippitFileService extends AbstractService<SkippitFile, SkippitFileRepository> {
 	public static final String SPRING_KEY = "com.tnt.skipper.service.file.SkipperFileService";
 
 	/**
@@ -21,7 +21,7 @@ public class SkipperFileService extends AbstractService<SkipperFile, SkipperFile
 	 * @param repo SkipperFileRepository
 	 */
 	@Autowired
-	public SkipperFileService(SkipperFileRepository repo) {
+	public SkippitFileService(SkippitFileRepository repo) {
 		super(repo);
 	}
 }

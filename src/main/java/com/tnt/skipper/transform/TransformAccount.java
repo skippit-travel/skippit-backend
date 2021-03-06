@@ -7,7 +7,7 @@ import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.file.PhotoType;
-import com.tnt.skipper.model.file.SkipperFile;
+import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.service.book.BusinessAccountPricingService;
 import com.tnt.skipper.service.book.PricingService;
 import com.tnt.skipper.service.book.PricingServiceFactory;
@@ -210,7 +210,7 @@ public class TransformAccount {
 			entNew.setPhotos(
 				dto.getPhotos()
 					.stream()
-					.map(photo -> TransformBase.fromDto(new SkipperFile(), photo))
+					.map(photo -> TransformBase.fromDto(new SkippitFile(), photo))
 					.collect(Collectors.toSet())
 			);
 		}

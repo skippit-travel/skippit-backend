@@ -1,6 +1,6 @@
 package com.tnt.skipper.service.file;
 
-import com.tnt.skipper.model.file.SkipperFile;
+import com.tnt.skipper.model.file.SkippitFile;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.awt.image.BufferedImage;
@@ -16,7 +16,7 @@ public interface ImageService {
      * @return Map of resized images
      * @throws IOException Throws exception
      */
-    Map<SkipperFile.SIZE, BufferedImage> generateSizes(MultipartFile multipartFile) throws IOException;
+    Map<SkippitFile.SIZE, BufferedImage> generateSizes(MultipartFile multipartFile) throws IOException;
 
     /**
      * This method saves the all image values to the file system
@@ -25,5 +25,5 @@ public interface ImageService {
      * @param imageMap the key of the map is the size of the image and value is the actual image.
      * @throws IOException Throws exception
      */
-    void writeToFileSystem(String filename, Map<SkipperFile.SIZE, BufferedImage> imageMap) throws IOException;
+    void writeToFileSystem(String filename, Map<SkippitFile.SIZE, BufferedImage> imageMap) throws IOException;
 }

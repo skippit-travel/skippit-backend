@@ -31,7 +31,7 @@ import javax.persistence.*;
 		@Parameter(name = "increment_size", value = "1")
 	}
 )
-public class SkipperFile extends BaseModel {
+public class SkippitFile extends BaseModel {
 
 	public static final Integer SIZE_THUMBNAIL  = 160;
 	public static final Integer SIZE_SMALL      = 320;

@@ -1,6 +1,6 @@
 package com.tnt.skipper.service.file;
 
-import com.tnt.skipper.model.file.SkipperFile;
+import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.utils.FileUtils;
 import net.coobird.thumbnailator.Thumbnails;
 import net.coobird.thumbnailator.filters.Canvas;
@@ -29,7 +29,7 @@ public class ImageServiceImpl implements ImageService {
     private String imagesBasePath;
 
     @Override
-    public Map<SkipperFile.SIZE, BufferedImage> generateSizes(MultipartFile file) throws IOException {
+    public Map<SkippitFile.SIZE, BufferedImage> generateSizes(MultipartFile file) throws IOException {
         BufferedImage image = ImageIO.read(file.getInputStream());
         image = Thumbnails.of(image)
                 .size(image.getWidth(), image.getHeight())
@@ -38,10 +38,10 @@ public class ImageServiceImpl implements ImageService {
 
         image = dropAlpha(image);
 
-        int sizeThumb = SkipperFile.SIZE.THUMBNAIL.getWidth();
-        int sizeSmall = SkipperFile.SIZE.SMALL.getWidth();
-        int sizeMedium = SkipperFile.SIZE.MEDIUM.getWidth();
-        int sizeLarge = SkipperFile.SIZE.LARGE.getWidth();
+        int sizeThumb = SkippitFile.SIZE.THUMBNAIL.getWidth();
+        int sizeSmall = SkippitFile.SIZE.SMALL.getWidth();
+        int sizeMedium = SkippitFile.SIZE.MEDIUM.getWidth();
+        int sizeLarge = SkippitFile.SIZE.LARGE.getWidth();
 
         BufferedImage thumbnail = Thumbnails.of(image)
                 .size(sizeThumb, sizeThumb)
@@ -59,17 +59,17 @@ public class ImageServiceImpl implements ImageService {
                 .size(sizeLarge, sizeLarge)
                 .asBufferedImage();
 
-        Map<SkipperFile.SIZE, BufferedImage> generatedImageMap = new EnumMap<>(SkipperFile.SIZE.class);
-        generatedImageMap.put(SkipperFile.SIZE.THUMBNAIL, thumbnail);
-        generatedImageMap.put(SkipperFile.SIZE.SMALL, small);
-        generatedImageMap.put(SkipperFile.SIZE.MEDIUM, medium);
-        generatedImageMap.put(SkipperFile.SIZE.LARGE, large);
-        generatedImageMap.put(SkipperFile.SIZE.ORIGINAL, image);
+        Map<SkippitFile.SIZE, BufferedImage> generatedImageMap = new EnumMap<>(SkippitFile.SIZE.class);
+        generatedImageMap.put(SkippitFile.SIZE.THUMBNAIL, thumbnail);
+        generatedImageMap.put(SkippitFile.SIZE.SMALL, small);
+        generatedImageMap.put(SkippitFile.SIZE.MEDIUM, medium);
+        generatedImageMap.put(SkippitFile.SIZE.LARGE, large);
+        generatedImageMap.put(SkippitFile.SIZE.ORIGINAL, image);
         return generatedImageMap;
     }
 
     @Override
-    public void writeToFileSystem(String filename, Map<SkipperFile.SIZE, BufferedImage> imageMap) throws IOException{
+    public void writeToFileSystem(String filename, Map<SkippitFile.SIZE, BufferedImage> imageMap) throws IOException{
 
         // Create root directory if it does not exist
         File directory = new File(imagesBasePath);
@@ -79,7 +79,7 @@ public class ImageServiceImpl implements ImageService {
 
         String path = FileUtils.createDirectory(imagesBasePath, filename);
         String imagePath = path + "/" + filename;
-        for (Map.Entry<SkipperFile.SIZE, BufferedImage> entry : imageMap.entrySet()) {
+        for (Map.Entry<SkippitFile.SIZE, BufferedImage> entry : imageMap.entrySet()) {
             String size = "";
             if ( entry.getKey().getWidth() != null ) {
                 size = "-" + entry.getKey().getWidth().toString();

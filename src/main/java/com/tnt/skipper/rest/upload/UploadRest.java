@@ -5,10 +5,10 @@ import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.file.FileDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.file.PhotoType;
-import com.tnt.skipper.model.file.SkipperFile;
+import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.service.file.ImageService;
-import com.tnt.skipper.service.file.SkipperFileService;
+import com.tnt.skipper.service.file.SkippitFileService;
 import com.tnt.skipper.transform.TransformFile;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -34,23 +34,23 @@ public class UploadRest {
 
 	private final ImageService imageService;
 	private final AccountService accountService;
-	private final SkipperFileService skipperFileService;
+	private final SkippitFileService skippitFileService;
 
 	/**
 	 *
 	 * @param imageService ImageService
 	 * @param accountService AccountService
-	 * @param skipperFileService SkipperFileService
+	 * @param skippitFileService SkipperFileService
 	 */
 	@Autowired
 	public UploadRest(
 			ImageService imageService,
 			AccountService accountService,
-			SkipperFileService skipperFileService
+			SkippitFileService skippitFileService
 	) {
 		this.imageService = imageService;
 		this.accountService = accountService;
-		this.skipperFileService = skipperFileService;
+		this.skippitFileService = skippitFileService;
 	}
 
 	/**
@@ -86,17 +86,17 @@ public class UploadRest {
 			if (file.isEmpty()) continue;
 
 			// Create database entry
-			SkipperFile photo = new SkipperFile();
+			SkippitFile photo = new SkippitFile();
 			photo.setFilename(UUID.randomUUID().toString());
 			photo.setOriginalFilename(file.getOriginalFilename());
 			photo.setContentType(file.getContentType());
 			photo.setOriginalSize(file.getSize());
 			photo.setAccount(account);
 			photo.setType(type);
-			photo = skipperFileService.save(photo);
+			photo = skippitFileService.save(photo);
 
 			// Create files in file system
-			Map<SkipperFile.SIZE, BufferedImage> imageMap = imageService.generateSizes(file);
+			Map<SkippitFile.SIZE, BufferedImage> imageMap = imageService.generateSizes(file);
 			imageService.writeToFileSystem(photo.getFilename(), imageMap);
 
 			// Add photo id to the response object
@@ -123,7 +123,7 @@ public class UploadRest {
 		// TODO: check if logged in user is the owner of the photo before deleting
 
 		// Delete the photo
-		skipperFileService.delete(id);
+		skippitFileService.delete(id);
 
 		// Get account for user
 		Account account = accountService.findByUser(user.getId());

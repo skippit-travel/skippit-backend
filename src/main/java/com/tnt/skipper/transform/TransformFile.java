@@ -1,7 +1,7 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.file.FileDto;
-import com.tnt.skipper.model.file.SkipperFile;
+import com.tnt.skipper.model.file.SkippitFile;
 
 /**
  *
@@ -9,7 +9,7 @@ import com.tnt.skipper.model.file.SkipperFile;
  *
  */
 public class TransformFile {
-    public static final FileDto toDto(SkipperFile ent) {
+    public static final FileDto toDto(SkippitFile ent) {
         FileDto dto = new FileDto();
         dto.setId(ent.getId());
         dto.setFilename(ent.getFilename());
