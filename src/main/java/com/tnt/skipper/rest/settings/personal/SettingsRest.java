@@ -1,4 +1,4 @@
-package com.tnt.skipper.rest.user;
+package com.tnt.skipper.rest.settings.personal;
 
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
@@ -10,6 +10,7 @@ import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
 import com.tnt.skipper.transform.TransformUser;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.common.OAuth2AccessToken;
@@ -25,8 +26,8 @@ import java.time.ZoneId;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/me")
-public class MeRest {
+@RequestMapping(value = "${skippit.rest.api-url}/settings/personal")
+public class SettingsRest {
 
 	private final UserService userService;
 	private final LoginService loginService;
@@ -42,7 +43,12 @@ public class MeRest {
 	 * @param userDetailsService UserDetailsService
 	 */
 	@Autowired
-	public MeRest(UserService userService, LoginService loginService, PasswordEncoder passwordEncoder, UserDetailsService userDetailsService) {
+	public SettingsRest(
+			UserService userService,
+			LoginService loginService,
+			PasswordEncoder passwordEncoder,
+			UserDetailsService userDetailsService
+	) {
 		super();
 		this.userService = userService;
 		this.loginService = loginService;
@@ -55,7 +61,7 @@ public class MeRest {
 	 * @param authUser Logged in user
 	 * @return The response
 	 */
-	@GetMapping("/settings")
+	@GetMapping
 	public ResponseEntity<Object> settings(@CurrentUser AuthUser authUser) {
 		User user = userService.findOne(authUser.getId());
 		return ResponseEntity.ok(TransformUser.toSettingsDto(user));
@@ -93,7 +99,19 @@ public class MeRest {
 	 */
 	@PutMapping("/email")
 	public ResponseEntity<Object> email(@CurrentUser AuthUser user, @RequestBody SettingsDto dto, HttpServletResponse response) {
-		// TODO: check for email uniqueness here
+
+		// If user with email already exists and is different than logged in user,
+		// then this is a conflict
+		boolean hasConflict = userService.findByEmail(dto.getEmail())
+				.filter(userExists -> !userExists.getId().equals(user.getId()))
+				.isPresent();
+
+		if ( hasConflict ) {
+			return ResponseEntity
+					.status(HttpStatus.CONFLICT)
+					.body("");
+		}
+
 		User userDb = userService.findOne(user.getId());
 		userDb.setEmail(dto.getEmail());
 		userDb = userService.save(userDb);
