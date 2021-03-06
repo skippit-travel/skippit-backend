@@ -4,6 +4,7 @@ import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
@@ -70,4 +71,20 @@ public class SkipperFile extends BaseModel {
 	@Enumerated(EnumType.STRING)
 	@Column(name = "type")
 	private PhotoType type;
+
+	public enum SIZE {
+		ORIGINAL,
+		THUMBNAIL(160),
+		SMALL(320),
+		MEDIUM(960),
+		LARGE(1440);
+
+		@Getter
+		private Integer width;
+
+		SIZE() {}
+		SIZE(Integer width) {
+			this.width = width;
+		}
+	}
 }
