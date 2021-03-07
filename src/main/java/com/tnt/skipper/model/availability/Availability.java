@@ -47,7 +47,7 @@ public class Availability extends BaseModel {
 	private AvailabilityConfig availabilityConfig;
 
 	@OneToMany(cascade = { CascadeType.ALL }, fetch = FetchType.LAZY, mappedBy = "availability")
-	@Where(clause = "status = 'AVAILABLE'")
+	@Where(clause = "status = 'AVAILABLE' AND date::date >= CURRENT_DATE")
 	@OrderBy(value = "date ASC")
 	private List<AvailabilityItem> items;
 }

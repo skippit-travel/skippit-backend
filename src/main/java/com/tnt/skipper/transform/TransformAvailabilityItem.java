@@ -12,12 +12,18 @@ import com.tnt.skipper.model.availability.AvailabilityItem;
 public class TransformAvailabilityItem {
 
 	/**
+	 * Private constructor to hide the public implicit one
+	 */
+	private TransformAvailabilityItem() {}
+
+	/**
 	 * Transform AvailabilityItemDto to AvailabilityItem
 	 *
-	 * @param dto
-	 * @return
+	 * @param availability Availability
+	 * @param dto DTO to be transformed
+	 * @return The transformed entity
 	 */
-	public static final AvailabilityItem fromDto(Availability availability, AvailabilityItemDto dto) {
+	public static AvailabilityItem fromDto(Availability availability, AvailabilityItemDto dto) {
 		AvailabilityItem ent = new AvailabilityItem();
 		ent.setId(dto.getId());
 		ent.setAvailability(availability);
@@ -28,10 +34,10 @@ public class TransformAvailabilityItem {
 	/**
 	 * Transform AvailabilityItem to AvailabilityItemDto
 	 *
-	 * @param ent
-	 * @return
+	 * @param ent The entity to be transformed
+	 * @return The transformed DTO
 	 */
-	public static final AvailabilityItemDto toDto(AvailabilityItem ent) {
+	public static AvailabilityItemDto toDto(AvailabilityItem ent) {
 		AvailabilityItemDto dto = new AvailabilityItemDto();
 		dto.setId(ent.getId());
 		dto.setDate(ent.getDate());

@@ -11,7 +11,7 @@ import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.service.availability.AvailabilityConfigService;
 import com.tnt.skipper.service.availability.AvailabilityService;
-import com.tnt.skipper.transform.TransformAvailbilityConfig;
+import com.tnt.skipper.transform.TransformAvailabilityConfig;
 import com.tnt.skipper.utils.ListUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -70,7 +70,7 @@ public class AvailabilityRest {
 		AvailabilityConfig availabilityConfig = account.getAvailabilityConfig();
 
 		// Send the response
-		return ResponseEntity.ok(TransformAvailbilityConfig.toDto(availabilityConfig));
+		return ResponseEntity.ok(TransformAvailabilityConfig.toDto(availabilityConfig));
 
 	}
 
@@ -88,7 +88,7 @@ public class AvailabilityRest {
 		AvailabilityConfig availabilityConfig = account.getAvailabilityConfig();
 
 		// Send the response
-		return ResponseEntity.ok(TransformAvailbilityConfig.toDto(availabilityConfig));
+		return ResponseEntity.ok(TransformAvailabilityConfig.toDto(availabilityConfig));
 	}
 
 	/**
@@ -144,7 +144,7 @@ public class AvailabilityRest {
 		}
 
 		// Save new availabilities
-		AvailabilityConfig availabilityConfig = TransformAvailbilityConfig.fromDto(account, dto);
+		AvailabilityConfig availabilityConfig = TransformAvailabilityConfig.fromDto(account, dto);
 		availabilityConfig = availabilityConfigService.save(availabilityConfig);
 
 		// Setup response

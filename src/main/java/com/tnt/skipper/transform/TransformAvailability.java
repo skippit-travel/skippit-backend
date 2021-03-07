@@ -4,6 +4,7 @@ import com.tnt.skipper.dto.availability.AvailabilityDto;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 
+import java.time.LocalDate;
 import java.util.stream.Collectors;
 
 /**
@@ -14,11 +15,16 @@ import java.util.stream.Collectors;
 public class TransformAvailability {
 
 	/**
+	 * Private constructor to hide the public implicit one
+	 */
+	private TransformAvailability() {}
+
+	/**
 	 * Transform AvailabilityDto to Availability
 	 *
-	 * @param config
-	 * @param dto
-	 * @return
+	 * @param config AvailabilityConfig
+	 * @param dto The dto to be transformed
+	 * @return The transformed entity
 	 */
 	public static Availability fromDto(AvailabilityConfig config, AvailabilityDto dto) {
 		Availability ent = new Availability();
@@ -32,13 +38,18 @@ public class TransformAvailability {
 	/**
 	 * Transform Availability to AvailabilityDto
 	 *
-	 * @param ent
-	 * @return
+	 * @param ent The entity to be transformed
+	 * @return The transformed DTO
 	 */
 	public static AvailabilityDto toDto(Availability ent) {
 		AvailabilityDto dto = new AvailabilityDto(
 				ent.getEurocents(),
-				ent.getItems().stream().map(TransformAvailabilityItem::toDto).collect(Collectors.toList())
+				ent.getItems()
+						.stream()
+						// Do not return items with a date in the past
+						.filter(item -> !item.getDate().isBefore(LocalDate.now()))
+						.map(TransformAvailabilityItem::toDto)
+						.collect(Collectors.toList())
 		);
 		dto.setId(ent.getId());
 		return dto;

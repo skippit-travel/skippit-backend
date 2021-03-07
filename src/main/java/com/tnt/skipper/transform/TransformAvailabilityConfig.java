@@ -11,13 +11,19 @@ import java.util.stream.Collectors;
  * @author TnT
  *
  */
-public class TransformAvailbilityConfig {
+public class TransformAvailabilityConfig {
 
 	/**
+	 * Private constructor to hide the public implicit one
+	 */
+	private TransformAvailabilityConfig() {}
+
+	/**
+	 * Transform AvailabilityConfigDto to AvailabilityConfig
 	 *
-	 * @param account
-	 * @param dto
-	 * @return
+	 * @param account Profile listing account
+	 * @param dto Availability config dto
+	 * @return The transformed entity
 	 */
 	public static AvailabilityConfig fromDto(Account account, AvailabilityConfigDto dto) {
 		AvailabilityConfig ent = new AvailabilityConfig();
@@ -31,9 +37,10 @@ public class TransformAvailbilityConfig {
 	}
 
 	/**
+	 * Transform AvailabilityConfig to AvailabilityConfigDto
 	 *
-	 * @param ent
-	 * @return
+	 * @param ent The entity to be transformed
+	 * @return The transformed DTO
 	 */
 	public static AvailabilityConfigDto toDto(AvailabilityConfig ent) {
 		if ( ent == null ) return null;
@@ -42,7 +49,12 @@ public class TransformAvailbilityConfig {
 		dto.setMinDays(ent.getMinDays());
 		dto.setMaxDays(ent.getMaxDays());
 		dto.setRequireApproval(ent.getRequireApproval());
-		dto.setAvailabilities(ent.getAvailabilities().stream().map(TransformAvailability::toDto).collect(Collectors.toList()));
+		dto.setAvailabilities(
+				ent.getAvailabilities()
+						.stream()
+						.map(TransformAvailability::toDto)
+						.collect(Collectors.toList())
+		);
 		return dto;
 	}
 }
