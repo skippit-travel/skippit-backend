@@ -86,7 +86,6 @@ public class TransformAccount {
 				.bio(ent.getBio())
 				.types(List.copyOf(ent.getTypes()))
 				.languages(List.copyOf(ent.getLanguages()))
-				.areaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()))
 				.requireApproval(ent.getAvailabilityConfig().getRequireApproval())
 				.photos(
 					ent.getFiles()
@@ -100,6 +99,19 @@ public class TransformAccount {
 						.stream()
 						.filter(file -> SkippitFile.getDocumentTypes().contains(SkippitFile.ContentType.get(file.getContentType())))
 						.map(TransformFile::toDto)
+						.collect(Collectors.toList())
+				)
+				.areaGroups(
+						ent.getAreaGroups()
+								.stream()
+								.map(TransformAreaGroup::toDto)
+								.collect(Collectors.toList())
+				)
+				.licenceTypes(List.copyOf(ent.getLicenceTypes()))
+				.qualifications(
+					ent.getQualifications()
+						.stream()
+						.map(TransformQualification::toDto)
 						.collect(Collectors.toList())
 				)
 				.build();
