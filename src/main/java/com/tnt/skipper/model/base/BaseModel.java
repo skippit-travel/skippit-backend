@@ -49,7 +49,7 @@ public class BaseModel implements Serializable {
 
     @JsonIgnore
     @CreatedDate
-    @Column(name = "inserted_at")
+    @Column(name = "inserted_at", updatable = false)
     protected LocalDateTime insertedAt;
 
     @JsonIgnore

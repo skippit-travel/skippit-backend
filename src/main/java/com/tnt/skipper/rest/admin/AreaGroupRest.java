@@ -1,15 +1,22 @@
 package com.tnt.skipper.rest.admin;
 
+import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
+import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.area.AreaGroupDto;
+import com.tnt.skipper.dto.validation.ErrorDto;
 import com.tnt.skipper.model.area.AreaGroup;
-import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.service.area.AreaGroupService;
+import com.tnt.skipper.service.message.ErrorMessageService;
 import com.tnt.skipper.transform.TransformAreaGroup;
 import com.tnt.skipper.utils.ListUtils;
+import com.tnt.skipper.utils.RestUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -21,75 +28,84 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/admin/area-groups")
 public class AreaGroupRest {
+	private final Logger logger = LoggerFactory.getLogger(AreaGroupRest.class);
 
-	private AreaGroupService areaGroupService;
+	private final AreaGroupService areaGroupService;
+	private final ErrorMessageService errorMessageService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param areaGroupService
+	 * @param areaGroupService AreaGroupService
+	 * @param errorMessageService ErrorMessageService
 	 */
-	public AreaGroupRest(AreaGroupService areaGroupService) {
+	public AreaGroupRest(AreaGroupService areaGroupService, ErrorMessageService errorMessageService) {
 		this.areaGroupService = areaGroupService;
+		this.errorMessageService = errorMessageService;
 	}
 
 	/**
+	 * Get all the AreaGroups from database
 	 *
-	 * @return
+	 * @return The list of AreaGroups
 	 */
 	@GetMapping
-	public ResponseEntity get() {
-
-		List<AreaGroup> areaGroups = areaGroupService.findAll();
-		List<AreaGroupDto> dtos = areaGroups
+	public ResponseEntity<List<AreaGroupDto>> get() {
+		List<AreaGroupDto> areaGroups = areaGroupService
+				.findAll()
 				.stream()
 				.map(TransformAreaGroup::toDtoAdmin)
 				.collect(Collectors.toList());
-
-		return ResponseEntity.ok(dtos);
+		return ResponseEntity.ok(areaGroups);
 	}
 
 	/**
+	 * Save AreaGroups
 	 *
-	 * @return
+	 * @param user Logged in user
+	 * @param dtos The list of AreaGroups to save
+	 * @return Get all the AreaGroups after the save
 	 */
 	@PutMapping
-	public ResponseEntity put(@RequestBody List<AreaGroupDto> dtos) {
+	public ResponseEntity<Object> put(@CurrentUser AuthUser user, @RequestBody List<AreaGroupDto> dtos) {
+		logger.info("Admin: Saving AreaGroups");
 
-		List<Long> areasOld = areaGroupService.findAll()
-				.stream()
-				.map(BaseModel::getId)
-				.collect(Collectors.toList());
+		if ( !RestUtils.isAdmin(user) ) {
+			logger.info("Forbidden action put AreaGroups");
+			ErrorDto error = errorMessageService.getError("error.forbidden");
+			return ResponseEntity
+					.status(HttpStatus.FORBIDDEN)
+					.body(error);
+		}
 
-		List<AreaGroup> areasToBeSaved = dtos
+		if ( ListUtils.isEmpty(dtos) ) {
+			return ResponseEntity.ok(Collections.emptyList());
+		}
+
+		// Save the area groups
+		List<AreaGroup> toBeSaved = dtos
 				.stream()
-				.filter(dto -> dto.getId() == null || areasOld.contains(dto.getId()))
 				.map(TransformAreaGroup::fromDtoAdmin)
 				.collect(Collectors.toList());
+		areaGroupService.save(toBeSaved);
 
-		List<Long> areasToBeDeleted = areasOld
+		// Prepare and send the response
+		List<AreaGroupDto> saved = areaGroupService
+				.findAll()
 				.stream()
-				.filter(areaOld -> dtos.stream().noneMatch(dto -> areaOld.equals(dto.getId())))
+				.map(TransformAreaGroup::toDtoAdmin)
 				.collect(Collectors.toList());
-
-		if ( !ListUtils.isEmpty(areasToBeSaved) ) {
-			areaGroupService.save(areasToBeSaved);
-		}
-		if ( !ListUtils.isEmpty(areasToBeDeleted) ) {
-			areaGroupService.delete(areasToBeDeleted);
-		}
-
-		return ResponseEntity.ok(HttpStatus.OK);
+		return ResponseEntity.ok(saved);
 	}
 
 	/**
 	 *
-	 * @param id
-	 * @return
+	 * @param id The AreaGroup id to be deleted
+	 * @return The delete response
 	 */
 	@DeleteMapping("/{id}")
-	public ResponseEntity delete(@PathVariable Long id) {
+	public ResponseEntity<String> delete(@PathVariable Long id) {
 		areaGroupService.delete(id);
-		return ResponseEntity.ok(HttpStatus.OK);
+		return ResponseEntity.ok("");
 	}
 }

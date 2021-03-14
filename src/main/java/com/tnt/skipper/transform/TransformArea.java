@@ -4,17 +4,15 @@ import com.tnt.skipper.dto.area.AreaDto;
 import com.tnt.skipper.model.area.Area;
 
 /**
- *
  * @author TnT
- *
  */
 public class TransformArea {
 
 	/**
-	 *
-	 * @param dto
-	 * @return
+	 * Private constructor to hide the public implicit one
 	 */
+	private TransformArea() {}
+
 	public static Area fromDtoAdmin(AreaDto dto) {
 		Area ent = new Area();
 		ent.setId(dto.getId());
@@ -24,11 +22,6 @@ public class TransformArea {
 		return ent;
 	}
 
-	/**
-	 *
-	 * @param ent
-	 * @return
-	 */
 	public static AreaDto toDtoAdmin(Area ent) {
 		AreaDto dto = new AreaDto();
 		dto.setId(ent.getId());

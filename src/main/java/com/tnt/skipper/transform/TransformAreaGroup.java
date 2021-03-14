@@ -4,17 +4,15 @@ import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.model.area.AreaGroup;
 
 /**
- *
  * @author TnT
- *
  */
 public class TransformAreaGroup {
 
 	/**
-	 *
-	 * @param ent
-	 * @return
+	 * Private constructor to hide the public implicit one
 	 */
+	private TransformAreaGroup() {}
+
 	public static AreaGroupDto toDto(AreaGroup ent) {
 		AreaGroupDto dto = new AreaGroupDto();
 		dto.setId(ent.getId());
@@ -22,11 +20,6 @@ public class TransformAreaGroup {
 		return dto;
 	}
 
-	/**
-	 *
-	 * @param dto
-	 * @return
-	 */
 	public static AreaGroup fromDtoAdmin(AreaGroupDto dto) {
 		AreaGroup ent = new AreaGroup();
 		ent.setId(dto.getId());
@@ -35,11 +28,6 @@ public class TransformAreaGroup {
 		return ent;
 	}
 
-	/**
-	 *
-	 * @param ent
-	 * @return
-	 */
 	public static AreaGroupDto toDtoAdmin(AreaGroup ent) {
 		if ( ent == null ) return null;
 		AreaGroupDto dto = new AreaGroupDto();

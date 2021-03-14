@@ -2,10 +2,13 @@ package com.tnt.skipper.rest.admin;
 
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
+import com.tnt.skipper.dto.licence.LicenceDto;
+import com.tnt.skipper.dto.validation.ErrorDto;
 import com.tnt.skipper.dto.validation.ValidationErrorDto;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.service.licence.LicenceService;
 import com.tnt.skipper.service.message.ErrorMessageService;
+import com.tnt.skipper.transform.TransformLicence;
 import com.tnt.skipper.utils.ListUtils;
 import com.tnt.skipper.utils.RestUtils;
 import org.slf4j.Logger;
@@ -17,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  *
@@ -57,36 +61,60 @@ public class LicenceRest {
 			return new ResponseEntity<>(veDto, HttpStatus.FORBIDDEN);
 		}
 
-		List<Licence> licences = licenceService.findAll();
+		List<LicenceDto> licences = licenceService.findAll()
+				.stream()
+				.map(TransformLicence::toDto)
+				.collect(Collectors.toList());
+
 		return ResponseEntity.ok(licences);
 	}
 
 	/**
 	 *
 	 * @param user Logged in user
-	 * @param licences Licences to be saved
+	 * @param dtos Licences to be saved
 	 * @return The response
 	 */
-	@PostMapping
-	public ResponseEntity<Object> post(@CurrentUser AuthUser user, @RequestBody List<Licence> licences) {
-		logger.info("Admin: Creating new licences");
+	@PutMapping
+	public ResponseEntity<Object> put(@CurrentUser AuthUser user, @RequestBody List<LicenceDto> dtos) {
+		logger.info("Admin: Saving licences");
 
 		if ( !RestUtils.isAdmin(user) ) {
 			logger.info("Forbidden action post licences");
-			ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorMessageService.getError("error.forbidden")));
+			ErrorDto error = errorMessageService.getError("error.forbidden");
 			return ResponseEntity
 					.status(HttpStatus.FORBIDDEN)
-					.body(veDto);
+					.body(error);
 		}
 
-		if ( ListUtils.isEmpty(licences) ) {
-			return ResponseEntity.ok(licences);
+		if ( ListUtils.isEmpty(dtos) ) {
+			return ResponseEntity.ok(Collections.emptyList());
 		}
 
 		// Save/Update Licences
-		Iterable<Licence> saved = licenceService.save(licences);
+		List<Licence> licences = dtos
+				.stream()
+				.map(TransformLicence::fromDto)
+				.collect(Collectors.toList());
+		licenceService.save(licences);
 
-		// Send the response
+		// Prepare and send the response
+		List<LicenceDto> saved = licenceService
+				.findAll()
+				.stream()
+				.map(TransformLicence::toDto)
+				.collect(Collectors.toList());
 		return ResponseEntity.ok(saved);
+	}
+
+	/**
+	 *
+	 * @param id ID of licence to delete
+	 * @return Delete response
+	 */
+	@DeleteMapping("/{id}")
+	public ResponseEntity<String> delete(@PathVariable Long id) {
+		licenceService.delete(id);
+		return ResponseEntity.ok("");
 	}
 }

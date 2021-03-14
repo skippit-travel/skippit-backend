@@ -1,6 +1,7 @@
 package com.tnt.skipper.dto.base;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.tnt.skipper.model.base.Status;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -22,4 +23,9 @@ public class BaseModelDto implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	private Long id;
+	private Status status;
+
+	public BaseModelDto(Long id) {
+		this.id = id;
+	}
 }
