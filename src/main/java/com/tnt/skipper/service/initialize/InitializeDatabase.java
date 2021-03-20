@@ -96,16 +96,22 @@ public class InitializeDatabase {
 		AreaGroup sporades = new AreaGroup(3L, "area.group.sporades");
 		AreaGroup dodecanese = new AreaGroup(4L, "area.group.dodecanese");
 		AreaGroup saronic = new AreaGroup(5L, "area.group.saronic");
+		AreaGroup peloponnese = new AreaGroup(6L, "area.group.peloponnese");
+		AreaGroup crete = new AreaGroup(7L, "area.group.crete");
+		AreaGroup northernGreece = new AreaGroup(7L, "area.group.northern.greece");
 		areaGroupService.save(Arrays.asList(
 				cyclades,
 				ionian,
 				sporades,
 				dodecanese,
-				saronic
+				saronic,
+				peloponnese,
+				crete,
+				northernGreece
 		));
 
 		Area mykonos = new Area(1L, "area.mykonos", cyclades);
-		areaService.save(Arrays.asList(mykonos));
+		areaService.save(Collections.singletonList(mykonos));
 	}
 
 	private void initializeUsers() {
