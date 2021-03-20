@@ -1,10 +1,14 @@
 package com.tnt.skipper.dto.availability;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.base.BaseModelDto;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
 import javax.validation.Valid;
-import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -13,8 +17,12 @@ import java.util.List;
  *
  */
 @Data
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@EqualsAndHashCode(callSuper = true)
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class AvailabilityConfigDto extends BaseModelDto {
-	private static final long serialVersionUID = 1L;
 
 	private Integer minDays;
 	private Integer maxDays;

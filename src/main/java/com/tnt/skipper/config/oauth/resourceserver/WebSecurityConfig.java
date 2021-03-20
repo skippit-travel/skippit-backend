@@ -30,8 +30,7 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 				.antMatchers(HttpMethod.GET, "/api/media/**").permitAll()
 				.antMatchers(HttpMethod.GET,"/api/commons/**").permitAll()
 				.antMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
-				.antMatchers(HttpMethod.GET,"/api/availability/check/**").permitAll()
-				.regexMatchers(HttpMethod.GET, "\\A/api/availabilities/\\?accountId=[0-9]+\\Z").permitAll()
+				.antMatchers(HttpMethod.GET,"/api/availability/**").permitAll()
 
 				.anyRequest().authenticated()
 			.and()
