@@ -82,6 +82,7 @@ public class TransformAccount {
 		return SkipperDto
 				.builder()
 				.id(ent.getId())
+				.insertedAt(ent.getInsertedAt())
 				.name(ent.getUsers().iterator().next().getName())
 				.bio(ent.getBio())
 				.types(List.copyOf(ent.getTypes()))

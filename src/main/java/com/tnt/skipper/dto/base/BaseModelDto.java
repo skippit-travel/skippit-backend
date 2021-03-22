@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 /**
  *
@@ -24,6 +25,7 @@ public class BaseModelDto implements Serializable {
 
 	private Long id;
 	private Status status;
+	private LocalDateTime insertedAt;
 
 	public BaseModelDto(Long id) {
 		this.id = id;
