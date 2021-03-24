@@ -66,6 +66,11 @@
 			"description": "Description for skippit.rest.api-url."
 		},
 		{
+			"name": "skippit.rest.admin-url",
+			"type": "java.lang.String",
+			"description": "Description for skippit.rest.admin-url."
+		},
+		{
 			"name": "braintree.merchant-id",
 			"type": "java.lang.String",
 			"description": "Description for braintree.merchant-id."

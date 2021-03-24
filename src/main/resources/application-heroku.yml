@@ -71,6 +71,7 @@ skippit:
   rest:
     oauth-url: /oauth
     api-url: /api
+    admin-url: /api/admin
   web:
     domain: https://skippit.herokuapp.com
     paths:

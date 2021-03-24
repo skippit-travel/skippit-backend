@@ -1,9 +1,14 @@
 package com.tnt.skipper.service.email;
 
+import com.tnt.skipper.model.email.EmailEvent;
+import com.tnt.skipper.model.email.EmailTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  *
@@ -15,6 +20,7 @@ public class EmailFacade {
     public static final String SPRING_KEY = "com.tnt.skipper.service.email.EmailFacade";
 
     private final EmailService emailService;
+    private final EmailTemplateService emailTemplateService;
 
     @Value("${skippit.email.noreply}")
     private String noreply;
@@ -32,11 +38,33 @@ public class EmailFacade {
      * Constructor
      *
      * @param emailService EmailService
+     * @param emailTemplateService EmailTemplateService
      */
     @Autowired
-    public EmailFacade(EmailService emailService) {
+    public EmailFacade(EmailService emailService, EmailTemplateService emailTemplateService) {
         this.emailService = emailService;
+        this.emailTemplateService = emailTemplateService;
     }
+
+    /**
+     * User registration email
+     *
+     * @param email User email
+     * @param token Confirmation token
+     */
+    public void sendRegister(String email, String token) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.REGISTER);
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("confirmationLink", registerConfirmationLink + "/" + token);
+
+        emailService.send(noreply, email, template, params);
+    }
+
+    //
+    // OLD MECHANISM FROM HERE
+    // TODO: Migrate to the EmailTemplate system and delete
+    //
 
     /**
      * Register confirmation email
@@ -59,7 +87,7 @@ public class EmailFacade {
         registrationEmail.setFrom(noreply);
 
         // Send the email
-        emailService.sendEmail(registrationEmail);
+        emailService.send(registrationEmail);
     }
 
     /**
@@ -82,7 +110,7 @@ public class EmailFacade {
         passwordChangedEmail.setSubject("Forgot Password");
         passwordChangedEmail.setText(body);
         passwordChangedEmail.setFrom(noreply);
-        emailService.sendEmail(passwordChangedEmail);
+        emailService.send(passwordChangedEmail);
     }
 
     /**
@@ -102,6 +130,6 @@ public class EmailFacade {
         passwordChangedEmail.setSubject("Password changed");
         passwordChangedEmail.setText(body);
         passwordChangedEmail.setFrom(noreply);
-        emailService.sendEmail(passwordChangedEmail);
+        emailService.send(passwordChangedEmail);
     }
 }

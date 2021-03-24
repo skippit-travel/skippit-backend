@@ -6,9 +6,7 @@ import org.hibernate.validator.constraints.Length;
 import javax.validation.constraints.NotNull;
 
 /**
- *
- * @author ato
- *
+ * @author TnT
  */
 @Data
 public class ChangePasswordDto {
