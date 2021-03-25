@@ -2,8 +2,10 @@ package com.tnt.skipper.rest.admin.email;
 
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
+import com.tnt.skipper.dto.email.EmailTemplateDto;
 import com.tnt.skipper.model.email.EmailTemplate;
 import com.tnt.skipper.service.email.EmailTemplateService;
+import com.tnt.skipper.transform.email.TransformEmailTemplate;
 import com.tnt.skipper.utils.RestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -14,6 +16,7 @@ import javax.validation.Valid;
 import java.io.Serializable;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * @author TnT
@@ -40,7 +43,7 @@ public class EmailTemplateRest {
 	 * @return List of email templates
 	 */
 	@GetMapping
-	public ResponseEntity<Object> get(@CurrentUser AuthUser user) {
+	public ResponseEntity<List<EmailTemplateDto>> get(@CurrentUser AuthUser user) {
 
 		if ( !RestUtils.isAdmin(user) ) {
 			return ResponseEntity
@@ -48,8 +51,13 @@ public class EmailTemplateRest {
 					.body(Collections.emptyList());
 		}
 
-		List<EmailTemplate> templates = emailTemplateService.findAll();
-		return ResponseEntity.ok(templates);
+		List<EmailTemplateDto> dtos = emailTemplateService
+				.findAll()
+				.stream()
+				.map(TransformEmailTemplate::toDto)
+				.collect(Collectors.toList());
+
+		return ResponseEntity.ok(dtos);
 	}
 
 	/**
@@ -59,57 +67,59 @@ public class EmailTemplateRest {
 	 * @return The found email template
 	 */
 	@GetMapping("/{id}")
-	public ResponseEntity<EmailTemplate> get(@CurrentUser AuthUser user, @PathVariable Long id) {
+	public ResponseEntity<EmailTemplateDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
 
 		if ( !RestUtils.isAdmin(user) ) {
 			return ResponseEntity
 					.status(HttpStatus.FORBIDDEN)
-					.body(new EmailTemplate());
+					.body(new EmailTemplateDto());
 		}
 
 		if ( id == null ) {
 			return ResponseEntity
 					.status(HttpStatus.NOT_FOUND)
-					.body(new EmailTemplate());
+					.body(new EmailTemplateDto());
 		}
 
 		EmailTemplate template = emailTemplateService.findOne(id);
 		if ( template == null ) {
 			return ResponseEntity
 					.status(HttpStatus.NOT_FOUND)
-					.body(new EmailTemplate());
+					.body(new EmailTemplateDto());
 		}
 
-		return ResponseEntity.ok(template);
+		EmailTemplateDto dto = TransformEmailTemplate.toDto(template);
+		return ResponseEntity.ok(dto);
 	}
 
 	/**
 	 *
 	 * @param user Logged in user
-	 * @param template EmailTemplateDto to be created
+	 * @param dto EmailTemplateDto to be created
 	 * @return The create response
 	 */
 	@PostMapping
-	public ResponseEntity<EmailTemplate> post(@CurrentUser AuthUser user, @RequestBody @Valid EmailTemplate template) {
+	public ResponseEntity<EmailTemplateDto> post(@CurrentUser AuthUser user, @RequestBody @Valid EmailTemplateDto dto) {
 
 		if ( !RestUtils.isAdmin(user) ) {
 			return ResponseEntity
 					.status(HttpStatus.FORBIDDEN)
-					.body(new EmailTemplate());
+					.body(new EmailTemplateDto());
 		}
 
 		// When creating new template, if there is already on with the same event, then it's a conflict
-		if ( template.getId() == null ) {
-			EmailTemplate conflictTemplate = emailTemplateService.findOneByEvent(template.getEvent());
+		if ( dto.getId() == null ) {
+			EmailTemplate conflictTemplate = emailTemplateService.findOneByEvent(dto.getEvent());
 			if ( conflictTemplate != null ) {
 				return ResponseEntity
 						.status(HttpStatus.CONFLICT)
-						.body(new EmailTemplate());
+						.body(new EmailTemplateDto());
 			}
 		}
 
+		EmailTemplate template = TransformEmailTemplate.fromDto(dto);
 		template = emailTemplateService.save(template);
-		return ResponseEntity.ok(template);
+		return ResponseEntity.ok(TransformEmailTemplate.toDto(template));
 	}
 
 

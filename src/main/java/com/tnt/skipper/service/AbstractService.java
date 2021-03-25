@@ -124,7 +124,7 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
      * @return
      */
     public T findOne(Long id) {
-        return repo.findById(id).orElseGet(null);
+        return repo.findById(id).orElse(null);
     }
 
     /**

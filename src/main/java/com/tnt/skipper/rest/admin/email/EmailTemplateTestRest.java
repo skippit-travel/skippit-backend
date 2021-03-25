@@ -8,7 +8,7 @@ import com.tnt.skipper.dto.email.EmailTemplateTestDto;
 import com.tnt.skipper.model.email.EmailTemplate;
 import com.tnt.skipper.service.email.EmailService;
 import com.tnt.skipper.service.email.EmailTemplateService;
-import com.tnt.skipper.transform.TransformEmailTemplateTest;
+import com.tnt.skipper.transform.email.TransformEmailTemplateTest;
 import com.tnt.skipper.utils.RestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
