@@ -4,7 +4,6 @@ import com.tnt.skipper.model.email.EmailEvent;
 import com.tnt.skipper.model.email.EmailTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -56,38 +55,9 @@ public class EmailFacade {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.REGISTER);
 
         Map<String, Object> params = new HashMap<>();
-        params.put("confirmationLink", registerConfirmationLink + "/" + token);
+        params.put("confirmationLink", domain + registerConfirmationLink + "/" + token);
 
         emailService.send(noreply, email, template, params);
-    }
-
-    //
-    // OLD MECHANISM FROM HERE
-    // TODO: Migrate to the EmailTemplate system and delete
-    //
-
-    /**
-     * Register confirmation email
-     *
-     * @param email Whom to send the email
-     * @param confirmToken Confirmation token
-     */
-    public void sendRegisterConfirmationEmail(String email, String confirmToken) {
-
-        String subject = "Registration Confirmation";
-        String body =
-                "To confirm your e-mail address, please click the link below:\n" +
-                domain + registerConfirmationLink + "/" + confirmToken;
-
-        // send confirmation email to new user
-        SimpleMailMessage registrationEmail = new SimpleMailMessage();
-        registrationEmail.setTo(email);
-        registrationEmail.setSubject(subject);
-        registrationEmail.setText(body);
-        registrationEmail.setFrom(noreply);
-
-        // Send the email
-        emailService.send(registrationEmail);
     }
 
     /**
@@ -95,22 +65,16 @@ public class EmailFacade {
      *
      * @param email Whom to send the email
      * @param firstName First name
-     * @param forgotPasswordToken Forgot password token
+     * @param token Forgot password token
      */
-    public void sendForgotPassword(String email, String firstName, String forgotPasswordToken) {
+    public void sendForgotPassword(String email, String firstName, String token) {
 
-        String body =
-                "Dear " + firstName + ",\n\n" +
-                "You can change your password in the following link: \n" +
-                domain + forgotPasswordChange + "?token=" + forgotPasswordToken + "\n\n" +
-                "If you didn't initiate this process you can ignore this email.";
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.PASSWORD_FORGOT);
 
-        SimpleMailMessage passwordChangedEmail = new SimpleMailMessage();
-        passwordChangedEmail.setTo(email);
-        passwordChangedEmail.setSubject("Forgot Password");
-        passwordChangedEmail.setText(body);
-        passwordChangedEmail.setFrom(noreply);
-        emailService.send(passwordChangedEmail);
+        Map<String, Object> params = new HashMap<>();
+        params.put("firstName", firstName);
+        params.put("resetLink", domain + forgotPasswordChange + "?token=" + token);
+        emailService.send(noreply, email, template, params);
     }
 
     /**
@@ -121,15 +85,10 @@ public class EmailFacade {
      */
     public void sendPasswordChanged(String email, String firstName) {
 
-        String body =
-                "Dear " + firstName + ",\n\n" +
-                "You have successfully changed your password!";
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.PASSWORD_CHANGE);
 
-        SimpleMailMessage passwordChangedEmail = new SimpleMailMessage();
-        passwordChangedEmail.setTo(email);
-        passwordChangedEmail.setSubject("Password changed");
-        passwordChangedEmail.setText(body);
-        passwordChangedEmail.setFrom(noreply);
-        emailService.send(passwordChangedEmail);
+        Map<String, Object> params = new HashMap<>();
+        params.put("firstName", firstName);
+        emailService.send(noreply, email, template, params);
     }
 }
