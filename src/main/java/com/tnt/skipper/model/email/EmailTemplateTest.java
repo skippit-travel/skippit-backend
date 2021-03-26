@@ -14,12 +14,12 @@ import java.util.Locale;
 @Embeddable
 public class EmailTemplateTest implements Serializable {
 
-	@Column
+	@Column(name = "test_locale")
 	private Locale locale;
 
-	@Column
+	@Column(name = "test_email")
 	private String email;
 
-	@Column
+	@Column(name = "test_params")
 	private String params;
 }

@@ -2,6 +2,9 @@ package com.tnt.skipper.service.initialize;
 
 import com.tnt.skipper.model.area.Area;
 import com.tnt.skipper.model.area.AreaGroup;
+import com.tnt.skipper.model.email.EmailEvent;
+import com.tnt.skipper.model.email.EmailTemplate;
+import com.tnt.skipper.model.email.EmailTranslation;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.role.PermissionEnum;
@@ -10,6 +13,7 @@ import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.service.area.AreaGroupService;
 import com.tnt.skipper.service.area.AreaService;
+import com.tnt.skipper.service.email.EmailTemplateService;
 import com.tnt.skipper.service.language.LanguageService;
 import com.tnt.skipper.service.licence.LicenceService;
 import com.tnt.skipper.service.role.RoleService;
@@ -20,8 +24,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.Arrays;
-import java.util.Collections;
+import java.util.*;
 
 @Service
 @ConditionalOnProperty(prefix = "skippit", name = "database.initialize", havingValue = "true")
@@ -33,6 +36,7 @@ public class InitializeDatabase {
 	private final LicenceService licenceService;
 	private final LanguageService languageService;
 	private final AreaGroupService areaGroupService;
+	private final EmailTemplateService emailTemplateService;
 	private final UserDetailsService userDetailsService;
 
 	/**
@@ -43,6 +47,7 @@ public class InitializeDatabase {
 	 * @param licenceService LicenceService
 	 * @param languageService LanguageService
 	 * @param areaGroupService AreaGroupService
+	 * @param emailTemplateService EmailTemplateService
 	 * @param userDetailsService UserDetailsService
 	 */
 	@Autowired
@@ -53,6 +58,7 @@ public class InitializeDatabase {
 			LicenceService licenceService,
 			LanguageService languageService,
 			AreaGroupService areaGroupService,
+			EmailTemplateService emailTemplateService,
 			UserDetailsService userDetailsService
 	) {
 		this.roleService = roleService;
@@ -61,6 +67,7 @@ public class InitializeDatabase {
 		this.licenceService = licenceService;
 		this.languageService = languageService;
 		this.areaGroupService = areaGroupService;
+		this.emailTemplateService = emailTemplateService;
 		this.userDetailsService = userDetailsService;
 
 		this.initializeRoles();
@@ -68,6 +75,7 @@ public class InitializeDatabase {
 		this.initializeLicence();
 		this.initializeAreas();
 		this.initializeUsers();
+		this.initializeEmailTemplates();
 	}
 
 	private void initializeRoles() {
@@ -112,6 +120,40 @@ public class InitializeDatabase {
 
 		Area mykonos = new Area(1L, "area.mykonos", cyclades);
 		areaService.save(Collections.singletonList(mykonos));
+	}
+
+	private void initializeEmailTemplates() {
+
+		EmailTranslation registerEn = new EmailTranslation(
+				Locale.ENGLISH,
+				"Verify email",
+				"<p>To verify your e-mail address, please click the link below:</p>\n" +
+						"<a th:href=\"${confirmationLink}\">Verify</a>"
+		);
+		EmailTranslation passwordForgotEn = new EmailTranslation(
+				Locale.ENGLISH,
+				"Forgot Password",
+				"<span th:text=\"|Dear ${firstName},|\"></span>\n" +
+						"<p>follow the link below to change your password:</p>\n" +
+						"<a th:href=\"${changePasswordLink}\">Change password</a>\n" +
+						"<p>If it wasn't you, please ignore this email.</p>"
+		);
+		EmailTranslation passwordChangedEn = new EmailTranslation(
+				Locale.ENGLISH,
+				"Password changed",
+				"<span th:text=\"'Dear ' + ${firstName} + ','\"></span>\n" +
+						"<p>Your password was successfully changed.</p>"
+		);
+
+		EmailTemplate register = new EmailTemplate(EmailEvent.REGISTER, null, Set.of(registerEn));
+		EmailTemplate passwordForgot = new EmailTemplate(EmailEvent.PASSWORD_FORGOT, null, Set.of(passwordForgotEn));
+		EmailTemplate passwordChanged = new EmailTemplate(EmailEvent.PASSWORD_CHANGE, null, Set.of(passwordChangedEn));
+
+		emailTemplateService.save(Arrays.asList(
+				register,
+				passwordForgot,
+				passwordChanged
+		));
 	}
 
 	private void initializeUsers() {
