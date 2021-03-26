@@ -3,6 +3,7 @@ package com.tnt.skipper.rest.admin.email;
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.email.EmailTemplateDto;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.email.EmailTemplate;
 import com.tnt.skipper.service.email.EmailTemplateService;
 import com.tnt.skipper.transform.email.TransformEmailTemplate;
@@ -52,7 +53,7 @@ public class EmailTemplateRest {
 		}
 
 		List<EmailTemplateDto> dtos = emailTemplateService
-				.findAll()
+				.findAllByStatus(Status.ACTIVE)
 				.stream()
 				.map(TransformEmailTemplate::toDto)
 				.collect(Collectors.toList());

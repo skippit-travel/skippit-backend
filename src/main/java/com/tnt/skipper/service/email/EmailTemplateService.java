@@ -1,5 +1,6 @@
 package com.tnt.skipper.service.email;
 
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.email.EmailEvent;
 import com.tnt.skipper.model.email.EmailTemplate;
 import com.tnt.skipper.repository.email.EmailTemplateRepository;
@@ -30,6 +31,6 @@ public class EmailTemplateService extends AbstractService<EmailTemplate, EmailTe
 	 * @return The found email template
 	 */
 	public EmailTemplate findOneByEvent(EmailEvent event) {
-		return getRepo().findOneByEvent(event);
+		return getRepo().findOneByStatusAndEvent(Status.ACTIVE, event);
 	}
 }
