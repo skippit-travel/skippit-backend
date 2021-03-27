@@ -63,7 +63,7 @@ public class LicenceRest {
 
 		List<LicenceDto> licences = licenceService.findAll()
 				.stream()
-				.map(TransformLicence::toDto)
+				.map(TransformLicence::toDtoAdmin)
 				.collect(Collectors.toList());
 
 		return ResponseEntity.ok(licences);
@@ -87,22 +87,20 @@ public class LicenceRest {
 					.body(error);
 		}
 
-		if ( ListUtils.isEmpty(dtos) ) {
-			return ResponseEntity.ok(Collections.emptyList());
-		}
-
 		// Save/Update Licences
-		List<Licence> licences = dtos
-				.stream()
-				.map(TransformLicence::fromDto)
-				.collect(Collectors.toList());
-		licenceService.save(licences);
+		if ( !ListUtils.isEmpty(dtos) ) {
+			List<Licence> licences = dtos
+					.stream()
+					.map(TransformLicence::fromDtoAdmin)
+					.collect(Collectors.toList());
+			licenceService.save(licences);
+		}
 
 		// Prepare and send the response
 		List<LicenceDto> saved = licenceService
 				.findAll()
 				.stream()
-				.map(TransformLicence::toDto)
+				.map(TransformLicence::toDtoAdmin)
 				.collect(Collectors.toList());
 		return ResponseEntity.ok(saved);
 	}

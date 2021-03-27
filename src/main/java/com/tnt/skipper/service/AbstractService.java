@@ -137,25 +137,6 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
     }
 
     /**
-     * Find one record by code
-     *
-     * @param code
-     * @return
-     */
-    public T findOneByCode(String code) {
-        return repo.findOneByCode(code);
-    }
-
-    /**
-     *
-     * @param descr
-     * @return
-     */
-    public T findOneByDescr(String descr) {
-        return repo.findOneByDescr(descr);
-    }
-
-    /**
      * Return all records
      *
      * @return
@@ -191,25 +172,6 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
      */
     public List<T> findAll(@Nullable Specification<T> var1, Sort var2) {
         return repo.findAll(var1, var2);
-    }
-
-    /**
-     * Find all records by code
-     *
-     * @param code
-     * @return
-     */
-    public List<T> findAllByCode(String code) {
-        return repo.findAllByCode(code);
-    }
-
-    /**
-     *
-     * @param descr
-     * @return
-     */
-    public List<T> findAllByDescr(String descr) {
-        return repo.findAllByDescr(descr);
     }
 
     /**

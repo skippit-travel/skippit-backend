@@ -1,6 +1,5 @@
 package com.tnt.skipper.model.role;
 
-import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -39,6 +38,12 @@ public class Role extends BaseModel {
         public static final String ADMIN = "role.admin";
         public static final String BUSINESS_ACCOUNT = "role.business";
 
+        @Column
+        private String code;
+
+        @Column
+        private String description;
+
         @OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "role")
         private List<RolePermissionAssoc> permissionAssocs;
 
@@ -53,12 +58,12 @@ public class Role extends BaseModel {
          *
          * @param id The role id
          * @param code The role code
-         * @param descr The role description
+         * @param description The role description
          */
-        public Role(Long id, String code, String descr, Set<PermissionEnum> permissions) {
+        public Role(Long id, String code, String description, Set<PermissionEnum> permissions) {
                 this.id = id;
                 this.code = code;
-                this.descr = descr;
+                this.description = description;
                 this.permissions = permissions;
         }
 }

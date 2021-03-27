@@ -78,16 +78,14 @@ public class AreaGroupRest {
 					.body(error);
 		}
 
-		if ( ListUtils.isEmpty(dtos) ) {
-			return ResponseEntity.ok(Collections.emptyList());
-		}
-
 		// Save the area groups
-		List<AreaGroup> toBeSaved = dtos
-				.stream()
-				.map(TransformAreaGroup::fromDtoAdmin)
-				.collect(Collectors.toList());
-		areaGroupService.save(toBeSaved);
+		if ( !ListUtils.isEmpty(dtos) ) {
+			List<AreaGroup> toBeSaved = dtos
+					.stream()
+					.map(TransformAreaGroup::fromDtoAdmin)
+					.collect(Collectors.toList());
+			areaGroupService.save(toBeSaved);
+		}
 
 		// Prepare and send the response
 		List<AreaGroupDto> saved = areaGroupService

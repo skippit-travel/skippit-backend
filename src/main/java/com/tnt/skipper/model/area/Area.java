@@ -33,6 +33,9 @@ import javax.persistence.*;
 )
 public class Area extends BaseModel {
 
+	@Column
+	private String code;
+
 	/**
 	 * Constructor
 	 *

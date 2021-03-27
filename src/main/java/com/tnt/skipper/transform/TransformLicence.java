@@ -13,21 +13,29 @@ public class TransformLicence {
 	 */
 	private TransformLicence() {}
 
-	public static LicenceDto toDto(Licence ent) {
+	public static LicenceDto toDtoPublic(Licence ent) {
 		return LicenceDto.builder()
 				.id(ent.getId())
 				.code(ent.getCode())
-				.description(ent.getDescr())
-				.status(ent.getStatus())
+				.description(ent.getDescription())
 				.build();
 	}
 
-	public static Licence fromDto(LicenceDto dto) {
+	public static LicenceDto toDtoAdmin(Licence ent) {
+		return LicenceDto.builder()
+				.id(ent.getId())
+				.status(ent.getStatus())
+				.code(ent.getCode())
+				.description(ent.getDescription())
+				.build();
+	}
+
+	public static Licence fromDtoAdmin(LicenceDto dto) {
 		Licence ent = new Licence();
 		ent.setId(dto.getId());
-		ent.setCode(dto.getCode());
-		ent.setDescr(dto.getDescription());
 		ent.setStatus(dto.getStatus());
+		ent.setCode(dto.getCode());
+		ent.setDescription(dto.getDescription());
 		return ent;
 	}
 }

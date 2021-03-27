@@ -27,8 +27,8 @@ public class ReviewDto implements Serializable {
 	@Max(value = 5, message = "validation.error.rating.more-than-max")
 	private Integer rating;
 
-	@NotEmpty(message = "validation.error.descr.null")
-	private String descr;
+	@NotEmpty(message = "validation.error.description.null")
+	private String description;
 
 	private UserDto user;
 }

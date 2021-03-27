@@ -18,10 +18,20 @@ public class RoleService extends AbstractService<Role, RoleRepository> {
     /**
      * Constructor
      *
-     * @param repo
+     * @param repo RoleRepository
      */
     @Autowired
     public RoleService(RoleRepository repo) {
         super(repo);
+    }
+
+    /**
+     * Find Role by code
+     *
+     * @param code Code to find Role
+     * @return The found role
+     */
+    public Role findOneByCode(String code) {
+        return getRepo().findOneByCode(code);
     }
 }

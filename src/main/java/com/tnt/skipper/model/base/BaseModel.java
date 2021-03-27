@@ -33,19 +33,9 @@ public class BaseModel implements Serializable {
     protected Long id;
 
     @JsonIgnore
-    @Column(name = "active")
-    protected Boolean active = Boolean.TRUE;
-
-    @JsonIgnore
     @Enumerated(EnumType.STRING)
     @Column(name = "status")
     protected Status status = Status.ACTIVE;
-
-    @Column(name = "code")
-    protected String code;
-
-    @Column(name = "descr")
-    protected String descr;
 
     @JsonIgnore
     @CreatedDate

@@ -11,4 +11,5 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface RoleRepository extends AbstractRepository<Role> {
+	Role findOneByCode(String code);
 }

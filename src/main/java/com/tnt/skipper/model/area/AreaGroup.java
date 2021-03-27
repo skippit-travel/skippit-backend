@@ -33,6 +33,9 @@ import java.util.Set;
 )
 public class AreaGroup extends BaseModel {
 
+	@Column
+	private String code;
+
 	/**
 	 * Constructor
 	 *
@@ -45,6 +48,6 @@ public class AreaGroup extends BaseModel {
 	}
 
 	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "areaGroup")
-	@Where(clause = "status == 'ACTIVE'")
+	@Where(clause = "status = 'ACTIVE'")
 	private Set<Area> areas;
 }

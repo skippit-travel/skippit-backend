@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
+import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.Index;
 import javax.persistence.Table;
@@ -33,20 +34,28 @@ import javax.persistence.Table;
         }
 )
 public class Language extends BaseModel {
+
+	@Column
     private String iso;
+
+	@Column
+    private String code;
+
+	@Column
+    private String description;
 
 	/**
 	 * Constructor
 	 *
 	 * @param id The language id
 	 * @param code The language code
-	 * @param descr The language description
+	 * @param description The language description
 	 * @param iso The language iso
 	 */
-	public Language(Long id, String code, String descr, String iso) {
+	public Language(Long id, String code, String description, String iso) {
 		this.id = id;
 		this.code = code;
-		this.descr = descr;
+		this.description = description;
 		this.iso = iso;
 	}
 }

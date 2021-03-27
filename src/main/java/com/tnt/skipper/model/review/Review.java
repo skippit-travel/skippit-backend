@@ -4,8 +4,10 @@ import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.dto.review.ReviewDto;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.user.User;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.springframework.util.StringUtils;
@@ -18,6 +20,8 @@ import javax.persistence.*;
  *
  */
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "skp_review", indexes = {
@@ -42,11 +46,8 @@ public class Review extends BaseModel {
 	@JoinColumn(name = "user_fk")
 	private User user;
 
-	/**
-	 * Constructor
-	 *
-	 */
-	public Review() {}
+	@Column
+	private String description;
 
 	/**
 	 * Constructor
@@ -65,7 +66,7 @@ public class Review extends BaseModel {
 	public void fromDto(ReviewDto dto) {
 		if ( dto == null ) return;
 		rating = dto.getRating();
-		descr = StringUtils.trimWhitespace(dto.getDescr());
+		description = StringUtils.trimWhitespace(dto.getDescription());
 	}
 
 	/**
@@ -77,7 +78,7 @@ public class Review extends BaseModel {
 		ReviewDto dto = new ReviewDto();
 		dto.setId(id);
 		dto.setRating(rating);
-		dto.setDescr(descr);
+		dto.setDescription(description);
 		dto.setUser(new UserDto(user.getUserDetails().getFirstName(), user.getUserDetails().getLastName()));
 		return dto;
 	}

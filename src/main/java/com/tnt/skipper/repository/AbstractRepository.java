@@ -23,10 +23,6 @@ import java.util.List;
 @NoRepositoryBean
 public interface AbstractRepository<T extends BaseModel> extends PagingAndSortingRepository<T, Long>, JpaSpecificationExecutor<T> {
 
-    T findOneByCode(String code);
-    T findOneByDescr(String descr);
-    List<T> findAllByCode(String code);
-    List<T> findAllByDescr(String descr);
     List<T> findAll(Sort sort);
     List<T> findAllByStatus(Status status);
 

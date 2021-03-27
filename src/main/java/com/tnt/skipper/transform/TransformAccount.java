@@ -105,7 +105,7 @@ public class TransformAccount {
 				.areaGroups(
 						ent.getAreaGroups()
 								.stream()
-								.map(TransformAreaGroup::toDto)
+								.map(TransformAreaGroup::toDtoPublic)
 								.collect(Collectors.toList())
 				)
 				.licenceTypes(List.copyOf(ent.getLicenceTypes()))
@@ -173,7 +173,7 @@ public class TransformAccount {
 			dto.setLanguages(new ArrayList<>(ent.getLanguages()));
 		}
 		if ( !ListUtils.isEmpty(ent.getAreaGroups()) ) {
-			dto.setAreaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()));
+			dto.setAreaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDtoPublic).collect(Collectors.toList()));
 		}
 		if ( !ListUtils.isEmpty(ent.getFiles()) ) {
 			dto.setPhotos(

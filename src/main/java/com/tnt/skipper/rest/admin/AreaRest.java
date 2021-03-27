@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/admin/areas")
+@RequestMapping(value = "${skippit.rest.admin-url}/areas")
 public class AreaRest {
 	private final Logger logger = LoggerFactory.getLogger(AreaRest.class);
 
@@ -78,15 +78,13 @@ public class AreaRest {
 					.body(error);
 		}
 
-		if ( ListUtils.isEmpty(dtos) ) {
-			return ResponseEntity.ok(Collections.emptyList());
-		}
-
 		// Save the areas
-		List<Area> toBeSaved = dtos.stream()
-				.map(TransformArea::fromDtoAdmin)
-				.collect(Collectors.toList());
-		areaService.save(toBeSaved);
+		if ( !ListUtils.isEmpty(dtos) ) {
+			List<Area> toBeSaved = dtos.stream()
+					.map(TransformArea::fromDtoAdmin)
+					.collect(Collectors.toList());
+			areaService.save(toBeSaved);
+		}
 
 		// Prepare and send the response
 		List<AreaDto> saved = areaService

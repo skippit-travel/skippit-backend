@@ -2,13 +2,15 @@ package com.tnt.skipper.rest.commons;
 
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.commons.CommonsDto;
+import com.tnt.skipper.dto.language.LanguageDto;
+import com.tnt.skipper.dto.licence.LicenceDto;
 import com.tnt.skipper.model.account.AccountType;
-import com.tnt.skipper.model.language.Language;
-import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.service.area.AreaGroupService;
 import com.tnt.skipper.service.language.LanguageService;
 import com.tnt.skipper.service.licence.LicenceService;
 import com.tnt.skipper.transform.TransformAreaGroup;
+import com.tnt.skipper.transform.TransformLanguage;
+import com.tnt.skipper.transform.TransformLicence;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -56,9 +58,9 @@ public class CommonsRest {
 	public ResponseEntity<CommonsDto> get() {
 		CommonsDto commons = new CommonsDto();
 		commons.setBusinessAccountTypes(Arrays.asList(AccountType.SKIPPER, AccountType.DECKHAND, AccountType.HOSTESS));
-		commons.setLicences(licenceService.findAll());
-		commons.setLanguages(languageService.findAll());
-		commons.setAreaGroups(areaGroupService.findAll().stream().map(TransformAreaGroup::toDto).collect(Collectors.toList()));
+		commons.setLicences(licenceService.findAll().stream().map(TransformLicence::toDtoPublic).collect(Collectors.toList()));
+		commons.setLanguages(languageService.findAll().stream().map(TransformLanguage::toDtoPublic).collect(Collectors.toList()));
+		commons.setAreaGroups(areaGroupService.findAll().stream().map(TransformAreaGroup::toDtoPublic).collect(Collectors.toList()));
 
 		return ResponseEntity.ok(commons);
 	}
@@ -81,8 +83,11 @@ public class CommonsRest {
 	 * @return All licences types
 	 */
 	@GetMapping(value = "/licences")
-	public ResponseEntity<List<Licence>> getLicences() {
-		List<Licence> licences = licenceService.findAll();
+	public ResponseEntity<List<LicenceDto>> getLicences() {
+		List<LicenceDto> licences = licenceService.findAll()
+				.stream()
+				.map(TransformLicence::toDtoPublic)
+				.collect(Collectors.toList());
 		return ResponseEntity.ok(licences);
 	}
 
@@ -91,8 +96,11 @@ public class CommonsRest {
 	 * @return All languages
 	 */
 	@GetMapping(value = "/languages")
-	public ResponseEntity<List<Language>> getLanguages() {
-		List<Language> languages = languageService.findAll();
+	public ResponseEntity<List<LanguageDto>> getLanguages() {
+		List<LanguageDto> languages = languageService.findAll()
+				.stream()
+				.map(TransformLanguage::toDtoPublic)
+				.collect(Collectors.toList());
 		return ResponseEntity.ok(languages);
 	}
 
@@ -104,7 +112,7 @@ public class CommonsRest {
 	public ResponseEntity<List<AreaGroupDto>> getAreaGroups() {
 		List<AreaGroupDto> areaGroups = areaGroupService.findAll()
 				.stream()
-				.map(TransformAreaGroup::toDto)
+				.map(TransformAreaGroup::toDtoPublic)
 				.collect(Collectors.toList());
 
 		return ResponseEntity.ok(areaGroups);

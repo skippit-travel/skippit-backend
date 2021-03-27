@@ -13,7 +13,7 @@ public class TransformAreaGroup {
 	 */
 	private TransformAreaGroup() {}
 
-	public static AreaGroupDto toDto(AreaGroup ent) {
+	public static AreaGroupDto toDtoPublic(AreaGroup ent) {
 		AreaGroupDto dto = new AreaGroupDto();
 		dto.setId(ent.getId());
 		dto.setCode(ent.getCode());
