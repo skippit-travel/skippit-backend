@@ -4,14 +4,15 @@ import com.tnt.skipper.dto.auth.ChangePasswordDto;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.email.EmailFacade;
 import com.tnt.skipper.service.user.UserService;
+import com.tnt.skipper.validation.settings.PasswordForgotValidationGroup;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.util.StringUtils;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import javax.validation.Valid;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -81,7 +82,11 @@ public class ForgotPasswordRest {
 	 * @return The forgot password change response
 	 */
 	@PutMapping
-	public ResponseEntity<Object> forgotPasswordChange(@RequestBody @Valid ChangePasswordDto dto) {
+	public ResponseEntity<Object> forgotPasswordChange(
+			@RequestBody
+			@Validated(value = { PasswordForgotValidationGroup.class })
+			ChangePasswordDto dto
+	) {
 		if ( StringUtils.isEmpty(dto.getToken()) ) {
 			return ResponseEntity
 					.status(HttpStatus.BAD_REQUEST)
