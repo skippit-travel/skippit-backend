@@ -20,10 +20,14 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
   mail:
-    host: smtp.mailtrap.io
-    username: f5064a09793b51
-    password: b1a89d844e5567
-    port: 25
+#    host: smtp.mailtrap.io
+#    username: f5064a09793b51
+#    password: b1a89d844e5567
+#    port: 25
+    host: smtp.sendgrid.net
+    username: apikey
+    password: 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
+    port: 587
     properties:
       mail:
         smtp:
@@ -67,7 +71,7 @@ skippit:
       docs: /home/thanos/Devel/deploy/skippit/docs
       images: /home/thanos/Devel/deploy/skipper/images
   email:
-    noreply: Skipper <noreply@skippit.gr>
+    noreply: Skipper <thanos.tourik+noreply@gmail.com>
   rest:
     oauth-url: /oauth
     api-url: /api
