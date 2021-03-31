@@ -34,7 +34,7 @@ public class UserService extends AbstractService<User, UserRepository> {
      * @return The found user
      */
     public Optional<User> findByEmail(String email) {
-        return getRepo().findByEmail(email);
+        return getRepo().findByEmailIgnoreCase(email);
     }
 
     /**

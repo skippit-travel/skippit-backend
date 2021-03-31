@@ -121,7 +121,7 @@ public class SettingsRest {
 		}
 
 		User userDb = userService.findOne(user.getId());
-		userDb.setEmail(dto.getEmail());
+		userDb.setEmail(dto.getEmail().toLowerCase());
 		userDb = userService.save(userDb);
 
 		OAuth2AccessToken jwt = loginService.nativeWebLogin(userDb, response);

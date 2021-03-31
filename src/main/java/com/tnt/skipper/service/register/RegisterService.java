@@ -76,7 +76,7 @@ public class RegisterService {
         user.setRoles(new HashSet<>(Collections.singletonList(role)));
         user.setUserDetails(userDetails);
         user.setStatus(Status.PENDING); // Make status PENDING until user confirms his account
-        user.setEmail(dto.getEmail());
+        user.setEmail(dto.getEmail().toLowerCase());
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
         user.setConfirmationToken(UUID.randomUUID().toString()); // Generate random 36-character string token for confirmation link

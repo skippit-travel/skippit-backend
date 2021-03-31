@@ -15,7 +15,7 @@ import java.util.Optional;
  */
 @Repository
 public interface UserRepository extends AbstractRepository<User> {
-    Optional<User> findByEmail(String email);
+    Optional<User> findByEmailIgnoreCase(String email);
     User findByConfirmationToken(String confirmationToken);
     Optional<User> findByForgotPasswordToken(String forgotPasswordToken);
 }
