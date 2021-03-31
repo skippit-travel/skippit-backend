@@ -11,6 +11,7 @@ import com.tnt.skipper.service.email.EmailTemplateService;
 import com.tnt.skipper.transform.email.TransformEmailTemplateTest;
 import com.tnt.skipper.utils.RestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,6 +29,9 @@ import java.util.stream.StreamSupport;
 @RestController
 @RequestMapping(value = "${skippit.rest.admin-url}/email/templates/test")
 public class EmailTemplateTestRest {
+
+	@Value("${skippit.email.noreply}")
+	private String noreply;
 
 	private final EmailService emailService;
 	private final EmailTemplateService emailTemplateService;
@@ -129,7 +133,7 @@ public class EmailTemplateTestRest {
 		}
 
 		emailService.send(
-				"noreply@eworx.gr",
+				noreply,
 				new String[] { dto.getEmail() },
 				template.getSubject(dto.getLocale()),
 				template.getBody(dto.getLocale()),
