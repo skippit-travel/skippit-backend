@@ -17,9 +17,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- *
  * @author TnT
- *
  */
 @RestController
 @RequestMapping(value = "${skippit.rest.oauth-url}/forgot")

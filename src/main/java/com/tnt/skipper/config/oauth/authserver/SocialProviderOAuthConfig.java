@@ -20,49 +20,49 @@ import org.springframework.core.env.Environment;
 public class SocialProviderOAuthConfig {
 
     @Bean
+    @Qualifier(value = "FacebookService")
+    public OAuth20Service facebookService(Environment env) {
+        return new ServiceBuilder(env.getProperty("skippit.oauth2.provider.facebook.app-id"))
+                .apiSecret(env.getProperty("skippit.oauth2.provider.facebook.app-secret"))
+                .callback(env.getProperty("skippit.oauth2.provider.facebook.callback"))
+                .build(FacebookApi.instance());
+    }
+
+    @Bean
     @Qualifier(value = "TwitterConnectService")
     public OAuth10aService twitterConnectService(Environment env) {
-        return new ServiceBuilder(env.getProperty("twitter.consumer-key"))
-                .apiSecret(env.getProperty("twitter.consumer-secret"))
-                .callback(env.getProperty("twitter.connect.callback"))
+        return new ServiceBuilder(env.getProperty("skippit.oauth2.provider.twitter.consumer-key"))
+                .apiSecret(env.getProperty("skippit.oauth2.provider.twitter.consumer-secret"))
+                .callback(env.getProperty("skippit.oauth2.provider.twitter.login-callback"))
                 .build(TwitterApi.instance());
     }
 
     @Bean
     @Qualifier(value = "TwitterLinkService")
     public OAuth10aService twitterLinkService(Environment env) {
-        return new ServiceBuilder(env.getProperty("twitter.consumer-key"))
-                .apiSecret(env.getProperty("twitter.consumer-secret"))
-                .callback(env.getProperty("twitter.link.callback"))
+        return new ServiceBuilder(env.getProperty("skippit.oauth2.provider.twitter.consumer-key"))
+                .apiSecret(env.getProperty("skippit.oauth2.provider.twitter.consumer-secret"))
+                .callback(env.getProperty("skippit.oauth2.provider.twitter.link-callback"))
                 .build(TwitterApi.instance());
-    }
-
-    @Bean
-    @Qualifier(value = "FacebookService")
-    public OAuth20Service facebookService(Environment env) {
-        return new ServiceBuilder(env.getProperty("facebook.app-id"))
-                .apiSecret(env.getProperty("facebook.app-secret"))
-                .callback(env.getProperty("facebook.callback"))
-                .build(FacebookApi.instance());
     }
 
     @Bean
     @Qualifier(value = "GoogleConnectService")
     public OAuth20Service googleConnectService(Environment env) {
-        return new ServiceBuilder(env.getProperty("google.consumer-id"))
-                .apiSecret(env.getProperty("google.consumer-secret"))
+        return new ServiceBuilder(env.getProperty("skippit.oauth2.provider.google.consumer-id"))
+                .apiSecret(env.getProperty("skippit.oauth2.provider.google.consumer-secret"))
                 .defaultScope("profile email")
-                .callback(env.getProperty("google.connect.callback"))
+                .callback(env.getProperty("skippit.oauth2.provider.google.login-callback"))
                 .build(GoogleApi20.instance());
     }
 
     @Bean
     @Qualifier(value = "GoogleLinkService")
     public OAuth20Service googleLinkService(Environment env) {
-        return new ServiceBuilder(env.getProperty("google.consumer-id"))
-                .apiSecret(env.getProperty("google.consumer-secret"))
+        return new ServiceBuilder(env.getProperty("skippit.oauth2.provider.google.consumer-id"))
+                .apiSecret(env.getProperty("skippit.oauth2.provider.google.consumer-secret"))
                 .defaultScope("profile email")
-                .callback(env.getProperty("google.link.callback"))
+                .callback(env.getProperty("skippit.oauth2.provider.google.link-callback"))
                 .build(GoogleApi20.instance());
     }
 }

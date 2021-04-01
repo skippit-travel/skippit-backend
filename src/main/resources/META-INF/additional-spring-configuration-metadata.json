@@ -31,6 +31,61 @@
 			"description": "Description for skippit.oauth2.authorization-server.rsa.keystore."
 		},
 		{
+			"name": "skippit.oauth2.provider.facebook.app-id",
+			"type": "java.lang.String",
+			"description": "Description for skippit.oauth2.provider.facebook.app-id."
+		},
+		{
+			"name": "skippit.oauth2.provider.facebook.app-secret",
+			"type": "java.lang.String",
+			"description": "Description for skippit.oauth2.provider.facebook.app-secret."
+		},
+		{
+			"name": "skippit.oauth2.provider.facebook.callback",
+			"type": "java.lang.String",
+			"description": "Description for skippit.oauth2.provider.facebook.callback."
+		},
+		{
+			"name": "skippit.oauth2.provider.twitter.consumer-key",
+			"type": "java.lang.String",
+			"description": "Description for skippit.oauth2.provider.twitter.consumer-key."
+		},
+		{
+			"name": "skippit.oauth2.provider.twitter.consumer-secret",
+			"type": "java.lang.String",
+			"description": "Description for skippit.oauth2.provider.twitter.consumer-secret."
+		},
+		{
+			"name": "skippit.oauth2.provider.twitter.login-callback",
+			"type": "java.lang.String",
+			"description": "Description for skippit.oauth2.provider.twitter.login-callback."
+		},
+		{
+			"name": "skippit.oauth2.provider.twitter.link-callback",
+			"type": "java.lang.String",
+			"description": "Description for skippit.oauth2.provider.twitter.link-callback."
+		},
+		{
+			"name": "skippit.oauth2.provider.google.consumer-id",
+			"type": "java.lang.String",
+			"description": "Description for skippit.oauth2.provider.google.consumer-id."
+		},
+		{
+			"name": "skippit.oauth2.provider.google.consumer-secret",
+			"type": "java.lang.String",
+			"description": "Description for skippit.oauth2.provider.google.consumer-secret."
+		},
+		{
+			"name": "skippit.oauth2.provider.google.login-callback",
+			"type": "java.lang.String",
+			"description": "Description for skippit.oauth2.provider.google.login-callback."
+		},
+		{
+			"name": "skippit.oauth2.provider.google.link-callback",
+			"type": "java.lang.String",
+			"description": "Description for skippit.oauth2.provider.google.link-callback."
+		},
+		{
 			"name": "skippit.oauth2.client.web-react.client-id",
 			"type": "java.lang.String",
 			"description": "Description for skippit.oauth2.client.web-react.client-id."

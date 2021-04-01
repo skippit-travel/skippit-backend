@@ -42,6 +42,6 @@ public class RoleService extends AbstractService<Role, RoleRepository> {
      * @return The found roles
      */
     public List<Role> findAllByCodes(List<String> codes) {
-        return getRepo().findAllByCodes(codes);
+        return getRepo().findAllByCodeIn(codes);
     }
 }
