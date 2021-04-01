@@ -1,0 +1,68 @@
+package com.tnt.skipper.config.oauth.authserver;
+
+import com.github.scribejava.apis.FacebookApi;
+import com.github.scribejava.apis.GoogleApi20;
+import com.github.scribejava.apis.TwitterApi;
+import com.github.scribejava.core.builder.ServiceBuilder;
+import com.github.scribejava.core.oauth.OAuth10aService;
+import com.github.scribejava.core.oauth.OAuth20Service;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+
+/**
+ * Social Login Configuration
+ *
+ * @author TnT
+ */
+@Configuration
+public class SocialProviderOAuthConfig {
+
+    @Bean
+    @Qualifier(value = "TwitterConnectService")
+    public OAuth10aService twitterConnectService(Environment env) {
+        return new ServiceBuilder(env.getProperty("twitter.consumer-key"))
+                .apiSecret(env.getProperty("twitter.consumer-secret"))
+                .callback(env.getProperty("twitter.connect.callback"))
+                .build(TwitterApi.instance());
+    }
+
+    @Bean
+    @Qualifier(value = "TwitterLinkService")
+    public OAuth10aService twitterLinkService(Environment env) {
+        return new ServiceBuilder(env.getProperty("twitter.consumer-key"))
+                .apiSecret(env.getProperty("twitter.consumer-secret"))
+                .callback(env.getProperty("twitter.link.callback"))
+                .build(TwitterApi.instance());
+    }
+
+    @Bean
+    @Qualifier(value = "FacebookService")
+    public OAuth20Service facebookService(Environment env) {
+        return new ServiceBuilder(env.getProperty("facebook.app-id"))
+                .apiSecret(env.getProperty("facebook.app-secret"))
+                .callback(env.getProperty("facebook.callback"))
+                .build(FacebookApi.instance());
+    }
+
+    @Bean
+    @Qualifier(value = "GoogleConnectService")
+    public OAuth20Service googleConnectService(Environment env) {
+        return new ServiceBuilder(env.getProperty("google.consumer-id"))
+                .apiSecret(env.getProperty("google.consumer-secret"))
+                .defaultScope("profile email")
+                .callback(env.getProperty("google.connect.callback"))
+                .build(GoogleApi20.instance());
+    }
+
+    @Bean
+    @Qualifier(value = "GoogleLinkService")
+    public OAuth20Service googleLinkService(Environment env) {
+        return new ServiceBuilder(env.getProperty("google.consumer-id"))
+                .apiSecret(env.getProperty("google.consumer-secret"))
+                .defaultScope("profile email")
+                .callback(env.getProperty("google.link.callback"))
+                .build(GoogleApi20.instance());
+    }
+}

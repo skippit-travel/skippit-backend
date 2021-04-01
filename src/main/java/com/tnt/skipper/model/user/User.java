@@ -66,6 +66,12 @@ public class User extends BaseModel {
     @JoinColumn(name = "user_details_fk")
     private UserDetails userDetails;
 
+    @Column(name = "social_id")
+    private String socialId;
+
+    @Column(name = "social_email")
+    private String socialEmail;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "social_provider")
     private SocialProvider socialProvider;

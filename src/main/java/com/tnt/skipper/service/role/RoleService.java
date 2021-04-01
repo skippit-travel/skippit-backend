@@ -6,10 +6,10 @@ import com.tnt.skipper.service.AbstractService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
- *
  * @author Tnt
- *
  */
 @Service(RoleService.SPRING_KEY)
 public class RoleService extends AbstractService<Role, RoleRepository> {
@@ -33,5 +33,15 @@ public class RoleService extends AbstractService<Role, RoleRepository> {
      */
     public Role findOneByCode(String code) {
         return getRepo().findOneByCode(code);
+    }
+
+    /**
+     * Find Roles by codes
+     *
+     * @param codes Codes to find Roles for
+     * @return The found roles
+     */
+    public List<Role> findAllByCodes(List<String> codes) {
+        return getRepo().findAllByCodes(codes);
     }
 }

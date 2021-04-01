@@ -3,25 +3,23 @@ package com.tnt.skipper.service.register;
 import com.tnt.skipper.dto.register.RegisterDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.role.Role;
+import com.tnt.skipper.model.user.SocialProvider;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
+import com.tnt.skipper.utils.AuthUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.UUID;
+import java.util.*;
 
 /**
- *
  * @author TnT
- *
  */
 @Transactional
 @Service(value = RegisterService.SPRING_KEY)
@@ -80,6 +78,42 @@ public class RegisterService {
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
         user.setConfirmationToken(UUID.randomUUID().toString()); // Generate random 36-character string token for confirmation link
+        user = userService.save(user);
+
+        return user;
+    }
+
+    /**
+     * Create native user from a Social Provider
+     *
+     * @param id User id
+     * @param email User email
+     * @param firstName User first name
+     * @param lastName User last name
+     * @param roles User roles
+     * @param socialProvider Social provider (eg FACEBOOK, TWITTER, GOOGLE)
+     * @return The created user
+     */
+    public User createSocialUser(String id, String email, String firstName, String lastName, List<String> roles, SocialProvider socialProvider) {
+        Set<Role> roleSet = new HashSet<>(roleService.findAllByCodes(roles));
+
+        // Create user details for new user
+        UserDetails userDetails = new UserDetails();
+        userDetails.setFirstName(firstName);
+        userDetails.setLastName(lastName);
+        userDetails = userDetailsService.save(userDetails);
+
+        // Create new user
+        User user = new User();
+        user.setRoles(roleSet);
+        user.setUserDetails(userDetails);
+        user.setStatus(Status.ACTIVE);
+        user.setEmail(email.toLowerCase());
+        user.setSocialId(id);
+        user.setSocialEmail(email);
+        user.setSocialProvider(socialProvider);
+        user.setPassword(AuthUtils.SOCIAL_PASSWORD_SSO);
+        user.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
         user = userService.save(user);
 
         return user;

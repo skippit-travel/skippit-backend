@@ -1,12 +1,11 @@
 package com.tnt.skipper.model.user;
 
 /**
- *
  * @author TnT
- *
  */
 public enum SocialProvider {
-
-    NATIVE
-    
+    NATIVE,
+    FACEBOOK,
+    TWITTER,
+    GOOGLE
 }

@@ -2,7 +2,10 @@ package com.tnt.skipper.service.auth;
 
 import com.tnt.skipper.config.oauth.authserver.AccessTokenUtils;
 import com.tnt.skipper.config.oauth.authserver.AuthUser;
+import com.tnt.skipper.model.user.SocialProvider;
 import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.service.register.RegisterService;
+import com.tnt.skipper.service.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -15,10 +18,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.servlet.http.HttpServletResponse;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  *
@@ -36,15 +36,21 @@ public class LoginService {
     @Value("${skippit.oauth2.client.web-react.client-secret}")
     private String clientSecret;
 
+    private final UserService userService;
+    private final RegisterService registerService;
     private final DefaultTokenServices tokenServices;
 
     /**
      * Constructor
      *
+     * @param userService UserService
+     * @param registerService RegisterService
      * @param tokenServices DefaultTokenServices
      */
     @Autowired
-    public LoginService(DefaultTokenServices tokenServices) {
+    public LoginService(UserService userService, RegisterService registerService, DefaultTokenServices tokenServices) {
+        this.userService = userService;
+        this.registerService = registerService;
         this.tokenServices = tokenServices;
     }
 
@@ -66,8 +72,46 @@ public class LoginService {
     }
 
     /**
+     * Login action with Social Login
      *
-     * @param user ExperlyUser
+     * @param socialId social media id
+     * @param email user email
+     * @param firstName user first name
+     * @param lastName user last name
+     * @param roles roles on skippit
+     * @param socialProvider the social provide via which the login is done
+     * @param response the http response where to set the refresh token cookie
+     * @return The created JWT token
+     */
+    public OAuth2AccessToken socialLogin(
+            String socialId,
+            String email,
+            String firstName,
+            String lastName,
+            List<String> roles,
+            SocialProvider socialProvider,
+            HttpServletResponse response
+    ) {
+
+        // Try to find user on database
+        User user = userService
+                .findSocialUser(email, socialId)
+                // If there user exists add social data and save
+                .map(entity -> {
+                    entity.setSocialId(socialId);
+                    entity.setSocialEmail(email);
+                    entity.setSocialProvider(socialProvider);
+                    return userService.save(entity);
+                })
+                // if it's the first time the user is signing in from Social Media, create native user object
+                .orElse(registerService.createSocialUser(socialId, email, firstName, lastName, roles, socialProvider));
+
+        return nativeWebLogin(user, response);
+    }
+
+    /**
+     *
+     * @param user User entity
      * @return The created OAuth2Authentication
      */
     private OAuth2Authentication convertAuthentication(User user) {
