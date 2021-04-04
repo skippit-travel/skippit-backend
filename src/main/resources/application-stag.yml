@@ -58,6 +58,21 @@ skippit:
         alias: oauth2jwt
         password: e3qRURsG7zL0G7o2T4jCFCfI5SsPezga
         keystore: keystore.jks
+    provider:
+      facebook:
+        app-id: 2610008309296258
+        app-secret: 658acd38d9b6790b7f53671b2d771c33
+        callback: https://skippit.herokuapp.com
+      twitter:
+        consumer-key: Yxve5K45Gttl2Vgan5Ht5l9xU
+        consumer-secret: GQjPWE0iYdRLudeyet8eyukXKDcSExRjwCt8V60QT9Pghovfyo
+        login-callback: https://local.skippit.com/auth/login/twitter
+        link-callback: https://local.skippit.com/auth/link/twitter
+      google:
+        consumer-id: 12345
+        consumer-secret: qwerty
+        login-callback: https://local.skippit.com/auth/login/google
+        link-callback: https://local.skippit.com/auth/link/google
     client:
       web-react:
         client-id: web-react
