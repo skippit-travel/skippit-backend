@@ -36,7 +36,7 @@ public class GoogleRest {
     private final UserService userService;
     private final LoginService loginService;
     private final OAuth20Service googleLinkService;
-    private final OAuth20Service googleConnectService;
+    private final OAuth20Service googleLoginService;
 
     /**
      * Constructor
@@ -44,19 +44,19 @@ public class GoogleRest {
      * @param userService UserService
      * @param loginService LoginService
      * @param googleLinkService OAuth20Service
-     * @param googleConnectService OAuth20Service
+     * @param googleLoginService OAuth20Service
      */
     @Autowired
     public GoogleRest(
             UserService userService,
             LoginService loginService,
             @Qualifier("GoogleLinkService") OAuth20Service googleLinkService,
-            @Qualifier("GoogleConnectService") OAuth20Service googleConnectService
+            @Qualifier("GoogleLoginService") OAuth20Service googleLoginService
     ) {
         this.userService = userService;
         this.loginService = loginService;
         this.googleLinkService = googleLinkService;
-        this.googleConnectService = googleConnectService;
+        this.googleLoginService = googleLoginService;
     }
 
     /**
@@ -64,11 +64,11 @@ public class GoogleRest {
      *
      * @return The authentication url
      */
-    @GetMapping("/url")
+    @PostMapping("/url")
     public ResponseEntity<Object> url(@RequestParam(value = "context") String context) {
 
         if ( "login".equals(context) ) {
-            return ResponseEntity.ok(googleConnectService.getAuthorizationUrl());
+            return ResponseEntity.ok(googleLoginService.getAuthorizationUrl());
         }
         else if ( "link".equals(context) ) {
             return ResponseEntity.ok(googleLinkService.getAuthorizationUrl());
@@ -100,7 +100,7 @@ public class GoogleRest {
         // Doesn't really matter if we use the connect or link service
         OAuth20Service googleService = null;
         if ( "login".equals(context) ) {
-            googleService = googleConnectService;
+            googleService = googleLoginService;
         }
         else if ( "link".equals(context) ) {
             googleService = googleLinkService;

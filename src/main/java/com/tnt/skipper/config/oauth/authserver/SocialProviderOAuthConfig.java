@@ -29,8 +29,8 @@ public class SocialProviderOAuthConfig {
     }
 
     @Bean
-    @Qualifier(value = "TwitterConnectService")
-    public OAuth10aService twitterConnectService(Environment env) {
+    @Qualifier(value = "TwitterLoginService")
+    public OAuth10aService twitterLoginService(Environment env) {
         return new ServiceBuilder(env.getProperty("skippit.oauth2.provider.twitter.consumer-key"))
                 .apiSecret(env.getProperty("skippit.oauth2.provider.twitter.consumer-secret"))
                 .callback(env.getProperty("skippit.oauth2.provider.twitter.login-callback"))
@@ -47,8 +47,8 @@ public class SocialProviderOAuthConfig {
     }
 
     @Bean
-    @Qualifier(value = "GoogleConnectService")
-    public OAuth20Service googleConnectService(Environment env) {
+    @Qualifier(value = "GoogleLoginService")
+    public OAuth20Service googleLoginService(Environment env) {
         return new ServiceBuilder(env.getProperty("skippit.oauth2.provider.google.consumer-id"))
                 .apiSecret(env.getProperty("skippit.oauth2.provider.google.consumer-secret"))
                 .defaultScope("profile email")

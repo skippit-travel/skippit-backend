@@ -36,7 +36,7 @@ public class TwitterRest {
     private final UserService userService;
     private final LoginService loginService;
     private final OAuth10aService twitterLinkService;
-    private final OAuth10aService twitterConnectService;
+    private final OAuth10aService twitterLoginService;
 
     /**
      * Constructor
@@ -44,7 +44,7 @@ public class TwitterRest {
      * @param userService UserService
      * @param loginService LoginService
      * @param twitterLinkService OAuth10aService
-     * @param twitterConnectService OAuth10aService
+     * @param twitterLoginService OAuth10aService
      */
     @Autowired
     public TwitterRest(
@@ -52,13 +52,13 @@ public class TwitterRest {
             LoginService loginService,
             @Qualifier(value = "TwitterLinkService")
             OAuth10aService twitterLinkService,
-            @Qualifier(value = "TwitterConnectService")
-            OAuth10aService twitterConnectService
+            @Qualifier(value = "TwitterLoginService")
+            OAuth10aService twitterLoginService
     ) {
         this.userService = userService;
         this.loginService = loginService;
         this.twitterLinkService = twitterLinkService;
-        this.twitterConnectService = twitterConnectService;
+        this.twitterLoginService = twitterLoginService;
     }
 
     /**
@@ -69,7 +69,7 @@ public class TwitterRest {
      * @throws ExecutionException TwitterService possible exception
      * @throws IOException TwitterService possible exception
      */
-    @PostMapping(value = "/token")
+    @PostMapping(value = "/url")
     public ResponseEntity<Object> token(@RequestParam(value = "context", required = false) String context)
             throws InterruptedException, ExecutionException, IOException
     {
@@ -77,11 +77,11 @@ public class TwitterRest {
         OAuth1RequestToken requestToken =
                 "link".equals(context)
                         ? twitterLinkService.getRequestToken()
-                        : twitterConnectService.getRequestToken();
+                        : twitterLoginService.getRequestToken();
         String authUrl =
                 "link".equals(context)
                         ? twitterLinkService.getAuthorizationUrl(requestToken)
-                        : twitterConnectService.getAuthorizationUrl(requestToken);
+                        : twitterLoginService.getAuthorizationUrl(requestToken);
 
         Map<String, String> responseMap = new HashMap<>();
         responseMap.put("token", requestToken.getToken());
@@ -114,7 +114,7 @@ public class TwitterRest {
     {
         OAuth10aService twitterService = null;
         if ( "login".equals(context) ) {
-            twitterService = twitterConnectService;
+            twitterService = twitterLoginService;
         }
         else if ( "link".equals(context) ) {
             twitterService = twitterLinkService;

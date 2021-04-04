@@ -96,7 +96,7 @@ public class LoginService {
         // Try to find user on database
         User user = userService
                 .findSocialUser(email, socialId)
-                // If there user exists add social data and save
+                // If user exists add social data and save
                 .map(entity -> {
                     entity.setSocialId(socialId);
                     entity.setSocialEmail(email);
@@ -104,7 +104,7 @@ public class LoginService {
                     return userService.save(entity);
                 })
                 // if it's the first time the user is signing in from Social Media, create native user object
-                .orElse(registerService.createSocialUser(socialId, email, firstName, lastName, roles, socialProvider));
+                .orElseGet(() -> registerService.createSocialUser(socialId, email, firstName, lastName, roles, socialProvider));
 
         return nativeWebLogin(user, response);
     }
