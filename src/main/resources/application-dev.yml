@@ -69,8 +69,8 @@ skippit:
         login-callback: https://local.skippit.com/auth/login/twitter
         link-callback: https://local.skippit.com/auth/link/twitter
       google:
-        consumer-id: 12345
-        consumer-secret: qwerty
+        consumer-id: 917568365304-lsl48p07l8hn6pkdv2apmmfcke42uv4l.apps.googleusercontent.com
+        consumer-secret: tmzAxRdTl88M9S1K849G-Iwz
         login-callback: https://local.skippit.com/auth/login/google
         link-callback: https://local.skippit.com/auth/link/google
     client:
