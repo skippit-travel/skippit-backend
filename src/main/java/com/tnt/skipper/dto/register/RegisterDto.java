@@ -1,23 +1,20 @@
 package com.tnt.skipper.dto.register;
 
 import lombok.Data;
-
 import javax.validation.constraints.AssertTrue;
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotEmpty;
-import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.util.List;
 
 /**
- *
  * @author TnT
- *
  */
 @Data
 public class RegisterDto implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    private String role;
+    private List<String> roles;
 
     @Email(message = "validation.error.email.invalid")
     @NotEmpty(message = "validation.error.email.null")
@@ -35,7 +32,6 @@ public class RegisterDto implements Serializable {
     @NotEmpty(message = "validation.error.passwordRepeat.null")
     private String passwordRepeat;
 
-    @NotNull(message = "validation.error.terms.null")
     @AssertTrue(message = "validation.error.terms.not-accepted")
-    private Boolean acceptTerms;
+    private boolean acceptTerms = false;
 }

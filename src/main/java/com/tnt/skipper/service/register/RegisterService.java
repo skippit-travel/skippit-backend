@@ -61,7 +61,7 @@ public class RegisterService {
      * @return The newly created user
      */
     public User createNativeUser(RegisterDto dto) {
-        Role role = roleService.findOneByCode(dto.getRole());
+        List<Role> roles = roleService.findAllByCodes(dto.getRoles());
 
         // Create user details for new user
         UserDetails userDetails = new UserDetails();
@@ -71,7 +71,7 @@ public class RegisterService {
 
         // Create new user
         User user = new User();
-        user.setRoles(new HashSet<>(Collections.singletonList(role)));
+        user.setRoles(new HashSet<>(roles));
         user.setUserDetails(userDetails);
         user.setStatus(Status.PENDING); // Make status PENDING until user confirms his account
         user.setEmail(dto.getEmail().toLowerCase());
