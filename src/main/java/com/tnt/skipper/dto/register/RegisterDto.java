@@ -1,6 +1,8 @@
 package com.tnt.skipper.dto.register;
 
 import lombok.Data;
+import org.hibernate.validator.constraints.Length;
+
 import javax.validation.constraints.AssertTrue;
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotEmpty;
@@ -27,9 +29,11 @@ public class RegisterDto implements Serializable {
     private String lastName;
 
     @NotEmpty(message = "validation.error.password.null")
+    @Length(min = 8, max = 256, message = "error.passwd.repeat.length")
     private String password;
 
     @NotEmpty(message = "validation.error.passwordRepeat.null")
+    @Length(min = 8, max = 256, message = "error.passwd.repeat.length")
     private String passwordRepeat;
 
     @AssertTrue(message = "validation.error.terms.not-accepted")
