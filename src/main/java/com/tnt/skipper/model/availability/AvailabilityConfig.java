@@ -10,6 +10,7 @@ import org.hibernate.annotations.Parameter;
 
 import javax.persistence.*;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  *
@@ -50,7 +51,14 @@ public class AvailabilityConfig extends BaseModel {
 	private Account account;
 
 	@OneToMany(cascade = { CascadeType.ALL }, fetch = FetchType.LAZY, mappedBy = "availabilityConfig")
-//	@Where(clause = "status = 'AVAILABLE'")
-//	@OrderBy(value = "date ASC")
+//	@Where(clause = "items IS NOT EMPTY")
 	private List<Availability> availabilities;
+
+	public List<Availability> getAvailabilities() {
+		return availabilities
+				.stream()
+				// Do not return availabilities with empty items list
+				.filter(availability -> !availability.getItems().isEmpty())
+				.collect(Collectors.toList());
+	}
 }

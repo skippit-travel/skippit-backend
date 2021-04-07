@@ -121,8 +121,6 @@ public class AvailabilityRest {
 			List<Long> availabilitiesToDelete = availabilities
 					.stream()
 					.map(BaseModel::getId)
-					// TODO: when upgrade to java 11 use Predicate.not with method reference
-//					.filter(a -> !availabilitiesToSave.contains(a))
 					.filter(Predicate.not(availabilitiesToSave::contains))
 					.collect(Collectors.toList());
 
@@ -130,7 +128,6 @@ public class AvailabilityRest {
 					.stream()
 					.flatMap(a -> a.getItems().stream())
 					.map(BaseModel::getId)
-//					.filter(i -> !itemsToSave.contains(i))
 					.filter(Predicate.not(itemsToSave::contains))
 					.collect(Collectors.toList());
 
