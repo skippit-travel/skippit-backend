@@ -27,7 +27,7 @@ public class EmailFacade {
     @Value("${skippit.web.domain}")
     private String domain;
 
-    @Value("${skippit.web.paths.register-confirmation}")
+    @Value("${skippit.web.paths.verify-email}")
     private String registerConfirmationLink;
 
     @Value("${skippit.web.paths.forgot-password-change}")

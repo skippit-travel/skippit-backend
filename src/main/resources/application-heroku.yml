@@ -94,7 +94,7 @@ skippit:
   web:
     domain: https://skippit.herokuapp.com
     paths:
-      register-confirmation: /auth/confirm
+      verify-email: /auth/verify
       forgot-password-change: /auth/forgot/change
 
 braintree:

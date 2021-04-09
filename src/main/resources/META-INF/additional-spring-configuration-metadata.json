@@ -151,9 +151,9 @@
 			"description": "Description for skippit.web.domain."
 		},
 		{
-			"name": "skippit.web.paths.register-confirmation",
+			"name": "skippit.web.paths.verify-email",
 			"type": "java.lang.String",
-			"description": "Description for skippit.web.paths.register-confirmation."
+			"description": "Description for skippit.web.paths.verify-email."
 		},
 		{
 			"name": "skippit.web.paths.forgot-password-change",

@@ -90,7 +90,7 @@ skippit:
   web:
     domain: http://local.skippit.com
     paths:
-      register-confirmation: /auth/confirm
+      verify-email: /auth/verify
       forgot-password-change: /auth/forgot/change
 
 braintree:
