@@ -1,6 +1,6 @@
 package com.tnt.skipper.service.user;
 
-import com.tnt.skipper.model.user.SocialProvider;
+import com.tnt.skipper.model.user.AuthProvider;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.user.UserRepository;
 import com.tnt.skipper.service.AbstractService;
@@ -34,18 +34,18 @@ public class UserService extends AbstractService<User, UserRepository> {
      * @return The found user
      */
     public Optional<User> findByEmail(String email) {
-        return getRepo().findByEmailIgnoreCase(email);
+        return getRepo().findByCredentialsEmailIgnoreCase(email);
     }
 
     /**
      * Find user by social email or social id
      *
-     * @param email Email to search for user
      * @param socialId Social id to search for user
+     * @param email Email to search for user
      * @return Found user
      */
-    public Optional<User> findSocialUser(String email, String socialId) {
-        return getRepo().findByEmailIgnoreCaseOrSocialEmailIgnoreCaseOrSocialId(email, email, socialId);
+    public Optional<User> findBySocial(String socialId, String email) {
+        return getRepo().getUserBySocial(socialId, email);
     }
 
     /**
@@ -74,16 +74,15 @@ public class UserService extends AbstractService<User, UserRepository> {
      * @param loggedEmail Logged in email
      * @param email Social email
      * @param socialId Social id
-     * @param socialProvider Social provider
+     * @param provider Social provider
      * @return The updated user
      */
-    public User updateUserSocialDetails(String loggedEmail, String email, String socialId, SocialProvider socialProvider) {
+    public User updateUserSocialDetails(String loggedEmail, String email, String socialId, AuthProvider provider) {
         String searchEmail = !StringUtils.isEmpty(loggedEmail) ? loggedEmail : email;
         return findByEmail(searchEmail)
                 .map(u -> {
-                    u.setSocialId(socialId);
-                    u.setSocialEmail(email);
-                    u.setSocialProvider(socialProvider);
+                    u.getCredentials().setSocialId(socialId, provider);
+                    u.getCredentials().setSocialEmail(email, provider);
                     return save(u);
                 })
                 .orElse(null);

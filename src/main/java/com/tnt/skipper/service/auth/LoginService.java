@@ -2,12 +2,14 @@ package com.tnt.skipper.service.auth;
 
 import com.tnt.skipper.config.oauth.authserver.AccessTokenUtils;
 import com.tnt.skipper.config.oauth.authserver.AuthUser;
-import com.tnt.skipper.model.user.SocialProvider;
+import com.tnt.skipper.model.user.AuthProvider;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.register.RegisterService;
 import com.tnt.skipper.service.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.security.oauth2.provider.OAuth2Authentication;
@@ -18,6 +20,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.servlet.http.HttpServletResponse;
+import java.time.ZonedDateTime;
 import java.util.*;
 
 /**
@@ -79,34 +82,40 @@ public class LoginService {
      * @param firstName user first name
      * @param lastName user last name
      * @param roles roles on skippit
-     * @param socialProvider the social provide via which the login is done
+     * @param provider the social provide via which the login is done
      * @param response the http response where to set the refresh token cookie
      * @return The created JWT token
      */
-    public OAuth2AccessToken socialLogin(
+    public ResponseEntity<Object> socialLogin(
             String socialId,
             String email,
             String firstName,
             String lastName,
             List<String> roles,
-            SocialProvider socialProvider,
+            AuthProvider provider,
             HttpServletResponse response
     ) {
-
         // Try to find user on database
-        User user = userService
-                .findSocialUser(email, socialId)
-                // If user exists add social data and save
-                .map(entity -> {
-                    entity.setSocialId(socialId);
-                    entity.setSocialEmail(email);
-                    entity.setSocialProvider(socialProvider);
-                    return userService.save(entity);
-                })
-                // if it's the first time the user is signing in from Social Media, create native user object
-                .orElseGet(() -> registerService.createSocialUser(socialId, email, firstName, lastName, roles, socialProvider));
+        Optional<User> user = userService.findBySocial(socialId, email);
 
-        return nativeWebLogin(user, response);
+        // If user exists add social data and save
+        if (user.isPresent()) {
+            User u = user.get();
+            u.setLastLogin(ZonedDateTime.now());
+            u.getCredentials().setSocialId(socialId, AuthProvider.FACEBOOK);
+            u.getCredentials().setSocialEmail(email, AuthProvider.FACEBOOK);
+            u = userService.save(u);
+            OAuth2AccessToken jwtToken = nativeWebLogin(u, response);
+            return ResponseEntity.ok(jwtToken);
+        }
+        // if it's the first time the user is signing in from Social Media, create native user object
+        else {
+            User u = registerService.createSocialUser(socialId, email, firstName, lastName, roles, provider);
+            OAuth2AccessToken jwtToken = nativeWebLogin(u, response);
+            return ResponseEntity
+                    .status(HttpStatus.CREATED)
+                    .body(jwtToken);
+        }
     }
 
     /**
@@ -122,7 +131,7 @@ public class LoginService {
         authorizationParameters.put("scope", "token idtoken");
         authorizationParameters.put("client_id", clientId);
         authorizationParameters.put("client_secret", clientSecret);
-        authorizationParameters.put("username", user.getEmail());
+        authorizationParameters.put("username", user.getCredentials().getEmail());
 
         // Setup response types
         Set<String> responseTypes = new HashSet<>();
@@ -136,8 +145,8 @@ public class LoginService {
         AuthUser authUser = new AuthUser(
                 user.getId(),
                 user.getName(),
-                user.getEmail(),
-                user.getPassword(),
+                user.getCredentials().getEmail(),
+                user.getCredentials().getPassword(),
                 user.getAuthorities()
         );
 

@@ -14,15 +14,14 @@ import org.springframework.util.StringUtils;
 
 import javax.persistence.*;
 import java.time.LocalDate;
+import java.time.ZonedDateTime;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- *
  * @author TnT
- *
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -47,12 +46,6 @@ import java.util.stream.Collectors;
 )
 public class User extends BaseModel {
 
-    @Column(name = "email")
-    private String email;
-
-    @Column(name = "password")
-    private String password;
-
     @Column(name = "password_last_changed")
     private LocalDate passwordLastChanged;
 
@@ -62,19 +55,15 @@ public class User extends BaseModel {
     @Column(name = "forgot_password_token")
     private String forgotPasswordToken;
 
-    @ManyToOne(cascade = {CascadeType.REMOVE})
+    @Column(name = "last_login")
+    protected ZonedDateTime lastLogin;
+
+    @Embedded
+    private Credentials credentials = new Credentials();
+
+    @ManyToOne(cascade = { CascadeType.REMOVE })
     @JoinColumn(name = "user_details_fk")
     private UserDetails userDetails;
-
-    @Column(name = "social_id")
-    private String socialId;
-
-    @Column(name = "social_email")
-    private String socialEmail;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "social_provider")
-    private SocialProvider socialProvider;
 
     @ManyToMany(cascade = CascadeType.DETACH)
     @JoinTable(
@@ -88,18 +77,18 @@ public class User extends BaseModel {
      * Constructor
      *
      * @param id The user's id
+     * @param roles The user's roles
      * @param email The user's email
      * @param password The user's password hashed
-     * @param passwordLastChanged The last time user changed their password
      * @param userDetails The user's details
      */
-    public User(Long id, String email, String password, LocalDate passwordLastChanged, UserDetails userDetails, Set<Role> roles) {
+    public User(Long id, Set<Role> roles, String email, String password, UserDetails userDetails) {
         this.id = id;
-        this.email = email;
-        this.password = password;
-        this.passwordLastChanged = passwordLastChanged;
-        this.userDetails = userDetails;
         this.roles = roles;
+        this.credentials.setEmail(email);
+        this.credentials.setPassword(password);
+        this.passwordLastChanged = LocalDate.now();
+        this.userDetails = userDetails;
     }
 
     public String getName() {
@@ -110,7 +99,7 @@ public class User extends BaseModel {
             return userDetails.getFirstName();
         }
         else {
-            return email;
+            return this.credentials.getEmail();
         }
     }
 

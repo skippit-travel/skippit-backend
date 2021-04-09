@@ -37,8 +37,8 @@ public class CustomUserDetailsService implements UserDetailsService {
 				.map(u -> new AuthUser(
 						u.getId(),
 						u.getName(),
-						u.getEmail(),
-						u.getPassword(),
+						u.getCredentials().getEmail(),
+						u.getCredentials().getPassword(),
 						u.getAuthorities()
 				));
 

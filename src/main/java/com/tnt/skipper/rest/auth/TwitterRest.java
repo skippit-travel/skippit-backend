@@ -7,7 +7,7 @@ import com.github.scribejava.core.oauth.OAuth10aService;
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.auth.TwitterDto;
-import com.tnt.skipper.model.user.SocialProvider;
+import com.tnt.skipper.model.user.AuthProvider;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.auth.LoginService;
 import com.tnt.skipper.service.user.UserService;
@@ -15,7 +15,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletResponse;
@@ -94,8 +93,6 @@ public class TwitterRest {
 
     /**
      *
-     * @param authUser Logged in user
-     * @param context "connect" or "link"
      * @param dto Twitter sign in details
      * @param response The http response where we set the refresh token cookie
      * @return The response
@@ -103,28 +100,81 @@ public class TwitterRest {
      * @throws ExecutionException TwitterService possible exception
      * @throws IOException TwitterService possible exception
      */
-    @PostMapping("/{context}")
-    public ResponseEntity<Object> twitter(
-            @CurrentUser AuthUser authUser,
-            @PathVariable String context,
-            @RequestBody TwitterDto dto,
-            HttpServletResponse response
-    )
+    @PostMapping("/login")
+    public ResponseEntity<Object> login(@RequestBody TwitterDto dto, HttpServletResponse response)
             throws InterruptedException, ExecutionException, IOException
     {
-        OAuth10aService twitterService = null;
-        if ( "login".equals(context) ) {
-            twitterService = twitterLoginService;
-        }
-        else if ( "link".equals(context) ) {
-            twitterService = twitterLinkService;
-        }
-        if ( twitterService == null ) {
+        JsonNode twitterUser = callTwitter(twitterLoginService, dto);
+        if ( twitterUser.get("id") == null ) {
             return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
+                    .status(HttpStatus.NOT_FOUND)
+                    .body("social.twitter.user.not.found");
+        }
+
+        String socialId = twitterUser.get("id").asText();
+        String email = twitterUser.get("email") != null ? twitterUser.get("email").asText() : null;
+        String[] name = twitterUser.get("name") != null ? twitterUser.get("name").asText().split(" ") : new String[] {};
+        String firstName = name.length > 0 ? name[0] : "";
+        String lastName = name.length > 1 ? name[1] : "";
+
+        return loginService.socialLogin(socialId, email, firstName, lastName, dto.getRoles(), AuthProvider.TWITTER, response);
+    }
+
+    /**
+     *
+     * @param authUser Logged in user
+     * @param dto Twitter sign in details
+     * @return The response
+     * @throws InterruptedException TwitterService possible exception
+     * @throws ExecutionException TwitterService possible exception
+     * @throws IOException TwitterService possible exception
+     */
+    @PostMapping("/link")
+    public ResponseEntity<Object> link(@CurrentUser AuthUser authUser, @RequestBody TwitterDto dto)
+            throws InterruptedException, ExecutionException, IOException
+    {
+        if ( authUser == null ) {
+            return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
                     .body("");
         }
 
+        JsonNode twitterUser = callTwitter(twitterLoginService, dto);
+        if ( twitterUser.get("id") == null ) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("social.twitter.user.not.found");
+        }
+
+        String socialId = twitterUser.get("id").asText();
+        String email = twitterUser.get("email") != null ? twitterUser.get("email").asText() : null;
+
+        boolean hasConflict = userService
+                .findBySocial(socialId, email)
+                .map(User::getId)
+                .filter(id -> !id.equals(authUser.getId()))
+                .isPresent();
+
+        if ( hasConflict ) {
+            return ResponseEntity
+                    .status(HttpStatus.CONFLICT)
+                    .body("social.twitter.user.conflict");
+        }
+
+        userService.updateUserSocialDetails(authUser.getUsername(), email, socialId, AuthProvider.TWITTER);
+        return ResponseEntity.ok("");
+    }
+
+    /**
+     *
+     * @param twitterService OAuth10aService
+     * @param dto Twitter sign in details
+     * @return The response
+     * @throws IOException TwitterService possible exception
+     * @throws ExecutionException TwitterService possible exception
+     * @throws InterruptedException TwitterService possible exception
+     */
+    private JsonNode callTwitter(OAuth10aService twitterService, TwitterDto dto)
+            throws IOException, ExecutionException, InterruptedException
+    {
         String token = dto.getToken();
         String tokenSecret = dto.getTokenSecret();
         String oauthVerifier = dto.getOauthVerifier();
@@ -141,49 +191,6 @@ public class TwitterRest {
 
         // Convert twitter response to Json format
         ObjectMapper mapper = new ObjectMapper();
-        JsonNode twitterUserJson = mapper.readValue(twitterUser.getBody(), JsonNode.class);
-
-        if ( twitterUserJson.get("id") == null ) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("social.twitter.user.not.found");
-        }
-
-        String socialId = twitterUserJson.get("id").asText();
-        String email = twitterUserJson.get("email") != null ? twitterUserJson.get("email").asText() : null;
-        String[] name = twitterUserJson.get("name") != null ? twitterUserJson.get("name").asText().split(" ") : new String[] {};
-        String firstName = name.length > 0 ? name[0] : "";
-        String lastName = name.length > 1 ? name[1] : "";
-
-        // Login with Twitter action
-        if ( "login".equals(context) ) {
-            OAuth2AccessToken jwtToken = loginService.socialLogin(socialId, email, firstName, lastName, dto.getRoles(), SocialProvider.TWITTER, response);
-            return ResponseEntity.ok(jwtToken);
-        }
-        // Connect Twitter account action
-        else if ( "link".equals(context) ) {
-            if ( authUser == null ) {
-                return ResponseEntity
-                        .status(HttpStatus.BAD_REQUEST)
-                        .body("bad.request");
-            }
-
-            boolean hasConflict = userService
-                    .findSocialUser(email, socialId)
-                    .map(User::getId)
-                    .filter(id -> !id.equals(authUser.getId()))
-                    .isPresent();
-
-            if ( hasConflict ) {
-                return ResponseEntity
-                        .status(HttpStatus.CONFLICT)
-                        .body("social.twitter.user.conflict");
-            }
-
-            userService.updateUserSocialDetails(authUser.getUsername(), email, socialId, SocialProvider.TWITTER);
-            return ResponseEntity.ok("");
-        }
-
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body("bad.request");
+        return mapper.readValue(twitterUser.getBody(), JsonNode.class);
     }
 }

@@ -69,11 +69,11 @@ public class ConfirmRest {
         user.setConfirmationToken(null);
         user.setStatus(Status.ACTIVE);
         userService.save(user);
-        logger.info("User confirmed: {}", user.getEmail());
+        logger.info("User confirmed: {}", user.getCredentials().getEmail());
 
         // Log user after confirmation success
         OAuth2AccessToken jwtToken = loginService.nativeWebLogin(user, response);
-        logger.info("User: {} logged in after confirmation with jwt: {}", user.getEmail(), jwtToken);
+        logger.info("User: {} logged in after confirmation with jwt: {}", user.getCredentials().getEmail(), jwtToken);
 
         // Send the response
         return ResponseEntity.ok(jwtToken);

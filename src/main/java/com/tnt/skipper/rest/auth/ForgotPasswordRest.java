@@ -68,7 +68,11 @@ public class ForgotPasswordRest {
 			userService.save(u);
 
 			// send forgot password email to user
-			emailFacade.sendForgotPassword(u.getEmail(), u.getUserDetails().getFirstName(), u.getForgotPasswordToken());
+			emailFacade.sendForgotPassword(
+					u.getCredentials().getEmail(),
+					u.getUserDetails().getFirstName(),
+					u.getForgotPasswordToken()
+			);
 		});
 
 		return ResponseEntity.ok("");
@@ -106,12 +110,15 @@ public class ForgotPasswordRest {
 
 		user.ifPresent(u -> {
 			// Set new password and save user
-			u.setPassword(passwordEncoder.encode(dto.getPasswordNew()));
 			u.setForgotPasswordToken(null);
+			u.getCredentials().setPassword(passwordEncoder.encode(dto.getPasswordNew()));
 			u = userService.save(u);
 
 			// Send password changed email
-			emailFacade.sendPasswordChanged(u.getEmail(), u.getUserDetails().getFirstName());
+			emailFacade.sendPasswordChanged(
+					u.getCredentials().getEmail(),
+					u.getUserDetails().getFirstName()
+			);
 		});
 
 		return ResponseEntity.ok("");

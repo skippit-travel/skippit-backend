@@ -10,7 +10,7 @@ import com.github.scribejava.core.oauth.OAuth20Service;
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.auth.FacebookDto;
-import com.tnt.skipper.model.user.SocialProvider;
+import com.tnt.skipper.model.user.AuthProvider;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.auth.LoginService;
 import com.tnt.skipper.service.user.UserService;
@@ -18,7 +18,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -58,28 +61,91 @@ public class FacebookRest {
 
     /**
      *
-     * @param authUser Logged in user
-     * @param context "connect" or "link"
-     * @param fbDto Facebook sing in details
+     * @param dto Facebook sing in details
      * @param response The http response where we set the refresh token cookie
      * @return The response
      * @throws InterruptedException FacebookService possible exception
      * @throws ExecutionException FacebookService possible exception
      * @throws IOException FacebookService possible exception
      */
-    @PostMapping("/{context}")
-    public ResponseEntity<Object> facebook(
-            @CurrentUser AuthUser authUser,
-            @PathVariable String context,
-            @RequestBody FacebookDto fbDto,
-            HttpServletResponse response
-    ) throws InterruptedException, ExecutionException, IOException
+    @PostMapping("/login")
+    public ResponseEntity<Object> login(@RequestBody FacebookDto dto, HttpServletResponse response)
+            throws InterruptedException, ExecutionException, IOException
     {
+        JsonNode fbUser = callFacebook("id,email,first_name,last_name", dto.getFbAccessToken());
+        if ( fbUser.get("id") == null ) {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body("social.facebook.user.not.found");
+        }
 
-        String fields = "link".equals(context) ? "id,email" : "id,email,first_name,last_name";
+        String socialId = fbUser.get("id").asText();
+        String email = fbUser.get("email") != null ? fbUser.get("email").asText() : null;
+        String firstName = fbUser.get("first_name") != null ? fbUser.get("first_name").asText() : null;
+        String lastName = fbUser.get("last_name") != null ? fbUser.get("last_name").asText() : null;
 
+        return loginService.socialLogin(socialId, email, firstName, lastName, dto.getRoles(), AuthProvider.FACEBOOK, response);
+    }
+
+    /**
+     *
+     * @param authUser Logged in user
+     * @param fbDto Facebook sing in details
+     * @return The response
+     * @throws InterruptedException FacebookService possible exception
+     * @throws ExecutionException FacebookService possible exception
+     * @throws IOException FacebookService possible exception
+     */
+    @PostMapping("/link")
+    public ResponseEntity<Object> link(@CurrentUser AuthUser authUser, @RequestBody FacebookDto fbDto)
+            throws InterruptedException, ExecutionException, IOException
+    {
+        if ( authUser == null ) {
+            return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .body("");
+        }
+
+        JsonNode fbUser = callFacebook("id,email", fbDto.getFbAccessToken());
+        if ( fbUser.get("id") == null ) {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body("social.facebook.user.not.found");
+        }
+
+        String socialId = fbUser.get("id").asText();
+        String email = fbUser.get("email") != null ? fbUser.get("email").asText() : null;
+
+        boolean hasConflict = userService
+                .findBySocial(socialId, email)
+                .map(User::getId)
+                .filter(id -> !id.equals(authUser.getId()))
+                .isPresent();
+
+        if ( hasConflict ) {
+            return ResponseEntity
+                    .status(HttpStatus.CONFLICT)
+                    .body("social.facebook.user.conflict");
+        }
+
+        userService.updateUserSocialDetails(authUser.getUsername(), email, socialId, AuthProvider.FACEBOOK);
+        return ResponseEntity.ok("");
+    }
+
+    /**
+     *
+     * @param fields Field to fetch from facebook
+     * @param facebookToken The facebook access token
+     * @return The facebook user
+     * @throws IOException FacebookService possible exception
+     * @throws ExecutionException FacebookService possible exception
+     * @throws InterruptedException FacebookService possible exception
+     */
+    private JsonNode callFacebook(String fields, String facebookToken)
+            throws IOException, ExecutionException, InterruptedException
+    {
         // Call facebook
-        OAuth2AccessToken accessToken = new OAuth2AccessToken(fbDto.getFbAccessToken());
+        OAuth2AccessToken accessToken = new OAuth2AccessToken(facebookToken);
         OAuthRequest request = new OAuthRequest(Verb.GET, "https://graph.facebook.com/me");
         request.addQuerystringParameter("fields", fields);
         facebookService.signRequest(accessToken, request);
@@ -87,51 +153,6 @@ public class FacebookRest {
 
         // Convert response to Json
         ObjectMapper mapper = new ObjectMapper();
-        JsonNode fbUserJson = mapper.readValue(fbUser.getBody(), JsonNode.class);
-        if ( fbUserJson.get("id") == null ) {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
-                    .body("social.facebook.user.not.found");
-        }
-
-        String socialId = fbUserJson.get("id").asText();
-        String email = fbUserJson.get("email") != null ? fbUserJson.get("email").asText() : null;
-        String firstName = fbUserJson.get("first_name") != null ? fbUserJson.get("first_name").asText() : null;
-        String lastName = fbUserJson.get("last_name") != null ? fbUserJson.get("last_name").asText() : null;
-
-        // Login with Facebook action
-        if ( "login".equals(context) ) {
-            org.springframework.security.oauth2.common.OAuth2AccessToken jwtToken = loginService.socialLogin(
-                    socialId, email, firstName, lastName, fbDto.getRoles(), SocialProvider.FACEBOOK, response
-            );
-            return ResponseEntity.ok(jwtToken);
-        }
-        // Connect Facebook account action
-        else if ( "link".equals(context) ) {
-            if ( authUser == null ) {
-                return ResponseEntity
-                        .status(HttpStatus.BAD_REQUEST)
-                        .body("bad.request");
-            }
-
-            boolean hasConflict = userService
-                    .findSocialUser(email, socialId)
-                    .map(User::getId)
-                    .filter(id -> !id.equals(authUser.getId()))
-                    .isPresent();
-
-            if ( hasConflict ) {
-                return ResponseEntity
-                        .status(HttpStatus.CONFLICT)
-                        .body("social.facebook.user.conflict");
-            }
-
-            userService.updateUserSocialDetails(authUser.getUsername(), email, socialId, SocialProvider.FACEBOOK);
-            return ResponseEntity.ok("");
-        }
-
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body("bad.request");
+        return mapper.readValue(fbUser.getBody(), JsonNode.class);
     }
 }

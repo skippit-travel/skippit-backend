@@ -121,7 +121,7 @@ public class SettingsRest {
 		}
 
 		User userDb = userService.findOne(user.getId());
-		userDb.setEmail(dto.getEmail().toLowerCase());
+		userDb.getCredentials().setEmail(dto.getEmail().toLowerCase());
 		userDb = userService.save(userDb);
 
 		OAuth2AccessToken jwt = loginService.nativeWebLogin(userDb, response);
@@ -145,14 +145,13 @@ public class SettingsRest {
 			HttpServletResponse response
 	) {
 		User userDb = userService.findOne(user.getId());
-
-		if (userDb.getPassword().equals(passwordEncoder.encode(dto.getPasswordOld()))) {
+		if (userDb.getCredentials().getPassword().equals(passwordEncoder.encode(dto.getPasswordOld()))) {
 			return ResponseEntity
 					.status(HttpStatus.BAD_REQUEST)
 					.body(errorMsgService.getError("error.password.change.old.not.match"));
 		}
 
-		userDb.setPassword(passwordEncoder.encode(dto.getPasswordNew()));
+		userDb.getCredentials().setPassword(passwordEncoder.encode(dto.getPasswordNew()));
 		userDb.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
 		userDb = userService.save(userDb);
 

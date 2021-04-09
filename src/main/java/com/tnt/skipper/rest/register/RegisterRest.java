@@ -84,12 +84,12 @@ public class RegisterRest {
 
         // Create new User
         User user = registerService.createNativeUser(dto);
-        logger.info("Create native user: {} with id: {}", user.getEmail(), user.getId());
+        logger.info("Create native user: {} with id: {}", user.getCredentials().getEmail(), user.getId());
 
         // Send confirmation email
         try {
-            emailFacade.sendRegister(user.getEmail(), user.getConfirmationToken());
-            logger.info("Register confirmation email sent to user: {}", user.getEmail());
+            emailFacade.sendRegister(user.getCredentials().getEmail(), user.getConfirmationToken());
+            logger.info("Register confirmation email sent to user: {}", user.getCredentials().getEmail());
         }
         catch (Exception e) {
             logger.error("Could not send email");
@@ -98,7 +98,7 @@ public class RegisterRest {
 
         // Log user after registration
         OAuth2AccessToken jwtToken = loginService.nativeWebLogin(user, response);
-        logger.info("User: {} logged in after registration with jwt: {}", user.getEmail(), jwtToken);
+        logger.info("User: {} logged in after registration with jwt: {}", user.getCredentials().getEmail(), jwtToken);
 
         // Create rest response
         return ResponseEntity

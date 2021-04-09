@@ -43,7 +43,7 @@ public class TransformUser {
 		if ( ent == null ) return null;
 		UserDto dto = new UserDto();
 		dto.setId(ent.getId());
-		dto.setEmail(ent.getEmail());
+		dto.setEmail(ent.getCredentials().getEmail());
 		if ( !ListUtils.isEmpty(ent.getRoles()) ) {
 			dto.setRoles(ent.getRoles().stream().map(TransformRole::toDto).collect(Collectors.toList()));
 		}
@@ -75,7 +75,7 @@ public class TransformUser {
 	 */
 	public static SettingsDto toSettingsDto(User ent) {
 		SettingsDto dto = new SettingsDto();
-		dto.setEmail(ent.getEmail());
+		dto.setEmail(ent.getCredentials().getEmail());
 		dto.setFirstName(ent.getUserDetails().getFirstName());
 		dto.setLastName(ent.getUserDetails().getLastName());
 		dto.setPasswordLastChanged(ent.getPasswordLastChanged());

@@ -10,7 +10,7 @@ import com.github.scribejava.core.oauth.OAuth20Service;
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.auth.GoogleDto;
-import com.tnt.skipper.model.user.SocialProvider;
+import com.tnt.skipper.model.user.AuthProvider;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.auth.LoginService;
 import com.tnt.skipper.service.user.UserService;
@@ -80,85 +80,97 @@ public class GoogleRest {
 
     /**
      *
-     * @param authUser Logged in user
-     * @param context "connect" or "link"
-     * @param googleDto Google sing in details
+     * @param dto Google sing in details
      * @param response The http response where we set the refresh token cookie
      * @return The response
      * @throws InterruptedException Google service possible exception
      * @throws ExecutionException Google service possible exception
      * @throws IOException Google service possible exception
      */
-    @PostMapping("/{context}")
-    public ResponseEntity<Object> google(
-            @CurrentUser AuthUser authUser,
-            @PathVariable String context,
-            @RequestBody GoogleDto googleDto,
-            HttpServletResponse response
-    ) throws InterruptedException, ExecutionException, IOException {
-
-        // Doesn't really matter if we use the connect or link service
-        OAuth20Service googleService = null;
-        if ( "login".equals(context) ) {
-            googleService = googleLoginService;
-        }
-        else if ( "link".equals(context) ) {
-            googleService = googleLinkService;
-        }
-        if ( googleService == null ) {
+    @PostMapping("/login")
+    public ResponseEntity<Object> google(@RequestBody GoogleDto dto, HttpServletResponse response)
+            throws InterruptedException, ExecutionException, IOException
+    {
+        Response googleResponse = callGoogle(googleLoginService, dto.getAuthenticationCode());
+        if ( googleResponse.getCode() != 200 ) {
             return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
+                    .status(HttpStatus.NOT_FOUND)
+                    .body("social.twitter.user.not.found");
+        }
+
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode googleJson = mapper.readValue(googleResponse.getBody(), JsonNode.class);
+        String socialId = googleJson.get("id").asText();
+        String email = googleJson.get("email").asText();
+        String firstName = googleJson.get("given_name").asText();
+        String lastName = googleJson.get("family_name").asText();
+
+        return loginService.socialLogin(socialId, email, firstName, lastName, dto.getRoles(), AuthProvider.GOOGLE, response);
+    }
+
+    /**
+     *
+     * @param authUser Logged in user
+     * @param googleDto Google sing in details
+     * @return The response
+     * @throws InterruptedException Google service possible exception
+     * @throws ExecutionException Google service possible exception
+     * @throws IOException Google service possible exception
+     */
+    @PostMapping("/link")
+    public ResponseEntity<Object> google(@CurrentUser AuthUser authUser, @RequestBody GoogleDto googleDto)
+            throws InterruptedException, ExecutionException, IOException
+    {
+        if ( authUser == null ) {
+            return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
                     .body("");
         }
 
-        OAuth2AccessToken accessToken = googleService.getAccessToken(googleDto.getAuthenticationCode());
+        Response googleResponse = callGoogle(googleLoginService, googleDto.getAuthenticationCode());
+        if ( googleResponse.getCode() != 200 ) {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body("social.twitter.user.not.found");
+        }
+
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode googleJson = mapper.readValue(googleResponse.getBody(), JsonNode.class);
+        String socialId = googleJson.get("id").asText();
+        String email = googleJson.get("email").asText();
+
+        boolean hasConflict = userService
+                .findBySocial(socialId, email)
+                .map(User::getId)
+                .filter(id -> !id.equals(authUser.getId()))
+                .isPresent();
+
+        if ( hasConflict ) {
+            return ResponseEntity
+                    .status(HttpStatus.CONFLICT)
+                    .body("social.google.user.conflict");
+        }
+
+        User user = userService.updateUserSocialDetails(authUser.getUsername(), email, socialId, AuthProvider.GOOGLE);
+        return ResponseEntity.ok(user);
+    }
+
+    /**
+     *
+     * @param googleService OAuth20Service
+     * @param authenticationCode The google authentication code
+     * @return The google response
+     * @throws IOException Google service possible exception
+     * @throws ExecutionException Google service possible exception
+     * @throws InterruptedException Google service possible exception
+     */
+    private Response callGoogle(OAuth20Service googleService, String authenticationCode)
+            throws IOException, ExecutionException, InterruptedException
+    {
+        OAuth2AccessToken accessToken = googleService.getAccessToken(authenticationCode);
 
         OAuthRequest request = new OAuthRequest(Verb.GET, "https://www.googleapis.com/oauth2/v2/userinfo?alt=json");
         googleService.signRequest(accessToken, request);
-        Response googleResponse = googleService.execute(request);
-
-        if ( googleResponse.getCode() == 200 ) {
-            ObjectMapper mapper = new ObjectMapper();
-            JsonNode googleJson = mapper.readValue(googleResponse.getBody(), JsonNode.class);
-            String socialId = googleJson.get("id").asText();
-            String email = googleJson.get("email").asText();
-            String firstName = googleJson.get("given_name").asText();
-            String lastName = googleJson.get("family_name").asText();
-
-            // Login with Google action
-            if ( "login".equals(context) ) {
-                org.springframework.security.oauth2.common.OAuth2AccessToken jwtToken = loginService.socialLogin(
-                        socialId, email, firstName, lastName, googleDto.getRoles(), SocialProvider.GOOGLE, response
-                );
-                return ResponseEntity.ok(jwtToken);
-            }
-            // Connect Google account action
-            else if ( "link".equals(context) ) {
-                if ( authUser == null ) {
-                    return ResponseEntity
-                            .status(HttpStatus.BAD_REQUEST)
-                            .body("bad.request");
-                }
-
-                boolean hasConflict = userService
-                        .findSocialUser(email, socialId)
-                        .map(User::getId)
-                        .filter(id -> !id.equals(authUser.getId()))
-                        .isPresent();
-
-                if ( hasConflict ) {
-                    return ResponseEntity
-                            .status(HttpStatus.CONFLICT)
-                            .body("social.google.user.conflict");
-                }
-
-                User user = userService.updateUserSocialDetails(authUser.getUsername(), email, socialId, SocialProvider.GOOGLE);
-                return ResponseEntity.ok(user);
-            }
-        }
-
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body("bad.request");
+        return googleService.execute(request);
     }
 }

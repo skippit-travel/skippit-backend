@@ -3,7 +3,7 @@ package com.tnt.skipper.service.register;
 import com.tnt.skipper.dto.register.RegisterDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.role.Role;
-import com.tnt.skipper.model.user.SocialProvider;
+import com.tnt.skipper.model.user.AuthProvider;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.service.role.RoleService;
@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.*;
 
 /**
@@ -74,8 +75,8 @@ public class RegisterService {
         user.setRoles(new HashSet<>(roles));
         user.setUserDetails(userDetails);
         user.setStatus(Status.PENDING); // Make status PENDING until user confirms his account
-        user.setEmail(dto.getEmail().toLowerCase());
-        user.setPassword(passwordEncoder.encode(dto.getPassword()));
+        user.getCredentials().setEmail(dto.getEmail().toLowerCase());
+        user.getCredentials().setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
         user.setConfirmationToken(UUID.randomUUID().toString()); // Generate random 36-character string token for confirmation link
         user = userService.save(user);
@@ -91,10 +92,10 @@ public class RegisterService {
      * @param firstName User first name
      * @param lastName User last name
      * @param roles User roles
-     * @param socialProvider Social provider (eg FACEBOOK, TWITTER, GOOGLE)
+     * @param provider Social provider (eg FACEBOOK, TWITTER, GOOGLE)
      * @return The created user
      */
-    public User createSocialUser(String id, String email, String firstName, String lastName, List<String> roles, SocialProvider socialProvider) {
+    public User createSocialUser(String id, String email, String firstName, String lastName, List<String> roles, AuthProvider provider) {
         Set<Role> roleSet = new HashSet<>(roleService.findAllByCodes(roles));
 
         // Create user details for new user
@@ -108,12 +109,12 @@ public class RegisterService {
         user.setRoles(roleSet);
         user.setUserDetails(userDetails);
         user.setStatus(Status.ACTIVE);
-        user.setEmail(email.toLowerCase());
-        user.setSocialId(id);
-        user.setSocialEmail(email);
-        user.setSocialProvider(socialProvider);
-        user.setPassword(AuthUtils.SOCIAL_PASSWORD_SSO);
+        user.setLastLogin(ZonedDateTime.now());
         user.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
+        user.getCredentials().setEmail(email.toLowerCase());
+        user.getCredentials().setPassword(AuthUtils.SOCIAL_PASSWORD_SSO);
+        user.getCredentials().setSocialId(id, provider);
+        user.getCredentials().setSocialEmail(email.toLowerCase(), provider);
         user = userService.save(user);
 
         return user;

@@ -1,0 +1,62 @@
+package com.tnt.skipper.model.user;
+
+import lombok.Data;
+
+import javax.persistence.*;
+import java.io.Serializable;
+
+/**
+ * @author TnT
+ */
+@Data
+@Embeddable
+public class Credentials implements Serializable {
+
+	@Column(name = "email")
+	private String email;
+
+	@Column(name = "password")
+	private String password;
+
+	@Column(name = "facebook_id")
+	private String facebookId;
+
+	@Column(name = "facebook_email")
+	private String facebookEmail;
+
+	@Column(name = "twitter_id")
+	private String twitterId;
+
+	@Column(name = "twitter_email")
+	private String twitterEmail;
+
+	@Column(name = "google_id")
+	private String googleId;
+
+	@Column(name = "google_email")
+	private String googleEmail;
+
+	public void setSocialId(String id, AuthProvider provider) {
+		if (AuthProvider.FACEBOOK.equals(provider)) {
+			this.facebookId = id;
+		}
+		else if (AuthProvider.TWITTER.equals(provider)) {
+			this.twitterId = id;
+		}
+		else if (AuthProvider.GOOGLE.equals(provider)) {
+			this.googleId = id;
+		}
+	}
+
+	public void setSocialEmail(String email, AuthProvider provider) {
+		if (AuthProvider.FACEBOOK.equals(provider)) {
+			this.facebookEmail = email;
+		}
+		else if (AuthProvider.TWITTER.equals(provider)) {
+			this.twitterEmail = email;
+		}
+		else if (AuthProvider.GOOGLE.equals(provider)) {
+			this.googleEmail = email;
+		}
+	}
+}
