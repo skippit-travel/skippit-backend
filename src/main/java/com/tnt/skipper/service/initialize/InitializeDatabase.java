@@ -127,12 +127,14 @@ public class InitializeDatabase {
 	private void initializeEmailTemplates() {
 
 		EmailTranslation registerEn = new EmailTranslation(
+				1L,
 				Locale.ENGLISH,
 				"Verify email",
 				"<p>To verify your e-mail address, please click the link below:</p>\n" +
 						"<a th:href=\"${confirmationLink}\">Verify</a>"
 		);
 		EmailTranslation passwordForgotEn = new EmailTranslation(
+				2L,
 				Locale.ENGLISH,
 				"Forgot Password",
 				"<span th:text=\"|Dear ${firstName},|\"></span>\n" +
@@ -141,15 +143,16 @@ public class InitializeDatabase {
 						"<p>If it wasn't you, please ignore this email.</p>"
 		);
 		EmailTranslation passwordChangedEn = new EmailTranslation(
+				3L,
 				Locale.ENGLISH,
 				"Password changed",
 				"<span th:text=\"'Dear ' + ${firstName} + ','\"></span>\n" +
 						"<p>Your password was successfully changed.</p>"
 		);
 
-		EmailTemplate register = new EmailTemplate(EmailEvent.REGISTER, null, Set.of(registerEn));
-		EmailTemplate passwordForgot = new EmailTemplate(EmailEvent.PASSWORD_FORGOT, null, Set.of(passwordForgotEn));
-		EmailTemplate passwordChanged = new EmailTemplate(EmailEvent.PASSWORD_CHANGE, null, Set.of(passwordChangedEn));
+		EmailTemplate register = new EmailTemplate(1L, EmailEvent.REGISTER, Set.of(registerEn));
+		EmailTemplate passwordForgot = new EmailTemplate(2L, EmailEvent.PASSWORD_FORGOT, Set.of(passwordForgotEn));
+		EmailTemplate passwordChanged = new EmailTemplate(3L, EmailEvent.PASSWORD_CHANGE, Set.of(passwordChangedEn));
 
 		emailTemplateService.save(Arrays.asList(
 				register,
