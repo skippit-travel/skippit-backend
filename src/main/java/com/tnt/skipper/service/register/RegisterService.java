@@ -75,6 +75,7 @@ public class RegisterService {
         user.setRoles(new HashSet<>(roles));
         user.setUserDetails(userDetails);
         user.setStatus(Status.PENDING); // Make status PENDING until user confirms his account
+        user.setLastLogin(ZonedDateTime.now());
         user.getCredentials().setEmail(dto.getEmail().toLowerCase());
         user.getCredentials().setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));

@@ -15,6 +15,7 @@ import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletResponse;
+import java.time.ZonedDateTime;
 import java.util.Collections;
 
 /**
@@ -68,6 +69,7 @@ public class ConfirmRest {
         // Make user confirmed
         user.setConfirmationToken(null);
         user.setStatus(Status.ACTIVE);
+        user.setLastLogin(ZonedDateTime.now());
         userService.save(user);
         logger.info("User confirmed: {}", user.getCredentials().getEmail());
 
