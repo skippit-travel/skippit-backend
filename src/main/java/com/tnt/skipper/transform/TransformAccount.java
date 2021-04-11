@@ -91,14 +91,14 @@ public class TransformAccount {
 				.photos(
 					ent.getFiles()
 						.stream()
-						.filter(file -> SkippitFile.getImagesTypes().contains(SkippitFile.ContentType.get(file.getContentType())))
+						.filter(file -> SkippitFile.getImagesTypes().contains(file.getContentType()))
 						.map(TransformFile::toDto)
 						.collect(Collectors.toList())
 				)
 				.documents(
 					ent.getFiles()
 						.stream()
-						.filter(file -> SkippitFile.getDocumentTypes().contains(SkippitFile.ContentType.get(file.getContentType())))
+						.filter(file -> SkippitFile.getDocumentTypes().contains(file.getContentType()))
 						.map(TransformFile::toDto)
 						.collect(Collectors.toList())
 				)
@@ -179,14 +179,14 @@ public class TransformAccount {
 			dto.setPhotos(
 				ent.getFiles()
 					.stream()
-					.filter(file -> SkippitFile.getImagesTypes().contains(SkippitFile.ContentType.get(file.getContentType())))
+					.filter(file -> SkippitFile.getImagesTypes().contains(file.getContentType()))
 					.map(TransformFile::toDto)
 					.collect(Collectors.toList())
 			);
 			dto.setDocuments(
 				ent.getFiles()
 					.stream()
-					.filter(file -> SkippitFile.getDocumentTypes().contains(SkippitFile.ContentType.get(file.getContentType())))
+					.filter(file -> SkippitFile.getDocumentTypes().contains(file.getContentType()))
 					.map(TransformFile::toDto)
 					.collect(Collectors.toList())
 			);
@@ -257,7 +257,7 @@ public class TransformAccount {
 			dto.setPhotos(
 					ent.getFiles()
 							.stream()
-							.filter(file -> SkippitFile.getImagesTypes().contains(SkippitFile.ContentType.get(file.getContentType())))
+							.filter(file -> SkippitFile.getImagesTypes().contains(file.getContentType()))
 							.map(TransformFile::toDto)
 							.collect(Collectors.toList())
 			);

@@ -7,9 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
- *
  * @author TnT
- *
  */
 @Service(SkippitFileService.SPRING_KEY)
 public class SkippitFileService extends AbstractService<SkippitFile, SkippitFileRepository> {
@@ -23,5 +21,17 @@ public class SkippitFileService extends AbstractService<SkippitFile, SkippitFile
 	@Autowired
 	public SkippitFileService(SkippitFileRepository repo) {
 		super(repo);
+	}
+
+	public SkippitFile findByFilename(String filename) {
+		return getRepo().findOneByFilename(filename);
+	}
+
+	public void deleteByUser(Long id) {
+		getRepo().deleteByUserId(id);
+	}
+
+	public void deleteForOwner(Long id, Long user) {
+		getRepo().deleteByIdAndUserIdOrProfileUsersId(id, user, user);
 	}
 }

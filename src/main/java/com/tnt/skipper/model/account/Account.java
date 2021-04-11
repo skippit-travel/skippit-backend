@@ -6,7 +6,6 @@ import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.file.SkippitFile;
-import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.model.qualification.Qualification;
@@ -31,8 +30,8 @@ import java.util.Set;
  *
  */
 @Data
-@ToString(exclude = {"photos", "availabilityConfig"})
-@EqualsAndHashCode(callSuper = true, exclude = {"photos", "availabilityConfig"})
+@ToString(exclude = {"files", "availabilityConfig"})
+@EqualsAndHashCode(callSuper = true, exclude = {"files", "availabilityConfig"})
 @NoArgsConstructor
 @Entity
 @Table(name = "skp_account", indexes = {
@@ -88,7 +87,7 @@ public class Account extends BaseModel {
 	@JoinColumn(name = "account_fk", referencedColumnName = "id")
 	private Set<Qualification> qualifications = new HashSet<>();
 
-	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "ownerCrewProfile")
+	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "profile")
 	@Where(clause = "status = 'ACTIVE'")
 	private Set<SkippitFile> files = new HashSet<>();
 

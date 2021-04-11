@@ -20,6 +20,12 @@ public class TransformUser {
 	 */
 	private TransformUser() {}
 
+	public static User get(Long id) {
+		User user = new User();
+		user.setId(id);
+		return user;
+	}
+
 	/**
 	 * Transform UserDto to User
 	 *

@@ -11,11 +11,11 @@ import java.util.Map;
 /**
  * @author TnT
  */
-@Service(UploadFactory.SPRING_KEY)
-public class UploadFactory {
+@Service(UploadFilesystemFactory.SPRING_KEY)
+public class UploadFilesystemFactory {
 	public static final String SPRING_KEY = "com.tnt.skipper.service.file.UploadFactory";
 
-	private static final Map<SkippitFile.ContentType, UploadService> cache = new EnumMap<>(SkippitFile.ContentType.class);
+	private static final Map<SkippitFile.ContentType, UploadFilesystemService> cache = new EnumMap<>(SkippitFile.ContentType.class);
 
 	/**
 	 * Constructor
@@ -23,8 +23,8 @@ public class UploadFactory {
 	 * @param services List of available UploadService
 	 */
 	@Autowired
-	private UploadFactory(List<UploadService> services) {
-		for ( UploadService service : services ) {
+	private UploadFilesystemFactory(List<UploadFilesystemService> services) {
+		for ( UploadFilesystemService service : services ) {
 			service.getContentTypes()
 					.forEach(type -> cache.put(type, service));
 		}
@@ -36,7 +36,7 @@ public class UploadFactory {
 	 * @param type Content type to get service
 	 * @return Found UploadService
 	 */
-	public static UploadService get(SkippitFile.ContentType type) {
+	public static UploadFilesystemService get(SkippitFile.ContentType type) {
 		return cache.get(type);
 	}
 }

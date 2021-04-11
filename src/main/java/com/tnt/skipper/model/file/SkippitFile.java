@@ -2,6 +2,7 @@ package com.tnt.skipper.model.file;
 
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.base.BaseModel;
+import com.tnt.skipper.model.user.User;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -21,12 +22,13 @@ import java.util.Map;
  *
  */
 @Data
-@ToString(exclude = { "ownerCrewProfile" })
-@EqualsAndHashCode(callSuper = true, exclude = { "ownerCrewProfile" })
+@ToString(exclude = { "user", "profile" })
+@EqualsAndHashCode(callSuper = true, exclude = { "user", "profile" })
 @Entity
 @Table(name = "skp_file", indexes = {
 	@Index(columnList = "id", name = "file_id_idx"),
-	@Index(columnList = "owner_crew_profile_fk", name = "file_owner_crew_profile_fk_idx"),
+	@Index(columnList = "user_fk", name = "file_user_fk_idx"),
+	@Index(columnList = "profile_fk", name = "file_profile_fk_idx"),
 })
 @GenericGenerator(
 	name = "SEQ_STORE",
@@ -46,7 +48,7 @@ public class SkippitFile extends BaseModel {
 	private String originalFilename;
 
 	@Column(name = "content_type")
-	private String contentType;
+	private ContentType contentType;
 
 	@Column(name = "alt")
 	private String alt;
@@ -61,13 +63,13 @@ public class SkippitFile extends BaseModel {
 	@Column(name = "upload_type")
 	private UploadType uploadType;
 
-	@Enumerated(EnumType.STRING)
-	@Column(name = "owner_type")
-	private OwnerType ownerType;
+	@ManyToOne
+	@JoinColumn(name = "user_fk")
+	private User user;
 
 	@ManyToOne
-	@JoinColumn(name = "owner_crew_profile_fk")
-	private Account ownerCrewProfile;
+	@JoinColumn(name = "profile_fk")
+	private Account profile;
 
 	public static List<ContentType> getImagesTypes() {
 		return Arrays.asList(
@@ -126,6 +128,17 @@ public class SkippitFile extends BaseModel {
 		SIZE() {}
 		SIZE(Integer width) {
 			this.width = width;
+		}
+
+		private static final Map<Integer, SIZE> lookup = new HashMap<>();
+		static {
+			for(SIZE size : SIZE.values()) {
+				lookup.put(size.getWidth(), size);
+			}
+		}
+
+		public static SIZE get(String width) {
+			return lookup.get(Integer.valueOf(width));
 		}
 	}
 }

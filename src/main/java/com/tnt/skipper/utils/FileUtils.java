@@ -22,7 +22,7 @@ public class FileUtils {
 	 */
 	public static String getPath(String uuid) {
 		String[] pathChars = uuid.split("");
-		return pathChars[0] + "/" + pathChars[1] + "/" + pathChars[2];
+		return pathChars[0] + "/" + pathChars[1] + "/" + pathChars[2] + "/";
 	}
 
 	/**
