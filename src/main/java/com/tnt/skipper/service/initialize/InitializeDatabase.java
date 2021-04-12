@@ -108,7 +108,7 @@ public class InitializeDatabase {
 		AreaGroup saronic = new AreaGroup(5L, "area.group.saronic");
 		AreaGroup peloponnese = new AreaGroup(6L, "area.group.peloponnese");
 		AreaGroup crete = new AreaGroup(7L, "area.group.crete");
-		AreaGroup northernGreece = new AreaGroup(7L, "area.group.northern.greece");
+		AreaGroup northernGreece = new AreaGroup(8L, "area.group.northern.greece");
 		areaGroupService.save(Arrays.asList(
 				cyclades,
 				ionian,
