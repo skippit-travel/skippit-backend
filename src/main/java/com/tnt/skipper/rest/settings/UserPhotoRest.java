@@ -35,7 +35,7 @@ public class UserPhotoRest {
 	public ResponseEntity<Object> get(@CurrentUser AuthUser authUser) {
 		User user = userService.findOne(authUser.getId());
 
-		FileDto dto = user.getPhotos()
+		FileDto dto = user.getUserDetails().getPhotos()
 				.stream()
 				.findFirst()
 				.map(TransformFile::toDto)

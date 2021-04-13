@@ -2,7 +2,7 @@ package com.tnt.skipper.model.file;
 
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.model.user.UserDetails;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -22,13 +22,13 @@ import java.util.Map;
  *
  */
 @Data
-@ToString(exclude = { "user", "profile" })
-@EqualsAndHashCode(callSuper = true, exclude = { "user", "profile" })
+@ToString(exclude = { "userDetails", "account" })
+@EqualsAndHashCode(callSuper = true, exclude = { "userDetails", "account" })
 @Entity
 @Table(name = "skp_file", indexes = {
 	@Index(columnList = "id", name = "file_id_idx"),
-	@Index(columnList = "user_fk", name = "file_user_fk_idx"),
-	@Index(columnList = "profile_fk", name = "file_profile_fk_idx"),
+	@Index(columnList = "user_details_fk", name = "file_user_details_fk_idx"),
+	@Index(columnList = "account_fk", name = "file_account_fk_idx"),
 })
 @GenericGenerator(
 	name = "SEQ_STORE",
@@ -64,12 +64,12 @@ public class SkippitFile extends BaseModel {
 	private UploadType uploadType;
 
 	@ManyToOne
-	@JoinColumn(name = "user_fk")
-	private User user;
+	@JoinColumn(name = "user_details_fk")
+	private UserDetails userDetails;
 
 	@ManyToOne
-	@JoinColumn(name = "profile_fk")
-	private Account profile;
+	@JoinColumn(name = "account_fk")
+	private Account account;
 
 	public static List<ContentType> getImagesTypes() {
 		return Arrays.asList(

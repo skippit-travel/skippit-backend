@@ -1,7 +1,6 @@
 package com.tnt.skipper.model.user;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.role.PermissionEnum;
 import com.tnt.skipper.model.role.Role;
 import lombok.Data;
@@ -9,7 +8,6 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
-import org.hibernate.annotations.Where;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.util.StringUtils;
@@ -63,7 +61,7 @@ public class User extends BaseModel {
     @Embedded
     private Credentials credentials = new Credentials();
 
-    @ManyToOne(cascade = { CascadeType.REMOVE })
+    @ManyToOne(cascade = { CascadeType.REMOVE }, fetch = FetchType.LAZY)
     @JoinColumn(name = "user_details_fk")
     private UserDetails userDetails;
 
@@ -74,10 +72,6 @@ public class User extends BaseModel {
             inverseJoinColumns = @JoinColumn(name = "role_fk", referencedColumnName = "id")
     )
     private Set<Role> roles = new HashSet<>();
-
-    @OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "user")
-    @Where(clause = "status = 'ACTIVE'")
-    private Set<SkippitFile> photos = new HashSet<>();
 
     /**
      * Constructor

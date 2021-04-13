@@ -1,22 +1,21 @@
 package com.tnt.skipper.model.user;
 
 import com.tnt.skipper.model.base.BaseModel;
+import com.tnt.skipper.model.file.SkippitFile;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
+import org.hibernate.annotations.Where;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Index;
-import javax.persistence.Table;
+import javax.persistence.*;
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
- *
  * @author TnT
- *
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -44,6 +43,10 @@ public class UserDetails extends BaseModel {
 
     @Column(name = "birthdate")
     private LocalDate birthdate;
+
+    @OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "userDetails")
+    @Where(clause = "status = 'ACTIVE'")
+    private Set<SkippitFile> photos = new HashSet<>();
 
     /**
      * Constructor
