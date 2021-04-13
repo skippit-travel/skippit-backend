@@ -9,9 +9,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- *
  * @author TnT
- *
  */
 @Service(LanguageService.SPRING_KEY)
 public class LanguageService extends AbstractService<Language, LanguageRepository> {
@@ -20,7 +18,7 @@ public class LanguageService extends AbstractService<Language, LanguageRepositor
     /**
      * Constructor
      *
-     * @param repo
+     * @param repo LanguageRepository
      */
     @Autowired
     public LanguageService(LanguageRepository repo) {

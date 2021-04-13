@@ -6,6 +6,7 @@ import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.file.SkippitFile;
+import com.tnt.skipper.model.general.Tag;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.model.qualification.Qualification;
@@ -87,7 +88,7 @@ public class Account extends BaseModel {
 	@JoinColumn(name = "account_fk", referencedColumnName = "id")
 	private Set<Qualification> qualifications = new HashSet<>();
 
-	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "profile")
+	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
 	private Set<SkippitFile> files = new HashSet<>();
 
@@ -106,6 +107,14 @@ public class Account extends BaseModel {
 			inverseJoinColumns = @JoinColumn(name = "area_group_fk", referencedColumnName = "id")
 	)
 	private Set<AreaGroup> areaGroups = new HashSet<>();
+
+	@ManyToMany(cascade = CascadeType.DETACH)
+	@JoinTable(
+			name = "skp_account_tag_assoc",
+			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
+			inverseJoinColumns = @JoinColumn(name = "tag_fk", referencedColumnName = "id")
+	)
+	private Set<Tag> tags = new HashSet<>();
 
 	@OneToOne(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")

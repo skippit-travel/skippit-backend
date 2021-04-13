@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.file.FileDto;
+import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.dto.qualification.QualificationDto;
 import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.model.base.Status;
@@ -71,6 +72,8 @@ public class AccountDto extends BaseModelDto {
 
 	@NotEmpty(message = "validation.error.areaGroups.null", groups = {AccountCharacteristicsValidation.class})
 	private List<AreaGroupDto> areaGroups;
+
+	private List<TagDto> tags;
 
 	private Boolean requireApproval;
 	private Long eurocents;

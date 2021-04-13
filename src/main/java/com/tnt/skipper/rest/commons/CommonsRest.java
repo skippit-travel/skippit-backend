@@ -2,15 +2,18 @@ package com.tnt.skipper.rest.commons;
 
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.commons.CommonsDto;
+import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.dto.language.LanguageDto;
 import com.tnt.skipper.dto.licence.LicenceDto;
 import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.service.area.AreaGroupService;
+import com.tnt.skipper.service.general.TagService;
 import com.tnt.skipper.service.language.LanguageService;
 import com.tnt.skipper.service.licence.LicenceService;
 import com.tnt.skipper.transform.TransformAreaGroup;
 import com.tnt.skipper.transform.TransformLanguage;
 import com.tnt.skipper.transform.TransformLicence;
+import com.tnt.skipper.transform.general.TransformTag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,6 +32,7 @@ import java.util.stream.Collectors;
 @RequestMapping(value = "${skippit.rest.api-url}/commons")
 public class CommonsRest {
 
+	private final TagService tagService;
 	private final LicenceService licenceService;
 	private final LanguageService languageService;
 	private final AreaGroupService areaGroupService;
@@ -36,15 +40,18 @@ public class CommonsRest {
 	/**
 	 * Constructor
 	 *
+	 * @param tagService TagService
 	 * @param licenceService LicenceService
 	 * @param languageService LanguageService
 	 * @param areaGroupService AreaGroupService
 	 */
 	public CommonsRest(
+			TagService tagService,
 			LicenceService licenceService,
 			LanguageService languageService,
 			AreaGroupService areaGroupService
 	) {
+		this.tagService = tagService;
 		this.licenceService = licenceService;
 		this.languageService = languageService;
 		this.areaGroupService = areaGroupService;
@@ -61,6 +68,7 @@ public class CommonsRest {
 		commons.setLicences(licenceService.findAll().stream().map(TransformLicence::toDtoPublic).collect(Collectors.toList()));
 		commons.setLanguages(languageService.findAll().stream().map(TransformLanguage::toDtoPublic).collect(Collectors.toList()));
 		commons.setAreaGroups(areaGroupService.findAll().stream().map(TransformAreaGroup::toDtoPublic).collect(Collectors.toList()));
+		commons.setTags(tagService.findAll().stream().map(TransformTag::toDto).collect(Collectors.toList()));
 
 		return ResponseEntity.ok(commons);
 	}
@@ -116,5 +124,19 @@ public class CommonsRest {
 				.collect(Collectors.toList());
 
 		return ResponseEntity.ok(areaGroups);
+	}
+
+	/**
+	 *
+	 * @return All tags
+	 */
+	@GetMapping(value = "/tags")
+	public ResponseEntity<List<TagDto>> getTags() {
+		List<TagDto> tags = tagService.findAll()
+				.stream()
+				.map(TransformTag::toDto)
+				.collect(Collectors.toList());
+
+		return ResponseEntity.ok(tags);
 	}
 }

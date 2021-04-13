@@ -11,6 +11,7 @@ import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.service.book.BusinessAccountPricingService;
 import com.tnt.skipper.service.book.PricingService;
 import com.tnt.skipper.service.book.PricingServiceFactory;
+import com.tnt.skipper.transform.general.TransformTag;
 import com.tnt.skipper.utils.ListUtils;
 import org.springframework.util.StringUtils;
 
@@ -21,9 +22,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- *
  * @author TnT
- *
  */
 public class TransformAccount {
 
@@ -69,6 +68,11 @@ public class TransformAccount {
 		ent.setPhone(TransformPhone.fromDto(dto.getPhone()));
 		ent.setBirthday(dto.getBirthday());
 		ent.setLegal(TransformLegal.fromDto(dto.getLegal()));
+		ent.setTags(dto.getTags()
+			.stream()
+			.map(TransformTag::fromDto)
+			.collect(Collectors.toSet())
+		);
 		return ent;
 	}
 
@@ -113,6 +117,12 @@ public class TransformAccount {
 					ent.getQualifications()
 						.stream()
 						.map(TransformQualification::toDto)
+						.collect(Collectors.toList())
+				)
+				.tags(
+					ent.getTags()
+						.stream()
+						.map(TransformTag::toDto)
 						.collect(Collectors.toList())
 				)
 				.build();
@@ -191,6 +201,14 @@ public class TransformAccount {
 					.collect(Collectors.toList())
 			);
 		}
+		if ( !ListUtils.isEmpty(ent.getTags()) ) {
+			dto.setTags(
+				ent.getTags()
+					.stream()
+					.map(TransformTag::toDto)
+					.collect(Collectors.toList())
+			);
+		}
 		return dto;
 	}
 
@@ -237,6 +255,18 @@ public class TransformAccount {
 		}
 		else {
 			entNew.setAreaGroups(ent.getAreaGroups());
+		}
+
+		if ( !ListUtils.isEmpty(dto.getTags()) ) {
+			entNew.setTags(
+				dto.getTags()
+					.stream()
+					.map(TransformTag::fromDto)
+					.collect(Collectors.toSet())
+			);
+		}
+		else {
+			entNew.setTags(ent.getTags());
 		}
 
 		return entNew;

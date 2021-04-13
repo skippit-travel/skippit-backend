@@ -58,7 +58,7 @@ public class UploadDatabaseProfileService implements UploadDatabaseService {
 		photo.setOriginalSize(file.getSize());
 		photo.setContentType(contentType);
 		photo.setUploadType(uploadType);
-		photo.setProfile(account);
+		photo.setAccount(account);
 
 		// Save and return new file
 		return skippitFileService.save(photo);
