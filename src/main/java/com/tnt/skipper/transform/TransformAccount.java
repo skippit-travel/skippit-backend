@@ -67,7 +67,6 @@ public class TransformAccount {
 		ent.setBio(StringUtils.trimWhitespace(dto.getBio()));
 		ent.setPhone(TransformPhone.fromDto(dto.getPhone()));
 		ent.setBirthday(dto.getBirthday());
-		ent.setLegal(TransformLegal.fromDto(dto.getLegal()));
 		ent.setTags(dto.getTags()
 			.stream()
 			.map(TransformTag::fromDto)
@@ -107,10 +106,10 @@ public class TransformAccount {
 						.collect(Collectors.toList())
 				)
 				.areaGroups(
-						ent.getAreaGroups()
-								.stream()
-								.map(TransformAreaGroup::toDtoPublic)
-								.collect(Collectors.toList())
+					ent.getAreaGroups()
+						.stream()
+						.map(TransformAreaGroup::toDtoPublic)
+						.collect(Collectors.toList())
 				)
 				.licenceTypes(List.copyOf(ent.getLicenceTypes()))
 				.qualifications(
@@ -166,7 +165,6 @@ public class TransformAccount {
 	public static AccountDto toDto(Account ent) {
 		if ( ent == null ) return null;
 		AccountDto dto = TransformAccount.toDtoMin(ent);
-		dto.setLegal(TransformLegal.toDto(ent.getLegal()));
 		dto.setLicenceTypes(new ArrayList<>(ent.getLicenceTypes()));
 		if ( ent.getAvailabilityConfig() != null ) {
 			dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
@@ -226,7 +224,6 @@ public class TransformAccount {
 		entNew.setBio(!StringUtils.isEmpty(dto.getBio()) ? dto.getBio() : ent.getBio());
 		entNew.setPhone(TransformPhone.update(dto.getPhone(), ent.getPhone()));
 		entNew.setBirthday(dto.getBirthday() != null ? dto.getBirthday() : ent.getBirthday());
-		entNew.setLegal(dto.getLegal() != null ? TransformLegal.copyFromDto(dto.getLegal(), ent.getLegal()) : ent.getLegal());
 
 		entNew.setUsers(ent.getUsers());
 		entNew.setLicenceTypes(!ListUtils.isEmpty(dto.getLicenceTypes()) ? new HashSet<>(dto.getLicenceTypes()) : ent.getLicenceTypes());
@@ -285,11 +282,11 @@ public class TransformAccount {
 
 		if ( !ListUtils.isEmpty(ent.getFiles()) ) {
 			dto.setPhotos(
-					ent.getFiles()
-							.stream()
-							.filter(file -> SkippitFile.getImagesTypes().contains(file.getContentType()))
-							.map(TransformFile::toDto)
-							.collect(Collectors.toList())
+				ent.getFiles()
+					.stream()
+					.filter(file -> SkippitFile.getImagesTypes().contains(file.getContentType()))
+					.map(TransformFile::toDto)
+					.collect(Collectors.toList())
 			);
 		}
 
