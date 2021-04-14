@@ -1,6 +1,7 @@
 package com.tnt.skipper.model.general;
 
 import com.tnt.skipper.model.base.BaseModel;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -16,8 +17,9 @@ import javax.persistence.Table;
  * @author TnT
  */
 @Data
-@EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
+@AllArgsConstructor
+@EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "skp_tag", indexes = {
 		@Index(columnList = "id", name = "tag_id_idx")
@@ -35,4 +37,14 @@ public class Tag extends BaseModel {
 
 	@Column(unique = true)
 	private String title;
+
+	/**
+	 * Constructor
+	 * @param id Tag id
+	 * @param title Tag title
+	 */
+	public Tag(Long id, String title) {
+		this.id = id;
+		this.title = title;
+	}
 }

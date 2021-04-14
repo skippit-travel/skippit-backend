@@ -5,6 +5,7 @@ import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.email.EmailEvent;
 import com.tnt.skipper.model.email.EmailTemplate;
 import com.tnt.skipper.model.email.EmailTranslation;
+import com.tnt.skipper.model.general.Tag;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.role.PermissionEnum;
@@ -14,6 +15,7 @@ import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.service.area.AreaGroupService;
 import com.tnt.skipper.service.area.AreaService;
 import com.tnt.skipper.service.email.EmailTemplateService;
+import com.tnt.skipper.service.general.TagService;
 import com.tnt.skipper.service.language.LanguageService;
 import com.tnt.skipper.service.licence.LicenceService;
 import com.tnt.skipper.service.role.RoleService;
@@ -32,6 +34,7 @@ import java.util.Set;
 @ConditionalOnProperty(prefix = "skippit", name = "database.initialize", havingValue = "true")
 public class InitializeDatabase {
 
+	private final TagService tagService;
 	private final RoleService roleService;
 	private final UserService userService;
 	private final AreaService areaService;
@@ -43,6 +46,7 @@ public class InitializeDatabase {
 
 	/**
 	 *
+	 * @param tagService TagService
 	 * @param roleService RoleService
 	 * @param userService UserService
 	 * @param areaService AreaService
@@ -54,6 +58,7 @@ public class InitializeDatabase {
 	 */
 	@Autowired
 	public InitializeDatabase(
+			TagService tagService,
 			RoleService roleService,
 			UserService userService,
 			AreaService areaService,
@@ -63,6 +68,7 @@ public class InitializeDatabase {
 			EmailTemplateService emailTemplateService,
 			UserDetailsService userDetailsService
 	) {
+		this.tagService = tagService;
 		this.roleService = roleService;
 		this.userService = userService;
 		this.areaService = areaService;
@@ -76,6 +82,7 @@ public class InitializeDatabase {
 		this.initializeLang();
 		this.initializeLicence();
 		this.initializeAreas();
+		this.initializeTags();
 		this.initializeUsers();
 		this.initializeEmailTemplates();
 	}
@@ -122,6 +129,14 @@ public class InitializeDatabase {
 
 		Area mykonos = new Area(1L, "area.mykonos", cyclades);
 		areaService.save(Collections.singletonList(mykonos));
+	}
+
+	private void initializeTags() {
+		Tag party = new Tag(1L, "Party");
+		Tag relax = new Tag(2L, "Relax");
+		Tag adventure = new Tag(3L, "Adventure");
+		Tag nightSailing = new Tag(4L, "Night Sailing");
+		tagService.save(Arrays.asList(party, relax, adventure, nightSailing));
 	}
 
 	private void initializeEmailTemplates() {
