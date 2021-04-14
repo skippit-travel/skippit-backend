@@ -70,13 +70,13 @@ skippit:
       twitter:
         consumer-key: Yxve5K45Gttl2Vgan5Ht5l9xU
         consumer-secret: GQjPWE0iYdRLudeyet8eyukXKDcSExRjwCt8V60QT9Pghovfyo
-        login-callback: https://local.skippit.com/auth/login/twitter
-        link-callback: https://local.skippit.com/auth/link/twitter
+        login-callback: https://skippit.herokuapp.com/auth/login/twitter
+        link-callback: https://skippit.herokuapp.com/auth/link/twitter
       google:
         consumer-id: 917568365304-lsl48p07l8hn6pkdv2apmmfcke42uv4l.apps.googleusercontent.com
         consumer-secret: tmzAxRdTl88M9S1K849G-Iwz
-        login-callback: https://skippit.herokuapp.com//auth/login/google
-        link-callback: https://skippit.herokuapp.com//auth/link/google
+        login-callback: https://skippit.herokuapp.com/auth/login/google
+        link-callback: https://skippit.herokuapp.com/auth/link/google
     client:
       web-react:
         client-id: web-react
