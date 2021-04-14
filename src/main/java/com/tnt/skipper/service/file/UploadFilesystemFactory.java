@@ -13,7 +13,7 @@ import java.util.Map;
  */
 @Service(UploadFilesystemFactory.SPRING_KEY)
 public class UploadFilesystemFactory {
-	public static final String SPRING_KEY = "com.tnt.skipper.service.file.UploadFactory";
+	public static final String SPRING_KEY = "com.tnt.skipper.service.file.UploadFilesystemFactory";
 
 	private static final Map<SkippitFile.ContentType, UploadFilesystemService> cache = new EnumMap<>(SkippitFile.ContentType.class);
 

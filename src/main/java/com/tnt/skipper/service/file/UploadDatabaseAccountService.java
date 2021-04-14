@@ -15,9 +15,9 @@ import java.util.UUID;
 /**
  * @author TnT
  */
-@Service(UploadDatabaseProfileService.SPRING_KEY)
-public class UploadDatabaseProfileService implements UploadDatabaseService {
-	public static final String SPRING_KEY = "com.tnt.skipper.service.file.image.UploadDatabaseProfileService";
+@Service(UploadDatabaseAccountService.SPRING_KEY)
+public class UploadDatabaseAccountService implements UploadDatabaseService {
+	public static final String SPRING_KEY = "com.tnt.skipper.service.file.image.UploadDatabaseAccountService";
 
 	private final AccountService accountService;
 	private final SkippitFileService skippitFileService;
@@ -28,7 +28,7 @@ public class UploadDatabaseProfileService implements UploadDatabaseService {
 	 * @param accountService AccountService
 	 * @param skippitFileService SkippitFileService
 	 */
-	public UploadDatabaseProfileService(AccountService accountService, SkippitFileService skippitFileService) {
+	public UploadDatabaseAccountService(AccountService accountService, SkippitFileService skippitFileService) {
 		this.accountService = accountService;
 		this.skippitFileService = skippitFileService;
 	}
@@ -38,7 +38,7 @@ public class UploadDatabaseProfileService implements UploadDatabaseService {
 		return Arrays.asList(
 				UploadType.CV,
 				UploadType.LICENCE,
-				UploadType.PROFILE
+				UploadType.ACCOUNT
 		);
 	}
 

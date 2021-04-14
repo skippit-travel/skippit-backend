@@ -15,6 +15,9 @@ import lombok.experimental.SuperBuilder;
 
 import java.util.List;
 
+/**
+ * @author TnT
+ */
 @Data
 @SuperBuilder
 @EqualsAndHashCode(callSuper = true)
@@ -22,8 +25,6 @@ public class SkipperDto extends BaseModelDto {
 	private String name;
 	private String bio;
 	private Boolean firstAid;
-	private List<FileDto> photos;
-	private List<FileDto> documents;
 	private List<Licence> licences;
 	private List<AccountType> types;
 	private List<Language> languages;
@@ -31,5 +32,9 @@ public class SkipperDto extends BaseModelDto {
 	private List<LicenceType> licenceTypes;
 	private List<QualificationDto> qualifications;
 	private List<TagDto> tags;
+	private FileDto cv;
+	private FileDto userPhoto;
+	private List<FileDto> licencePhotos;
+	private List<FileDto> galleryPhotos;
 	private Boolean requireApproval;
 }

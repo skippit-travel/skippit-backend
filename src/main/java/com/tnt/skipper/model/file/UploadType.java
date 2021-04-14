@@ -6,6 +6,6 @@ package com.tnt.skipper.model.file;
 public enum UploadType {
     CV,
     USER,
-    PROFILE,
+    ACCOUNT,
     LICENCE
 }

@@ -37,7 +37,7 @@ public class UploadDatabaseUserService implements UploadDatabaseService {
 
 	@Override
 	public List<UploadType> getUploadTypes() {
-		return Collections.singletonList(UploadType.PROFILE);
+		return Collections.singletonList(UploadType.USER);
 	}
 
 	@Override

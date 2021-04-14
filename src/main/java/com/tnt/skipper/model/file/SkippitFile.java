@@ -17,9 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- *
  * @author TnT
- *
  */
 @Data
 @ToString(exclude = { "userDetails", "account" })

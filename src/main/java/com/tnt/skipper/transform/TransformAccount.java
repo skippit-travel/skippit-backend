@@ -6,8 +6,8 @@ import com.tnt.skipper.dto.account.business.SkipperDto;
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.area.AreaGroup;
-import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.file.UploadType;
+import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.book.BusinessAccountPricingService;
 import com.tnt.skipper.service.book.PricingService;
 import com.tnt.skipper.service.book.PricingServiceFactory;
@@ -32,7 +32,7 @@ public class TransformAccount {
 	private TransformAccount() {}
 
 	public static AccountTeaserDto toAccountTeaser(Account ent, List<LocalDate> days) {
-
+		User user = ent.getUsers().iterator().next();
 		PricingService pricingService = PricingServiceFactory.get(BusinessAccountPricingService.class);
 		Long eurocents = !days.isEmpty()
 				? pricingService.calculate(ent.getAvailabilityConfig().getAvailabilities(), days)
@@ -40,12 +40,10 @@ public class TransformAccount {
 
 		return AccountTeaserDto.builder()
 				.id(ent.getId())
-				.name(ent.getUsers().iterator().next().getName())
+				.name(user.getName())
 				.types(new ArrayList<>(ent.getTypes()))
-				.profilePhoto(
-					ent.getFiles()
+				.userPhoto(user.getUserDetails().getPhotos()
 						.stream()
-						.filter(photo -> UploadType.PROFILE.equals(photo.getUploadType()))
 						.findFirst()
 						.map(TransformFile::toDto)
 						.orElse(null)
@@ -82,29 +80,16 @@ public class TransformAccount {
 	 * @return The transformed SkipperDto
 	 */
 	public static SkipperDto toSkipper(Account ent) {
+		User user = ent.getUsers().iterator().next();
 		return SkipperDto
 				.builder()
 				.id(ent.getId())
 				.insertedAt(ent.getInsertedAt())
-				.name(ent.getUsers().iterator().next().getName())
+				.name(user.getName())
 				.bio(ent.getBio())
 				.types(List.copyOf(ent.getTypes()))
 				.languages(List.copyOf(ent.getLanguages()))
 				.requireApproval(ent.getAvailabilityConfig().getRequireApproval())
-				.photos(
-					ent.getFiles()
-						.stream()
-						.filter(file -> SkippitFile.getImagesTypes().contains(file.getContentType()))
-						.map(TransformFile::toDto)
-						.collect(Collectors.toList())
-				)
-				.documents(
-					ent.getFiles()
-						.stream()
-						.filter(file -> SkippitFile.getDocumentTypes().contains(file.getContentType()))
-						.map(TransformFile::toDto)
-						.collect(Collectors.toList())
-				)
 				.areaGroups(
 					ent.getAreaGroups()
 						.stream()
@@ -122,6 +107,31 @@ public class TransformAccount {
 					ent.getTags()
 						.stream()
 						.map(TransformTag::toDto)
+						.collect(Collectors.toList())
+				)
+				.cv(ent.getFiles()
+						.stream()
+						.filter(file -> UploadType.CV.equals(file.getUploadType()))
+						.findFirst()
+						.map(TransformFile::toDto)
+						.orElse(null)
+				)
+				.userPhoto(user.getUserDetails().getPhotos()
+						.stream()
+						.findFirst()
+						.map(TransformFile::toDto)
+						.orElse(null)
+				)
+				.licencePhotos(ent.getFiles()
+						.stream()
+						.filter(file -> UploadType.LICENCE.equals(file.getUploadType()))
+						.map(TransformFile::toDto)
+						.collect(Collectors.toList())
+				)
+				.galleryPhotos(ent.getFiles()
+						.stream()
+						.filter(file -> UploadType.ACCOUNT.equals(file.getUploadType()))
+						.map(TransformFile::toDto)
 						.collect(Collectors.toList())
 				)
 				.build();
@@ -152,7 +162,7 @@ public class TransformAccount {
 		dto.setPhone(TransformPhone.toDto(ent.getPhone()));
 		dto.setBirthday(ent.getBirthday());
 		dto.setTypes(new ArrayList<>(ent.getTypes()));
-		dto.setFirstName(ent.getUsers().iterator().next().getName());
+		dto.setName(ent.getUsers().iterator().next().getName());
 		return dto;
 	}
 
@@ -184,17 +194,22 @@ public class TransformAccount {
 			dto.setAreaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDtoPublic).collect(Collectors.toList()));
 		}
 		if ( !ListUtils.isEmpty(ent.getFiles()) ) {
-			dto.setPhotos(
-				ent.getFiles()
+			dto.setCv(ent.getFiles()
 					.stream()
-					.filter(file -> SkippitFile.getImagesTypes().contains(file.getContentType()))
+					.filter(file -> UploadType.CV.equals(file.getUploadType()))
+					.findFirst()
+					.map(TransformFile::toDto)
+					.orElse(null)
+			);
+			dto.setLicencePhotos(ent.getFiles()
+					.stream()
+					.filter(file -> UploadType.LICENCE.equals(file.getUploadType()))
 					.map(TransformFile::toDto)
 					.collect(Collectors.toList())
 			);
-			dto.setDocuments(
-				ent.getFiles()
+			dto.setGalleryPhotos(ent.getFiles()
 					.stream()
-					.filter(file -> SkippitFile.getDocumentTypes().contains(file.getContentType()))
+					.filter(file -> UploadType.ACCOUNT.equals(file.getUploadType()))
 					.map(TransformFile::toDto)
 					.collect(Collectors.toList())
 			);
@@ -279,17 +294,6 @@ public class TransformAccount {
 		AccountDto dto = new AccountDto();
 		dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
 		dto.setTypes(new ArrayList<>(ent.getTypes()));
-
-		if ( !ListUtils.isEmpty(ent.getFiles()) ) {
-			dto.setPhotos(
-				ent.getFiles()
-					.stream()
-					.filter(file -> SkippitFile.getImagesTypes().contains(file.getContentType()))
-					.map(TransformFile::toDto)
-					.collect(Collectors.toList())
-			);
-		}
-
 		return dto;
 	}
 }

@@ -1,13 +1,11 @@
 package com.tnt.skipper.service.account;
 
-import com.tnt.skipper.dto.account.business.AccountDto;
 import com.tnt.skipper.dto.account.business.AccountTeaserDto;
 import com.tnt.skipper.dto.filters.PageFilters;
 import com.tnt.skipper.dto.filters.SearchFilters;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.account.assoc.UserAccountAssoc;
 import com.tnt.skipper.model.base.Status;
-import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.account.AccountRepository;
 import com.tnt.skipper.repository.account.assoc.UserAccountAssocRepository;
 import com.tnt.skipper.service.AbstractService;
@@ -17,10 +15,6 @@ import com.tnt.skipper.specifications.search.SearchAccountSpecs;
 import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.utils.DateUtils;
 import com.tnt.skipper.utils.ListUtils;
-import com.tnt.skipper.validation.account.AccountBasicsValidation;
-import com.tnt.skipper.validation.account.AccountCharacteristicsValidation;
-import com.tnt.skipper.validation.account.AccountLicenceValidation;
-import com.tnt.skipper.validation.account.AccountPhotosValidation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,23 +26,20 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
-import javax.validation.ConstraintViolation;
-import javax.validation.Validator;
 import java.time.LocalDate;
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- *
  * @author TnT
- *
  */
 @Service(AccountService.SPRING_KEY)
 public class AccountService extends AbstractService<Account, AccountRepository> {
 	public static final String SPRING_KEY = "com.tnt.skipper.service.account.business.AccountService";
 	private final Logger logger = LoggerFactory.getLogger(AccountService.class);
 
-	private final Validator validator;
 	private final AccountRepository businessAccountRepo;
 	private final UserAccountAssocRepository userAccountAssocRepo;
 	private final AccountAssocsService accountAssocsService;
@@ -58,7 +49,6 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * Constructor
 	 *
 	 * @param repo BusinessAccountRepository
-	 * @param validator Validator
 	 * @param businessAccountRepo BusinessAccountRepository
 	 * @param userAccountAssocRepo UserBusinessAccountAssocRepository
 	 * @param accountAssocsService BusinessAccountAssocsService
@@ -66,13 +56,11 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	@Autowired
 	public AccountService(
 			AccountRepository repo,
-			Validator validator,
 			AccountRepository businessAccountRepo,
 			UserAccountAssocRepository userAccountAssocRepo,
 			AccountAssocsService accountAssocsService
 	) {
 		super(repo);
-		this.validator = validator;
 		this.businessAccountRepo = businessAccountRepo;
 		this.userAccountAssocRepo = userAccountAssocRepo;
 		this.accountAssocsService = accountAssocsService;
@@ -190,36 +178,6 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 */
 	public void updateStatus(Long id, Status status) {
 		getRepo().updateStatus(id, status);
-	}
-
-	/**
-	 *
-	 * @param account
-	 */
-	public void validateAndUpdateStatus(Account account) {
-
-		// Find user for account
-		UserAccountAssoc assoc = userAccountAssocRepo.findByAccountId(account.getId());
-		User user = assoc.getUser();
-
-		// Transform entity to dto
-		AccountDto dto = TransformAccount.toDto(account);
-		dto.setFirstName(user.getUserDetails().getFirstName());
-		dto.setLastName(user.getUserDetails().getLastName());
-
-		// If no validation errors set status to ACTIVE
-		Set<ConstraintViolation<AccountDto>> errors = validator.validate(
-				dto,
-				AccountBasicsValidation.class,
-				AccountPhotosValidation.class,
-				AccountLicenceValidation.class,
-				AccountCharacteristicsValidation.class);
-		if ( ListUtils.isEmpty(errors) ) {
-			updateStatus(account.getId(), Status.ACTIVE);
-		}
-		else {
-			updateStatus(account.getId(), Status.PENDING);
-		}
 	}
 
 	/**

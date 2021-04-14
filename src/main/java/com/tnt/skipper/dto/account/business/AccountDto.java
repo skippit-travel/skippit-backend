@@ -13,20 +13,16 @@ import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.validation.account.AccountBasicsValidation;
 import com.tnt.skipper.validation.account.AccountCharacteristicsValidation;
 import com.tnt.skipper.validation.account.AccountLicenceValidation;
-import com.tnt.skipper.validation.account.AccountPhotosValidation;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
-import javax.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
 
 /**
- *
  * @author TnT
- *
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -36,14 +32,6 @@ public class AccountDto extends BaseModelDto {
 	private Status status = Status.PENDING;
 
 	private String name;
-
-	@Size(min = 2, message = "validation.error.firstName.short")
-	@NotEmpty(message = "validation.error.firstName.null", groups = {AccountBasicsValidation.class})
-	private String firstName;
-
-	@Size(min = 2, message = "validation.error.lastName.short")
-	@NotEmpty(message = "validation.error.lastName.null", groups = {AccountBasicsValidation.class})
-	private String lastName;
 
 	@NotEmpty(message = "validation.error.bio.null", groups = {AccountBasicsValidation.class})
 	private String bio;
@@ -60,10 +48,6 @@ public class AccountDto extends BaseModelDto {
 	@NotEmpty(message = "validation.error.qualifications.null", groups = {AccountBasicsValidation.class})
 	private List<QualificationDto> qualifications;
 
-	@NotEmpty(message = "validation.error.photos.null", groups = {AccountPhotosValidation.class})
-	private List<FileDto> photos;
-	private List<FileDto> documents;
-
 	@NotEmpty(message = "validation.error.types.null", groups = {AccountCharacteristicsValidation.class})
 	private List<AccountType> types;
 
@@ -75,7 +59,10 @@ public class AccountDto extends BaseModelDto {
 
 	private List<TagDto> tags;
 
+	private FileDto cv;
+	private List<FileDto> licencePhotos;
+	private List<FileDto> galleryPhotos;
+
 	private Boolean requireApproval;
 	private Long eurocents;
-	private LegalDto legal = new LegalDto();
 }

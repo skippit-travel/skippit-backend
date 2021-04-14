@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * @author TnT
  */
-public interface UploadDatabaseService {
+interface UploadDatabaseService {
 	List<UploadType> getUploadTypes();
 	SkippitFile writeToDatabase(AuthUser authUser, UploadType uploadType, SkippitFile.ContentType contentType, MultipartFile file);
 }

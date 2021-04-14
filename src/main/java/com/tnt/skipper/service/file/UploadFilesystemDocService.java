@@ -39,7 +39,7 @@ public class UploadFilesystemDocService implements UploadFilesystemService {
 
 		// Write document to file system
 		String path = FileUtils.createDirectory(docsBasePath, filename);
-		String docPath = path + "/" + filename;
+		String docPath = path + filename;
 		String extension = getExtension(multipartFile.getContentType());
 		Files.write(Paths.get(docPath + extension), multipartFile.getBytes());
 	}

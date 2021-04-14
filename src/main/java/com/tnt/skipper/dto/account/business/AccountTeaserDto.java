@@ -14,9 +14,7 @@ import lombok.experimental.SuperBuilder;
 import java.util.List;
 
 /**
- *
  * @author TnT
- *
  */
 @Data
 @NoArgsConstructor
@@ -27,6 +25,6 @@ import java.util.List;
 public class AccountTeaserDto extends BaseModelDto {
 	private String name;
 	private List<AccountType> types;
-	private FileDto profilePhoto;
+	private FileDto userPhoto;
 	private OfferDto offer;
 }
