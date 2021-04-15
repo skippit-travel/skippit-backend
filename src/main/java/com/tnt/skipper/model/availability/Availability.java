@@ -2,6 +2,7 @@ package com.tnt.skipper.model.availability;
 
 import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.Where;
@@ -11,11 +12,10 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- *
  * @author TnT
- *
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "skp_availability",
 		indexes = {

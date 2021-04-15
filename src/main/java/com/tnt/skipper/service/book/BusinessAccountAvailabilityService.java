@@ -1,6 +1,7 @@
 package com.tnt.skipper.service.book;
 
 import com.tnt.skipper.model.availability.Availability;
+import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.service.availability.AvailabilityService;
 import com.tnt.skipper.specifications.availability.AvailabilitySpec;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,12 +9,11 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
 
 /**
- *
  * @author TnT
- *
  */
 @Service(BusinessAccountAvailabilityService.SPRING_KEY)
 public class BusinessAccountAvailabilityService implements CheckAvailabilityService {
@@ -29,6 +29,11 @@ public class BusinessAccountAvailabilityService implements CheckAvailabilityServ
     @Autowired
     public BusinessAccountAvailabilityService(AvailabilityService availabilityService) {
         this.availabilityService = availabilityService;
+    }
+
+    @Override
+    public List<Product> getTypes() {
+        return Collections.singletonList(Product.SKIPPER);
     }
 
     /**

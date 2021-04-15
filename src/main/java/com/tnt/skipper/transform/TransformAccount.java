@@ -7,8 +7,8 @@ import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.file.UploadType;
+import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.book.BusinessAccountPricingService;
 import com.tnt.skipper.service.book.PricingService;
 import com.tnt.skipper.service.book.PricingServiceFactory;
 import com.tnt.skipper.transform.general.TransformTag;
@@ -33,8 +33,8 @@ public class TransformAccount {
 
 	public static AccountTeaserDto toAccountTeaser(Account ent, List<LocalDate> days) {
 		User user = ent.getUsers().iterator().next();
-		PricingService pricingService = PricingServiceFactory.get(BusinessAccountPricingService.class);
-		Long eurocents = !days.isEmpty()
+		PricingService pricingService = PricingServiceFactory.get(Product.SKIPPER);
+		OfferDto offer = !days.isEmpty()
 				? pricingService.calculate(ent.getAvailabilityConfig().getAvailabilities(), days)
 				: null;
 
@@ -48,7 +48,7 @@ public class TransformAccount {
 						.map(TransformFile::toDto)
 						.orElse(null)
 				)
-				.offer(new OfferDto(eurocents))
+				.offer(offer)
 				.build();
 	}
 
