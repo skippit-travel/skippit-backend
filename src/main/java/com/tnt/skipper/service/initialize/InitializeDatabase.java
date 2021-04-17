@@ -24,10 +24,13 @@ import com.tnt.skipper.service.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
 @Service
+@Transactional(propagation= Propagation.REQUIRED)
 @ConditionalOnProperty(prefix = "skippit", name = "database.initialize", havingValue = "true")
 public class InitializeDatabase {
 

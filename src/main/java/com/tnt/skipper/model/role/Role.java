@@ -9,7 +9,6 @@ import org.hibernate.annotations.Parameter;
 
 import javax.persistence.*;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 /**
@@ -45,10 +44,7 @@ public class Role extends BaseModel {
         @Column
         private String description;
 
-        @OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "role")
-        private List<RolePermissionAssoc> permissionAssocs;
-
-        @ElementCollection(targetClass = PermissionEnum.class)
+        @ElementCollection(targetClass = PermissionEnum.class, fetch = FetchType.EAGER)
         @CollectionTable(name = "skp_role_permission_assoc", joinColumns = @JoinColumn(name = "role_fk"))
         @Column(name = "permission", nullable = false)
         @Enumerated(EnumType.STRING)
