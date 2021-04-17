@@ -25,10 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Locale;
-import java.util.Set;
+import java.util.*;
 
 @Service
 @ConditionalOnProperty(prefix = "skippit", name = "database.initialize", havingValue = "true")
@@ -191,12 +188,12 @@ public class InitializeDatabase {
 		UserDetails billBusinessDetails = new UserDetails(5L, "Vasilis", "Kortsimelidis");
 		UserDetails billUserDetails = new UserDetails(6L, "Vasilis", "Kortsimelidis");
 
-		User thanosAdmin = new User(1L, Collections.singleton(admin), "thanos.tourik@gmail.com", password, thanosAdminDetails);
-		User thanosBusiness = new User(2L, Collections.singleton(business), "thanos.tourik+business@gmail.com", password, thanosBusinessDetails);
+		User thanosAdmin = new User(1L, new HashSet<>(Arrays.asList(user, admin)), "thanos.tourik@gmail.com", password, thanosAdminDetails);
+		User thanosBusiness = new User(2L, new HashSet<>(Arrays.asList(user, business)), "thanos.tourik+business@gmail.com", password, thanosBusinessDetails);
 		User thanosUser = new User(3L, Collections.singleton(user), "thanos.tourik+user@gmail.com", password, thanosUserDetails);
 
-		User billAdmin = new User(4L, Collections.singleton(admin), "vaskort@gmail.com", password, billAdminDetails);
-		User billBusiness = new User(5L, Collections.singleton(business), "vaskort+business@gmail.com", password, billBusinessDetails);
+		User billAdmin = new User(4L, new HashSet<>(Arrays.asList(user, admin)), "vaskort@gmail.com", password, billAdminDetails);
+		User billBusiness = new User(5L, new HashSet<>(Arrays.asList(user, business)), "vaskort+business@gmail.com", password, billBusinessDetails);
 		User billUser = new User(6L, Collections.singleton(user), "vaskort+user@gmail.com", password, billUserDetails);
 
 		userDetailsService.save(Arrays.asList(
