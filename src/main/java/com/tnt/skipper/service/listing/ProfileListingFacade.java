@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -74,5 +75,18 @@ public class ProfileListingFacade {
 		logger.info("Update account with id: {}", account.getId());
 
 		return account;
+	}
+
+	/**
+	 * Edit account bio
+	 * @param user User id
+	 * @param bio New bio
+	 */
+	public void editBio(Long user, String bio) {
+		var userAccountAssoc = userAccountAssocRepository.findByUserId(user);
+		var account = userAccountAssoc.getAccount();
+
+		account.setBio(StringUtils.trimWhitespace(bio));
+		accountService.save(account);
 	}
 }
