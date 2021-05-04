@@ -53,6 +53,7 @@ public class ProfileListingRest {
 	 * @return The update basics response
 	 */
 	@PutMapping
+	// TODO: Check status before save to be in state DRAFT. Check it in the saved object instead of the dto
 	public ResponseEntity<Object> save(
 			@CurrentUser AuthUser authUser,
 			@RequestBody @Valid AccountDto dto
