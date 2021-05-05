@@ -235,7 +235,6 @@ public class TransformAccount {
 	 */
 	public static Account copyFromDto(AccountDto dto, Account ent) {
 		Account entNew = ent;
-		entNew.setId(ent.getId());
 		entNew.setBio(!StringUtils.isEmpty(dto.getBio()) ? dto.getBio() : ent.getBio());
 		entNew.setPhone(TransformPhone.update(dto.getPhone(), ent.getPhone()));
 		entNew.setBirthday(dto.getBirthday() != null ? dto.getBirthday() : ent.getBirthday());

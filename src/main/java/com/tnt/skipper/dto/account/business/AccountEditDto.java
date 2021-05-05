@@ -42,7 +42,7 @@ public class AccountEditDto {
 	@NotEmpty(message = "validation.error.languages.null", groups = {AccountEditLanguagesValidation.class})
 	private List<Language> languages;
 
-	@NotEmpty(message = "validation.error.areaGroups.null", groups = {AccountEditAreaGroupValidation.class})
+	@NotEmpty(message = "validation.error.areaGroups.null", groups = {AccountEditAreasValidation.class})
 	private List<AreaGroupDto> areaGroups;
 
 	private List<TagDto> tags;

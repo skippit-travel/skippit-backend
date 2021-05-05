@@ -2,20 +2,25 @@ package com.tnt.skipper.rest.business.listing;
 
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
-import com.tnt.skipper.dto.account.business.AccountDto;
+import com.tnt.skipper.dto.account.business.AccountEditDto;
 import com.tnt.skipper.service.listing.ProfileListingFacade;
+import com.tnt.skipper.validation.account.AccountEditAreasValidation;
+import com.tnt.skipper.validation.account.AccountEditBioValidation;
+import com.tnt.skipper.validation.account.AccountEditLanguagesValidation;
+import com.tnt.skipper.validation.account.AccountEditTagsValidation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import javax.validation.Valid;
 import java.io.Serializable;
 
 /**
- *
  * @author TnT
- *
  */
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/business/listing/profile")
@@ -36,10 +41,40 @@ public class ProfileListingEditRest {
 	@PutMapping("/bio")
 	public ResponseEntity<Serializable> editBio(
 			@CurrentUser AuthUser authUser,
-			@RequestBody @Valid AccountDto dto
+			@RequestBody @Validated(AccountEditBioValidation.class) AccountEditDto dto
 	) {
-		logger.info("Edit profile, user id: {}", authUser.getId());
+		logger.info("Edit profile bio, user id: {}", authUser.getId());
 		profileListingFacade.editBio(authUser.getId(), dto.getBio());
+		return ResponseEntity.ok("");
+	}
+
+	@PutMapping("/languages")
+	public ResponseEntity<Serializable> editLanguages(
+			@CurrentUser AuthUser authUser,
+			@RequestBody @Validated(AccountEditLanguagesValidation.class) AccountEditDto dto
+	) {
+		logger.info("Edit profile languages, user id: {}", authUser.getId());
+		profileListingFacade.editLanguages(authUser.getId(), dto.getLanguages());
+		return ResponseEntity.ok("");
+	}
+
+	@PutMapping("/areas")
+	public ResponseEntity<Serializable> editAreas(
+			@CurrentUser AuthUser authUser,
+			@RequestBody @Validated(AccountEditAreasValidation.class) AccountEditDto dto
+	) {
+		logger.info("Edit profile working areas, user id: {}", authUser.getId());
+		profileListingFacade.editAreas(authUser.getId(), dto.getAreaGroups());
+		return ResponseEntity.ok("");
+	}
+
+	@PutMapping("/tags")
+	public ResponseEntity<Serializable> editTags(
+			@CurrentUser AuthUser authUser,
+			@RequestBody @Validated(AccountEditTagsValidation.class) AccountEditDto dto
+	) {
+		logger.info("Edit profile tags, user id: {}", authUser.getId());
+		profileListingFacade.editTags(authUser.getId(), dto.getTags());
 		return ResponseEntity.ok("");
 	}
 }

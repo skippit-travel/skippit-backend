@@ -1,12 +1,18 @@
 package com.tnt.skipper.service.listing;
 
 import com.tnt.skipper.dto.account.business.AccountDto;
+import com.tnt.skipper.dto.area.AreaGroupDto;
+import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.account.assoc.UserAccountAssoc;
+import com.tnt.skipper.model.area.AreaGroup;
+import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.account.assoc.UserAccountAssocRepository;
 import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.transform.TransformAccount;
+import com.tnt.skipper.transform.TransformBase;
+import com.tnt.skipper.transform.general.TransformTag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +21,8 @@ import org.springframework.util.StringUtils;
 
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  *
@@ -79,6 +87,7 @@ public class ProfileListingFacade {
 
 	/**
 	 * Edit account bio
+	 *
 	 * @param user User id
 	 * @param bio New bio
 	 */
@@ -87,6 +96,58 @@ public class ProfileListingFacade {
 		var account = userAccountAssoc.getAccount();
 
 		account.setBio(StringUtils.trimWhitespace(bio));
+		accountService.save(account);
+	}
+
+	/**
+	 * Edit languages
+	 *
+	 * @param user User id
+	 * @param languages List of languages
+	 */
+	public void editLanguages(Long user, List<Language> languages) {
+		var userAccountAssoc = userAccountAssocRepository.findByUserId(user);
+		var account = userAccountAssoc.getAccount();
+
+		account.setLanguages(new HashSet<>(languages));
+		accountService.save(account);
+	}
+
+	/**
+	 * Edit working areas
+	 *
+	 * @param user User id
+	 * @param areas List of area groups
+	 */
+	public void editAreas(Long user, List<AreaGroupDto> areas) {
+		var userAccountAssoc = userAccountAssocRepository.findByUserId(user);
+		var account = userAccountAssoc.getAccount();
+
+		account.setAreaGroups(
+			areas
+				.stream()
+				.map(ag -> TransformBase.fromDto(new AreaGroup(), ag))
+				.collect(Collectors.toSet())
+		);
+		accountService.save(account);
+	}
+
+	/**
+	 * Edit languages
+	 *
+	 * @param user User id
+	 * @param tags List of tags
+	 */
+	public void editTags(Long user, List<TagDto> tags) {
+		var userAccountAssoc = userAccountAssocRepository.findByUserId(user);
+		var account = userAccountAssoc.getAccount();
+
+		account.setTags(
+				tags
+				.stream()
+				.map(TransformTag::fromDto)
+				.collect(Collectors.toSet())
+		);
 		accountService.save(account);
 	}
 }
