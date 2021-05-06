@@ -4,6 +4,8 @@ import com.tnt.skipper.dto.availability.AvailabilityItemDto;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityItem;
 
+import java.time.LocalDate;
+
 /**
  *
  * @author Tnt
@@ -15,6 +17,19 @@ public class TransformAvailabilityItem {
 	 * Private constructor to hide the public implicit one
 	 */
 	private TransformAvailabilityItem() {}
+
+	/**
+	 * Create new AvailabilityItem
+	 *
+	 * @param day LocalDate
+	 * @return New AvailabilityItem
+	 */
+	public static AvailabilityItem get(LocalDate day, Availability availability) {
+		var item = new AvailabilityItem();
+		item.setDate(day);
+		item.setAvailability(availability);
+		return item;
+	}
 
 	/**
 	 * Transform AvailabilityItemDto to AvailabilityItem

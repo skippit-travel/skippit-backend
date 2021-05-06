@@ -73,24 +73,6 @@ public class User extends BaseModel {
     )
     private Set<Role> roles = new HashSet<>();
 
-    /**
-     * Constructor
-     *
-     * @param id The user's id
-     * @param roles The user's roles
-     * @param email The user's email
-     * @param password The user's password hashed
-     * @param userDetails The user's details
-     */
-    public User(Long id, Set<Role> roles, String email, String password, UserDetails userDetails) {
-        this.id = id;
-        this.roles = roles;
-        this.credentials.setEmail(email);
-        this.credentials.setPassword(password);
-        this.passwordLastChanged = LocalDate.now();
-        this.userDetails = userDetails;
-    }
-
     public String getName() {
         if ( !StringUtils.isEmpty(userDetails.getFirstName()) && !StringUtils.isEmpty(userDetails.getLastName()) ) {
             return userDetails.getFirstName() + " " + userDetails.getLastName().charAt(0) + ".";

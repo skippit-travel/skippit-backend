@@ -11,6 +11,23 @@ import com.tnt.skipper.model.user.UserDetails;
 public class TransformUserDetails {
 
 	/**
+	 * Private constructor to hide the public implicit one
+	 */
+	private TransformUserDetails() {}
+
+	public static UserDetails get(String firstName, String lastName) {
+		return TransformUserDetails.get(null, firstName, lastName);
+	}
+
+	public static UserDetails get(Long id, String firstName, String lastName) {
+		var details = new UserDetails();
+		details.setId(id);
+		details.setFirstName(firstName);
+		details.setLastName(lastName);
+		return details;
+	}
+
+	/**
 	 *
 	 * @param dto
 	 * @return

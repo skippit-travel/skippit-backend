@@ -47,17 +47,4 @@ public class UserDetails extends BaseModel {
     @OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "userDetails")
     @Where(clause = "status = 'ACTIVE'")
     private Set<SkippitFile> photos = new HashSet<>();
-
-    /**
-     * Constructor
-     *
-     * @param id The user details id
-     * @param firstName The user's first name
-     * @param lastName The user's last name
-     */
-    public UserDetails(Long id, String firstName, String lastName) {
-        this.id = id;
-        this.firstName = firstName;
-        this.lastName = lastName;
-    }
 }

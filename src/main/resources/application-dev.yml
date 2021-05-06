@@ -46,8 +46,9 @@ spring:
           jwk-set-uri: http://localhost:8080/.well-known/jwks.json
 
 skippit:
-  database:
-    initialize: false
+  initialize:
+    database: false
+    dummy: false
   oauth2:
     authorization-server:
       access-token-validity: 600

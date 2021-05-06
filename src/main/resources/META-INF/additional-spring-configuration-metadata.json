@@ -1,9 +1,14 @@
 {
 	"properties": [
 		{
-			"name": "skippit.database.initialize",
-			"type": "java.lang.String",
-			"description": "Description for skippit.database.initialize."
+			"name": "skippit.initialize.database",
+			"type": "java.lang.Boolean",
+			"description": "Description for skippit.initialize.database."
+		},
+		{
+			"name": "skippit.initialize.dummy",
+			"type": "java.lang.Boolean",
+			"description": "Description for skippit.initialize.dummy."
 		},
 		{
 			"name": "skippit.oauth2.authorization-server.access-token-validity",

@@ -3,9 +3,13 @@ package com.tnt.skipper.transform;
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.dto.SettingsDto;
 import com.tnt.skipper.dto.UserDto;
+import com.tnt.skipper.model.role.Role;
 import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.utils.ListUtils;
 
+import java.time.LocalDate;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -21,8 +25,23 @@ public class TransformUser {
 	private TransformUser() {}
 
 	public static User get(Long id) {
-		User user = new User();
+		var user = new User();
 		user.setId(id);
+		return user;
+	}
+
+	public static User get(Set<Role> roles, String email, String password, UserDetails userDetails) {
+		return TransformUser.get(null, roles, email, password, userDetails);
+	}
+
+	public static User get(Long id, Set<Role> roles, String email, String password, UserDetails userDetails) {
+		var user = new User();
+		user.setId(id);
+		user.setRoles(roles);
+		user.getCredentials().setEmail(email);
+		user.getCredentials().setPassword(password);
+		user.setPasswordLastChanged(LocalDate.now());
+		user.setUserDetails(userDetails);
 		return user;
 	}
 

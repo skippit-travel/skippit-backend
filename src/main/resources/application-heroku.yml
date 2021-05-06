@@ -50,8 +50,9 @@ spring:
           jwk-set-uri: https://skippit-api.herokuapp.com/.well-known/jwks.json
 
 skippit:
-  database:
-    initialize: false
+  initialize:
+    database: false
+    dummy: false
   oauth2:
     authorization-server:
       access-token-validity: 600

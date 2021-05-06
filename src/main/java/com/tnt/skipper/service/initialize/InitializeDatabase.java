@@ -21,6 +21,8 @@ import com.tnt.skipper.service.licence.LicenceService;
 import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
+import com.tnt.skipper.transform.TransformUser;
+import com.tnt.skipper.transform.TransformUserDetails;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -31,7 +33,7 @@ import java.util.*;
 
 @Service
 @Transactional(propagation= Propagation.REQUIRED)
-@ConditionalOnProperty(prefix = "skippit", name = "database.initialize", havingValue = "true")
+@ConditionalOnProperty(prefix = "skippit", name = "initialize.database", havingValue = "true")
 public class InitializeDatabase {
 
 	private final TagService tagService;
@@ -88,34 +90,34 @@ public class InitializeDatabase {
 	}
 
 	private void initializeRoles() {
-		Role admin = new Role(1L, "role.admin", "Admin", Collections.singleton(PermissionEnum.ADMIN_AUTHORITY));
-		Role business = new Role(2L, "role.business", "Business", Collections.singleton(PermissionEnum.BUSINESS_AUTHORITY));
-		Role user = new Role(3L, "role.user", "User", Collections.singleton(PermissionEnum.USER_AUTHORITY));
+		var admin = new Role(1L, "role.admin", "Admin", Collections.singleton(PermissionEnum.ADMIN_AUTHORITY));
+		var business = new Role(2L, "role.business", "Business", Collections.singleton(PermissionEnum.BUSINESS_AUTHORITY));
+		var user = new Role(3L, "role.user", "User", Collections.singleton(PermissionEnum.USER_AUTHORITY));
 		roleService.save(Arrays.asList(admin, business, user));
 	}
 
 	private void initializeLang() {
-		Language english = new Language(1L, "lang.english", "English", "EN");
-		Language greek = new Language(2L, "lang.greek", "Greek", "GR");
+		var english = new Language(1L, "lang.english", "English", "EN");
+		var greek = new Language(2L, "lang.greek", "Greek", "GR");
 		languageService.save(Arrays.asList(english, greek));
 	}
 
 	private void initializeLicence() {
-		Licence licence1 = new Licence(1L, "licence.licence1", "Licence 1");
-		Licence licence2 = new Licence(2L, "licence.licence2", "Licence 2");
-		Licence licence3 = new Licence(3L, "licence.licence3", "Licence 3");
+		var licence1 = new Licence(1L, "licence.licence1", "Licence 1");
+		var licence2 = new Licence(2L, "licence.licence2", "Licence 2");
+		var licence3 = new Licence(3L, "licence.licence3", "Licence 3");
 		licenceService.save(Arrays.asList(licence1, licence2, licence3));
 	}
 
 	private void initializeAreas() {
-		AreaGroup cyclades = new AreaGroup(1L, "area.group.cyclades");
-		AreaGroup ionian = new AreaGroup(2L, "area.group.ionian");
-		AreaGroup sporades = new AreaGroup(3L, "area.group.sporades");
-		AreaGroup dodecanese = new AreaGroup(4L, "area.group.dodecanese");
-		AreaGroup saronic = new AreaGroup(5L, "area.group.saronic");
-		AreaGroup peloponnese = new AreaGroup(6L, "area.group.peloponnese");
-		AreaGroup crete = new AreaGroup(7L, "area.group.crete");
-		AreaGroup northernGreece = new AreaGroup(8L, "area.group.northern.greece");
+		var cyclades = new AreaGroup(1L, "area.group.cyclades");
+		var ionian = new AreaGroup(2L, "area.group.ionian");
+		var sporades = new AreaGroup(3L, "area.group.sporades");
+		var dodecanese = new AreaGroup(4L, "area.group.dodecanese");
+		var saronic = new AreaGroup(5L, "area.group.saronic");
+		var peloponnese = new AreaGroup(6L, "area.group.peloponnese");
+		var crete = new AreaGroup(7L, "area.group.crete");
+		var northernGreece = new AreaGroup(8L, "area.group.northern.greece");
 		areaGroupService.save(Arrays.asList(
 				cyclades,
 				ionian,
@@ -127,28 +129,28 @@ public class InitializeDatabase {
 				northernGreece
 		));
 
-		Area mykonos = new Area(1L, "area.mykonos", cyclades);
+		var mykonos = new Area(1L, "area.mykonos", cyclades);
 		areaService.save(Collections.singletonList(mykonos));
 	}
 
 	private void initializeTags() {
-		Tag party = new Tag(1L, "Party");
-		Tag relax = new Tag(2L, "Relax");
-		Tag adventure = new Tag(3L, "Adventure");
-		Tag nightSailing = new Tag(4L, "Night Sailing");
+		var party = new Tag(1L, "Party");
+		var relax = new Tag(2L, "Relax");
+		var adventure = new Tag(3L, "Adventure");
+		var nightSailing = new Tag(4L, "Night Sailing");
 		tagService.save(Arrays.asList(party, relax, adventure, nightSailing));
 	}
 
 	private void initializeEmailTemplates() {
 
-		EmailTranslation registerEn = new EmailTranslation(
+		var registerEn = new EmailTranslation(
 				1L,
 				Locale.ENGLISH,
 				"Verify email",
 				"<p>To verify your e-mail address, please click the link below:</p>\n" +
 						"<a th:href=\"${confirmationLink}\">Verify</a>"
 		);
-		EmailTranslation passwordForgotEn = new EmailTranslation(
+		var passwordForgotEn = new EmailTranslation(
 				2L,
 				Locale.ENGLISH,
 				"Forgot Password",
@@ -157,7 +159,7 @@ public class InitializeDatabase {
 						"<a th:href=\"${changePasswordLink}\">Change password</a>\n" +
 						"<p>If it wasn't you, please ignore this email.</p>"
 		);
-		EmailTranslation passwordChangedEn = new EmailTranslation(
+		var passwordChangedEn = new EmailTranslation(
 				3L,
 				Locale.ENGLISH,
 				"Password changed",
@@ -165,9 +167,9 @@ public class InitializeDatabase {
 						"<p>Your password was successfully changed.</p>"
 		);
 
-		EmailTemplate register = new EmailTemplate(1L, EmailEvent.REGISTER, Set.of(registerEn));
-		EmailTemplate passwordForgot = new EmailTemplate(2L, EmailEvent.PASSWORD_FORGOT, Set.of(passwordForgotEn));
-		EmailTemplate passwordChanged = new EmailTemplate(3L, EmailEvent.PASSWORD_CHANGE, Set.of(passwordChangedEn));
+		var register = new EmailTemplate(1L, EmailEvent.REGISTER, Set.of(registerEn));
+		var passwordForgot = new EmailTemplate(2L, EmailEvent.PASSWORD_FORGOT, Set.of(passwordForgotEn));
+		var passwordChanged = new EmailTemplate(3L, EmailEvent.PASSWORD_CHANGE, Set.of(passwordChangedEn));
 
 		emailTemplateService.save(Arrays.asList(
 				register,
@@ -177,27 +179,27 @@ public class InitializeDatabase {
 	}
 
 	private void initializeUsers() {
-		String password = "{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2";
+		var password = "{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2";
 
-		Role admin = roleService.findOne(1L);
-		Role business = roleService.findOne(2L);
-		Role user = roleService.findOne(3L);
+		var admin = roleService.findOne(1L);
+		var business = roleService.findOne(2L);
+		var user = roleService.findOne(3L);
 
-		UserDetails thanosAdminDetails = new UserDetails(1L, "Thanos", "Tourikas");
-		UserDetails thanosBusinessDetails = new UserDetails(2L, "Thanos", "Tourikas");
-		UserDetails thanosUserDetails = new UserDetails(3L, "Thanos", "Tourikas");
+		UserDetails thanosAdminDetails = TransformUserDetails.get(1L, "Thanos", "Tourikas");
+		UserDetails thanosBusinessDetails = TransformUserDetails.get(2L, "Thanos", "Tourikas");
+		UserDetails thanosUserDetails = TransformUserDetails.get(3L, "Thanos", "Tourikas");
 
-		UserDetails billAdminDetails = new UserDetails(4L, "Vasilis", "Kortsimelidis");
-		UserDetails billBusinessDetails = new UserDetails(5L, "Vasilis", "Kortsimelidis");
-		UserDetails billUserDetails = new UserDetails(6L, "Vasilis", "Kortsimelidis");
+		UserDetails billAdminDetails = TransformUserDetails.get(4L, "Vasilis", "Kortsimelidis");
+		UserDetails billBusinessDetails = TransformUserDetails.get(5L, "Vasilis", "Kortsimelidis");
+		UserDetails billUserDetails = TransformUserDetails.get(6L, "Vasilis", "Kortsimelidis");
 
-		User thanosAdmin = new User(1L, new HashSet<>(Arrays.asList(user, admin)), "thanos.tourik@gmail.com", password, thanosAdminDetails);
-		User thanosBusiness = new User(2L, new HashSet<>(Arrays.asList(user, business)), "thanos.tourik+business@gmail.com", password, thanosBusinessDetails);
-		User thanosUser = new User(3L, Collections.singleton(user), "thanos.tourik+user@gmail.com", password, thanosUserDetails);
+		User thanosAdmin = TransformUser.get(1L, new HashSet<>(Arrays.asList(user, admin)), "thanos.tourik@gmail.com", password, thanosAdminDetails);
+		User thanosBusiness = TransformUser.get(2L, new HashSet<>(Arrays.asList(user, business)), "thanos.tourik+business@gmail.com", password, thanosBusinessDetails);
+		User thanosUser = TransformUser.get(3L, Collections.singleton(user), "thanos.tourik+user@gmail.com", password, thanosUserDetails);
 
-		User billAdmin = new User(4L, new HashSet<>(Arrays.asList(user, admin)), "vaskort@gmail.com", password, billAdminDetails);
-		User billBusiness = new User(5L, new HashSet<>(Arrays.asList(user, business)), "vaskort+business@gmail.com", password, billBusinessDetails);
-		User billUser = new User(6L, Collections.singleton(user), "vaskort+user@gmail.com", password, billUserDetails);
+		User billAdmin = TransformUser.get(4L, new HashSet<>(Arrays.asList(user, admin)), "vaskort@gmail.com", password, billAdminDetails);
+		User billBusiness = TransformUser.get(5L, new HashSet<>(Arrays.asList(user, business)), "vaskort+business@gmail.com", password, billBusinessDetails);
+		User billUser = TransformUser.get(6L, Collections.singleton(user), "vaskort+user@gmail.com", password, billUserDetails);
 
 		userDetailsService.save(Arrays.asList(
 				thanosAdminDetails,
