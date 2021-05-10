@@ -4,10 +4,7 @@ import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.account.business.AccountEditDto;
 import com.tnt.skipper.service.listing.ProfileListingFacade;
-import com.tnt.skipper.validation.account.AccountEditAreasValidation;
-import com.tnt.skipper.validation.account.AccountEditBioValidation;
-import com.tnt.skipper.validation.account.AccountEditLanguagesValidation;
-import com.tnt.skipper.validation.account.AccountEditTagsValidation;
+import com.tnt.skipper.validation.account.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -75,6 +72,26 @@ public class ProfileListingEditRest {
 	) {
 		logger.info("Edit profile tags, user id: {}", authUser.getId());
 		profileListingFacade.editTags(authUser.getId(), dto.getTags());
+		return ResponseEntity.ok("");
+	}
+
+	@PutMapping("/phone")
+	public ResponseEntity<Serializable> editPhone(
+			@CurrentUser AuthUser authUser,
+			@RequestBody @Validated(AccountEditPhoneValidation.class) AccountEditDto dto
+	) {
+		logger.info("Edit profile phone, user id: {}", authUser.getId());
+		profileListingFacade.editPhone(authUser.getId(), dto.getPhone());
+		return ResponseEntity.ok("");
+	}
+
+	@PutMapping("/birth")
+	public ResponseEntity<Serializable> editBirth(
+			@CurrentUser AuthUser authUser,
+			@RequestBody @Validated(AccountEditBirthdateValidation.class) AccountEditDto dto
+	) {
+		logger.info("Edit profile birthdate, user id: {}", authUser.getId());
+		profileListingFacade.editBirth(authUser.getId(), dto.getBirthday());
 		return ResponseEntity.ok("");
 	}
 }

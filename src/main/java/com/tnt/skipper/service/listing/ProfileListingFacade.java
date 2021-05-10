@@ -1,9 +1,11 @@
 package com.tnt.skipper.service.listing;
 
 import com.tnt.skipper.dto.account.business.AccountDto;
+import com.tnt.skipper.dto.account.business.PhoneDto;
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.account.Phone;
 import com.tnt.skipper.model.account.assoc.UserAccountAssoc;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.language.Language;
@@ -12,6 +14,7 @@ import com.tnt.skipper.repository.account.assoc.UserAccountAssocRepository;
 import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.transform.TransformBase;
+import com.tnt.skipper.transform.TransformPhone;
 import com.tnt.skipper.transform.general.TransformTag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -148,6 +152,34 @@ public class ProfileListingFacade {
 				.map(TransformTag::fromDto)
 				.collect(Collectors.toSet())
 		);
+		accountService.save(account);
+	}
+
+	/**
+	 * Edit phone
+	 *
+	 * @param user User id
+	 * @param phone The new Phone
+	 */
+	public void editPhone(Long user, PhoneDto phone) {
+		var userAccountAssoc = userAccountAssocRepository.findByUserId(user);
+		var account = userAccountAssoc.getAccount();
+
+		account.setPhone(TransformPhone.fromDto(phone));
+		accountService.save(account);
+	}
+
+	/**
+	 * Edit date of birth
+	 *
+	 * @param user User id
+	 * @param birth The new Date of birth
+	 */
+	public void editBirth(Long user, LocalDate birth) {
+		var userAccountAssoc = userAccountAssocRepository.findByUserId(user);
+		var account = userAccountAssoc.getAccount();
+
+		account.setBirthday(birth);
 		accountService.save(account);
 	}
 }
