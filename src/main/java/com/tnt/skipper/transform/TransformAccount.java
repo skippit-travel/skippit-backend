@@ -65,11 +65,13 @@ public class TransformAccount {
 		ent.setBio(StringUtils.trimWhitespace(dto.getBio()));
 		ent.setPhone(TransformPhone.fromDto(dto.getPhone()));
 		ent.setBirthday(dto.getBirthday());
-		ent.setTags(dto.getTags()
-			.stream()
-			.map(TransformTag::fromDto)
-			.collect(Collectors.toSet())
-		);
+		if (dto.getTags() != null) {
+			ent.setTags(dto.getTags()
+					.stream()
+					.map(TransformTag::fromDto)
+					.collect(Collectors.toSet())
+			);
+		}
 		return ent;
 	}
 
@@ -291,6 +293,7 @@ public class TransformAccount {
 	 */
 	public static AccountDto toBookOverviewDto(Account ent) {
 		AccountDto dto = new AccountDto();
+		dto.setName(ent.getUsers().stream().findFirst().map(User::getName).orElse(null));
 		dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
 		dto.setTypes(new ArrayList<>(ent.getTypes()));
 		return dto;
