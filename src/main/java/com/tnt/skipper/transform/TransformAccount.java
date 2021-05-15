@@ -48,6 +48,7 @@ public class TransformAccount {
 						.map(TransformFile::toDto)
 						.orElse(null)
 				)
+				.insertedAt(ent.getInsertedAt())
 				.offer(offer)
 				.build();
 	}
