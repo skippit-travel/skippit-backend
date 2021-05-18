@@ -2,8 +2,9 @@ package com.tnt.skipper.rest.book.payments;
 
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
-import com.tnt.skipper.dto.account.business.AccountDto;
+import com.tnt.skipper.dto.account.business.SkipperOverviewDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
+import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.dto.order.OrderDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.availability.Availability;
@@ -13,6 +14,7 @@ import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.service.availability.AvailabilityService;
+import com.tnt.skipper.service.book.BookFacade;
 import com.tnt.skipper.service.order.OrderService;
 import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.transform.TransformOrder;
@@ -36,22 +38,30 @@ import java.util.List;
 @RequestMapping(value = "${skippit.rest.api-url}/payments/book")
 public class PaymentsBookRest {
 
+	private final BookFacade bookFacade;
 	private final OrderService orderService;
-	private final AvailabilityService availabilityService;
 	private final AccountService accountService;
+	private final AvailabilityService availabilityService;
 
 	/**
 	 * Constructor
 	 *
+	 * @param bookFacade BookFacade
 	 * @param orderService OrderService
-	 * @param availabilityService AvailabilityService
 	 * @param accountService BusinessAccountService
+	 * @param availabilityService AvailabilityService
 	 */
 	@Autowired
-	public PaymentsBookRest(OrderService orderService, AvailabilityService availabilityService, AccountService accountService) {
+	public PaymentsBookRest(
+			BookFacade bookFacade,
+			OrderService orderService,
+			AccountService accountService,
+			AvailabilityService availabilityService
+	) {
+		this.bookFacade = bookFacade;
 		this.orderService = orderService;
-		this.availabilityService = availabilityService;
 		this.accountService = accountService;
+		this.availabilityService = availabilityService;
 	}
 
 	/**
@@ -62,7 +72,7 @@ public class PaymentsBookRest {
 	 * @return The response
 	 */
 	@GetMapping
-	public ResponseEntity<Object> get(
+	public ResponseEntity<Object> overview(
 			@RequestParam("account") Long account,
 			@RequestParam("from")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -76,12 +86,10 @@ public class PaymentsBookRest {
 		Account businessAccount = accountService.getActiveOverviewById(account, days);
 		if ( businessAccount == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
 
-		Long price = accountService.getBookAccountPrice(account, days);
+		OfferDto offer = bookFacade.getOffer(account, from, to);
+		SkipperOverviewDto skipperOverview = TransformAccount.toSkipperOverview(businessAccount, offer);
 
-		AccountDto dto = TransformAccount.toBookOverviewDto(businessAccount);
-		dto.setEurocents(price);
-
-		return ResponseEntity.ok(dto);
+		return ResponseEntity.ok(skipperOverview);
 	}
 
 	/**

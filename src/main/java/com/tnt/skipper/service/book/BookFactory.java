@@ -11,32 +11,32 @@ import java.util.Map;
 /**
  * @author TnT
  */
-@Service(PricingServiceFactory.SPRING_KEY)
-public class PricingServiceFactory {
-    public static final String SPRING_KEY = "com.tnt.skipper.service.book.PricingServiceFactory";
+@Service(BookFactory.SPRING_KEY)
+public class BookFactory {
+    public static final String SPRING_KEY = "com.tnt.skipper.service.book.BookFactory";
 
-    private static final Map<Product, PricingService> cache = new EnumMap<>(Product.class);
+    private static final Map<Product, BookService> cache = new EnumMap<>(Product.class);
 
     /**
      * Constructor
      *
-     * @param services List of all autowired PricingService
+     * @param services List of all autowired BookService
      */
     @Autowired
-    private PricingServiceFactory(List<PricingService> services) {
-        for ( PricingService service : services ) {
+    private BookFactory(List<BookService> services) {
+        for ( BookService service : services ) {
             service.getTypes()
                     .forEach(type -> cache.put(type, service));
         }
     }
 
     /**
-     * Get PricingService by class
+     * Get BookService by class
      *
      * @param type The class of the service to get
-     * @return The PricingService
+     * @return The CheckAvailabilityService
      */
-    public static PricingService get(Product type) {
+    public static BookService get(Product type) {
         return cache.get(type);
     }
 }

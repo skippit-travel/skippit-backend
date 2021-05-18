@@ -141,16 +141,6 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	/**
 	 *
 	 * @param id
-	 * @param days
-	 * @return
-	 */
-	public Long getBookAccountPrice(Long id, List<LocalDate> days) {
-		return getRepo().getBookAccountPrice(id, days);
-	}
-
-	/**
-	 *
-	 * @param id
 	 * @return
 	 */
 	public Account findByUser(Long id) {
@@ -169,15 +159,6 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 		return assoc != null
 				? assoc.getAccount()
 				: null;
-	}
-
-	/**
-	 *
-	 * @param id
-	 * @param status
-	 */
-	public void updateStatus(Long id, Status status) {
-		getRepo().updateStatus(id, status);
 	}
 
 	/**

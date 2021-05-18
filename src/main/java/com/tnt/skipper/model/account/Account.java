@@ -125,4 +125,17 @@ public class Account extends BaseModel {
 	public LocalDateTime getUpdatedAt() {
 		return super.getUpdatedAt();
 	}
+
+	/**
+	 * Find connected user's name
+	 *
+	 * @return User name
+	 */
+	public String getName() {
+		return users
+				.stream()
+				.findFirst()
+				.map(User::getName)
+				.orElse(null);
+	}
 }

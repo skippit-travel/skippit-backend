@@ -3,14 +3,15 @@ package com.tnt.skipper.transform;
 import com.tnt.skipper.dto.account.business.AccountDto;
 import com.tnt.skipper.dto.account.business.AccountTeaserDto;
 import com.tnt.skipper.dto.account.business.SkipperDto;
+import com.tnt.skipper.dto.account.business.SkipperOverviewDto;
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.book.PricingService;
-import com.tnt.skipper.service.book.PricingServiceFactory;
+import com.tnt.skipper.service.book.BookFactory;
+import com.tnt.skipper.service.book.BookService;
 import com.tnt.skipper.transform.general.TransformTag;
 import com.tnt.skipper.utils.ListUtils;
 import org.springframework.util.StringUtils;
@@ -32,11 +33,8 @@ public class TransformAccount {
 	private TransformAccount() {}
 
 	public static AccountTeaserDto toAccountTeaser(Account ent, List<LocalDate> days) {
-		User user = ent.getUsers().iterator().next();
-		PricingService pricingService = PricingServiceFactory.get(Product.SKIPPER);
-		OfferDto offer = !days.isEmpty()
-				? pricingService.calculate(ent.getAvailabilityConfig().getAvailabilities(), days)
-				: null;
+		var user = ent.getUsers().iterator().next();
+		BookService bookSkipperService = BookFactory.get(Product.SKIPPER);
 
 		return AccountTeaserDto.builder()
 				.id(ent.getId())
@@ -49,7 +47,7 @@ public class TransformAccount {
 						.orElse(null)
 				)
 				.insertedAt(ent.getInsertedAt())
-				.offer(offer)
+				.offer(bookSkipperService.calculate(ent.getAvailabilityConfig().getAvailabilities(), days))
 				.build();
 	}
 
@@ -287,16 +285,17 @@ public class TransformAccount {
 	}
 
 	/**
-	 * Transform Account to AccountDto
+	 * Transform Account to SkipperOverviewDto
 	 *
-	 * @param ent Account entity to be transformed
-	 * @return The transformed dto
+	 * @param skipper Account to be transformed
+	 * @return Transformed Account
 	 */
-	public static AccountDto toBookOverviewDto(Account ent) {
-		AccountDto dto = new AccountDto();
-		dto.setName(ent.getUsers().stream().findFirst().map(User::getName).orElse(null));
-		dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
-		dto.setTypes(new ArrayList<>(ent.getTypes()));
-		return dto;
+	public static SkipperOverviewDto toSkipperOverview(Account skipper, OfferDto offer) {
+		return SkipperOverviewDto.builder()
+				.id(skipper.getId())
+				.name(skipper.getName())
+				.requireApproval(skipper.getAvailabilityConfig().getRequireApproval())
+				.offer(offer)
+				.build();
 	}
 }

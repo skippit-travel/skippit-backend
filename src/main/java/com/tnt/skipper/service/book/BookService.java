@@ -10,7 +10,8 @@ import java.util.List;
 /**
  * @author TnT
  */
-public interface PricingService {
-    List<Product> getTypes();
-    OfferDto calculate(List<Availability> availabilities, List<LocalDate> days);
+public interface BookService {
+	List<Product> getTypes();
+	List<Availability> check(Long account, List<LocalDate> days);
+	OfferDto calculate(List<Availability> availabilities, List<LocalDate> days);
 }

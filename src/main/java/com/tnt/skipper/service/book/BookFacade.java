@@ -24,13 +24,11 @@ public class BookFacade {
      * @param to Date to
      * @return The eurocents for {@param account} in {@param from} {@param to}
      */
-    public OfferDto checkAvailability(Long account, LocalDate from, LocalDate to) {
-        PricingService pricingService = PricingServiceFactory.get(Product.SKIPPER);
-        CheckAvailabilityService availabilityService = CheckAvailabilityFactory.get(Product.SKIPPER);
-
+    public OfferDto getOffer(Long account, LocalDate from, LocalDate to) {
+        BookService bookSkipperService = BookFactory.get(Product.SKIPPER);
         List<LocalDate> days = DateUtils.getDaysRangeExclusive(from, to);
-        List<Availability> availabilities = availabilityService.check(account, days);
+        List<Availability> availabilities = bookSkipperService.check(account, days);
         if ( ListUtils.isEmpty(availabilities) ) return null;
-        return pricingService.calculate(availabilities, days);
+        return bookSkipperService.calculate(availabilities, days);
     }
 }

@@ -6,21 +6,14 @@ import com.tnt.skipper.dto.filters.SearchFilters;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.transform.TransformAccount;
-import com.tnt.skipper.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
-import java.util.List;
-
 /**
- *
  * @author TnT
- *
  */
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/search/business-accounts")
@@ -70,55 +63,5 @@ public class SearchBusinessAccountRest {
 					.body(HttpStatus.NOT_FOUND);
 		}
 		return ResponseEntity.ok(TransformAccount.toSkipper(account));
-	}
-
-	/**
-	 * Get pricing for skipper profile
-	 *
-	 * @param id Skipper id for which to check pricing
-	 * @param daysCount Count of days
-	 * @param date Start date
-	 * @return The calculated pricing
-	 */
-	@GetMapping(value = "/price/{id}", params = {"days", "date"})
-	public ResponseEntity<Long> get(
-			@PathVariable("id") Long id,
-			@RequestParam("days") Integer daysCount,
-			@RequestParam("date")
-			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-			LocalDate date
-	) {
-
-		LocalDate stop = date.plusDays(daysCount - 1L);
-		List<LocalDate> days = DateUtils.getDaysRangeExclusive(date, stop);
-
-		Long price = accountService.getBookAccountPrice(id, days);
-
-		return ResponseEntity.ok(price);
-	}
-
-	/**
-	 * Get pricing for skipper profile
-	 *
-	 * @param id Skipper id for which to check pricing
-	 * @param from Start date
-	 * @param to End date
-	 * @return The calculated pricing
-	 */
-	@GetMapping(value = "/price/{id}", params = {"from", "to"})
-	public ResponseEntity<Long> get(
-			@PathVariable("id") Long id,
-			@RequestParam("from")
-			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-			LocalDate from,
-			@RequestParam("to")
-			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-			LocalDate to
-	) {
-
-		List<LocalDate> days = DateUtils.getDaysRangeExclusive(from, to);
-		Long price = accountService.getBookAccountPrice(id, days);
-
-		return ResponseEntity.ok(price);
 	}
 }
