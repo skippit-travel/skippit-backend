@@ -80,7 +80,7 @@ public class PublicAvailabilityRest {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate to
     ) {
-        OfferDto offer = bookFacade.getOffer(id, from, to.minusDays(1));
+        OfferDto offer = bookFacade.getOffer(id, from, to);
         Map<String, Object> response = new HashMap<>();
         response.put("offer", offer);
         return ResponseEntity.ok(response);

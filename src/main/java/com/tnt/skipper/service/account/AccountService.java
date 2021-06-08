@@ -82,12 +82,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 
 		Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), Sort.by(orders));
 
-		List<LocalDate> days = DateUtils.getDaysRangeExclusive(
-				searchFilters.getFrom(),
-				Optional.ofNullable(searchFilters.getTo())
-						.map(to -> to.minusDays(1))
-						.orElse(null)
-		);
+		List<LocalDate> days = DateUtils.getDaysRangeExclusive(searchFilters.getFrom(), searchFilters.getTo());
 		Specification<Account> specs = Specification.where(BaseModelSpecs.isActive());
 		if ( !ListUtils.isEmpty(searchFilters.getTypes()) ) {
 			specs = specs.and(SearchAccountSpecs.hasTypes(searchFilters.getTypes()));
