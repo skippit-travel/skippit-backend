@@ -1,4 +1,4 @@
-package com.tnt.skipper.dto.account.business;
+package com.tnt.skipper.dto.business.profile;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.base.BaseModelDto;
@@ -22,7 +22,7 @@ import java.util.List;
 @SuperBuilder(toBuilder = true)
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public class AccountTeaserDto extends BaseModelDto {
+public class ProfileTeaserDto extends BaseModelDto {
 	private String name;
 	private List<AccountType> types;
 	private FileDto userPhoto;

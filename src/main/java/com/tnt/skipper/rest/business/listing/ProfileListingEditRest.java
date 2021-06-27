@@ -2,7 +2,7 @@ package com.tnt.skipper.rest.business.listing;
 
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
-import com.tnt.skipper.dto.account.business.AccountEditDto;
+import com.tnt.skipper.dto.business.profile.ProfileEditDto;
 import com.tnt.skipper.service.listing.ProfileListingFacade;
 import com.tnt.skipper.validation.account.*;
 import org.slf4j.Logger;
@@ -38,7 +38,7 @@ public class ProfileListingEditRest {
 	@PutMapping("/bio")
 	public ResponseEntity<Serializable> editBio(
 			@CurrentUser AuthUser authUser,
-			@RequestBody @Validated(AccountEditBioValidation.class) AccountEditDto dto
+			@RequestBody @Validated(AccountEditBioValidation.class) ProfileEditDto dto
 	) {
 		logger.info("Edit profile bio, user id: {}", authUser.getId());
 		profileListingFacade.editBio(authUser.getId(), dto.getBio());
@@ -48,7 +48,7 @@ public class ProfileListingEditRest {
 	@PutMapping("/languages")
 	public ResponseEntity<Serializable> editLanguages(
 			@CurrentUser AuthUser authUser,
-			@RequestBody @Validated(AccountEditLanguagesValidation.class) AccountEditDto dto
+			@RequestBody @Validated(AccountEditLanguagesValidation.class) ProfileEditDto dto
 	) {
 		logger.info("Edit profile languages, user id: {}", authUser.getId());
 		profileListingFacade.editLanguages(authUser.getId(), dto.getLanguages());
@@ -58,7 +58,7 @@ public class ProfileListingEditRest {
 	@PutMapping("/areas")
 	public ResponseEntity<Serializable> editAreas(
 			@CurrentUser AuthUser authUser,
-			@RequestBody @Validated(AccountEditAreasValidation.class) AccountEditDto dto
+			@RequestBody @Validated(AccountEditAreasValidation.class) ProfileEditDto dto
 	) {
 		logger.info("Edit profile working areas, user id: {}", authUser.getId());
 		profileListingFacade.editAreas(authUser.getId(), dto.getAreaGroups());
@@ -68,7 +68,7 @@ public class ProfileListingEditRest {
 	@PutMapping("/tags")
 	public ResponseEntity<Serializable> editTags(
 			@CurrentUser AuthUser authUser,
-			@RequestBody @Validated(AccountEditTagsValidation.class) AccountEditDto dto
+			@RequestBody @Validated(AccountEditTagsValidation.class) ProfileEditDto dto
 	) {
 		logger.info("Edit profile tags, user id: {}", authUser.getId());
 		profileListingFacade.editTags(authUser.getId(), dto.getTags());
@@ -78,7 +78,7 @@ public class ProfileListingEditRest {
 	@PutMapping("/phone")
 	public ResponseEntity<Serializable> editPhone(
 			@CurrentUser AuthUser authUser,
-			@RequestBody @Validated(AccountEditPhoneValidation.class) AccountEditDto dto
+			@RequestBody @Validated(AccountEditPhoneValidation.class) ProfileEditDto dto
 	) {
 		logger.info("Edit profile phone, user id: {}", authUser.getId());
 		profileListingFacade.editPhone(authUser.getId(), dto.getPhone());
@@ -88,7 +88,7 @@ public class ProfileListingEditRest {
 	@PutMapping("/birth")
 	public ResponseEntity<Serializable> editBirth(
 			@CurrentUser AuthUser authUser,
-			@RequestBody @Validated(AccountEditBirthdateValidation.class) AccountEditDto dto
+			@RequestBody @Validated(AccountEditBirthdateValidation.class) ProfileEditDto dto
 	) {
 		logger.info("Edit profile birthdate, user id: {}", authUser.getId());
 		profileListingFacade.editBirth(authUser.getId(), dto.getBirthday());

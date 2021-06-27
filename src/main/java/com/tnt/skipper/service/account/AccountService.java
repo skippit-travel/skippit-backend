@@ -1,6 +1,6 @@
 package com.tnt.skipper.service.account;
 
-import com.tnt.skipper.dto.account.business.AccountTeaserDto;
+import com.tnt.skipper.dto.business.profile.ProfileTeaserDto;
 import com.tnt.skipper.dto.filters.PageFilters;
 import com.tnt.skipper.dto.filters.SearchFilters;
 import com.tnt.skipper.model.account.Account;
@@ -73,7 +73,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @param pageFilters Page filters
 	 * @return The search result
 	 */
-	public Page<AccountTeaserDto> search(SearchFilters searchFilters, PageFilters pageFilters, @Nullable String[] sort) {
+	public Page<ProfileTeaserDto> search(SearchFilters searchFilters, PageFilters pageFilters, @Nullable String[] sort) {
 
 		List<Sort.Order> orders = Arrays.stream(Optional.ofNullable(sort).orElse(new String[] {}))
 				.map(_sort -> _sort.split(":"))

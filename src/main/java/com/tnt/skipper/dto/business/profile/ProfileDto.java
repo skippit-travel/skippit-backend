@@ -1,4 +1,4 @@
-package com.tnt.skipper.dto.account.business;
+package com.tnt.skipper.dto.business.profile;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.area.AreaGroupDto;
@@ -27,7 +27,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public class AccountDto extends BaseModelDto {
+public class ProfileDto extends BaseModelDto {
 
 	private Status status = Status.PENDING;
 

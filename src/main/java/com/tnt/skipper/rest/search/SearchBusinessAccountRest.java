@@ -1,6 +1,6 @@
 package com.tnt.skipper.rest.search;
 
-import com.tnt.skipper.dto.account.business.AccountTeaserDto;
+import com.tnt.skipper.dto.business.profile.ProfileTeaserDto;
 import com.tnt.skipper.dto.filters.PageFilters;
 import com.tnt.skipper.dto.filters.SearchFilters;
 import com.tnt.skipper.service.account.AccountService;
@@ -39,12 +39,12 @@ public class SearchBusinessAccountRest {
 	 * @return The list of found profiles
 	 */
 	@GetMapping
-	public ResponseEntity<Page<AccountTeaserDto>> search(
+	public ResponseEntity<Page<ProfileTeaserDto>> search(
 			SearchFilters searchFilters,
 			PageFilters pageFilters,
 			@RequestParam(defaultValue = "insertedAt:ASC") String[] sort
 	) {
-		Page<AccountTeaserDto> accounts = accountService.search(searchFilters, pageFilters, sort);
+		Page<ProfileTeaserDto> accounts = accountService.search(searchFilters, pageFilters, sort);
 		return ResponseEntity.ok(accounts);
 	}
 }

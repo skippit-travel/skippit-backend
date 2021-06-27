@@ -2,7 +2,7 @@ package com.tnt.skipper.rest.profiles;
 
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
-import com.tnt.skipper.dto.profile.UserInfoDto;
+import com.tnt.skipper.dto.business.profile.UserInfoDto;
 import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.transform.TransformAccount;
 import org.springframework.beans.factory.annotation.Autowired;

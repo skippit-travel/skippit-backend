@@ -1,6 +1,6 @@
 package com.tnt.skipper.rest.register;
 
-import com.tnt.skipper.dto.register.RegisterDto;
+import com.tnt.skipper.dto.auth.RegisterDto;
 import com.tnt.skipper.dto.validation.ValidationErrorDto;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.auth.LoginService;

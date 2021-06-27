@@ -1,4 +1,4 @@
-package com.tnt.skipper.dto.account.business;
+package com.tnt.skipper.dto.business.profile;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.validation.account.AccountBasicsValidation;

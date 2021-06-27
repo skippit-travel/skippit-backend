@@ -2,7 +2,7 @@ package com.tnt.skipper.rest.book.payments;
 
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
-import com.tnt.skipper.dto.account.business.SkipperOverviewDto;
+import com.tnt.skipper.dto.business.profile.SkipperOverviewDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.dto.order.OrderDto;

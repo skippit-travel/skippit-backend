@@ -1,4 +1,4 @@
-package com.tnt.skipper.dto.profile;
+package com.tnt.skipper.dto.business.profile;
 
 import lombok.Data;
 

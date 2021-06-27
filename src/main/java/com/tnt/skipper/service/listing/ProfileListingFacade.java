@@ -1,11 +1,10 @@
 package com.tnt.skipper.service.listing;
 
-import com.tnt.skipper.dto.account.business.AccountDto;
-import com.tnt.skipper.dto.account.business.PhoneDto;
+import com.tnt.skipper.dto.business.profile.ProfileDto;
+import com.tnt.skipper.dto.business.profile.PhoneDto;
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.model.account.Account;
-import com.tnt.skipper.model.account.Phone;
 import com.tnt.skipper.model.account.assoc.UserAccountAssoc;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.language.Language;
@@ -61,7 +60,7 @@ public class ProfileListingFacade {
 	 * @param id The id of account to get
 	 * @return The AccountDto fetched
 	 */
-	public AccountDto get(Long id) {
+	public ProfileDto get(Long id) {
 		Account account = accountService.getByUser(id);
 		return TransformAccount.toDto(account);
 	}
@@ -72,7 +71,7 @@ public class ProfileListingFacade {
 	 * @param dto Business account values to save
 	 * @return The updated business account
 	 */
-	public Account saveProfile(User user, AccountDto dto) {
+	public Account saveProfile(User user, ProfileDto dto) {
 
 		// Get the account from database
 		UserAccountAssoc userAccountAssoc = userAccountAssocRepository.findByUserId(user.getId());

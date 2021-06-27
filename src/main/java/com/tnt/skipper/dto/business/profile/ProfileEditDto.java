@@ -1,4 +1,4 @@
-package com.tnt.skipper.dto.account.business;
+package com.tnt.skipper.dto.business.profile;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.area.AreaGroupDto;
@@ -21,7 +21,7 @@ import java.util.List;
  */
 @Data
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public class AccountEditDto {
+public class ProfileEditDto {
 
 	@Length(max = 1500, groups = {AccountEditBioValidation.class})
 	@NotEmpty(message = "validation.error.bio.null", groups = {AccountEditBioValidation.class})

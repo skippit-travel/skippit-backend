@@ -1,4 +1,4 @@
-package com.tnt.skipper.dto.register;
+package com.tnt.skipper.dto.auth;
 
 import lombok.Data;
 import org.hibernate.validator.constraints.Length;

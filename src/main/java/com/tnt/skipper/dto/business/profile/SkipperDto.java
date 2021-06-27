@@ -1,4 +1,4 @@
-package com.tnt.skipper.dto.account.business;
+package com.tnt.skipper.dto.business.profile;
 
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
