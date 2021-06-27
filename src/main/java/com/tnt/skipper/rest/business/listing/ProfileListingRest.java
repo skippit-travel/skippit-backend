@@ -4,6 +4,7 @@ import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.business.profile.ProfileDto;
 import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.service.listing.ProfileListingFacade;
 import com.tnt.skipper.transform.TransformUser;
 import org.slf4j.Logger;
@@ -24,14 +25,17 @@ import javax.validation.Valid;
 public class ProfileListingRest {
 	private final Logger logger = LoggerFactory.getLogger(ProfileListingRest.class);
 
+	private final AccountService accountService;
 	private final ProfileListingFacade profileListingFacade;
 
 	/**
 	 * Constructor
 	 *
+	 * @param accountService AccountService
 	 * @param profileListingFacade ProfileListingFacade
 	 */
-	public ProfileListingRest(ProfileListingFacade profileListingFacade) {
+	public ProfileListingRest(AccountService accountService, ProfileListingFacade profileListingFacade) {
+		this.accountService = accountService;
 		this.profileListingFacade = profileListingFacade;
 	}
 
@@ -62,5 +66,23 @@ public class ProfileListingRest {
 		User user = TransformUser.authToUser(authUser);
 		profileListingFacade.saveProfile(user, dto);
 		return ResponseEntity.ok(HttpStatus.OK);
+	}
+
+	/**
+	 * Profile status for the logged in user
+	 *
+	 * @param user Logged in user
+	 * @return Status
+	 */
+	@GetMapping("/status")
+	public ResponseEntity<Object> status(@CurrentUser AuthUser user) {
+		var profile = accountService.getByUser(user.getId());
+		if (profile == null) {
+			return ResponseEntity
+					.status(HttpStatus.NOT_FOUND)
+					.body("");
+		}
+
+		return ResponseEntity.ok(profile.getStatus());
 	}
 }
