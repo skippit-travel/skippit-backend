@@ -2,6 +2,7 @@ package com.tnt.skipper.service.file;
 
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.service.account.AccountService;
@@ -53,6 +54,7 @@ public class UploadDatabaseAccountService implements UploadDatabaseService {
 
 		// Create database entry
 		SkippitFile photo = new SkippitFile();
+		photo.setStatus(Status.ACTIVE);
 		photo.setFilename(UUID.randomUUID().toString());
 		photo.setOriginalFilename(file.getOriginalFilename());
 		photo.setOriginalSize(file.getSize());

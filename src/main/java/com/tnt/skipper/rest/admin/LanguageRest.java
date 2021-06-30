@@ -6,7 +6,7 @@ import com.tnt.skipper.dto.language.LanguageDto;
 import com.tnt.skipper.dto.validation.ErrorDto;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.service.language.LanguageService;
-import com.tnt.skipper.service.message.ErrorMessageService;
+import com.tnt.skipper.service.message.ErrorService;
 import com.tnt.skipper.transform.TransformLanguage;
 import com.tnt.skipper.utils.ListUtils;
 import com.tnt.skipper.utils.RestUtils;
@@ -31,18 +31,18 @@ public class LanguageRest {
 	private final Logger logger = LoggerFactory.getLogger(LanguageRest.class);
 
 	private final LanguageService languageService;
-	private final ErrorMessageService errorMessageService;
+	private final ErrorService errorService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param languageService LanguageService
-	 * @param errorMessageService ErrorMessageService
+	 * @param errorService ErrorMessageService
 	 */
 	@Autowired
-	public LanguageRest(LanguageService languageService, ErrorMessageService errorMessageService) {
+	public LanguageRest(LanguageService languageService, ErrorService errorService) {
 		this.languageService = languageService;
-		this.errorMessageService = errorMessageService;
+		this.errorService = errorService;
 	}
 
 	/**
@@ -56,7 +56,7 @@ public class LanguageRest {
 
 		if ( !RestUtils.isAdmin(user) ) {
 			logger.info("Forbidden action post licences");
-			ErrorDto error = errorMessageService.getError("error.forbidden");
+			ErrorDto error = errorService.getError("error.forbidden");
 			return ResponseEntity
 					.status(HttpStatus.FORBIDDEN)
 					.body(error);
@@ -81,7 +81,7 @@ public class LanguageRest {
 
 		if ( !RestUtils.isAdmin(user) ) {
 			logger.info("Forbidden action post licences");
-			ErrorDto error = errorMessageService.getError("error.forbidden");
+			ErrorDto error = errorService.getError("error.forbidden");
 			return ResponseEntity
 					.status(HttpStatus.FORBIDDEN)
 					.body(error);

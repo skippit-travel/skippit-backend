@@ -1,9 +1,6 @@
 package com.tnt.skipper.transform;
 
-import com.tnt.skipper.dto.business.profile.ProfileDto;
-import com.tnt.skipper.dto.business.profile.ProfileTeaserDto;
-import com.tnt.skipper.dto.business.profile.SkipperDto;
-import com.tnt.skipper.dto.business.profile.SkipperOverviewDto;
+import com.tnt.skipper.dto.business.profile.*;
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.area.AreaGroup;
@@ -138,6 +135,61 @@ public class TransformAccount {
 				.build();
 	}
 
+	public static ProfileCreateDto toCreateDto(Account ent) {
+		if ( ent == null ) return null;
+		var dto = new ProfileCreateDto();
+		TransformBase.toDto(dto, ent);
+		dto.setBio(ent.getBio());
+		dto.setPhone(TransformPhone.toDto(ent.getPhone()));
+		dto.setBirthday(ent.getBirthday());
+		dto.setTypes(new ArrayList<>(ent.getTypes()));
+		dto.setLicenceTypes(new ArrayList<>(ent.getLicenceTypes()));
+		if ( !ListUtils.isEmpty(ent.getQualifications()) ) {
+			dto.setQualifications(
+					ent.getQualifications()
+							.stream()
+							.map(TransformQualification::toDto)
+							.collect(Collectors.toList())
+			);
+		}
+		if ( !ListUtils.isEmpty(ent.getLanguages()) ) {
+			dto.setLanguages(new ArrayList<>(ent.getLanguages()));
+		}
+		if ( !ListUtils.isEmpty(ent.getAreaGroups()) ) {
+			dto.setAreaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDtoPublic).collect(Collectors.toList()));
+		}
+		if ( !ListUtils.isEmpty(ent.getFiles()) ) {
+			dto.setCv(ent.getFiles()
+					.stream()
+					.filter(file -> UploadType.CV.equals(file.getUploadType()))
+					.findFirst()
+					.map(TransformFile::toDto)
+					.orElse(null)
+			);
+			dto.setLicencePhotos(ent.getFiles()
+					.stream()
+					.filter(file -> UploadType.LICENCE.equals(file.getUploadType()))
+					.map(TransformFile::toDto)
+					.collect(Collectors.toList())
+			);
+			dto.setGalleryPhotos(ent.getFiles()
+					.stream()
+					.filter(file -> UploadType.ACCOUNT.equals(file.getUploadType()))
+					.map(TransformFile::toDto)
+					.collect(Collectors.toList())
+			);
+		}
+		if ( !ListUtils.isEmpty(ent.getTags()) ) {
+			dto.setTags(
+					ent.getTags()
+							.stream()
+							.map(TransformTag::toDto)
+							.collect(Collectors.toList())
+			);
+		}
+		return dto;
+	}
+
 	/**
 	 * Transform Account to AccountDto
 	 *
@@ -234,8 +286,8 @@ public class TransformAccount {
 	 * @param dto Dto from which to copy
 	 * @param ent Entity to which to copy
 	 */
-	public static Account copyFromDto(ProfileDto dto, Account ent) {
-		Account entNew = ent;
+	public static Account copyFromDto(ProfileCreateDto dto, Account ent) {
+		var entNew = ent;
 		entNew.setBio(!StringUtils.isEmpty(dto.getBio()) ? dto.getBio() : ent.getBio());
 		entNew.setPhone(TransformPhone.update(dto.getPhone(), ent.getPhone()));
 		entNew.setBirthday(dto.getBirthday() != null ? dto.getBirthday() : ent.getBirthday());

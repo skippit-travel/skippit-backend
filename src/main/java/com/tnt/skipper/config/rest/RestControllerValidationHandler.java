@@ -2,7 +2,7 @@ package com.tnt.skipper.config.rest;
 
 import com.tnt.skipper.dto.validation.ErrorDto;
 import com.tnt.skipper.dto.validation.ValidationErrorDto;
-import com.tnt.skipper.service.message.ErrorMessageService;
+import com.tnt.skipper.service.message.ErrorService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.BindingResult;
@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 public class RestControllerValidationHandler {
 
     @Autowired
-    private ErrorMessageService errorService;
+    private ErrorService errorService;
 
     /**
      *

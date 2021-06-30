@@ -7,7 +7,7 @@ import com.tnt.skipper.dto.validation.ErrorDto;
 import com.tnt.skipper.dto.validation.ValidationErrorDto;
 import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.service.licence.LicenceService;
-import com.tnt.skipper.service.message.ErrorMessageService;
+import com.tnt.skipper.service.message.ErrorService;
 import com.tnt.skipper.transform.TransformLicence;
 import com.tnt.skipper.utils.ListUtils;
 import com.tnt.skipper.utils.RestUtils;
@@ -33,18 +33,18 @@ public class LicenceRest {
 	private final Logger logger = LoggerFactory.getLogger(LicenceRest.class);
 
 	private final LicenceService licenceService;
-	private final ErrorMessageService errorMessageService;
+	private final ErrorService errorService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param licenceService LicenceService
-	 * @param errorMessageService ErrorMessageService
+	 * @param errorService ErrorMessageService
 	 */
 	@Autowired
-	public LicenceRest(LicenceService licenceService, ErrorMessageService errorMessageService) {
+	public LicenceRest(LicenceService licenceService, ErrorService errorService) {
 		this.licenceService = licenceService;
-		this.errorMessageService = errorMessageService;
+		this.errorService = errorService;
 	}
 
 	/**
@@ -57,7 +57,7 @@ public class LicenceRest {
 		logger.info("Admin: Fetching all licences");
 
 		if ( !RestUtils.isAdmin(user) ) {
-			ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorMessageService.getError("error.forbidden")));
+			ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorService.getError("error.forbidden")));
 			return new ResponseEntity<>(veDto, HttpStatus.FORBIDDEN);
 		}
 
@@ -81,7 +81,7 @@ public class LicenceRest {
 
 		if ( !RestUtils.isAdmin(user) ) {
 			logger.info("Forbidden action post licences");
-			ErrorDto error = errorMessageService.getError("error.forbidden");
+			ErrorDto error = errorService.getError("error.forbidden");
 			return ResponseEntity
 					.status(HttpStatus.FORBIDDEN)
 					.body(error);

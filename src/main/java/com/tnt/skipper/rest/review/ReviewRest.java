@@ -5,7 +5,7 @@ import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.review.ReviewDto;
 import com.tnt.skipper.model.review.Review;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.message.ErrorMessageService;
+import com.tnt.skipper.service.message.ErrorService;
 import com.tnt.skipper.service.review.ReviewService;
 import com.tnt.skipper.transform.TransformUser;
 import org.slf4j.Logger;
@@ -29,7 +29,7 @@ public class ReviewRest {
 	private final Logger logger = LoggerFactory.getLogger(ReviewRest.class);
 
 	private final ReviewService reviewService;
-	private final ErrorMessageService errorMsgService;
+	private final ErrorService errorMsgService;
 
 	/**
 	 * Constructor
@@ -38,7 +38,7 @@ public class ReviewRest {
 	 * @param errorMsgService ErrorMessageService
 	 */
 	@Autowired
-	public ReviewRest(ReviewService reviewService, ErrorMessageService errorMsgService) {
+	public ReviewRest(ReviewService reviewService, ErrorService errorMsgService) {
 		this.reviewService = reviewService;
 		this.errorMsgService = errorMsgService;
 	}

@@ -1,5 +1,6 @@
 package com.tnt.skipper.service.listing;
 
+import com.tnt.skipper.dto.business.profile.ProfileCreateDto;
 import com.tnt.skipper.dto.business.profile.ProfileDto;
 import com.tnt.skipper.dto.business.profile.PhoneDto;
 import com.tnt.skipper.dto.area.AreaGroupDto;
@@ -7,6 +8,7 @@ import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.account.assoc.UserAccountAssoc;
 import com.tnt.skipper.model.area.AreaGroup;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.account.assoc.UserAccountAssocRepository;
@@ -15,42 +17,49 @@ import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.transform.TransformBase;
 import com.tnt.skipper.transform.TransformPhone;
 import com.tnt.skipper.transform.general.TransformTag;
+import com.tnt.skipper.utils.ListUtils;
+import com.tnt.skipper.validation.account.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import javax.validation.ConstraintViolation;
+import javax.validation.Validator;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- *
  * @author TnT
- *
  */
 @Service(ProfileListingFacade.SPRING_KEY)
 public class ProfileListingFacade {
 	public static final String SPRING_KEY = "com.tnt.skipper.service.listing.ProfileListingFacade";
 	private final Logger logger = LoggerFactory.getLogger(ProfileListingFacade.class);
 
+	private final Validator validator;
 	private final AccountService accountService;
 	private final UserAccountAssocRepository userAccountAssocRepository;
 
 	/**
 	 * Constructor
 	 *
+	 * @param validator Validator
 	 * @param accountService BusinessAccountService
 	 * @param userAccountAssocRepository UserAccountAssocRepository
 	 */
 	@Autowired
 	public ProfileListingFacade(
+			Validator validator,
 			AccountService accountService,
 			UserAccountAssocRepository userAccountAssocRepository
 	) {
+		this.validator = validator;
 		this.accountService = accountService;
 		this.userAccountAssocRepository = userAccountAssocRepository;
 	}
@@ -60,18 +69,18 @@ public class ProfileListingFacade {
 	 * @param id The id of account to get
 	 * @return The AccountDto fetched
 	 */
-	public ProfileDto get(Long id) {
+	public ProfileCreateDto get(Long id) {
 		Account account = accountService.getByUser(id);
-		return TransformAccount.toDto(account);
+		return TransformAccount.toCreateDto(account);
 	}
 
 	/**
 	 *
 	 * @param user Logged in user
-	 * @param dto Business account values to save
-	 * @return The updated business account
+	 * @param dto Business profile values to save
+	 * @return The updated business profile
 	 */
-	public Account saveProfile(User user, ProfileDto dto) {
+	public Account saveDraft(User user, ProfileCreateDto dto) {
 
 		// Get the account from database
 		UserAccountAssoc userAccountAssoc = userAccountAssocRepository.findByUserId(user.getId());
@@ -79,13 +88,42 @@ public class ProfileListingFacade {
 				? userAccountAssoc.getAccount()
 				: new Account();
 
+		if (!Status.DRAFT.equals(accountOld.getStatus())) {
+			return null;
+		}
+
 		// Copy values from dto to account
 		Account account = TransformAccount.copyFromDto(dto, accountOld);
+		account.setStatus(Status.DRAFT);
 		account.setUsers(new HashSet<>(Collections.singleton(user)));
 		account = accountService.save(account);
 		logger.info("Update account with id: {}", account.getId());
 
 		return account;
+	}
+
+	/**
+	 *
+	 * @param user Logged in user
+	 * @param dto Business profile values to save
+	 * @return The updated business profile
+	 */
+	public Set<ConstraintViolation<ProfileCreateDto>> submitForReview(User user, ProfileCreateDto dto) {
+
+		Account account = saveDraft(user, dto);
+		Set<ConstraintViolation<ProfileCreateDto>> errors = validator.validate(dto,
+				ProfileCreateLicenceValidation.class,
+				ProfileCreateBasicsValidation.class,
+				ProfileCreateDetailsValidation.class,
+				ProfileCreatePhotosValidation.class
+		);
+
+		if (ListUtils.isEmpty(errors)) {
+			account.setStatus(Status.PENDING);
+			accountService.save(account);
+		}
+
+		return errors;
 	}
 
 	/**

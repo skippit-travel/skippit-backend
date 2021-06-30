@@ -5,7 +5,7 @@ import com.tnt.skipper.dto.validation.ValidationErrorDto;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.auth.LoginService;
 import com.tnt.skipper.service.email.EmailFacade;
-import com.tnt.skipper.service.message.ErrorMessageService;
+import com.tnt.skipper.service.message.ErrorService;
 import com.tnt.skipper.service.register.RegisterService;
 import com.tnt.skipper.service.user.UserService;
 import org.slf4j.Logger;
@@ -36,9 +36,8 @@ public class RegisterRest {
     private final UserService userService;
     private final LoginService loginService;
     private final RegisterService registerService;
-    private final ErrorMessageService errorMsgService;
+    private final ErrorService errorMsgService;
     private final EmailFacade emailFacade;
-
 
     /**
      * Constructor
@@ -53,7 +52,7 @@ public class RegisterRest {
             UserService userService,
             LoginService loginService,
             RegisterService registerService,
-            ErrorMessageService errorMsgService,
+            ErrorService errorMsgService,
             EmailFacade emailFacade
     ) {
         this.userService = userService;

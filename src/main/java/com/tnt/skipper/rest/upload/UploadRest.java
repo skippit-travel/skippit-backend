@@ -6,7 +6,7 @@ import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.service.file.UploadFacade;
 import com.tnt.skipper.service.file.UploadFilesystemFactory;
-import com.tnt.skipper.service.message.ErrorMessageService;
+import com.tnt.skipper.service.message.ErrorService;
 import com.tnt.skipper.transform.TransformFile;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -28,18 +28,18 @@ import java.util.List;
 public class UploadRest {
 
 	private final UploadFacade uploadFacade;
-	private final ErrorMessageService errorMessageService;
+	private final ErrorService errorService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param uploadFacade UploadFacade
-	 * @param errorMessageService ErrorMessageService
+	 * @param errorService ErrorMessageService
 	 */
 	@Autowired
-	public UploadRest(UploadFacade uploadFacade, ErrorMessageService errorMessageService) {
+	public UploadRest(UploadFacade uploadFacade, ErrorService errorService) {
 		this.uploadFacade = uploadFacade;
-		this.errorMessageService = errorMessageService;
+		this.errorService = errorService;
 	}
 
 	@GetMapping(value = "/images/{path1}/{path2}/{path3}/{filename}-{width}.**", produces = MediaType.IMAGE_JPEG_VALUE)
@@ -93,7 +93,7 @@ public class UploadRest {
 		if (!allowedContentTypes.contains(contentType)) {
 			return ResponseEntity
 					.status(HttpStatus.BAD_REQUEST)
-					.body(errorMessageService.getError("media.content.type.not.allowed"));
+					.body(errorService.getError("media.content.type.not.allowed"));
 		}
 
 		SkippitFile skippitFile = uploadFacade.upload(user, uploadType, contentType, file);

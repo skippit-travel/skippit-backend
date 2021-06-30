@@ -9,9 +9,10 @@ public enum Status {
     ACTIVE,
     DISABLED,
     DELETED,
+    DRAFT,
     PENDING,
     CONFIRMED,
     COMPLETED,
     AVAILABLE,
-    BOOKED;
+    BOOKED
 }

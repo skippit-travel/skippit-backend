@@ -74,7 +74,7 @@ public class RegisterService {
         User user = new User();
         user.setRoles(new HashSet<>(roles));
         user.setUserDetails(userDetails);
-        user.setStatus(Status.PENDING); // Make status PENDING until user confirms his account
+        user.setStatus(Status.PENDING); // Make status PENDING until user confirms their account
         user.setLastLogin(ZonedDateTime.now());
         user.getCredentials().setEmail(dto.getEmail().toLowerCase());
         user.getCredentials().setPassword(passwordEncoder.encode(dto.getPassword()));

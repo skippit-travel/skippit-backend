@@ -6,7 +6,7 @@ import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.validation.ErrorDto;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.service.area.AreaGroupService;
-import com.tnt.skipper.service.message.ErrorMessageService;
+import com.tnt.skipper.service.message.ErrorService;
 import com.tnt.skipper.transform.TransformAreaGroup;
 import com.tnt.skipper.utils.ListUtils;
 import com.tnt.skipper.utils.RestUtils;
@@ -16,7 +16,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -31,17 +30,17 @@ public class AreaGroupRest {
 	private final Logger logger = LoggerFactory.getLogger(AreaGroupRest.class);
 
 	private final AreaGroupService areaGroupService;
-	private final ErrorMessageService errorMessageService;
+	private final ErrorService errorService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param areaGroupService AreaGroupService
-	 * @param errorMessageService ErrorMessageService
+	 * @param errorService ErrorMessageService
 	 */
-	public AreaGroupRest(AreaGroupService areaGroupService, ErrorMessageService errorMessageService) {
+	public AreaGroupRest(AreaGroupService areaGroupService, ErrorService errorService) {
 		this.areaGroupService = areaGroupService;
-		this.errorMessageService = errorMessageService;
+		this.errorService = errorService;
 	}
 
 	/**
@@ -72,7 +71,7 @@ public class AreaGroupRest {
 
 		if ( !RestUtils.isAdmin(user) ) {
 			logger.info("Forbidden action put AreaGroups");
-			ErrorDto error = errorMessageService.getError("error.forbidden");
+			ErrorDto error = errorService.getError("error.forbidden");
 			return ResponseEntity
 					.status(HttpStatus.FORBIDDEN)
 					.body(error);

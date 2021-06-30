@@ -1,7 +1,7 @@
 package com.tnt.skipper.dto.business.profile;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.tnt.skipper.validation.account.AccountBasicsValidation;
+import com.tnt.skipper.validation.account.ProfileCreateBasicsValidation;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -20,6 +20,6 @@ public class PhoneDto implements Serializable {
 	private String dialCode;
 	private String rawValue;
 
-	@NotEmpty(message = "validation.error.phone.value.null", groups = {AccountBasicsValidation.class})
+	@NotEmpty(message = "validation.error.phone.value.null", groups = ProfileCreateBasicsValidation.class)
 	private String value;
 }

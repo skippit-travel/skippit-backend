@@ -1,9 +1,7 @@
 package com.tnt.skipper.validation.account;
 
 /**
- *
  * @author TnT
- *
  */
-public interface AccountLicenceValidation {
+public interface ProfileCreateBasicsValidation {
 }

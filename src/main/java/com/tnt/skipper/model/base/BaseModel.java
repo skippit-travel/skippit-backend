@@ -35,7 +35,7 @@ public class BaseModel implements Serializable {
     @JsonIgnore
     @Enumerated(EnumType.STRING)
     @Column(name = "status")
-    protected Status status = Status.ACTIVE;
+    protected Status status;
 
     @JsonIgnore
     @CreatedDate

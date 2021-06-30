@@ -6,7 +6,7 @@ import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.dto.validation.ErrorDto;
 import com.tnt.skipper.model.general.Tag;
 import com.tnt.skipper.service.general.TagService;
-import com.tnt.skipper.service.message.ErrorMessageService;
+import com.tnt.skipper.service.message.ErrorService;
 import com.tnt.skipper.transform.general.TransformTag;
 import com.tnt.skipper.utils.ListUtils;
 import com.tnt.skipper.utils.RestUtils;
@@ -28,17 +28,17 @@ public class TagRest {
 	private final Logger logger = LoggerFactory.getLogger(TagRest.class);
 
 	private final TagService tagService;
-	private final ErrorMessageService errorMessageService;
+	private final ErrorService errorService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param tagService TagService
-	 * @param errorMessageService ErrorMessageService
+	 * @param errorService ErrorMessageService
 	 */
-	public TagRest(TagService tagService, ErrorMessageService errorMessageService) {
+	public TagRest(TagService tagService, ErrorService errorService) {
 		this.tagService = tagService;
-		this.errorMessageService = errorMessageService;
+		this.errorService = errorService;
 	}
 
 	/**
@@ -69,7 +69,7 @@ public class TagRest {
 
 		if ( !RestUtils.isAdmin(user) ) {
 			logger.info("Forbidden action post Tags");
-			ErrorDto error = errorMessageService.getError("error.forbidden");
+			ErrorDto error = errorService.getError("error.forbidden");
 			return ResponseEntity
 					.status(HttpStatus.FORBIDDEN)
 					.body(error);

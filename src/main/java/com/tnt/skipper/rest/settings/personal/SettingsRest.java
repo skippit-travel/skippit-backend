@@ -7,7 +7,7 @@ import com.tnt.skipper.dto.auth.ChangePasswordDto;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.service.auth.LoginService;
-import com.tnt.skipper.service.message.ErrorMessageService;
+import com.tnt.skipper.service.message.ErrorService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
 import com.tnt.skipper.transform.TransformUser;
@@ -36,7 +36,7 @@ public class SettingsRest {
 	private final UserService userService;
 	private final LoginService loginService;
 	private final PasswordEncoder passwordEncoder;
-	private final ErrorMessageService errorMsgService;
+	private final ErrorService errorMsgService;
 	private final UserDetailsService userDetailsService;
 
 	/**
@@ -53,7 +53,7 @@ public class SettingsRest {
 			UserService userService,
 			LoginService loginService,
 			PasswordEncoder passwordEncoder,
-			ErrorMessageService errorMsgService,
+			ErrorService errorMsgService,
 			UserDetailsService userDetailsService
 	) {
 		super();

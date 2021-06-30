@@ -4,7 +4,7 @@ import com.tnt.skipper.dto.validation.ValidationErrorDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.auth.LoginService;
-import com.tnt.skipper.service.message.ErrorMessageService;
+import com.tnt.skipper.service.message.ErrorService;
 import com.tnt.skipper.service.user.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,7 +30,7 @@ public class ConfirmRest {
 
     private final UserService userService;
     private final LoginService loginService;
-    private final ErrorMessageService errorMsgService;
+    private final ErrorService errorMsgService;
 
     /**
      * Constructor
@@ -40,7 +40,7 @@ public class ConfirmRest {
      * @param errorMsgService ErrorMessageService
      */
     @Autowired
-    public ConfirmRest(UserService userService, LoginService loginService, ErrorMessageService errorMsgService) {
+    public ConfirmRest(UserService userService, LoginService loginService, ErrorService errorMsgService) {
         this.userService = userService;
         this.loginService = loginService;
         this.errorMsgService = errorMsgService;
