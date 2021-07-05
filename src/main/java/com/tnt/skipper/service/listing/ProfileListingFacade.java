@@ -83,17 +83,17 @@ public class ProfileListingFacade {
 	public Account saveDraft(User user, ProfileCreateDto dto) {
 
 		// Get the account from database
-		UserAccountAssoc userAccountAssoc = userAccountAssocRepository.findByUserId(user.getId());
+		var userAccountAssoc = userAccountAssocRepository.findByUserId(user.getId());
 		Account accountOld = userAccountAssoc != null
 				? userAccountAssoc.getAccount()
-				: new Account();
+				: TransformAccount.getNew();
 
 		if (!Status.DRAFT.equals(accountOld.getStatus())) {
 			return null;
 		}
 
 		// Copy values from dto to account
-		Account account = TransformAccount.copyFromDto(dto, accountOld);
+		var account = TransformAccount.copyFromDto(dto, accountOld);
 		account.setStatus(Status.DRAFT);
 		account.setUsers(new HashSet<>(Collections.singleton(user)));
 		account = accountService.save(account);

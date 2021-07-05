@@ -4,6 +4,7 @@ import com.tnt.skipper.dto.business.profile.*;
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.area.AreaGroup;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.model.user.User;
@@ -28,6 +29,12 @@ public class TransformAccount {
 	 * Private constructor to hide the public implicit one
 	 */
 	private TransformAccount() {}
+
+	public static Account getNew() {
+		var account = new Account();
+		account.setStatus(Status.DRAFT);
+		return account;
+	}
 
 	public static ProfileTeaserDto toAccountTeaser(Account ent, List<LocalDate> days) {
 		var user = ent.getUsers().iterator().next();
