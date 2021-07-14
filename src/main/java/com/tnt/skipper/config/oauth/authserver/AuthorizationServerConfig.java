@@ -94,6 +94,8 @@ public class AuthorizationServerConfig extends AuthorizationServerConfigurerAdap
 		tokenEnhancerChain.setTokenEnhancers(Arrays.asList(tokenEnhancer(), accessTokenConverter()));
 
 		endpoints
+				// Doing this forces spring to override TokenEndpoint with CustomTokenEndpoint
+				.pathMapping("/oauth/token", "/oauth/token")
 				.tokenStore(tokenStore())
 				.tokenEnhancer(tokenEnhancerChain)
 				.userDetailsService(this.userDetailsService)
