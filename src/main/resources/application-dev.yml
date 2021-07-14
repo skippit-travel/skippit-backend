@@ -83,7 +83,7 @@ skippit:
       docs: /home/thanos/Devel/deploy/skippit/docs
       images: /home/thanos/Devel/deploy/skippit/images
   email:
-    noreply: Skippit <noreply@skippit.gr>
+    noreply: Skippit <noreply@skippit.travel>
   rest:
     oauth-url: /oauth
     api-url: /api

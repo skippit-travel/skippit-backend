@@ -85,7 +85,7 @@ skippit:
       docs: /web-pub/skippit.com/uploads/docs
       images: /web-pub/skippit.com/uploads/images
   email:
-    noreply: Skipper <noreply@skippit.gr>
+    noreply: Skippit <noreply@skippit.travel>
   rest:
     oauth-url: /oauth
     api-url: /api
