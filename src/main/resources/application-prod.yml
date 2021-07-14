@@ -1,4 +1,6 @@
 logging:
+  file:
+    name: /var/log/tomcat/skippit.log
   level:
     org:
       springframework:
