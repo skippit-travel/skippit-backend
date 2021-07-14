@@ -54,7 +54,7 @@ skippit:
       access-token-validity: 600
       refresh-token-validity: 604800
       refresh-token-cookie:
-        secure: true
+        secure: false
       rsa:
         alias: oauth2jwt
         password: e3qRURsG7zL0G7o2T4jCFCfI5SsPezga
