@@ -1,6 +1,4 @@
 logging:
-  file:
-    name: /var/log/tomcat/skippit.log
   level:
     org:
       springframework:
@@ -45,7 +43,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          jwk-set-uri: http://188.34.183.30:8080/.well-known/jwks.json
+          jwk-set-uri: http://localhost:8080/.well-known/jwks.json
 
 skippit:
   initialize:
@@ -91,7 +89,7 @@ skippit:
     api-url: /api
     admin-url: /api/admin
   web:
-    domain: http://local.skippit.com
+    domain: skippit.travel
     paths:
       verify-email: /auth/verify
       forgot-password-change: /auth/forgot/change
