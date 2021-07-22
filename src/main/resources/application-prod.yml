@@ -80,8 +80,8 @@ skippit:
         client-secret: qARNGzJRSgdb9ig66W4fDs4dF6L81zmX
   paths:
     upload:
-      docs: /web-pub/skippit.com/uploads/docs
-      images: /web-pub/skippit.com/uploads/images
+      docs: /web-pub/skippit/uploads/docs
+      images: /web-pub/skippit/uploads/images
   email:
     noreply: Skippit <noreply@skippit.travel>
   rest:
