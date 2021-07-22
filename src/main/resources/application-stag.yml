@@ -22,7 +22,7 @@ spring:
   mail:
     host: smtp.sendgrid.net
     username: apikey
-    password: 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
+    password: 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
     port: 587
     properties:
       mail:
