@@ -30,4 +30,12 @@ public class TransformArea {
 		dto.setAreaGroup(TransformAreaGroup.toDtoAdmin(ent.getAreaGroup()));
 		return dto;
 	}
+
+	public static AreaDto toDtoPublic(Area ent) {
+		AreaDto dto = new AreaDto();
+		dto.setId(ent.getId());
+		dto.setCode(ent.getCode());
+		dto.setAreaGroup(TransformAreaGroup.toDtoPublic(ent.getAreaGroup()));
+		return dto;
+	}
 }

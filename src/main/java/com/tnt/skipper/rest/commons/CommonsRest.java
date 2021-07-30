@@ -1,15 +1,19 @@
 package com.tnt.skipper.rest.commons;
 
+import com.tnt.skipper.dto.area.AreaDto;
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.commons.CommonsDto;
 import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.dto.language.LanguageDto;
 import com.tnt.skipper.dto.licence.LicenceDto;
 import com.tnt.skipper.model.account.AccountType;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.service.area.AreaGroupService;
+import com.tnt.skipper.service.area.AreaService;
 import com.tnt.skipper.service.general.TagService;
 import com.tnt.skipper.service.language.LanguageService;
 import com.tnt.skipper.service.licence.LicenceService;
+import com.tnt.skipper.transform.TransformArea;
 import com.tnt.skipper.transform.TransformAreaGroup;
 import com.tnt.skipper.transform.TransformLanguage;
 import com.tnt.skipper.transform.TransformLicence;
@@ -33,6 +37,7 @@ import java.util.stream.Collectors;
 public class CommonsRest {
 
 	private final TagService tagService;
+	private final AreaService areaService;
 	private final LicenceService licenceService;
 	private final LanguageService languageService;
 	private final AreaGroupService areaGroupService;
@@ -47,11 +52,13 @@ public class CommonsRest {
 	 */
 	public CommonsRest(
 			TagService tagService,
+			AreaService areaService,
 			LicenceService licenceService,
 			LanguageService languageService,
 			AreaGroupService areaGroupService
 	) {
 		this.tagService = tagService;
+		this.areaService = areaService;
 		this.licenceService = licenceService;
 		this.languageService = languageService;
 		this.areaGroupService = areaGroupService;
@@ -124,6 +131,16 @@ public class CommonsRest {
 				.collect(Collectors.toList());
 
 		return ResponseEntity.ok(areaGroups);
+	}
+
+	@GetMapping("/areas")
+	public ResponseEntity<List<AreaDto>> getAreas() {
+		List<AreaDto> areas = areaService.findAllByStatus(Status.ACTIVE)
+				.stream()
+				.map(TransformArea::toDtoPublic)
+				.collect(Collectors.toList());
+
+		return ResponseEntity.ok(areas);
 	}
 
 	/**
