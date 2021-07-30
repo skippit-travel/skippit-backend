@@ -60,15 +60,20 @@ public class SearchAccountSpecs {
 		};
 	}
 
-	public static Specification<Account> worksIn(List<String> areas) {
+	public static Specification<Account> worksInAreaGroup(List<String> areas) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
 			Join<Account, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
 			return areaGroupsJoin.<String>get("code").in(areas);
-//			Join<Account, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
-//			Join<Account, Area> areasJoin = areaGroupsJoin.join("areas", JoinType.LEFT);
-//
-//			return areasJoin.<String>get("code").in(areas);
+		};
+	}
+
+	public static Specification<Account> worksInArea(List<String> areas) {
+		return (root, query, criteriaBuilder) -> {
+			query.distinct(true);
+			Join<Account, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
+			Join<Account, Area> areasJoin = areaGroupsJoin.join("areas", JoinType.LEFT);
+			return areasJoin.<String>get("code").in(areas);
 		};
 	}
 
