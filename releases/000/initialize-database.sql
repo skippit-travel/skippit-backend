@@ -741,7 +741,7 @@ COPY public.skp_account_type_assoc (account_fk, type) FROM stdin;
 --
 
 COPY public.skp_area (id, inserted_at, status, updated_at, code, area_group_fk) FROM stdin;
-1	\N	\N	2021-08-01 01:29:22.077	area.mykonos	1
+1	\N	ACTIVE	2021-08-01 01:29:22.077	area.mykonos	1
 \.
 
 
@@ -750,14 +750,14 @@ COPY public.skp_area (id, inserted_at, status, updated_at, code, area_group_fk) 
 --
 
 COPY public.skp_area_group (id, inserted_at, status, updated_at, code) FROM stdin;
-1	\N	\N	2021-08-01 01:29:22.005	area.group.cyclades
-2	\N	\N	2021-08-01 01:29:22.005	area.group.ionian
-3	\N	\N	2021-08-01 01:29:22.005	area.group.sporades
-4	\N	\N	2021-08-01 01:29:22.005	area.group.dodecanese
-5	\N	\N	2021-08-01 01:29:22.005	area.group.saronic
-6	\N	\N	2021-08-01 01:29:22.005	area.group.peloponnese
-7	\N	\N	2021-08-01 01:29:22.005	area.group.crete
-8	\N	\N	2021-08-01 01:29:22.005	area.group.northern.greece
+1	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.cyclades
+2	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.ionian
+3	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.sporades
+4	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.dodecanese
+5	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.saronic
+6	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.peloponnese
+7	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.crete
+8	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.northern.greece
 \.
 
 
@@ -790,9 +790,9 @@ COPY public.skp_availability_item (id, inserted_at, status, updated_at, date, av
 --
 
 COPY public.skp_email_template (id, inserted_at, status, updated_at, event, test_email, test_locale, test_params) FROM stdin;
-1	\N	\N	2021-08-01 01:29:22.426	REGISTER	\N	\N	\N
-2	\N	\N	2021-08-01 01:29:22.426	PASSWORD_FORGOT	\N	\N	\N
-3	\N	\N	2021-08-01 01:29:22.426	PASSWORD_CHANGE	\N	\N	\N
+1	\N	ACTIVE	2021-08-01 01:29:22.426	REGISTER	\N	\N	\N
+2	\N	ACTIVE	2021-08-01 01:29:22.426	PASSWORD_FORGOT	\N	\N	\N
+3	\N	ACTIVE	2021-08-01 01:29:22.426	PASSWORD_CHANGE	\N	\N	\N
 \.
 
 
@@ -801,9 +801,9 @@ COPY public.skp_email_template (id, inserted_at, status, updated_at, event, test
 --
 
 COPY public.skp_email_translation (id, inserted_at, status, updated_at, body, locale, subject, email_template_fk) FROM stdin;
-1	\N	\N	\N	<p>To verify your e-mail address, please click the link below:</p>\n<a th:href="${confirmationLink}">Verify</a>	en	Verify email	1
-2	\N	\N	\N	<span th:text="|Dear ${firstName},|"></span>\n<p>follow the link below to change your password:</p>\n<a th:href="${changePasswordLink}">Change password</a>\n<p>If it wasn't you, please ignore this email.</p>	en	Forgot Password	2
-3	\N	\N	\N	<span th:text="'Dear ' + ${firstName} + ','"></span>\n<p>Your password was successfully changed.</p>	en	Password changed	3
+1	\N	ACTIVE	\N	<p>To verify your e-mail address, please click the link below:</p>\n<a th:href="${confirmationLink}">Verify</a>	en	Verify email	1
+2	\N	ACTIVE	\N	<span th:text="|Dear ${firstName},|"></span>\n<p>follow the link below to change your password:</p>\n<a th:href="${changePasswordLink}">Change password</a>\n<p>If it wasn't you, please ignore this email.</p>	en	Forgot Password	2
+3	\N	ACTIVE	\N	<span th:text="'Dear ' + ${firstName} + ','"></span>\n<p>Your password was successfully changed.</p>	en	Password changed	3
 \.
 
 
@@ -836,8 +836,8 @@ COPY public.skp_file_user_assoc (file_fk, user_fk) FROM stdin;
 --
 
 COPY public.skp_language (id, inserted_at, status, updated_at, code, description, iso) FROM stdin;
-1	\N	\N	2021-08-01 01:29:21.889	lang.english	English	EN
-2	\N	\N	2021-08-01 01:29:21.889	lang.greek	Greek	GR
+1	\N	ACTIVE	2021-08-01 01:29:21.889	lang.english	English	EN
+2	\N	ACTIVE	2021-08-01 01:29:21.889	lang.greek	Greek	GR
 \.
 
 
@@ -916,9 +916,9 @@ COPY public.skp_review (id, inserted_at, status, updated_at, description, rating
 --
 
 COPY public.skp_role (id, inserted_at, status, updated_at, code, description) FROM stdin;
-1	\N	\N	2021-08-01 01:29:21.207	role.admin	Admin
-2	\N	\N	2021-08-01 01:29:21.207	role.business	Business
-3	\N	\N	2021-08-01 01:29:21.207	role.user	User
+1	\N	ACTIVE	2021-08-01 01:29:21.207	role.admin	Admin
+2	\N	ACTIVE	2021-08-01 01:29:21.207	role.business	Business
+3	\N	ACTIVE	2021-08-01 01:29:21.207	role.user	User
 \.
 
 
@@ -938,10 +938,10 @@ COPY public.skp_role_permission_assoc (role_fk, permission) FROM stdin;
 --
 
 COPY public.skp_tag (id, inserted_at, status, updated_at, title) FROM stdin;
-1	\N	\N	2021-08-01 01:29:22.126	Party
-2	\N	\N	2021-08-01 01:29:22.126	Relax
-3	\N	\N	2021-08-01 01:29:22.126	Adventure
-4	\N	\N	2021-08-01 01:29:22.126	Night Sailing
+1	\N	ACTIVE	2021-08-01 01:29:22.126	Party
+2	\N	ACTIVE	2021-08-01 01:29:22.126	Relax
+3	\N	ACTIVE	2021-08-01 01:29:22.126	Adventure
+4	\N	ACTIVE	2021-08-01 01:29:22.126	Night Sailing
 \.
 
 
