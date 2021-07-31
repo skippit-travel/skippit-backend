@@ -14,9 +14,7 @@ import javax.persistence.Index;
 import javax.persistence.Table;
 
 /**
- *
  * @author TnT
- *
  */
 @Data
 @NoArgsConstructor
@@ -38,21 +36,8 @@ import javax.persistence.Table;
 public class Licence extends BaseModel {
 
 	@Column
-	private String code;
+	private String title;
 
 	@Column
-	private String description;
-
-	/**
-	 * Constructor
-	 *
-	 * @param id The licence id
-	 * @param code The licence code
-	 * @param description The licence description
-	 */
-	public Licence(Long id, String code, String description) {
-		this.id = id;
-		this.code = code;
-		this.description = description;
-	}
+	private String country;
 }

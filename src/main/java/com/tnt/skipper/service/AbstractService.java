@@ -25,14 +25,14 @@ import java.util.stream.StreamSupport;
 @Transactional(propagation=Propagation.REQUIRED)
 public abstract class AbstractService<T extends BaseModel, R extends AbstractRepository<T>> {
 
-    private R repo;
+    private final R repo;
 
     /**
      * Constructor
      *
-     * @param repo
+     * @param repo Entity repository extending AbstractRepository
      */
-    public AbstractService(R repo) {
+    protected AbstractService(R repo) {
         this.repo = repo;
     }
 
@@ -42,7 +42,7 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
      */
     public R getRepo() {
         return repo;
-    };
+    }
 
     /**
      *

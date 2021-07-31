@@ -8,7 +8,6 @@ import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.general.Tag;
 import com.tnt.skipper.model.language.Language;
-import com.tnt.skipper.model.licence.Licence;
 import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.model.qualification.Qualification;
 import com.tnt.skipper.model.user.User;
@@ -19,6 +18,7 @@ import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
 import com.tnt.skipper.transform.TransformAvailabilityItem;
+import com.tnt.skipper.transform.TransformLicence;
 import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.transform.TransformUserDetails;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -81,7 +81,7 @@ public class InitializeDummyData {
 
 		// Setup Qualification
 		var qualification = new Qualification();
-		qualification.setLicence(new Licence(1L, null, null));
+		qualification.setLicence(TransformLicence.get(1L, null, null));
 
 		// Setup languages
 		var english = new Language(1L ,null, null, null);

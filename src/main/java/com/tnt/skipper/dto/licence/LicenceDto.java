@@ -16,6 +16,6 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
 public class LicenceDto extends BaseModelDto {
-	private String code;
-	private String description;
+	private String title;
+	private String country;
 }

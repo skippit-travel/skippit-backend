@@ -21,6 +21,7 @@ import com.tnt.skipper.service.licence.LicenceService;
 import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
+import com.tnt.skipper.transform.TransformLicence;
 import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.transform.TransformUserDetails;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -103,10 +104,41 @@ public class InitializeDatabase {
 	}
 
 	private void initializeLicence() {
-		var licence1 = new Licence(1L, "licence.licence1", "Licence 1");
-		var licence2 = new Licence(2L, "licence.licence2", "Licence 2");
-		var licence3 = new Licence(3L, "licence.licence3", "Licence 3");
-		licenceService.save(Arrays.asList(licence1, licence2, licence3));
+		List<Licence> licences = Arrays.asList(
+			//
+			// SAILBOAT
+			//
+			// INTERNATIONAL
+			TransformLicence.get(1L, "International Certificate of Competence (ΙCC)", "INT"),
+			// UK
+			TransformLicence.get(2L, "RYA/MCA Yachtmaster™ Ocean certificate of competence", "UK"),
+			TransformLicence.get(3L, "RYA/MCA Yachtmaster™ Offshore certificate of competence", "UK"),
+			TransformLicence.get(4L, "RYA/MCA Yachtmaster™ Coastal", "UK"),
+			TransformLicence.get(5L, "RYA/MCA Day Skipper Practical certificate", "UK"),
+			// GR
+			TransformLicence.get(6L, "GR Offshore Sailing Certification/Certificate", "GR"),
+
+			//
+			// POWERBOAT
+			//
+			// UK
+			TransformLicence.get(7L, "RYA/MCA Advanced Powerboat certificate of competence", "UK"),
+			TransformLicence.get(8L, "RYA/MCA Powerboat Level 2 certificate", "UK"),
+			TransformLicence.get(9L, "RYA/MCA Commercial Endorsement", "UK"),
+			// GR
+			TransformLicence.get(10L, "GR motorboat Certificate/Certification", "GR"),
+
+			//
+			// SAILBOAT, POWERBOAT
+			//
+			// INTERNATIONAL
+			TransformLicence.get(11L, "International Certificate of Competence (ΙCC)", "INT"),
+			// GR
+			TransformLicence.get(12L, "Captain Class C΄", "GR"),
+			TransformLicence.get(13L, "Captain Class Β΄ Certified by Hellenic Republic", "GR"),
+			TransformLicence.get(14L, "Captain Class Α΄ Hellenic Republic Ministry Of  Maritime and Insular Policy Seafarers Training Directorate", "GR")
+		);
+		licenceService.save(licences);
 	}
 
 	private void initializeAreas() {

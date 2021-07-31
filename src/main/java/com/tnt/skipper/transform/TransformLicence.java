@@ -1,6 +1,7 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.licence.LicenceDto;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.licence.Licence;
 
 /**
@@ -13,11 +14,20 @@ public class TransformLicence {
 	 */
 	private TransformLicence() {}
 
+	public static Licence get(Long id, String title, String country) {
+		Licence ent = new Licence();
+		ent.setStatus(Status.ACTIVE);
+		ent.setId(id);
+		ent.setTitle(title);
+		ent.setCountry(country);
+		return ent;
+	}
+
 	public static LicenceDto toDtoPublic(Licence ent) {
 		return LicenceDto.builder()
 				.id(ent.getId())
-				.code(ent.getCode())
-				.description(ent.getDescription())
+				.title(ent.getTitle())
+				.country(ent.getCountry())
 				.build();
 	}
 
@@ -25,8 +35,8 @@ public class TransformLicence {
 		return LicenceDto.builder()
 				.id(ent.getId())
 				.status(ent.getStatus())
-				.code(ent.getCode())
-				.description(ent.getDescription())
+				.title(ent.getTitle())
+				.country(ent.getCountry())
 				.build();
 	}
 
@@ -34,8 +44,8 @@ public class TransformLicence {
 		Licence ent = new Licence();
 		ent.setId(dto.getId());
 		ent.setStatus(dto.getStatus());
-		ent.setCode(dto.getCode());
-		ent.setDescription(dto.getDescription());
+		ent.setTitle(dto.getTitle());
+		ent.setCountry(dto.getCountry());
 		return ent;
 	}
 }
