@@ -1,12 +1,10 @@
 package com.tnt.skipper.service.listing;
 
-import com.tnt.skipper.dto.business.profile.ProfileCreateDto;
-import com.tnt.skipper.dto.business.profile.ProfileDto;
-import com.tnt.skipper.dto.business.profile.PhoneDto;
 import com.tnt.skipper.dto.area.AreaGroupDto;
+import com.tnt.skipper.dto.business.profile.PhoneDto;
+import com.tnt.skipper.dto.business.profile.ProfileCreateDto;
 import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.model.account.Account;
-import com.tnt.skipper.model.account.assoc.UserAccountAssoc;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
@@ -18,7 +16,10 @@ import com.tnt.skipper.transform.TransformBase;
 import com.tnt.skipper.transform.TransformPhone;
 import com.tnt.skipper.transform.general.TransformTag;
 import com.tnt.skipper.utils.ListUtils;
-import com.tnt.skipper.validation.account.*;
+import com.tnt.skipper.validation.account.ProfileCreateBasicsValidation;
+import com.tnt.skipper.validation.account.ProfileCreateDetailsValidation;
+import com.tnt.skipper.validation.account.ProfileCreateLicenceValidation;
+import com.tnt.skipper.validation.account.ProfileCreatePhotosValidation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +29,6 @@ import org.springframework.util.StringUtils;
 import javax.validation.ConstraintViolation;
 import javax.validation.Validator;
 import java.time.LocalDate;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -86,7 +86,7 @@ public class ProfileListingFacade {
 		var userAccountAssoc = userAccountAssocRepository.findByUserId(user.getId());
 		Account accountOld = userAccountAssoc != null
 				? userAccountAssoc.getAccount()
-				: TransformAccount.getNew();
+				: TransformAccount.getNew(user);
 
 		if (!Status.DRAFT.equals(accountOld.getStatus())) {
 			return null;
@@ -94,8 +94,6 @@ public class ProfileListingFacade {
 
 		// Copy values from dto to account
 		var account = TransformAccount.copyFromDto(dto, accountOld);
-		account.setStatus(Status.DRAFT);
-		account.setUsers(new HashSet<>(Collections.singleton(user)));
 		account = accountService.save(account);
 		logger.info("Update account with id: {}", account.getId());
 

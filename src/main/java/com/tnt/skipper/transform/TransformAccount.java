@@ -16,6 +16,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -30,9 +31,10 @@ public class TransformAccount {
 	 */
 	private TransformAccount() {}
 
-	public static Account getNew() {
+	public static Account getNew(User user) {
 		var account = new Account();
 		account.setStatus(Status.DRAFT);
+		account.setUsers(new HashSet<>(Collections.singleton(user)));
 		return account;
 	}
 
@@ -294,53 +296,42 @@ public class TransformAccount {
 	 * @param ent Entity to which to copy
 	 */
 	public static Account copyFromDto(ProfileCreateDto dto, Account ent) {
-		var entNew = ent;
-		entNew.setBio(!StringUtils.isEmpty(dto.getBio()) ? dto.getBio() : ent.getBio());
-		entNew.setPhone(TransformPhone.update(dto.getPhone(), ent.getPhone()));
-		entNew.setBirthday(dto.getBirthday() != null ? dto.getBirthday() : ent.getBirthday());
-
-		entNew.setUsers(ent.getUsers());
-		entNew.setLicenceTypes(!ListUtils.isEmpty(dto.getLicenceTypes()) ? new HashSet<>(dto.getLicenceTypes()) : ent.getLicenceTypes());
-		entNew.setTypes(!ListUtils.isEmpty(dto.getTypes()) ? new HashSet<>(dto.getTypes()) : ent.getTypes());
-		entNew.setLanguages(!ListUtils.isEmpty(dto.getLanguages()) ? new HashSet<>(dto.getLanguages()) : ent.getLanguages());
+		var account = ent.toBuilder().build();
+		account.setPhone(TransformPhone.update(dto.getPhone(), ent.getPhone()));
+		if (!StringUtils.isEmpty(dto.getBio())) account.setBio(dto.getBio());
+		if (dto.getBirthday() != null) account.setBirthday(dto.getBirthday());
+		if (!ListUtils.isEmpty(dto.getLicenceTypes())) account.setLicenceTypes(new HashSet<>(dto.getLicenceTypes()));
+		if (!ListUtils.isEmpty(dto.getTypes())) account.setTypes(new HashSet<>(dto.getTypes()));
+		if (!ListUtils.isEmpty(dto.getLanguages())) account.setLanguages(new HashSet<>(dto.getLanguages()));
 
 		if ( !ListUtils.isEmpty(dto.getQualifications()) ) {
-			entNew.setQualifications(
+			account.setQualifications(
 				dto.getQualifications()
 					.stream()
 					.map(TransformQualification::fromDto)
 					.collect(Collectors.toSet())
 			);
 		}
-		else {
-			entNew.setQualifications(ent.getQualifications());
-		}
 
 		if ( !ListUtils.isEmpty(dto.getAreaGroups()) ) {
-			entNew.setAreaGroups(
+			account.setAreaGroups(
 				dto.getAreaGroups()
 					.stream()
 					.map(ag -> TransformBase.fromDto(new AreaGroup(), ag))
 					.collect(Collectors.toSet())
 			);
 		}
-		else {
-			entNew.setAreaGroups(ent.getAreaGroups());
-		}
 
 		if ( !ListUtils.isEmpty(dto.getTags()) ) {
-			entNew.setTags(
+			account.setTags(
 				dto.getTags()
 					.stream()
 					.map(TransformTag::fromDto)
 					.collect(Collectors.toSet())
 			);
 		}
-		else {
-			entNew.setTags(ent.getTags());
-		}
 
-		return entNew;
+		return account;
 	}
 
 	/**

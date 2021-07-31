@@ -2,6 +2,7 @@ package com.tnt.skipper.rest.register;
 
 import com.tnt.skipper.dto.auth.RegisterDto;
 import com.tnt.skipper.dto.validation.ValidationErrorDto;
+import com.tnt.skipper.model.role.Role;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.auth.LoginService;
 import com.tnt.skipper.service.email.EmailFacade;
@@ -83,7 +84,13 @@ public class RegisterRest {
 
         // Create new User
         User user = registerService.createNativeUser(dto);
-        logger.info("Create native user: {} with id: {}", user.getCredentials().getEmail(), user.getId());
+        logger.info("Create native user: {}, with id: {}", user.getCredentials().getEmail(), user.getId());
+
+        // Create business account in case of Business role
+        if (user.getRoles().stream().anyMatch(role -> Role.BUSINESS_ACCOUNT.equals(role.getCode()))) {
+            var account = registerService.createAccountForUser(user);
+            logger.info("Create account: {}, for user user: {}", account.getId(), user.getId());
+        }
 
         // Send confirmation email
         try {

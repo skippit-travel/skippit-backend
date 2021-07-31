@@ -3,6 +3,7 @@ package com.tnt.skipper.model.payments;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.user.User;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.GenericGenerator;
 
 import javax.persistence.*;
@@ -13,7 +14,7 @@ import javax.persistence.*;
  *
  */
 @Data
-@Builder
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)

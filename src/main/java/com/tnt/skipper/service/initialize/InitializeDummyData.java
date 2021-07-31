@@ -6,6 +6,7 @@ import com.tnt.skipper.model.account.Phone;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.general.Tag;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.qualification.LicenceType;
@@ -115,6 +116,7 @@ public class InitializeDummyData {
 		List<Account> accounts = StreamSupport.stream(userService.save(users).spliterator(), false)
 				.map(user -> {
 					var account = new Account();
+					account.setStatus(Status.ACTIVE);
 					account.setUsers(Collections.singleton(user));
 					account.setBirthday(LocalDate.now());
 					account.setPhone(Phone.builder().dialCode("30").rawValue("1234567890").value("301234567890").build());

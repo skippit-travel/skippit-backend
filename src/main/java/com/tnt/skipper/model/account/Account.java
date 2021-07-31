@@ -11,10 +11,9 @@ import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.model.qualification.Qualification;
 import com.tnt.skipper.model.user.User;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
-import lombok.ToString;
+import lombok.*;
+import lombok.experimental.SuperBuilder;
+import net.bytebuddy.implementation.bind.annotation.Super;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.Where;
@@ -29,8 +28,10 @@ import java.util.Set;
  * @author TnT
  */
 @Data
-@ToString(exclude = {"files", "availabilityConfig"})
-@EqualsAndHashCode(callSuper = true, exclude = {"files", "availabilityConfig"})
+@SuperBuilder(toBuilder = true)
+@AllArgsConstructor
+@ToString
+@EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 @Entity
 @Table(name = "skp_account", indexes = {
@@ -62,6 +63,8 @@ public class Account extends BaseModel {
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "user_fk", referencedColumnName = "id")
 	)
+	@ToString.Exclude
+	@EqualsAndHashCode.Exclude
 	private Set<User> users = new HashSet<>();
 
 	@ElementCollection(targetClass = AccountType.class)
@@ -78,10 +81,14 @@ public class Account extends BaseModel {
 
 	@OneToMany(targetEntity = Qualification.class, cascade = CascadeType.ALL)
 	@JoinColumn(name = "account_fk", referencedColumnName = "id")
+	@ToString.Exclude
+	@EqualsAndHashCode.Exclude
 	private Set<Qualification> qualifications = new HashSet<>();
 
 	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
+	@ToString.Exclude
+	@EqualsAndHashCode.Exclude
 	private Set<SkippitFile> files = new HashSet<>();
 
 	@ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
@@ -90,6 +97,8 @@ public class Account extends BaseModel {
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "language_fk", referencedColumnName = "id")
 	)
+	@ToString.Exclude
+	@EqualsAndHashCode.Exclude
 	private Set<Language> languages = new HashSet<>();
 
 	@ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
@@ -98,6 +107,8 @@ public class Account extends BaseModel {
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "area_group_fk", referencedColumnName = "id")
 	)
+	@ToString.Exclude
+	@EqualsAndHashCode.Exclude
 	private Set<AreaGroup> areaGroups = new HashSet<>();
 
 	@ManyToMany(cascade = CascadeType.DETACH)
@@ -106,10 +117,14 @@ public class Account extends BaseModel {
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "tag_fk", referencedColumnName = "id")
 	)
+	@ToString.Exclude
+	@EqualsAndHashCode.Exclude
 	private Set<Tag> tags = new HashSet<>();
 
 	@OneToOne(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
+	@ToString.Exclude
+	@EqualsAndHashCode.Exclude
 	private AvailabilityConfig availabilityConfig;
 
 	@JsonProperty

@@ -1,14 +1,17 @@
 package com.tnt.skipper.service.register;
 
 import com.tnt.skipper.dto.auth.RegisterDto;
+import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.role.Role;
 import com.tnt.skipper.model.user.AuthProvider;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
+import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
+import com.tnt.skipper.transform.TransformAccount;
 import com.tnt.skipper.utils.AuthUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,6 +32,7 @@ public class RegisterService {
 
     private final RoleService roleService;
     private final UserService userService;
+    private final AccountService accountService;
     private final PasswordEncoder passwordEncoder;
     private final UserDetailsService userDetailsService;
 
@@ -43,11 +47,13 @@ public class RegisterService {
     public RegisterService(
             RoleService roleService,
             UserService userService,
+            AccountService accountService,
             PasswordEncoder passwordEncoder,
             UserDetailsService userDetailsService
     ) {
         this.roleService = roleService;
         this.userService = userService;
+        this.accountService = accountService;
         this.passwordEncoder = passwordEncoder;
         this.userDetailsService = userDetailsService;
     }
@@ -119,5 +125,10 @@ public class RegisterService {
         user = userService.save(user);
 
         return user;
+    }
+
+    public Account createAccountForUser(User user) {
+        Account account = TransformAccount.getNew(user);
+        return accountService.save(account);
     }
 }
