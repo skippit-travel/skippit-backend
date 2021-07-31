@@ -2,6 +2,8 @@ package com.tnt.skipper.transform.email;
 
 import com.tnt.skipper.dto.email.EmailTemplateDto;
 import com.tnt.skipper.dto.email.EmailTranslationDto;
+import com.tnt.skipper.model.base.Status;
+import com.tnt.skipper.model.email.EmailEvent;
 import com.tnt.skipper.model.email.EmailTemplate;
 import com.tnt.skipper.model.email.EmailTranslation;
 
@@ -16,6 +18,15 @@ public class TransformEmailTemplate {
 	 * Private constructor to hide the public implicit one
 	 */
 	private TransformEmailTemplate() {}
+
+	public static EmailTemplate get(Long id, EmailEvent event, Set<EmailTranslation> translations) {
+		var template = new EmailTemplate();
+		template.setStatus(Status.ACTIVE);
+		template.setId(id);
+		template.setEvent(event);
+		template.setTranslations(translations);
+		return template;
+	}
 
 	/**
 	 *

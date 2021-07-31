@@ -1,6 +1,7 @@
 package com.tnt.skipper.transform.general;
 
 import com.tnt.skipper.dto.general.TagDto;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.general.Tag;
 import org.springframework.util.StringUtils;
 
@@ -13,6 +14,14 @@ public class TransformTag {
 	 * Private constructor to hide the public implicit one
 	 */
 	private TransformTag() {}
+
+	public static Tag get(Long id, String title) {
+		var tag = new Tag();
+		tag.setStatus(Status.ACTIVE);
+		tag.setId(id);
+		tag.setTitle(title);
+		return tag;
+	}
 
 	public static TagDto toDto(Tag tag) {
 		return TagDto.builder()

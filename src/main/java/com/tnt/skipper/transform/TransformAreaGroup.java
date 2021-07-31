@@ -2,6 +2,7 @@ package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.model.area.AreaGroup;
+import com.tnt.skipper.model.base.Status;
 
 /**
  * @author TnT
@@ -12,6 +13,14 @@ public class TransformAreaGroup {
 	 * Private constructor to hide the public implicit one
 	 */
 	private TransformAreaGroup() {}
+
+	public static AreaGroup get(Long id, String code) {
+		var group = new AreaGroup();
+		group.setStatus(Status.ACTIVE);
+		group.setId(id);
+		group.setCode(code);
+		return group;
+	}
 
 	public static AreaGroupDto toDtoPublic(AreaGroup ent) {
 		AreaGroupDto dto = new AreaGroupDto();

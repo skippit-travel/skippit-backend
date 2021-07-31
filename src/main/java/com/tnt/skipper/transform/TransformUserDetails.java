@@ -1,6 +1,7 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.UserDto;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.user.UserDetails;
 
 /**
@@ -21,6 +22,7 @@ public class TransformUserDetails {
 
 	public static UserDetails get(Long id, String firstName, String lastName) {
 		var details = new UserDetails();
+		details.setStatus(Status.ACTIVE);
 		details.setId(id);
 		details.setFirstName(firstName);
 		details.setLastName(lastName);

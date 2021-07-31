@@ -49,18 +49,4 @@ public class Role extends BaseModel {
         @Column(name = "permission", nullable = false)
         @Enumerated(EnumType.STRING)
         private Set<PermissionEnum> permissions = new HashSet<>();
-
-        /**
-         * Constructor
-         *
-         * @param id The role id
-         * @param code The role code
-         * @param description The role description
-         */
-        public Role(Long id, String code, String description, Set<PermissionEnum> permissions) {
-                this.id = id;
-                this.code = code;
-                this.description = description;
-                this.permissions = permissions;
-        }
 }

@@ -2,6 +2,8 @@ package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.area.AreaDto;
 import com.tnt.skipper.model.area.Area;
+import com.tnt.skipper.model.area.AreaGroup;
+import com.tnt.skipper.model.base.Status;
 
 /**
  * @author TnT
@@ -12,6 +14,15 @@ public class TransformArea {
 	 * Private constructor to hide the public implicit one
 	 */
 	private TransformArea() {}
+
+	public static Area get(Long id, String code, AreaGroup areaGroup) {
+		var area = new Area();
+		area.setStatus(Status.ACTIVE);
+		area.setId(id);
+		area.setCode(code);
+		area.setAreaGroup(areaGroup);
+		return area;
+	}
 
 	public static Area fromDtoAdmin(AreaDto dto) {
 		Area ent = new Area();

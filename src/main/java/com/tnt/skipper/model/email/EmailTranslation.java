@@ -46,19 +46,4 @@ public class EmailTranslation extends BaseModel {
 
 	@Column
 	private String body;
-
-	/**
-	 * Constructor
-	 *
-	 * @param id Translation id
-	 * @param locale Locale of translation
-	 * @param subject Subject of translation
-	 * @param body Body of translation
-	 */
-	public EmailTranslation(Long id, Locale locale, String subject, String body) {
-		this.id = id;
-		this.locale = locale;
-		this.subject = subject;
-		this.body = body;
-	}
 }

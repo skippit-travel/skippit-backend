@@ -37,14 +37,4 @@ public class Tag extends BaseModel {
 
 	@Column(unique = true)
 	private String title;
-
-	/**
-	 * Constructor
-	 * @param id Tag id
-	 * @param title Tag title
-	 */
-	public Tag(Long id, String title) {
-		this.id = id;
-		this.title = title;
-	}
 }

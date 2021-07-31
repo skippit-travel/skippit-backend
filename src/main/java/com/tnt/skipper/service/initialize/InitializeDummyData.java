@@ -18,10 +18,8 @@ import com.tnt.skipper.service.availability.AvailabilityConfigService;
 import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
-import com.tnt.skipper.transform.TransformAvailabilityItem;
-import com.tnt.skipper.transform.TransformLicence;
-import com.tnt.skipper.transform.TransformUser;
-import com.tnt.skipper.transform.TransformUserDetails;
+import com.tnt.skipper.transform.*;
+import com.tnt.skipper.transform.general.TransformTag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.DependsOn;
@@ -85,19 +83,19 @@ public class InitializeDummyData {
 		qualification.setLicence(TransformLicence.get(1L, null, null));
 
 		// Setup languages
-		var english = new Language(1L ,null, null, null);
-		var greek = new Language(2L, null, null, null);
+		var english = TransformLanguage.get(1L ,null, null, null);
+		var greek = TransformLanguage.get(2L, null, null, null);
 
 		// Setup area groups
-		var cyclades = new AreaGroup(1L, "area.group.cyclades");
-		var ionian = new AreaGroup(2L, "area.group.ionian");
-		var sporades = new AreaGroup(3L, "area.group.sporades");
-		var dodecanese = new AreaGroup(4L, "area.group.dodecanese");
+		var cyclades = TransformAreaGroup.get(1L, "area.group.cyclades");
+		var ionian = TransformAreaGroup.get(2L, "area.group.ionian");
+		var sporades = TransformAreaGroup.get(3L, "area.group.sporades");
+		var dodecanese = TransformAreaGroup.get(4L, "area.group.dodecanese");
 
 		// Setup tags
-		var party = new Tag(1L, "Party");
-		var relax = new Tag(2L, "Relax");
-		var adventure = new Tag(3L, "Adventure");
+		var party = TransformTag.get(1L, "Party");
+		var relax = TransformTag.get(2L, "Relax");
+		var adventure = TransformTag.get(3L, "Adventure");
 
 		// Create 20 UserDetails
 		List<UserDetails> userDetails = LongStream.range(0, 20)

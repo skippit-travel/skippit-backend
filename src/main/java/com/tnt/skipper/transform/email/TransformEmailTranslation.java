@@ -1,6 +1,7 @@
 package com.tnt.skipper.transform.email;
 
 import com.tnt.skipper.dto.email.EmailTranslationDto;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.email.EmailTranslation;
 
 import java.util.Locale;
@@ -14,6 +15,16 @@ public class TransformEmailTranslation {
 	 * Private constructor to hide the public implicit one
 	 */
 	private TransformEmailTranslation() {}
+
+	public static EmailTranslation get(Long id, Locale locale, String subject, String body) {
+		var translation = new EmailTranslation();
+		translation.setStatus(Status.ACTIVE);
+		translation.setId(id);
+		translation.setLocale(locale);
+		translation.setSubject(subject);
+		translation.setBody(body);
+		return translation;
+	}
 
 	/**
 	 *

@@ -3,6 +3,7 @@ package com.tnt.skipper.transform;
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.dto.SettingsDto;
 import com.tnt.skipper.dto.UserDto;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.role.Role;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
@@ -36,6 +37,7 @@ public class TransformUser {
 
 	public static User get(Long id, Set<Role> roles, String email, String password, UserDetails userDetails) {
 		var user = new User();
+		user.setStatus(Status.ACTIVE);
 		user.setId(id);
 		user.setRoles(roles);
 		user.getCredentials().setEmail(email);

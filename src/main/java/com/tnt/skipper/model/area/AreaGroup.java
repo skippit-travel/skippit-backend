@@ -1,7 +1,10 @@
 package com.tnt.skipper.model.area;
 
 import com.tnt.skipper.model.base.BaseModel;
-import lombok.*;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.Where;
@@ -35,17 +38,6 @@ public class AreaGroup extends BaseModel {
 
 	@Column
 	private String code;
-
-	/**
-	 * Constructor
-	 *
-	 * @param id The AreaGroup id
-	 * @param code The AreaGroup code
-	 */
-	public AreaGroup(Long id, String code) {
-		this.id = id;
-		this.code = code;
-	}
 
 	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "areaGroup")
 	@Where(clause = "status = 'ACTIVE'")

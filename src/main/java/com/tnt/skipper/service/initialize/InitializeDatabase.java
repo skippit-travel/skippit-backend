@@ -21,9 +21,10 @@ import com.tnt.skipper.service.licence.LicenceService;
 import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
-import com.tnt.skipper.transform.TransformLicence;
-import com.tnt.skipper.transform.TransformUser;
-import com.tnt.skipper.transform.TransformUserDetails;
+import com.tnt.skipper.transform.*;
+import com.tnt.skipper.transform.email.TransformEmailTemplate;
+import com.tnt.skipper.transform.email.TransformEmailTranslation;
+import com.tnt.skipper.transform.general.TransformTag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -91,15 +92,15 @@ public class InitializeDatabase {
 	}
 
 	private void initializeRoles() {
-		var admin = new Role(1L, "role.admin", "Admin", Collections.singleton(PermissionEnum.ADMIN_AUTHORITY));
-		var business = new Role(2L, "role.business", "Business", Collections.singleton(PermissionEnum.BUSINESS_AUTHORITY));
-		var user = new Role(3L, "role.user", "User", Collections.singleton(PermissionEnum.USER_AUTHORITY));
+		var admin = TransformRole.get(1L, "role.admin", "Admin", Collections.singleton(PermissionEnum.ADMIN_AUTHORITY));
+		var business = TransformRole.get(2L, "role.business", "Business", Collections.singleton(PermissionEnum.BUSINESS_AUTHORITY));
+		var user = TransformRole.get(3L, "role.user", "User", Collections.singleton(PermissionEnum.USER_AUTHORITY));
 		roleService.save(Arrays.asList(admin, business, user));
 	}
 
 	private void initializeLang() {
-		var english = new Language(1L, "lang.english", "English", "EN");
-		var greek = new Language(2L, "lang.greek", "Greek", "GR");
+		var english = TransformLanguage.get(1L, "lang.english", "English", "EN");
+		var greek = TransformLanguage.get(2L, "lang.greek", "Greek", "GR");
 		languageService.save(Arrays.asList(english, greek));
 	}
 
@@ -142,14 +143,14 @@ public class InitializeDatabase {
 	}
 
 	private void initializeAreas() {
-		var cyclades = new AreaGroup(1L, "area.group.cyclades");
-		var ionian = new AreaGroup(2L, "area.group.ionian");
-		var sporades = new AreaGroup(3L, "area.group.sporades");
-		var dodecanese = new AreaGroup(4L, "area.group.dodecanese");
-		var saronic = new AreaGroup(5L, "area.group.saronic");
-		var peloponnese = new AreaGroup(6L, "area.group.peloponnese");
-		var crete = new AreaGroup(7L, "area.group.crete");
-		var northernGreece = new AreaGroup(8L, "area.group.northern.greece");
+		var cyclades = TransformAreaGroup.get(1L, "area.group.cyclades");
+		var ionian = TransformAreaGroup.get(2L, "area.group.ionian");
+		var sporades = TransformAreaGroup.get(3L, "area.group.sporades");
+		var dodecanese = TransformAreaGroup.get(4L, "area.group.dodecanese");
+		var saronic = TransformAreaGroup.get(5L, "area.group.saronic");
+		var peloponnese = TransformAreaGroup.get(6L, "area.group.peloponnese");
+		var crete = TransformAreaGroup.get(7L, "area.group.crete");
+		var northernGreece = TransformAreaGroup.get(8L, "area.group.northern.greece");
 		areaGroupService.save(Arrays.asList(
 				cyclades,
 				ionian,
@@ -161,28 +162,28 @@ public class InitializeDatabase {
 				northernGreece
 		));
 
-		var mykonos = new Area(1L, "area.mykonos", cyclades);
+		var mykonos = TransformArea.get(1L, "area.mykonos", cyclades);
 		areaService.save(Collections.singletonList(mykonos));
 	}
 
 	private void initializeTags() {
-		var party = new Tag(1L, "Party");
-		var relax = new Tag(2L, "Relax");
-		var adventure = new Tag(3L, "Adventure");
-		var nightSailing = new Tag(4L, "Night Sailing");
+		var party = TransformTag.get(1L, "Party");
+		var relax = TransformTag.get(2L, "Relax");
+		var adventure = TransformTag.get(3L, "Adventure");
+		var nightSailing = TransformTag.get(4L, "Night Sailing");
 		tagService.save(Arrays.asList(party, relax, adventure, nightSailing));
 	}
 
 	private void initializeEmailTemplates() {
 
-		var registerEn = new EmailTranslation(
+		var registerEn = TransformEmailTranslation.get(
 				1L,
 				Locale.ENGLISH,
 				"Verify email",
 				"<p>To verify your e-mail address, please click the link below:</p>\n" +
 						"<a th:href=\"${confirmationLink}\">Verify</a>"
 		);
-		var passwordForgotEn = new EmailTranslation(
+		var passwordForgotEn = TransformEmailTranslation.get(
 				2L,
 				Locale.ENGLISH,
 				"Forgot Password",
@@ -191,7 +192,7 @@ public class InitializeDatabase {
 						"<a th:href=\"${changePasswordLink}\">Change password</a>\n" +
 						"<p>If it wasn't you, please ignore this email.</p>"
 		);
-		var passwordChangedEn = new EmailTranslation(
+		var passwordChangedEn = TransformEmailTranslation.get(
 				3L,
 				Locale.ENGLISH,
 				"Password changed",
@@ -199,9 +200,9 @@ public class InitializeDatabase {
 						"<p>Your password was successfully changed.</p>"
 		);
 
-		var register = new EmailTemplate(1L, EmailEvent.REGISTER, Set.of(registerEn));
-		var passwordForgot = new EmailTemplate(2L, EmailEvent.PASSWORD_FORGOT, Set.of(passwordForgotEn));
-		var passwordChanged = new EmailTemplate(3L, EmailEvent.PASSWORD_CHANGE, Set.of(passwordChangedEn));
+		var register = TransformEmailTemplate.get(1L, EmailEvent.REGISTER, Set.of(registerEn));
+		var passwordForgot = TransformEmailTemplate.get(2L, EmailEvent.PASSWORD_FORGOT, Set.of(passwordForgotEn));
+		var passwordChanged = TransformEmailTemplate.get(3L, EmailEvent.PASSWORD_CHANGE, Set.of(passwordChangedEn));
 
 		emailTemplateService.save(Arrays.asList(
 				register,

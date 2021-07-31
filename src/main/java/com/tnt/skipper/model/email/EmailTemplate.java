@@ -45,19 +45,6 @@ public class EmailTemplate extends BaseModel {
 	private Set<EmailTranslation> translations = new HashSet<>();
 
 	/**
-	 * Constructor
-	 *
-	 * @param id Template id
-	 * @param event Email event
-	 * @param translations Email translation
-	 */
-	public EmailTemplate(Long id, EmailEvent event, Set<EmailTranslation> translations) {
-		this.id = id;
-		this.event = event;
-		this.translations = translations;
-	}
-
-	/**
 	 * Get Subject by locale or English if null
 	 *
 	 * @param locale The subject locale
