@@ -741,7 +741,7 @@ COPY public.skp_account_type_assoc (account_fk, type) FROM stdin;
 --
 
 COPY public.skp_area (id, inserted_at, status, updated_at, code, area_group_fk) FROM stdin;
-1	\N	ACTIVE	2021-08-01 01:29:22.077	area.mykonos	1
+1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.077	area.mykonos	1
 \.
 
 
@@ -750,14 +750,14 @@ COPY public.skp_area (id, inserted_at, status, updated_at, code, area_group_fk) 
 --
 
 COPY public.skp_area_group (id, inserted_at, status, updated_at, code) FROM stdin;
-1	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.cyclades
-2	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.ionian
-3	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.sporades
-4	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.dodecanese
-5	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.saronic
-6	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.peloponnese
-7	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.crete
-8	\N	ACTIVE	2021-08-01 01:29:22.005	area.group.northern.greece
+1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.cyclades
+2	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.ionian
+3	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.sporades
+4	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.dodecanese
+5	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.saronic
+6	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.peloponnese
+7	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.crete
+8	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.northern.greece
 \.
 
 
@@ -790,9 +790,9 @@ COPY public.skp_availability_item (id, inserted_at, status, updated_at, date, av
 --
 
 COPY public.skp_email_template (id, inserted_at, status, updated_at, event, test_email, test_locale, test_params) FROM stdin;
-1	\N	ACTIVE	2021-08-01 01:29:22.426	REGISTER	\N	\N	\N
-2	\N	ACTIVE	2021-08-01 01:29:22.426	PASSWORD_FORGOT	\N	\N	\N
-3	\N	ACTIVE	2021-08-01 01:29:22.426	PASSWORD_CHANGE	\N	\N	\N
+1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.426	REGISTER	\N	\N	\N
+2	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.426	PASSWORD_FORGOT	\N	\N	\N
+3	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.426	PASSWORD_CHANGE	\N	\N	\N
 \.
 
 
@@ -801,9 +801,9 @@ COPY public.skp_email_template (id, inserted_at, status, updated_at, event, test
 --
 
 COPY public.skp_email_translation (id, inserted_at, status, updated_at, body, locale, subject, email_template_fk) FROM stdin;
-1	\N	ACTIVE	\N	<p>To verify your e-mail address, please click the link below:</p>\n<a th:href="${confirmationLink}">Verify</a>	en	Verify email	1
-2	\N	ACTIVE	\N	<span th:text="|Dear ${firstName},|"></span>\n<p>follow the link below to change your password:</p>\n<a th:href="${changePasswordLink}">Change password</a>\n<p>If it wasn't you, please ignore this email.</p>	en	Forgot Password	2
-3	\N	ACTIVE	\N	<span th:text="'Dear ' + ${firstName} + ','"></span>\n<p>Your password was successfully changed.</p>	en	Password changed	3
+1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	<p>To verify your e-mail address, please click the link below:</p>\n<a th:href="${confirmationLink}">Verify</a>	en	Verify email	1
+2	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	<span th:text="|Dear ${firstName},|"></span>\n<p>follow the link below to change your password:</p>\n<a th:href="${changePasswordLink}">Change password</a>\n<p>If it wasn't you, please ignore this email.</p>	en	Forgot Password	2
+3	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	<span th:text="'Dear ' + ${firstName} + ','"></span>\n<p>Your password was successfully changed.</p>	en	Password changed	3
 \.
 
 
@@ -836,8 +836,8 @@ COPY public.skp_file_user_assoc (file_fk, user_fk) FROM stdin;
 --
 
 COPY public.skp_language (id, inserted_at, status, updated_at, code, description, iso) FROM stdin;
-1	\N	ACTIVE	2021-08-01 01:29:21.889	lang.english	English	EN
-2	\N	ACTIVE	2021-08-01 01:29:21.889	lang.greek	Greek	GR
+1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.889	lang.english	English	EN
+2	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.889	lang.greek	Greek	GR
 \.
 
 
@@ -846,20 +846,20 @@ COPY public.skp_language (id, inserted_at, status, updated_at, code, description
 --
 
 COPY public.skp_licence (id, inserted_at, status, updated_at, country, title) FROM stdin;
-1	\N	ACTIVE	2021-08-01 01:29:21.936	INT	International Certificate of Competence (ΙCC)
-2	\N	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Yachtmaster™ Ocean certificate of competence
-3	\N	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Yachtmaster™ Offshore certificate of competence
-4	\N	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Yachtmaster™ Coastal
-5	\N	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Day Skipper Practical certificate
-6	\N	ACTIVE	2021-08-01 01:29:21.936	GR	GR Offshore Sailing Certification/Certificate
-7	\N	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Advanced Powerboat certificate of competence
-8	\N	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Powerboat Level 2 certificate
-9	\N	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Commercial Endorsement
-10	\N	ACTIVE	2021-08-01 01:29:21.936	GR	GR motorboat Certificate/Certification
-11	\N	ACTIVE	2021-08-01 01:29:21.936	INT	International Certificate of Competence (ΙCC)
-12	\N	ACTIVE	2021-08-01 01:29:21.936	GR	Captain Class C΄
-13	\N	ACTIVE	2021-08-01 01:29:21.936	GR	Captain Class Β΄ Certified by Hellenic Republic
-14	\N	ACTIVE	2021-08-01 01:29:21.936	GR	Captain Class Α΄ Hellenic Republic Ministry Of  Maritime and Insular Policy Seafarers Training Directorate
+1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	INT	International Certificate of Competence (ΙCC)
+2	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Yachtmaster™ Ocean certificate of competence
+3	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Yachtmaster™ Offshore certificate of competence
+4	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Yachtmaster™ Coastal
+5	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Day Skipper Practical certificate
+6	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	GR	GR Offshore Sailing Certification/Certificate
+7	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Advanced Powerboat certificate of competence
+8	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Powerboat Level 2 certificate
+9	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Commercial Endorsement
+10	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	GR	GR motorboat Certificate/Certification
+11	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	INT	International Certificate of Competence (ΙCC)
+12	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	GR	Captain Class C΄
+13	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	GR	Captain Class Β΄ Certified by Hellenic Republic
+14	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	GR	Captain Class Α΄ Hellenic Republic Ministry Of  Maritime and Insular Policy Seafarers Training Directorate
 \.
 
 
@@ -916,9 +916,9 @@ COPY public.skp_review (id, inserted_at, status, updated_at, description, rating
 --
 
 COPY public.skp_role (id, inserted_at, status, updated_at, code, description) FROM stdin;
-1	\N	ACTIVE	2021-08-01 01:29:21.207	role.admin	Admin
-2	\N	ACTIVE	2021-08-01 01:29:21.207	role.business	Business
-3	\N	ACTIVE	2021-08-01 01:29:21.207	role.user	User
+1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.207	role.admin	Admin
+2	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.207	role.business	Business
+3	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.207	role.user	User
 \.
 
 
@@ -938,10 +938,10 @@ COPY public.skp_role_permission_assoc (role_fk, permission) FROM stdin;
 --
 
 COPY public.skp_tag (id, inserted_at, status, updated_at, title) FROM stdin;
-1	\N	ACTIVE	2021-08-01 01:29:22.126	Party
-2	\N	ACTIVE	2021-08-01 01:29:22.126	Relax
-3	\N	ACTIVE	2021-08-01 01:29:22.126	Adventure
-4	\N	ACTIVE	2021-08-01 01:29:22.126	Night Sailing
+1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.126	Party
+2	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.126	Relax
+3	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.126	Adventure
+4	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.126	Night Sailing
 \.
 
 
@@ -950,7 +950,7 @@ COPY public.skp_tag (id, inserted_at, status, updated_at, title) FROM stdin;
 --
 
 COPY public.skp_user (id, inserted_at, status, updated_at, confirmation_token, email, facebook_email, facebook_id, google_email, google_id, password, twitter_email, twitter_id, forgot_password_token, last_login, password_last_changed, user_details_fk) FROM stdin;
-1	\N	ACTIVE	2021-08-01 01:29:22.292	\N	thanos.tourik@gmail.com	\N	\N	\N	\N	{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2	\N	\N	\N	\N	2021-08-01 00:00:00	1
+1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.292	\N	thanos.tourik@gmail.com	\N	\N	\N	\N	{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2	\N	\N	\N	\N	2021-08-01 00:00:00	1
 \.
 
 
@@ -967,7 +967,7 @@ COPY public.skp_user_account_assoc (account_fk, user_fk) FROM stdin;
 --
 
 COPY public.skp_user_details (id, inserted_at, status, updated_at, birthdate, first_name, last_name) FROM stdin;
-1	\N	ACTIVE	2021-08-01 01:29:22.195	\N	Thanos	Tourikas
+1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.195	\N	Thanos	Tourikas
 \.
 
 
