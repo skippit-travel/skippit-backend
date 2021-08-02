@@ -33,24 +33,24 @@ public class UploadFacade {
 	 *
 	 * @param authUser Logged in user
 	 * @param uploadType In what type of content does the upload refers to
-	 * @param file Multipart file to be uploaded
+	 * @param multipartFile Multipart file to be uploaded
 	 * @return List of uploaded FileDtos
 	 * @throws IOException May throw IO exception
 	 */
-	public SkippitFile upload(AuthUser authUser, UploadType uploadType, SkippitFile.ContentType contentType, MultipartFile file)
+	public SkippitFile upload(AuthUser authUser, UploadType uploadType, MultipartFile multipartFile)
 			throws IOException
 	{
 		// Save the file in Database
-		SkippitFile photo = UploadDatabaseFactory
+		SkippitFile skippitFile = UploadDatabaseFactory
 				.get(uploadType)
-				.writeToDatabase(authUser, uploadType, contentType, file);
+				.writeToDatabase(authUser, uploadType, multipartFile);
 
 		// Create files in file system
 		UploadFilesystemFactory
-				.get(SkippitFile.ContentType.get(file.getContentType()))
-				.writeToFileSystem(photo.getFilename(), file);
+				.get(SkippitFile.ContentType.get(multipartFile.getContentType()))
+				.writeToFileSystem(skippitFile, multipartFile);
 
-		return photo;
+		return skippitFile;
 	}
 
 	/**

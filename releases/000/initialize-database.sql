@@ -407,7 +407,8 @@ CREATE TABLE public.skp_file (
     updated_at timestamp without time zone,
     alt character varying(255),
     caption character varying(255),
-    content_type integer,
+    content_type character varying(255),
+    original_content_type character varying(255),
     filename character varying(255),
     original_filename character varying(255),
     original_size bigint,
@@ -811,7 +812,7 @@ COPY public.skp_email_translation (id, inserted_at, status, updated_at, body, lo
 -- Data for Name: skp_file; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.skp_file (id, inserted_at, status, updated_at, alt, caption, content_type, filename, original_filename, original_size, upload_type, account_fk, user_details_fk) FROM stdin;
+COPY public.skp_file (id, inserted_at, status, updated_at, alt, caption, content_type, original_content_type, filename, original_filename, original_size, upload_type, account_fk, user_details_fk) FROM stdin;
 \.
 
 

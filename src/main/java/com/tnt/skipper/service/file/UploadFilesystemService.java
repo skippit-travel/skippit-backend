@@ -12,6 +12,6 @@ import java.util.List;
  */
 public interface UploadFilesystemService {
 	List<SkippitFile.ContentType> getContentTypes();
-	void writeToFileSystem(String filename, MultipartFile multipartFile) throws IOException;
+	void writeToFileSystem(SkippitFile skippitFile, MultipartFile multipartFile) throws IOException;
 	ByteArrayOutputStream createSize(SkippitFile.SIZE size, String filename) throws IOException;
 }

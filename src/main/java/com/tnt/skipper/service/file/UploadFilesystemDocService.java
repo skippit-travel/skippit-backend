@@ -29,7 +29,7 @@ public class UploadFilesystemDocService implements UploadFilesystemService {
 	}
 
 	@Override
-	public void writeToFileSystem(String filename, MultipartFile multipartFile) throws IOException {
+	public void writeToFileSystem(SkippitFile file, MultipartFile multipartFile) throws IOException {
 
 		// Create root directory if it does not exist
 		File directory = new File(docsBasePath);
@@ -38,26 +38,13 @@ public class UploadFilesystemDocService implements UploadFilesystemService {
 		}
 
 		// Write document to file system
-		String path = FileUtils.createDirectory(docsBasePath, filename);
-		String docPath = path + filename;
-		String extension = getExtension(multipartFile.getContentType());
-		Files.write(Paths.get(docPath + extension), multipartFile.getBytes());
+		String path = FileUtils.createDirectory(docsBasePath, file.getFilename());
+		String docPath = path + file.getFilename();
+		Files.write(Paths.get(docPath + file.getContentType().getExtension()), multipartFile.getBytes());
 	}
 
 	@Override
 	public ByteArrayOutputStream createSize(SkippitFile.SIZE size, String filename) {
 		return null;
-	}
-
-	/**
-	 * Get file extension by content type
-	 *
-	 * @param contentType The content type string
-	 * @return The calculated extension
-	 */
-	private String getExtension(String contentType) {
-		return SkippitFile.ContentType
-				.get(contentType)
-				.getExtension();
 	}
 }

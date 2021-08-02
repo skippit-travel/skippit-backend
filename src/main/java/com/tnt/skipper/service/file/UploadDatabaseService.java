@@ -12,5 +12,5 @@ import java.util.List;
  */
 interface UploadDatabaseService {
 	List<UploadType> getUploadTypes();
-	SkippitFile writeToDatabase(AuthUser authUser, UploadType uploadType, SkippitFile.ContentType contentType, MultipartFile file);
+	SkippitFile writeToDatabase(AuthUser authUser, UploadType uploadType, MultipartFile file);
 }

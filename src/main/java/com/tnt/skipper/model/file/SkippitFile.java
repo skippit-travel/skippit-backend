@@ -45,8 +45,13 @@ public class SkippitFile extends BaseModel {
 	@Column(name = "original_filename")
 	private String originalFilename;
 
+	@Enumerated(EnumType.STRING)
 	@Column(name = "content_type")
 	private ContentType contentType;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "original_content_type")
+	private ContentType originalContentType;
 
 	@Column(name = "alt")
 	private String alt;
