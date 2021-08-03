@@ -5,7 +5,6 @@ import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.file.FileDto;
 import com.tnt.skipper.dto.general.TagDto;
-import com.tnt.skipper.dto.qualification.QualificationDto;
 import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.qualification.LicenceType;
@@ -41,7 +40,7 @@ public class ProfileCreateDto extends BaseModelDto {
 	private List<LicenceType> licenceTypes;
 
 	@NotEmpty(message = "validation.error.qualifications.null", groups = ProfileCreateLicenceValidation.class)
-	private List<QualificationDto> qualifications;
+	private List<ProfileQualificationDto> qualifications;
 
 	@NotEmpty(message = "validation.error.types.null", groups = ProfileCreateDetailsValidation.class)
 	private List<AccountType> types;

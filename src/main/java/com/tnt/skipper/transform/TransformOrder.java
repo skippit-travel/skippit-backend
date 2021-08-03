@@ -20,7 +20,7 @@ public class TransformOrder {
 		ent.setFrom(dto.getFrom());
 		ent.setTo(dto.getTo());
 		ent.setEurocents(dto.getEurocents());
-		ent.setAccount(TransformAccount.fromDto(dto.getAccount()));
+		ent.setAccount(TransformProfile.fromDto(dto.getAccount()));
 		return ent;
 	}
 
@@ -38,7 +38,7 @@ public class TransformOrder {
 		dto.setEurocents(ent.getEurocents());
 		dto.setBookStatus(ent.getBookStatus());
 		dto.setUser(TransformUser.toDto(ent.getUser()));
-		dto.setAccount(TransformAccount.toDto(ent.getAccount()));
+		dto.setAccount(TransformProfile.toDto(ent.getAccount()));
 		return dto;
 	}
 }

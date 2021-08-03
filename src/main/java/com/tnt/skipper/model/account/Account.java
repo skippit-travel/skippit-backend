@@ -2,6 +2,7 @@ package com.tnt.skipper.model.account;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.tnt.skipper.model.account.assoc.ProfileQualificationAssoc;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.BaseModel;
@@ -9,11 +10,9 @@ import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.general.Tag;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.qualification.LicenceType;
-import com.tnt.skipper.model.qualification.Qualification;
 import com.tnt.skipper.model.user.User;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import net.bytebuddy.implementation.bind.annotation.Super;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.Where;
@@ -79,11 +78,11 @@ public class Account extends BaseModel {
 	@Enumerated(EnumType.STRING)
 	private Set<LicenceType> licenceTypes = new HashSet<>();
 
-	@OneToMany(targetEntity = Qualification.class, cascade = CascadeType.ALL)
+	@OneToMany(targetEntity = ProfileQualificationAssoc.class, cascade = CascadeType.ALL)
 	@JoinColumn(name = "account_fk", referencedColumnName = "id")
 	@ToString.Exclude
 	@EqualsAndHashCode.Exclude
-	private Set<Qualification> qualifications = new HashSet<>();
+	private Set<ProfileQualificationAssoc> qualifications = new HashSet<>();
 
 	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")

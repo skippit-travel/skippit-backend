@@ -16,7 +16,7 @@ import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.service.availability.AvailabilityService;
 import com.tnt.skipper.service.book.BookFacade;
 import com.tnt.skipper.service.order.OrderService;
-import com.tnt.skipper.transform.TransformAccount;
+import com.tnt.skipper.transform.TransformProfile;
 import com.tnt.skipper.transform.TransformOrder;
 import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.utils.DateUtils;
@@ -87,7 +87,7 @@ public class PaymentsBookRest {
 		if ( businessAccount == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
 
 		OfferDto offer = bookFacade.getOffer(account, from, to);
-		SkipperOverviewDto skipperOverview = TransformAccount.toSkipperOverview(businessAccount, offer);
+		SkipperOverviewDto skipperOverview = TransformProfile.toSkipperOverview(businessAccount, offer);
 
 		return ResponseEntity.ok(skipperOverview);
 	}

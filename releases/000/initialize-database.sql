@@ -185,6 +185,18 @@ CREATE SEQUENCE public.permission_id_seq
 
 
 --
+-- Name: profile_qualification_assoc_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.profile_qualification_assoc_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
 -- Name: qualification_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -407,14 +419,14 @@ CREATE TABLE public.skp_file (
     updated_at timestamp without time zone,
     alt character varying(255),
     caption character varying(255),
-    content_type character varying(255),
-    original_content_type character varying(255),
+    content_type integer,
     filename character varying(255),
     original_filename character varying(255),
     original_size bigint,
     upload_type character varying(255),
     account_fk bigint,
-    user_details_fk bigint
+    user_details_fk bigint,
+    original_content_type character varying(255)
 );
 
 
@@ -450,20 +462,6 @@ CREATE TABLE public.skp_language (
     code character varying(255),
     description character varying(255),
     iso character varying(255)
-);
-
-
---
--- Name: skp_licence; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.skp_licence (
-    id bigint NOT NULL,
-    inserted_at timestamp without time zone,
-    status character varying(255),
-    updated_at timestamp without time zone,
-    country character varying(255),
-    title character varying(255)
 );
 
 
@@ -527,6 +525,18 @@ CREATE TABLE public.skp_permission (
 
 
 --
+-- Name: skp_profile_qualification_assoc; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.skp_profile_qualification_assoc (
+    id bigint NOT NULL,
+    other character varying(255),
+    qualification_fk bigint,
+    account_fk bigint
+);
+
+
+--
 -- Name: skp_qualification; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -535,9 +545,9 @@ CREATE TABLE public.skp_qualification (
     inserted_at timestamp without time zone,
     status character varying(255),
     updated_at timestamp without time zone,
-    other character varying(255),
-    licence_fk bigint,
-    account_fk bigint
+    country character varying(255),
+    title character varying(255),
+    type character varying(255)
 );
 
 
@@ -742,7 +752,7 @@ COPY public.skp_account_type_assoc (account_fk, type) FROM stdin;
 --
 
 COPY public.skp_area (id, inserted_at, status, updated_at, code, area_group_fk) FROM stdin;
-1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.077	area.mykonos	1
+1	\N	\N	2021-08-01 01:29:22.077	area.mykonos	1
 \.
 
 
@@ -751,14 +761,14 @@ COPY public.skp_area (id, inserted_at, status, updated_at, code, area_group_fk) 
 --
 
 COPY public.skp_area_group (id, inserted_at, status, updated_at, code) FROM stdin;
-1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.cyclades
-2	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.ionian
-3	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.sporades
-4	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.dodecanese
-5	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.saronic
-6	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.peloponnese
-7	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.crete
-8	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.005	area.group.northern.greece
+1	\N	\N	2021-08-01 01:29:22.005	area.group.cyclades
+2	\N	\N	2021-08-01 01:29:22.005	area.group.ionian
+3	\N	\N	2021-08-01 01:29:22.005	area.group.sporades
+4	\N	\N	2021-08-01 01:29:22.005	area.group.dodecanese
+5	\N	\N	2021-08-01 01:29:22.005	area.group.saronic
+6	\N	\N	2021-08-01 01:29:22.005	area.group.peloponnese
+7	\N	\N	2021-08-01 01:29:22.005	area.group.crete
+8	\N	\N	2021-08-01 01:29:22.005	area.group.northern.greece
 \.
 
 
@@ -791,9 +801,9 @@ COPY public.skp_availability_item (id, inserted_at, status, updated_at, date, av
 --
 
 COPY public.skp_email_template (id, inserted_at, status, updated_at, event, test_email, test_locale, test_params) FROM stdin;
-1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.426	REGISTER	\N	\N	\N
-2	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.426	PASSWORD_FORGOT	\N	\N	\N
-3	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.426	PASSWORD_CHANGE	\N	\N	\N
+1	\N	ACTIVE	2021-08-01 01:29:22.426	REGISTER	\N	\N	\N
+2	\N	ACTIVE	2021-08-01 01:29:22.426	PASSWORD_FORGOT	\N	\N	\N
+3	\N	ACTIVE	2021-08-01 01:29:22.426	PASSWORD_CHANGE	\N	\N	\N
 \.
 
 
@@ -802,9 +812,9 @@ COPY public.skp_email_template (id, inserted_at, status, updated_at, event, test
 --
 
 COPY public.skp_email_translation (id, inserted_at, status, updated_at, body, locale, subject, email_template_fk) FROM stdin;
-1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	<p>To verify your e-mail address, please click the link below:</p>\n<a th:href="${confirmationLink}">Verify</a>	en	Verify email	1
-2	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	<span th:text="|Dear ${firstName},|"></span>\n<p>follow the link below to change your password:</p>\n<a th:href="${changePasswordLink}">Change password</a>\n<p>If it wasn't you, please ignore this email.</p>	en	Forgot Password	2
-3	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	<span th:text="'Dear ' + ${firstName} + ','"></span>\n<p>Your password was successfully changed.</p>	en	Password changed	3
+1	\N	ACTIVE	\N	<p>To verify your e-mail address, please click the link below:</p>\n<a th:href="${confirmationLink}">Verify</a>	en	Verify email	1
+2	\N	ACTIVE	\N	<span th:text="|Dear ${firstName},|"></span>\n<p>follow the link below to change your password:</p>\n<a th:href="${changePasswordLink}">Change password</a>\n<p>If it wasn't you, please ignore this email.</p>	en	Forgot Password	2
+3	\N	ACTIVE	\N	<span th:text="'Dear ' + ${firstName} + ','"></span>\n<p>Your password was successfully changed.</p>	en	Password changed	3
 \.
 
 
@@ -812,7 +822,7 @@ COPY public.skp_email_translation (id, inserted_at, status, updated_at, body, lo
 -- Data for Name: skp_file; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.skp_file (id, inserted_at, status, updated_at, alt, caption, content_type, original_content_type, filename, original_filename, original_size, upload_type, account_fk, user_details_fk) FROM stdin;
+COPY public.skp_file (id, inserted_at, status, updated_at, alt, caption, content_type, filename, original_filename, original_size, upload_type, account_fk, user_details_fk, original_content_type) FROM stdin;
 \.
 
 
@@ -837,30 +847,8 @@ COPY public.skp_file_user_assoc (file_fk, user_fk) FROM stdin;
 --
 
 COPY public.skp_language (id, inserted_at, status, updated_at, code, description, iso) FROM stdin;
-1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.889	lang.english	English	EN
-2	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.889	lang.greek	Greek	GR
-\.
-
-
---
--- Data for Name: skp_licence; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_licence (id, inserted_at, status, updated_at, country, title) FROM stdin;
-1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	INT	International Certificate of Competence (ΙCC)
-2	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Yachtmaster™ Ocean certificate of competence
-3	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Yachtmaster™ Offshore certificate of competence
-4	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Yachtmaster™ Coastal
-5	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Day Skipper Practical certificate
-6	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	GR	GR Offshore Sailing Certification/Certificate
-7	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Advanced Powerboat certificate of competence
-8	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Powerboat Level 2 certificate
-9	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	UK	RYA/MCA Commercial Endorsement
-10	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	GR	GR motorboat Certificate/Certification
-11	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	INT	International Certificate of Competence (ΙCC)
-12	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	GR	Captain Class C΄
-13	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	GR	Captain Class Β΄ Certified by Hellenic Republic
-14	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.936	GR	Captain Class Α΄ Hellenic Republic Ministry Of  Maritime and Insular Policy Seafarers Training Directorate
+1	\N	ACTIVE	2021-08-01 01:29:21.889	lang.english	English	EN
+2	\N	ACTIVE	2021-08-01 01:29:21.889	lang.greek	Greek	GR
 \.
 
 
@@ -897,10 +885,40 @@ COPY public.skp_permission (id, inserted_at, status, updated_at) FROM stdin;
 
 
 --
+-- Data for Name: skp_profile_qualification_assoc; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.skp_profile_qualification_assoc (id, other, qualification_fk, account_fk) FROM stdin;
+\.
+
+
+--
 -- Data for Name: skp_qualification; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.skp_qualification (id, inserted_at, status, updated_at, other, licence_fk, account_fk) FROM stdin;
+COPY public.skp_qualification (id, inserted_at, status, updated_at, country, title, type) FROM stdin;
+1	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	INT	International Certificate of Competence (ΙCC)	LICENCE
+2	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	UK	RYA/MCA Yachtmaster™ Ocean certificate of competence	LICENCE
+3	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	UK	RYA/MCA Yachtmaster™ Offshore certificate of competence	LICENCE
+4	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	UK	RYA/MCA Yachtmaster™ Coastal	LICENCE
+5	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	UK	RYA/MCA Day Skipper Practical certificate	LICENCE
+6	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	GR	GR Offshore Sailing Certification/Certificate	LICENCE
+7	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	UK	RYA/MCA Advanced Powerboat certificate of competence	LICENCE
+8	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	UK	RYA/MCA Powerboat Level 2 certificate	LICENCE
+9	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	UK	RYA/MCA Commercial Endorsement	LICENCE
+10	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	GR	GR motorboat Certificate/Certification	LICENCE
+11	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	INT	International Certificate of Competence (ΙCC)	LICENCE
+12	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	GR	Captain Class C΄	LICENCE
+13	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	GR	Captain Class Β΄ Certified by Hellenic Republic	LICENCE
+14	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	GR	Captain Class Α΄ Hellenic Republic Ministry Of  Maritime and Insular Policy Seafarers Training Directorate	LICENCE
+15	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	UK	RYA/MCA Commercial Endorsement	GENERIC
+16	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	UK	RYA/MCA Day Skipper shorebased certificate	GENERIC
+17	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	UK	RYA/MCA Yachtmaster™ Ocean shorebased certificate	GENERIC
+18	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	UK	RYA/MCA Marine Radio Short Range certificate	GENERIC
+19	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	UK	RYA/MCA Basic Sea Survival certificate	GENERIC
+20	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	UK	RYA/MCA First Aid certificate	GENERIC
+21	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	UK	RYA/MCA Diesel Engine certificate	GENERIC
+22	2021-08-04 00:28:29.733856	ACTIVE	2021-08-04 00:28:29.733856	INT	STCW  Basic Safety Training 	GENERIC
 \.
 
 
@@ -917,9 +935,9 @@ COPY public.skp_review (id, inserted_at, status, updated_at, description, rating
 --
 
 COPY public.skp_role (id, inserted_at, status, updated_at, code, description) FROM stdin;
-1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.207	role.admin	Admin
-2	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.207	role.business	Business
-3	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:21.207	role.user	User
+1	\N	\N	2021-08-01 01:29:21.207	role.admin	Admin
+2	\N	\N	2021-08-01 01:29:21.207	role.business	Business
+3	\N	\N	2021-08-01 01:29:21.207	role.user	User
 \.
 
 
@@ -939,10 +957,10 @@ COPY public.skp_role_permission_assoc (role_fk, permission) FROM stdin;
 --
 
 COPY public.skp_tag (id, inserted_at, status, updated_at, title) FROM stdin;
-1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.126	Party
-2	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.126	Relax
-3	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.126	Adventure
-4	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.126	Night Sailing
+1	\N	\N	2021-08-01 01:29:22.126	Party
+2	\N	\N	2021-08-01 01:29:22.126	Relax
+3	\N	\N	2021-08-01 01:29:22.126	Adventure
+4	\N	\N	2021-08-01 01:29:22.126	Night Sailing
 \.
 
 
@@ -951,7 +969,7 @@ COPY public.skp_tag (id, inserted_at, status, updated_at, title) FROM stdin;
 --
 
 COPY public.skp_user (id, inserted_at, status, updated_at, confirmation_token, email, facebook_email, facebook_id, google_email, google_id, password, twitter_email, twitter_id, forgot_password_token, last_login, password_last_changed, user_details_fk) FROM stdin;
-1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.292	\N	thanos.tourik@gmail.com	\N	\N	\N	\N	{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2	\N	\N	\N	\N	2021-08-01 00:00:00	1
+1	\N	ACTIVE	2021-08-01 01:29:22.292	\N	thanos.tourik@gmail.com	\N	\N	\N	\N	{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2	\N	\N	\N	\N	2021-08-01 00:00:00	1
 \.
 
 
@@ -968,7 +986,7 @@ COPY public.skp_user_account_assoc (account_fk, user_fk) FROM stdin;
 --
 
 COPY public.skp_user_details (id, inserted_at, status, updated_at, birthdate, first_name, last_name) FROM stdin;
-1	2021-08-01 01:29:21.936	ACTIVE	2021-08-01 01:29:22.195	\N	Thanos	Tourikas
+1	\N	ACTIVE	2021-08-01 01:29:22.195	\N	Thanos	Tourikas
 \.
 
 
@@ -1080,10 +1098,17 @@ SELECT pg_catalog.setval('public.permission_id_seq', 1, false);
 
 
 --
+-- Name: profile_qualification_assoc_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.profile_qualification_assoc_id_seq', 1, false);
+
+
+--
 -- Name: qualification_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.qualification_id_seq', 1, true);
+SELECT pg_catalog.setval('public.qualification_id_seq', 22, true);
 
 
 --
@@ -1258,14 +1283,6 @@ ALTER TABLE ONLY public.skp_language
 
 
 --
--- Name: skp_licence skp_licence_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_licence
-    ADD CONSTRAINT skp_licence_pkey PRIMARY KEY (id);
-
-
---
 -- Name: skp_licence_type_assoc skp_licence_type_assoc_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1295,6 +1312,14 @@ ALTER TABLE ONLY public.skp_payout_option
 
 ALTER TABLE ONLY public.skp_permission
     ADD CONSTRAINT skp_permission_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: skp_profile_qualification_assoc skp_profile_qualification_assoc_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.skp_profile_qualification_assoc
+    ADD CONSTRAINT skp_profile_qualification_assoc_pkey PRIMARY KEY (id);
 
 
 --
@@ -1645,13 +1670,6 @@ CREATE INDEX language_id_idx ON public.skp_language USING btree (id);
 
 
 --
--- Name: licence_id_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX licence_id_idx ON public.skp_licence USING btree (id);
-
-
---
 -- Name: licence_type_assoc_account_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1694,17 +1712,24 @@ CREATE INDEX permission_id_idx ON public.skp_permission USING btree (id);
 
 
 --
+-- Name: profile_qualification_assoc_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX profile_qualification_assoc_id_idx ON public.skp_profile_qualification_assoc USING btree (id);
+
+
+--
+-- Name: profile_qualification_assoc_qualification_fk_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX profile_qualification_assoc_qualification_fk_idx ON public.skp_profile_qualification_assoc USING btree (qualification_fk);
+
+
+--
 -- Name: qualification_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX qualification_id_idx ON public.skp_qualification USING btree (id);
-
-
---
--- Name: qualification_licence_fk_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX qualification_licence_fk_idx ON public.skp_qualification USING btree (licence_fk);
 
 
 --
@@ -1885,6 +1910,14 @@ ALTER TABLE ONLY public.skp_review
 
 
 --
+-- Name: skp_profile_qualification_assoc fkbosv4av6u3d6sli1hhtuotkck; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.skp_profile_qualification_assoc
+    ADD CONSTRAINT fkbosv4av6u3d6sli1hhtuotkck FOREIGN KEY (qualification_fk) REFERENCES public.skp_qualification(id);
+
+
+--
 -- Name: skp_account_tag_assoc fkcff08vbi9v389w727s55pr0nv; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1981,14 +2014,6 @@ ALTER TABLE ONLY public.skp_order
 
 
 --
--- Name: skp_qualification fkk76weemf9xf8gbfxmgybxhd51; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_qualification
-    ADD CONSTRAINT fkk76weemf9xf8gbfxmgybxhd51 FOREIGN KEY (account_fk) REFERENCES public.skp_account(id);
-
-
---
 -- Name: skp_user_role_assoc fkkf8mtp3hifukq4swdk53oh01v; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2005,19 +2030,19 @@ ALTER TABLE ONLY public.skp_user_role_assoc
 
 
 --
+-- Name: skp_profile_qualification_assoc fkl52udn59cw2qdh6myoct0jnm1; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.skp_profile_qualification_assoc
+    ADD CONSTRAINT fkl52udn59cw2qdh6myoct0jnm1 FOREIGN KEY (account_fk) REFERENCES public.skp_account(id);
+
+
+--
 -- Name: skp_account_review_assoc fklxqc6nsiqti5q7ee0nme8o7xs; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.skp_account_review_assoc
     ADD CONSTRAINT fklxqc6nsiqti5q7ee0nme8o7xs FOREIGN KEY (account_fk) REFERENCES public.skp_account(id);
-
-
---
--- Name: skp_qualification fkmnc72sgr892hjua09a8wn2swr; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_qualification
-    ADD CONSTRAINT fkmnc72sgr892hjua09a8wn2swr FOREIGN KEY (licence_fk) REFERENCES public.skp_licence(id);
 
 
 --

@@ -3,14 +3,11 @@ package com.tnt.skipper.service.initialize;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.model.account.Phone;
-import com.tnt.skipper.model.area.AreaGroup;
+import com.tnt.skipper.model.account.assoc.ProfileQualificationAssoc;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.Status;
-import com.tnt.skipper.model.general.Tag;
-import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.qualification.LicenceType;
-import com.tnt.skipper.model.qualification.Qualification;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.service.account.AccountService;
@@ -79,8 +76,9 @@ public class InitializeDummyData {
 		var userRole = roleService.findOne(3L);
 
 		// Setup Qualification
-		var qualification = new Qualification();
-		qualification.setLicence(TransformLicence.get(1L, null, null));
+		var qualification = new ProfileQualificationAssoc();
+		// TODO: fix this
+//		qualification.setLicence(TransformLicence.get(1L, null, null));
 
 		// Setup languages
 		var english = TransformLanguage.get(1L ,null, null, null);

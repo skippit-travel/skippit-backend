@@ -4,7 +4,7 @@ import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.business.profile.UserInfoDto;
 import com.tnt.skipper.service.account.AccountService;
-import com.tnt.skipper.transform.TransformAccount;
+import com.tnt.skipper.transform.TransformProfile;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -46,7 +46,7 @@ public class ProfilesRest {
 					.status(HttpStatus.NOT_FOUND)
 					.body(HttpStatus.NOT_FOUND);
 		}
-		return ResponseEntity.ok(TransformAccount.toSkipper(account));
+		return ResponseEntity.ok(TransformProfile.toSkipper(account));
 	}
 
 	/**

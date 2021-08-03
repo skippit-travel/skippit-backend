@@ -2,13 +2,13 @@ package com.tnt.skipper.rest.admin;
 
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
-import com.tnt.skipper.dto.licence.LicenceDto;
+import com.tnt.skipper.dto.qualification.QualificationDto;
 import com.tnt.skipper.dto.validation.ErrorDto;
 import com.tnt.skipper.dto.validation.ValidationErrorDto;
-import com.tnt.skipper.model.licence.Licence;
-import com.tnt.skipper.service.licence.LicenceService;
+import com.tnt.skipper.model.qualification.Qualification;
 import com.tnt.skipper.service.message.ErrorService;
-import com.tnt.skipper.transform.TransformLicence;
+import com.tnt.skipper.service.qualification.QualificationService;
+import com.tnt.skipper.transform.TransformQualification;
 import com.tnt.skipper.utils.ListUtils;
 import com.tnt.skipper.utils.RestUtils;
 import org.slf4j.Logger;
@@ -23,28 +23,26 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- *
  * @author TnT
- *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/admin/licences")
-public class LicenceRest {
-	private final Logger logger = LoggerFactory.getLogger(LicenceRest.class);
+@RequestMapping(value = "${skippit.rest.api-url}/admin/qualifications")
+public class QualificationRest {
+	private final Logger logger = LoggerFactory.getLogger(QualificationRest.class);
 
-	private final LicenceService licenceService;
 	private final ErrorService errorService;
+	private final QualificationService qualificationService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param licenceService LicenceService
 	 * @param errorService ErrorMessageService
+	 * @param qualificationService QualificationService
 	 */
 	@Autowired
-	public LicenceRest(LicenceService licenceService, ErrorService errorService) {
-		this.licenceService = licenceService;
+	public QualificationRest(ErrorService errorService, QualificationService qualificationService) {
 		this.errorService = errorService;
+		this.qualificationService = qualificationService;
 	}
 
 	/**
@@ -57,16 +55,17 @@ public class LicenceRest {
 		logger.info("Admin: Fetching all licences");
 
 		if ( !RestUtils.isAdmin(user) ) {
-			ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorService.getError("error.forbidden")));
-			return new ResponseEntity<>(veDto, HttpStatus.FORBIDDEN);
+			return ResponseEntity
+					.status(HttpStatus.FORBIDDEN)
+					.body(new ValidationErrorDto(Collections.singletonList(errorService.getError("error.forbidden"))));
 		}
 
-		List<LicenceDto> licences = licenceService.findAll()
+		List<QualificationDto> qualifications = qualificationService.findAll()
 				.stream()
-				.map(TransformLicence::toDtoAdmin)
+				.map(TransformQualification::toDtoAdmin)
 				.collect(Collectors.toList());
 
-		return ResponseEntity.ok(licences);
+		return ResponseEntity.ok(qualifications);
 	}
 
 	/**
@@ -76,7 +75,7 @@ public class LicenceRest {
 	 * @return The response
 	 */
 	@PutMapping
-	public ResponseEntity<Object> put(@CurrentUser AuthUser user, @RequestBody List<LicenceDto> dtos) {
+	public ResponseEntity<Object> put(@CurrentUser AuthUser user, @RequestBody List<QualificationDto> dtos) {
 		logger.info("Admin: Saving licences");
 
 		if ( !RestUtils.isAdmin(user) ) {
@@ -89,18 +88,18 @@ public class LicenceRest {
 
 		// Save/Update Licences
 		if ( !ListUtils.isEmpty(dtos) ) {
-			List<Licence> licences = dtos
+			List<Qualification> licences = dtos
 					.stream()
-					.map(TransformLicence::fromDtoAdmin)
+					.map(TransformQualification::fromDtoAdmin)
 					.collect(Collectors.toList());
-			licenceService.save(licences);
+			qualificationService.save(licences);
 		}
 
 		// Prepare and send the response
-		List<LicenceDto> saved = licenceService
+		List<QualificationDto> saved = qualificationService
 				.findAll()
 				.stream()
-				.map(TransformLicence::toDtoAdmin)
+				.map(TransformQualification::toDtoAdmin)
 				.collect(Collectors.toList());
 		return ResponseEntity.ok(saved);
 	}
@@ -112,7 +111,7 @@ public class LicenceRest {
 	 */
 	@DeleteMapping("/{id}")
 	public ResponseEntity<String> delete(@PathVariable Long id) {
-		licenceService.delete(id);
+		qualificationService.delete(id);
 		return ResponseEntity.ok("");
 	}
 }

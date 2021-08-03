@@ -5,7 +5,7 @@ import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.business.profile.ProfileDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.service.account.AccountService;
-import com.tnt.skipper.transform.TransformAccount;
+import com.tnt.skipper.transform.TransformProfile;
 import com.tnt.skipper.utils.RestUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,7 +55,7 @@ public class ProfileRest {
 
 		List<ProfileDto> profiles = accountService.findAll()
 				.stream()
-				.map(TransformAccount::toDtoMin)
+				.map(TransformProfile::toDtoMin)
 				.collect(Collectors.toList());
 
 		return ResponseEntity.ok(profiles);
@@ -80,6 +80,6 @@ public class ProfileRest {
 		var profile = accountService.findOne(id);
 		profile.setStatus(status);
 		profile = accountService.save(profile);
-		return ResponseEntity.ok(TransformAccount.toDtoMin(profile));
+		return ResponseEntity.ok(TransformProfile.toDtoMin(profile));
 	}
 }

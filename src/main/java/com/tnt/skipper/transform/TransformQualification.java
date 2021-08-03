@@ -1,12 +1,12 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.qualification.QualificationDto;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.qualification.Qualification;
+import com.tnt.skipper.model.qualification.QualificationType;
 
 /**
- *
  * @author TnT
- *
  */
 public class TransformQualification {
 
@@ -15,33 +15,45 @@ public class TransformQualification {
 	 */
 	private TransformQualification() {}
 
-	/**
-	 * Transform Qualification to QualificationDto
-	 *
-	 * @param ent Qualification to be transformed
-	 * @return Transformed QualificationDto
-	 */
-	public static QualificationDto toDto(Qualification ent) {
-		if ( ent == null ) return null;
+	public static Qualification get(Long id, String title, String country, QualificationType type) {
+		Qualification ent = new Qualification();
+		ent.setStatus(Status.ACTIVE);
+		ent.setId(id);
+		ent.setTitle(title);
+		ent.setCountry(country);
+		ent.setType(type);
+		return ent;
+	}
+
+	public static QualificationDto toDtoPublic(Qualification ent) {
+		if (ent == null) return null;
 		return QualificationDto.builder()
 				.id(ent.getId())
-				.licence(ent.getLicence())
-				.other(ent.getOther())
+				.title(ent.getTitle())
+				.country(ent.getCountry())
+				.type(ent.getType())
 				.build();
 	}
 
-	/**
-	 * Transform QualificationDto to Qualification
-	 *
-	 * @param dto QualificationDto to be transformed
-	 * @return Transformed Qualification
-	 */
-	public static Qualification fromDto(QualificationDto dto) {
-		if ( dto == null ) return null;
+	public static QualificationDto toDtoAdmin(Qualification ent) {
+		if (ent == null) return null;
+		return QualificationDto.builder()
+				.id(ent.getId())
+				.status(ent.getStatus())
+				.title(ent.getTitle())
+				.country(ent.getCountry())
+				.type(ent.getType())
+				.build();
+	}
+
+	public static Qualification fromDtoAdmin(QualificationDto dto) {
+		if (dto == null) return null;
 		Qualification ent = new Qualification();
 		ent.setId(dto.getId());
-		ent.setLicence(dto.getLicence());
-		ent.setOther(dto.getOther());
+		ent.setStatus(dto.getStatus());
+		ent.setTitle(dto.getTitle());
+		ent.setCountry(dto.getCountry());
+		ent.setType(dto.getType());
 		return ent;
 	}
 }

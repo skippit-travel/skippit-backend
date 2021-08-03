@@ -4,7 +4,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.file.FileDto;
 import com.tnt.skipper.dto.general.TagDto;
-import com.tnt.skipper.dto.qualification.QualificationDto;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.validation.account.*;
@@ -37,7 +36,7 @@ public class ProfileEditDto {
 	private List<LicenceType> licenceTypes;
 
 	@NotEmpty(message = "validation.error.qualifications.null", groups = {AccountEditQualificationsValidation.class})
-	private List<QualificationDto> qualifications;
+	private List<ProfileQualificationDto> qualifications;
 
 	@NotEmpty(message = "validation.error.languages.null", groups = {AccountEditLanguagesValidation.class})
 	private List<Language> languages;

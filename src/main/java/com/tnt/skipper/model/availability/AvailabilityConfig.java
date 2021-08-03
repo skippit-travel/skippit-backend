@@ -5,21 +5,20 @@ import com.tnt.skipper.model.base.BaseModel;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
+import org.hibernate.Hibernate;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
 import javax.persistence.*;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- *
  * @author TnT
- *
  */
 @Data
-@ToString(exclude = { "account" })
-@EqualsAndHashCode(callSuper = true, exclude = { "account" })
+@ToString
 @Entity
 @Table(name = "skp_availability_config",
 		indexes = {
@@ -48,10 +47,14 @@ public class AvailabilityConfig extends BaseModel {
 
 	@OneToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "account_fk")
+	@ToString.Exclude
+	@EqualsAndHashCode.Exclude
 	private Account account;
 
 	@OneToMany(cascade = { CascadeType.ALL }, fetch = FetchType.LAZY, mappedBy = "availabilityConfig")
-//	@Where(clause = "items IS NOT EMPTY")
+	@ToString.Exclude
+	@EqualsAndHashCode.Exclude
+	//	@Where(clause = "items IS NOT EMPTY")
 	private List<Availability> availabilities;
 
 	public List<Availability> getAvailabilities() {
@@ -60,5 +63,18 @@ public class AvailabilityConfig extends BaseModel {
 				// Do not return availabilities with empty items list
 				.filter(availability -> !availability.getItems().isEmpty())
 				.collect(Collectors.toList());
+	}
+
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) return true;
+		if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
+		AvailabilityConfig that = (AvailabilityConfig) o;
+		return Objects.equals(id, that.id);
+	}
+
+	@Override
+	public int hashCode() {
+		return 1062569207;
 	}
 }

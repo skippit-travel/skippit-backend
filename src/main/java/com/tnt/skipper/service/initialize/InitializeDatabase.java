@@ -1,15 +1,9 @@
 package com.tnt.skipper.service.initialize;
 
-import com.tnt.skipper.model.area.Area;
-import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.email.EmailEvent;
-import com.tnt.skipper.model.email.EmailTemplate;
-import com.tnt.skipper.model.email.EmailTranslation;
-import com.tnt.skipper.model.general.Tag;
-import com.tnt.skipper.model.language.Language;
-import com.tnt.skipper.model.licence.Licence;
+import com.tnt.skipper.model.qualification.Qualification;
+import com.tnt.skipper.model.qualification.QualificationType;
 import com.tnt.skipper.model.role.PermissionEnum;
-import com.tnt.skipper.model.role.Role;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.service.area.AreaGroupService;
@@ -17,7 +11,7 @@ import com.tnt.skipper.service.area.AreaService;
 import com.tnt.skipper.service.email.EmailTemplateService;
 import com.tnt.skipper.service.general.TagService;
 import com.tnt.skipper.service.language.LanguageService;
-import com.tnt.skipper.service.licence.LicenceService;
+import com.tnt.skipper.service.qualification.QualificationService;
 import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
@@ -42,9 +36,9 @@ public class InitializeDatabase {
 	private final RoleService roleService;
 	private final UserService userService;
 	private final AreaService areaService;
-	private final LicenceService licenceService;
 	private final LanguageService languageService;
 	private final AreaGroupService areaGroupService;
+	private final QualificationService qualificationService;
 	private final EmailTemplateService emailTemplateService;
 	private final UserDetailsService userDetailsService;
 
@@ -54,9 +48,9 @@ public class InitializeDatabase {
 	 * @param roleService RoleService
 	 * @param userService UserService
 	 * @param areaService AreaService
-	 * @param licenceService LicenceService
 	 * @param languageService LanguageService
 	 * @param areaGroupService AreaGroupService
+	 * @param qualificationService QualificationService
 	 * @param emailTemplateService EmailTemplateService
 	 * @param userDetailsService UserDetailsService
 	 */
@@ -66,9 +60,9 @@ public class InitializeDatabase {
 			RoleService roleService,
 			UserService userService,
 			AreaService areaService,
-			LicenceService licenceService,
 			LanguageService languageService,
 			AreaGroupService areaGroupService,
+			QualificationService qualificationService,
 			EmailTemplateService emailTemplateService,
 			UserDetailsService userDetailsService
 	) {
@@ -76,9 +70,9 @@ public class InitializeDatabase {
 		this.roleService = roleService;
 		this.userService = userService;
 		this.areaService = areaService;
-		this.licenceService = licenceService;
 		this.languageService = languageService;
 		this.areaGroupService = areaGroupService;
+		this.qualificationService = qualificationService;
 		this.emailTemplateService = emailTemplateService;
 		this.userDetailsService = userDetailsService;
 
@@ -105,41 +99,53 @@ public class InitializeDatabase {
 	}
 
 	private void initializeLicence() {
-		List<Licence> licences = Arrays.asList(
+		List<Qualification> licences = Arrays.asList(
 			//
 			// SAILBOAT
 			//
 			// INTERNATIONAL
-			TransformLicence.get(1L, "International Certificate of Competence (ΙCC)", "INT"),
+			TransformQualification.get(1L, "International Certificate of Competence (ΙCC)", "INT", QualificationType.LICENCE),
 			// UK
-			TransformLicence.get(2L, "RYA/MCA Yachtmaster™ Ocean certificate of competence", "UK"),
-			TransformLicence.get(3L, "RYA/MCA Yachtmaster™ Offshore certificate of competence", "UK"),
-			TransformLicence.get(4L, "RYA/MCA Yachtmaster™ Coastal", "UK"),
-			TransformLicence.get(5L, "RYA/MCA Day Skipper Practical certificate", "UK"),
+			TransformQualification.get(2L, "RYA/MCA Yachtmaster™ Ocean certificate of competence", "UK", QualificationType.LICENCE),
+			TransformQualification.get(3L, "RYA/MCA Yachtmaster™ Offshore certificate of competence", "UK", QualificationType.LICENCE),
+			TransformQualification.get(4L, "RYA/MCA Yachtmaster™ Coastal", "UK", QualificationType.LICENCE),
+			TransformQualification.get(5L, "RYA/MCA Day Skipper Practical certificate", "UK", QualificationType.LICENCE),
 			// GR
-			TransformLicence.get(6L, "GR Offshore Sailing Certification/Certificate", "GR"),
+			TransformQualification.get(6L, "GR Offshore Sailing Certification/Certificate", "GR", QualificationType.LICENCE),
 
 			//
 			// POWERBOAT
 			//
 			// UK
-			TransformLicence.get(7L, "RYA/MCA Advanced Powerboat certificate of competence", "UK"),
-			TransformLicence.get(8L, "RYA/MCA Powerboat Level 2 certificate", "UK"),
-			TransformLicence.get(9L, "RYA/MCA Commercial Endorsement", "UK"),
+			TransformQualification.get(7L, "RYA/MCA Advanced Powerboat certificate of competence", "UK", QualificationType.LICENCE),
+			TransformQualification.get(8L, "RYA/MCA Powerboat Level 2 certificate", "UK", QualificationType.LICENCE),
+			TransformQualification.get(9L, "RYA/MCA Commercial Endorsement", "UK", QualificationType.LICENCE),
 			// GR
-			TransformLicence.get(10L, "GR motorboat Certificate/Certification", "GR"),
+			TransformQualification.get(10L, "GR motorboat Certificate/Certification", "GR", QualificationType.LICENCE),
 
 			//
 			// SAILBOAT, POWERBOAT
 			//
 			// INTERNATIONAL
-			TransformLicence.get(11L, "International Certificate of Competence (ΙCC)", "INT"),
+			TransformQualification.get(11L, "International Certificate of Competence (ΙCC)", "INT", QualificationType.LICENCE),
 			// GR
-			TransformLicence.get(12L, "Captain Class C΄", "GR"),
-			TransformLicence.get(13L, "Captain Class Β΄ Certified by Hellenic Republic", "GR"),
-			TransformLicence.get(14L, "Captain Class Α΄ Hellenic Republic Ministry Of  Maritime and Insular Policy Seafarers Training Directorate", "GR")
+			TransformQualification.get(12L, "Captain Class C΄", "GR", QualificationType.LICENCE),
+			TransformQualification.get(13L, "Captain Class Β΄ Certified by Hellenic Republic", "GR", QualificationType.LICENCE),
+			TransformQualification.get(14L, "Captain Class Α΄ Hellenic Republic Ministry Of  Maritime and Insular Policy Seafarers Training Directorate", "GR", QualificationType.LICENCE),
+
+			//
+			// OTHER QUALIFICATIONS
+			//
+			TransformQualification.get(15L, "RYA/MCA Commercial Endorsement", "UK", QualificationType.GENERIC),
+			TransformQualification.get(16L, "RYA/MCA Day Skipper shorebased certificate", "UK", QualificationType.GENERIC),
+			TransformQualification.get(17L, "RYA/MCA Yachtmaster™ Ocean shorebased certificate", "UK", QualificationType.GENERIC),
+			TransformQualification.get(18L, "RYA/MCA Marine Radio Short Range certificate", "UK", QualificationType.GENERIC),
+			TransformQualification.get(19L, "RYA/MCATransformQualification.get Basic Sea Survival certificate", "UK", QualificationType.GENERIC),
+			TransformQualification.get(20L, "RYA/MCA First Aid certificate", "UK", QualificationType.GENERIC),
+			TransformQualification.get(21L, "RYA/MCA Diesel Engine certificate", "UK", QualificationType.GENERIC),
+			TransformQualification.get(22L, "STCW  Basic Safety Training ", "INT", QualificationType.GENERIC)
 		);
-		licenceService.save(licences);
+		qualificationService.save(licences);
 	}
 
 	private void initializeAreas() {

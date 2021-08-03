@@ -12,7 +12,7 @@ import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.service.account.assoc.AccountAssocsService;
 import com.tnt.skipper.specifications.base.BaseModelSpecs;
 import com.tnt.skipper.specifications.search.SearchAccountSpecs;
-import com.tnt.skipper.transform.TransformAccount;
+import com.tnt.skipper.transform.TransformProfile;
 import com.tnt.skipper.utils.DateUtils;
 import com.tnt.skipper.utils.ListUtils;
 import org.slf4j.Logger;
@@ -104,7 +104,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 
 		return getRepo()
 				.findAll(specs, pageable)
-				.map(account -> TransformAccount.toAccountTeaser(account, days));
+				.map(account -> TransformProfile.toAccountTeaser(account, days));
 	}
 
 	/**

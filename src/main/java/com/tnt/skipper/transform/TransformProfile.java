@@ -1,9 +1,10 @@
 package com.tnt.skipper.transform;
 
-import com.tnt.skipper.dto.business.profile.*;
 import com.tnt.skipper.dto.book.OfferDto;
+import com.tnt.skipper.dto.business.profile.*;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.area.AreaGroup;
+import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.model.general.Product;
@@ -15,26 +16,24 @@ import com.tnt.skipper.utils.ListUtils;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
  * @author TnT
  */
-public class TransformAccount {
+public class TransformProfile {
 
 	/**
 	 * Private constructor to hide the public implicit one
 	 */
-	private TransformAccount() {}
+	private TransformProfile() {}
 
 	public static Account getNew(User user) {
 		var account = new Account();
 		account.setStatus(Status.DRAFT);
 		account.setUsers(new HashSet<>(Collections.singleton(user)));
+		account.setAvailabilityConfig(new AvailabilityConfig());
 		return account;
 	}
 
@@ -107,7 +106,8 @@ public class TransformAccount {
 				.qualifications(
 					ent.getQualifications()
 						.stream()
-						.map(TransformQualification::toDto)
+						.map(TransformProfileQualification::toDto)
+						.sorted(Comparator.comparing(ProfileQualificationDto::getId))
 						.collect(Collectors.toList())
 				)
 				.tags(
@@ -155,10 +155,11 @@ public class TransformAccount {
 		dto.setLicenceTypes(new ArrayList<>(ent.getLicenceTypes()));
 		if ( !ListUtils.isEmpty(ent.getQualifications()) ) {
 			dto.setQualifications(
-					ent.getQualifications()
-							.stream()
-							.map(TransformQualification::toDto)
-							.collect(Collectors.toList())
+				ent.getQualifications()
+					.stream()
+					.map(TransformProfileQualification::toDto)
+					.sorted(Comparator.comparing(ProfileQualificationDto::getId))
+					.collect(Collectors.toList())
 			);
 		}
 		if ( !ListUtils.isEmpty(ent.getLanguages()) ) {
@@ -207,7 +208,7 @@ public class TransformAccount {
 	 */
 	public static ProfileDto toDtoMin(Account ent) {
 		ProfileDto dto = new ProfileDto();
-		return TransformAccount.toDtoMin(dto, ent);
+		return TransformProfile.toDtoMin(dto, ent);
 	}
 
 	/**
@@ -236,7 +237,7 @@ public class TransformAccount {
 	 */
 	public static ProfileDto toDto(Account ent) {
 		if ( ent == null ) return null;
-		ProfileDto dto = TransformAccount.toDtoMin(ent);
+		ProfileDto dto = TransformProfile.toDtoMin(ent);
 		dto.setLicenceTypes(new ArrayList<>(ent.getLicenceTypes()));
 		if ( ent.getAvailabilityConfig() != null ) {
 			dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
@@ -245,7 +246,8 @@ public class TransformAccount {
 			dto.setQualifications(
 				ent.getQualifications()
 					.stream()
-					.map(TransformQualification::toDto)
+					.map(TransformProfileQualification::toDto)
+					.sorted(Comparator.comparing(ProfileQualificationDto::getId))
 					.collect(Collectors.toList())
 			);
 		}
@@ -308,7 +310,7 @@ public class TransformAccount {
 			account.setQualifications(
 				dto.getQualifications()
 					.stream()
-					.map(TransformQualification::fromDto)
+					.map(TransformProfileQualification::fromDto)
 					.collect(Collectors.toSet())
 			);
 		}

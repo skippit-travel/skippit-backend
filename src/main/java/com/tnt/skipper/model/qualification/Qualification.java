@@ -1,7 +1,6 @@
 package com.tnt.skipper.model.qualification;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.licence.Licence;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.hibernate.annotations.GenericGenerator;
@@ -14,7 +13,6 @@ import javax.persistence.*;
 @Entity
 @Table(name = "skp_qualification", indexes = {
 		@Index(columnList = "id", name = "qualification_id_idx"),
-		@Index(columnList = "licence_fk", name = "qualification_licence_fk_idx")
 })
 @GenericGenerator(
 		name = "SEQ_STORE",
@@ -27,10 +25,13 @@ import javax.persistence.*;
 )
 public class Qualification extends BaseModel {
 
-	@ManyToOne
-	@JoinColumn(name = "licence_fk")
-	private Licence licence;
+	@Column
+	private String title;
 
-	@Column(name = "other")
-	private String other;
+	@Column
+	private String country;
+
+	@Column
+	@Enumerated(EnumType.STRING)
+	private QualificationType type;
 }

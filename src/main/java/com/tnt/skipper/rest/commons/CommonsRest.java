@@ -5,18 +5,18 @@ import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.commons.CommonsDto;
 import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.dto.language.LanguageDto;
-import com.tnt.skipper.dto.licence.LicenceDto;
+import com.tnt.skipper.dto.qualification.QualificationDto;
 import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.service.area.AreaGroupService;
 import com.tnt.skipper.service.area.AreaService;
 import com.tnt.skipper.service.general.TagService;
 import com.tnt.skipper.service.language.LanguageService;
-import com.tnt.skipper.service.licence.LicenceService;
+import com.tnt.skipper.service.qualification.QualificationService;
 import com.tnt.skipper.transform.TransformArea;
 import com.tnt.skipper.transform.TransformAreaGroup;
 import com.tnt.skipper.transform.TransformLanguage;
-import com.tnt.skipper.transform.TransformLicence;
+import com.tnt.skipper.transform.TransformQualification;
 import com.tnt.skipper.transform.general.TransformTag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,30 +38,30 @@ public class CommonsRest {
 
 	private final TagService tagService;
 	private final AreaService areaService;
-	private final LicenceService licenceService;
 	private final LanguageService languageService;
 	private final AreaGroupService areaGroupService;
+	private final QualificationService qualificationService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param tagService TagService
-	 * @param licenceService LicenceService
 	 * @param languageService LanguageService
 	 * @param areaGroupService AreaGroupService
+	 * @param qualificationService QualificationService
 	 */
 	public CommonsRest(
 			TagService tagService,
 			AreaService areaService,
-			LicenceService licenceService,
 			LanguageService languageService,
-			AreaGroupService areaGroupService
+			AreaGroupService areaGroupService,
+			QualificationService qualificationService
 	) {
 		this.tagService = tagService;
 		this.areaService = areaService;
-		this.licenceService = licenceService;
 		this.languageService = languageService;
 		this.areaGroupService = areaGroupService;
+		this.qualificationService = qualificationService;
 	}
 
 	/**
@@ -72,7 +72,7 @@ public class CommonsRest {
 	public ResponseEntity<CommonsDto> get() {
 		CommonsDto commons = new CommonsDto();
 		commons.setBusinessAccountTypes(Arrays.asList(AccountType.SKIPPER, AccountType.DECKHAND, AccountType.HOSTESS));
-		commons.setLicences(licenceService.findAll().stream().map(TransformLicence::toDtoPublic).collect(Collectors.toList()));
+		commons.setQualifications(qualificationService.findAll().stream().map(TransformQualification::toDtoPublic).collect(Collectors.toList()));
 		commons.setLanguages(languageService.findAll().stream().map(TransformLanguage::toDtoPublic).collect(Collectors.toList()));
 		commons.setAreaGroups(areaGroupService.findAll().stream().map(TransformAreaGroup::toDtoPublic).collect(Collectors.toList()));
 		commons.setTags(tagService.findAll().stream().map(TransformTag::toDto).collect(Collectors.toList()));
@@ -98,10 +98,10 @@ public class CommonsRest {
 	 * @return All licences types
 	 */
 	@GetMapping(value = "/licences")
-	public ResponseEntity<List<LicenceDto>> getLicences() {
-		List<LicenceDto> licences = licenceService.findAll()
+	public ResponseEntity<List<QualificationDto>> getLicences() {
+		List<QualificationDto> licences = qualificationService.findAll()
 				.stream()
-				.map(TransformLicence::toDtoPublic)
+				.map(TransformQualification::toDtoPublic)
 				.collect(Collectors.toList());
 		return ResponseEntity.ok(licences);
 	}

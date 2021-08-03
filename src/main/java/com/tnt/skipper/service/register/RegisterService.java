@@ -11,7 +11,7 @@ import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
-import com.tnt.skipper.transform.TransformAccount;
+import com.tnt.skipper.transform.TransformProfile;
 import com.tnt.skipper.utils.AuthUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -128,7 +128,7 @@ public class RegisterService {
     }
 
     public Account createAccountForUser(User user) {
-        Account account = TransformAccount.getNew(user);
+        Account account = TransformProfile.getNew(user);
         return accountService.save(account);
     }
 }

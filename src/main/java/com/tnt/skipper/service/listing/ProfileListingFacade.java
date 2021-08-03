@@ -11,7 +11,7 @@ import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.account.assoc.UserAccountAssocRepository;
 import com.tnt.skipper.service.account.AccountService;
-import com.tnt.skipper.transform.TransformAccount;
+import com.tnt.skipper.transform.TransformProfile;
 import com.tnt.skipper.transform.TransformBase;
 import com.tnt.skipper.transform.TransformPhone;
 import com.tnt.skipper.transform.general.TransformTag;
@@ -71,7 +71,7 @@ public class ProfileListingFacade {
 	 */
 	public ProfileCreateDto get(Long id) {
 		Account account = accountService.getByUser(id);
-		return TransformAccount.toCreateDto(account);
+		return TransformProfile.toCreateDto(account);
 	}
 
 	/**
@@ -86,14 +86,14 @@ public class ProfileListingFacade {
 		var userAccountAssoc = userAccountAssocRepository.findByUserId(user.getId());
 		Account accountOld = userAccountAssoc != null
 				? userAccountAssoc.getAccount()
-				: TransformAccount.getNew(user);
+				: TransformProfile.getNew(user);
 
 		if (!Status.DRAFT.equals(accountOld.getStatus())) {
 			return null;
 		}
 
 		// Copy values from dto to account
-		var account = TransformAccount.copyFromDto(dto, accountOld);
+		var account = TransformProfile.copyFromDto(dto, accountOld);
 		account = accountService.save(account);
 		logger.info("Update account with id: {}", account.getId());
 

@@ -2,8 +2,7 @@ package com.tnt.skipper.dto.qualification;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.base.BaseModelDto;
-import com.tnt.skipper.model.licence.Licence;
-import com.tnt.skipper.model.qualification.LicenceType;
+import com.tnt.skipper.model.qualification.QualificationType;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -11,9 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 /**
- *
  * @author TnT
- *
  */
 @Data
 @NoArgsConstructor
@@ -22,6 +19,7 @@ import lombok.experimental.SuperBuilder;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class QualificationDto extends BaseModelDto {
-	private Licence licence;
-	private String other;
+	private String title;
+	private String country;
+	private QualificationType type;
 }
