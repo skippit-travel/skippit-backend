@@ -11,6 +11,7 @@ import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.account.assoc.UserAccountAssocRepository;
 import com.tnt.skipper.service.account.AccountService;
+import com.tnt.skipper.service.register.RegisterService;
 import com.tnt.skipper.transform.TransformProfile;
 import com.tnt.skipper.transform.TransformBase;
 import com.tnt.skipper.transform.TransformPhone;
@@ -44,6 +45,7 @@ public class ProfileListingFacade {
 
 	private final Validator validator;
 	private final AccountService accountService;
+	private final RegisterService registerService;
 	private final UserAccountAssocRepository userAccountAssocRepository;
 
 	/**
@@ -51,16 +53,19 @@ public class ProfileListingFacade {
 	 *
 	 * @param validator Validator
 	 * @param accountService BusinessAccountService
+	 * @param registerService registerService
 	 * @param userAccountAssocRepository UserAccountAssocRepository
 	 */
 	@Autowired
 	public ProfileListingFacade(
 			Validator validator,
 			AccountService accountService,
+			RegisterService registerService,
 			UserAccountAssocRepository userAccountAssocRepository
 	) {
 		this.validator = validator;
 		this.accountService = accountService;
+		this.registerService = registerService;
 		this.userAccountAssocRepository = userAccountAssocRepository;
 	}
 
@@ -86,7 +91,7 @@ public class ProfileListingFacade {
 		var userAccountAssoc = userAccountAssocRepository.findByUserId(user.getId());
 		Account accountOld = userAccountAssoc != null
 				? userAccountAssoc.getAccount()
-				: TransformProfile.getNew(user);
+				: registerService.createAccountForUser(user);
 
 		if (!Status.DRAFT.equals(accountOld.getStatus())) {
 			return null;

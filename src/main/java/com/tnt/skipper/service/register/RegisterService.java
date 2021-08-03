@@ -2,12 +2,14 @@ package com.tnt.skipper.service.register;
 
 import com.tnt.skipper.dto.auth.RegisterDto;
 import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.role.Role;
 import com.tnt.skipper.model.user.AuthProvider;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.service.account.AccountService;
+import com.tnt.skipper.service.availability.AvailabilityConfigService;
 import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
@@ -35,27 +37,32 @@ public class RegisterService {
     private final AccountService accountService;
     private final PasswordEncoder passwordEncoder;
     private final UserDetailsService userDetailsService;
+    private final AvailabilityConfigService availabilityConfigService;
 
     /**
      * Constructor
      *
      * @param roleService RoleService
      * @param userService UserService
+     * @param accountService AccountService
      * @param passwordEncoder PasswordEncoder
      * @param userDetailsService UserDetailsService
+     * @param availabilityConfigService AvailabilityConfigService
      */
     public RegisterService(
             RoleService roleService,
             UserService userService,
             AccountService accountService,
             PasswordEncoder passwordEncoder,
-            UserDetailsService userDetailsService
+            UserDetailsService userDetailsService,
+            AvailabilityConfigService availabilityConfigService
     ) {
         this.roleService = roleService;
         this.userService = userService;
         this.accountService = accountService;
         this.passwordEncoder = passwordEncoder;
         this.userDetailsService = userDetailsService;
+        this.availabilityConfigService = availabilityConfigService;
     }
 
     /**
@@ -127,8 +134,20 @@ public class RegisterService {
         return user;
     }
 
+    /**
+     * Create Profile for user
+     *
+     * @param user User to create business profile for
+     * @return Newly created business profile
+     */
     public Account createAccountForUser(User user) {
         Account account = TransformProfile.getNew(user);
-        return accountService.save(account);
+        account = accountService.save(account);
+
+        AvailabilityConfig config = new AvailabilityConfig();
+        config.setAccount(account);
+        availabilityConfigService.save(config);
+
+        return account;
     }
 }

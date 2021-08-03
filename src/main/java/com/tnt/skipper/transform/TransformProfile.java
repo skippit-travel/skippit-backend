@@ -33,7 +33,6 @@ public class TransformProfile {
 		var account = new Account();
 		account.setStatus(Status.DRAFT);
 		account.setUsers(new HashSet<>(Collections.singleton(user)));
-		account.setAvailabilityConfig(new AvailabilityConfig());
 		return account;
 	}
 
