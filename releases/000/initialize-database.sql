@@ -513,18 +513,6 @@ CREATE TABLE public.skp_payout_option (
 
 
 --
--- Name: skp_permission; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.skp_permission (
-    id bigint NOT NULL,
-    inserted_at timestamp without time zone,
-    status character varying(255),
-    updated_at timestamp without time zone
-);
-
-
---
 -- Name: skp_profile_qualification_assoc; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -752,7 +740,7 @@ COPY public.skp_account_type_assoc (account_fk, type) FROM stdin;
 --
 
 COPY public.skp_area (id, inserted_at, status, updated_at, code, area_group_fk) FROM stdin;
-1	\N	\N	2021-08-01 01:29:22.077	area.mykonos	1
+1	2021-08-01 01:29:22.077	ACTIVE	2021-08-01 01:29:22.077	area.mykonos	1
 \.
 
 
@@ -761,14 +749,14 @@ COPY public.skp_area (id, inserted_at, status, updated_at, code, area_group_fk) 
 --
 
 COPY public.skp_area_group (id, inserted_at, status, updated_at, code) FROM stdin;
-1	\N	\N	2021-08-01 01:29:22.005	area.group.cyclades
-2	\N	\N	2021-08-01 01:29:22.005	area.group.ionian
-3	\N	\N	2021-08-01 01:29:22.005	area.group.sporades
-4	\N	\N	2021-08-01 01:29:22.005	area.group.dodecanese
-5	\N	\N	2021-08-01 01:29:22.005	area.group.saronic
-6	\N	\N	2021-08-01 01:29:22.005	area.group.peloponnese
-7	\N	\N	2021-08-01 01:29:22.005	area.group.crete
-8	\N	\N	2021-08-01 01:29:22.005	area.group.northern.greece
+1	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.cyclades
+2	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.ionian
+3	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.sporades
+4	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.dodecanese
+5	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.saronic
+6	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.peloponnese
+7	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.crete
+8	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.northern.greece
 \.
 
 
@@ -847,8 +835,8 @@ COPY public.skp_file_user_assoc (file_fk, user_fk) FROM stdin;
 --
 
 COPY public.skp_language (id, inserted_at, status, updated_at, code, description, iso) FROM stdin;
-1	\N	ACTIVE	2021-08-01 01:29:21.889	lang.english	English	EN
-2	\N	ACTIVE	2021-08-01 01:29:21.889	lang.greek	Greek	GR
+1	2021-08-01 01:29:21.889	ACTIVE	2021-08-01 01:29:21.889	lang.english	English	EN
+2	2021-08-01 01:29:21.889	ACTIVE	2021-08-01 01:29:21.889	lang.greek	Greek	GR
 \.
 
 
@@ -873,14 +861,6 @@ COPY public.skp_order (id, inserted_at, status, updated_at, book_status, braintr
 --
 
 COPY public.skp_payout_option (id, inserted_at, status, updated_at, bank_name, holder_name, iban, swift, type, user_fk) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_permission; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_permission (id, inserted_at, status, updated_at) FROM stdin;
 \.
 
 
@@ -935,9 +915,9 @@ COPY public.skp_review (id, inserted_at, status, updated_at, description, rating
 --
 
 COPY public.skp_role (id, inserted_at, status, updated_at, code, description) FROM stdin;
-1	\N	\N	2021-08-01 01:29:21.207	role.admin	Admin
-2	\N	\N	2021-08-01 01:29:21.207	role.business	Business
-3	\N	\N	2021-08-01 01:29:21.207	role.user	User
+1	2021-08-01 01:29:21.207	ACTIVE	2021-08-01 01:29:21.207	role.admin	Admin
+2	2021-08-01 01:29:21.207	ACTIVE	2021-08-01 01:29:21.207	role.business	Business
+3	2021-08-01 01:29:21.207	ACTIVE	2021-08-01 01:29:21.207	role.user	User
 \.
 
 
@@ -1304,14 +1284,6 @@ ALTER TABLE ONLY public.skp_order
 
 ALTER TABLE ONLY public.skp_payout_option
     ADD CONSTRAINT skp_payout_option_pkey PRIMARY KEY (id);
-
-
---
--- Name: skp_permission skp_permission_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_permission
-    ADD CONSTRAINT skp_permission_pkey PRIMARY KEY (id);
 
 
 --
@@ -1702,13 +1674,6 @@ CREATE INDEX order_user_fk_idx ON public.skp_order USING btree (user_fk);
 --
 
 CREATE INDEX payout_option_id_idx ON public.skp_payout_option USING btree (id);
-
-
---
--- Name: permission_id_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX permission_id_idx ON public.skp_permission USING btree (id);
 
 
 --
