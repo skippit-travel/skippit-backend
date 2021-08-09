@@ -8,13 +8,12 @@ import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
-import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.account.assoc.UserAccountAssocRepository;
 import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.service.register.RegisterService;
-import com.tnt.skipper.transform.TransformProfile;
 import com.tnt.skipper.transform.TransformBase;
 import com.tnt.skipper.transform.TransformPhone;
+import com.tnt.skipper.transform.TransformProfile;
 import com.tnt.skipper.transform.general.TransformTag;
 import com.tnt.skipper.utils.ListUtils;
 import com.tnt.skipper.validation.account.ProfileCreateBasicsValidation;
@@ -81,17 +80,17 @@ public class ProfileListingFacade {
 
 	/**
 	 *
-	 * @param user Logged in user
+	 * @param userId Logged in user
 	 * @param dto Business profile values to save
 	 * @return The updated business profile
 	 */
-	public Account saveDraft(User user, ProfileCreateDto dto) {
+	public Account saveDraft(Long userId, ProfileCreateDto dto) {
 
 		// Get the account from database
-		var userAccountAssoc = userAccountAssocRepository.findByUserId(user.getId());
+		var userAccountAssoc = userAccountAssocRepository.findByUserId(userId);
 		Account accountOld = userAccountAssoc != null
 				? userAccountAssoc.getAccount()
-				: registerService.createAccountForUser(user);
+				: registerService.createAccountForUser(userId);
 
 		if (!Status.DRAFT.equals(accountOld.getStatus())) {
 			return null;
@@ -107,13 +106,13 @@ public class ProfileListingFacade {
 
 	/**
 	 *
-	 * @param user Logged in user
+	 * @param userId Logged in user
 	 * @param dto Business profile values to save
 	 * @return The updated business profile
 	 */
-	public Set<ConstraintViolation<ProfileCreateDto>> submitForReview(User user, ProfileCreateDto dto) {
+	public Set<ConstraintViolation<ProfileCreateDto>> submitForReview(Long userId, ProfileCreateDto dto) {
 
-		Account account = saveDraft(user, dto);
+		Account account = saveDraft(userId, dto);
 		Set<ConstraintViolation<ProfileCreateDto>> errors = validator.validate(dto,
 				ProfileCreateLicenceValidation.class,
 				ProfileCreateBasicsValidation.class,

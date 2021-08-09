@@ -34,9 +34,9 @@ import java.util.Set;
 )
 public class Role extends BaseModel {
 
-        public static final String ADMIN = "role.admin";
         public static final String USER = "role.user";
-        public static final String BUSINESS_ACCOUNT = "role.business";
+        public static final String ADMIN = "role.admin";
+        public static final String BUSINESS = "role.business";
 
         @Column
         private String code;

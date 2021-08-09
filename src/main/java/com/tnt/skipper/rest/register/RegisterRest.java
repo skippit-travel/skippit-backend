@@ -87,8 +87,8 @@ public class RegisterRest {
         logger.info("Create native user: {}, with id: {}", user.getCredentials().getEmail(), user.getId());
 
         // Create business account in case of Business role
-        if (user.getRoles().stream().anyMatch(role -> Role.BUSINESS_ACCOUNT.equals(role.getCode()))) {
-            var account = registerService.createAccountForUser(user);
+        if (user.getRoles().stream().anyMatch(role -> Role.BUSINESS.equals(role.getCode()))) {
+            var account = registerService.createAccountForUser(user.getId());
             logger.info("Create account: {}, for user user: {}", account.getId(), user.getId());
         }
 

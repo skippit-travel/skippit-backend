@@ -137,10 +137,17 @@ public class RegisterService {
     /**
      * Create Profile for user
      *
-     * @param user User to create business profile for
+     * @param userId User to create business profile for
      * @return Newly created business profile
      */
-    public Account createAccountForUser(User user) {
+    public Account createAccountForUser(Long userId) {
+        // Add new role Business to user
+        var user = userService.findOne(userId);
+        var businessRole = roleService.findOneByCode(Role.BUSINESS);
+        user.getRoles().add(businessRole);
+        userService.save(user);
+
+        // Create the new Business account for user
         Account account = TransformProfile.getNew(user);
         account = accountService.save(account);
 

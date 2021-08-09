@@ -7,7 +7,6 @@ import com.tnt.skipper.dto.validation.ValidationErrorDto;
 import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.service.listing.ProfileListingFacade;
 import com.tnt.skipper.service.message.ErrorService;
-import com.tnt.skipper.transform.TransformUser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -67,8 +66,7 @@ public class ProfileListingRest {
 			@RequestBody ProfileCreateDto dto
 	) {
 		logger.info("Save profile, user id: {}", authUser.getId());
-		var user = TransformUser.authToUser(authUser);
-		var profile = profileListingFacade.saveDraft(user, dto);
+		var profile = profileListingFacade.saveDraft(authUser.getId(), dto);
 		if (profile == null) {
 			return ResponseEntity
 					.status(HttpStatus.FORBIDDEN)
@@ -90,8 +88,7 @@ public class ProfileListingRest {
 			@RequestBody @Valid ProfileCreateDto dto
 	) {
 		logger.info("Save profile, user id: {}", authUser.getId());
-		var user = TransformUser.authToUser(authUser);
-		Set<ConstraintViolation<ProfileCreateDto>> violations = profileListingFacade.submitForReview(user, dto);
+		Set<ConstraintViolation<ProfileCreateDto>> violations = profileListingFacade.submitForReview(authUser.getId(), dto);
 		if (!violations.isEmpty()) {
 			var allErrorsDto = new ValidationErrorDto();
 			allErrorsDto.addAll(
