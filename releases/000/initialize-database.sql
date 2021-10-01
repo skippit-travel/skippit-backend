@@ -862,6 +862,7 @@ COPY public.skp_area_group (id, inserted_at, status, updated_at, code) FROM stdi
 6	2021-08-06 01:29:22	ACTIVE	2021-08-06 01:29:22	area.group.cyclades
 7	2021-08-07 01:29:22	ACTIVE	2021-08-07 01:29:22	area.group.sporades
 8	2021-08-07 01:29:22	ACTIVE	2021-08-07 01:29:22	area.group.crete
+9	2021-08-07 01:29:22	ACTIVE	2021-08-07 01:29:22	area.group.peloponnese
 \.
 
 
@@ -1095,7 +1096,7 @@ SELECT pg_catalog.setval('public.account_id_seq', 1, true);
 -- Name: area_group_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.area_group_id_seq', 8, true);
+SELECT pg_catalog.setval('public.area_group_id_seq', 9, true);
 
 
 --
