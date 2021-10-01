@@ -1,21 +1,22 @@
 package com.tnt.skipper.model.area;
 
 import com.tnt.skipper.model.base.BaseModel;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import org.hibernate.Hibernate;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.Parameter;
 
 import javax.persistence.*;
+import java.util.Objects;
 
 /**
  *
  * @author TnT
  *
  */
-@Data
-@EqualsAndHashCode(callSuper = true)
+@Getter
+@Setter
+@ToString
 @NoArgsConstructor
 @Entity
 @Table(name = "skp_area", indexes = {
@@ -36,7 +37,26 @@ public class Area extends BaseModel {
 	@Column
 	private String code;
 
+	@Column
+	private String keywords;
+
+	@Column(name = "is_port")
+	private Boolean isPort;
+
 	@ManyToOne(cascade = {CascadeType.DETACH})
 	@JoinColumn(name = "area_group_fk")
 	private AreaGroup areaGroup;
+
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) return true;
+		if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
+		Area area = (Area) o;
+		return Objects.equals(id, area.id);
+	}
+
+	@Override
+	public int hashCode() {
+		return 0;
+	}
 }

@@ -20,6 +20,7 @@ public class TransformArea {
 		area.setStatus(Status.ACTIVE);
 		area.setId(id);
 		area.setCode(code);
+		area.setIsPort(Boolean.FALSE);
 		area.setAreaGroup(areaGroup);
 		return area;
 	}
@@ -29,6 +30,8 @@ public class TransformArea {
 		ent.setId(dto.getId());
 		ent.setStatus(dto.getStatus());
 		ent.setCode(dto.getCode());
+		ent.setIsPort(dto.getIsPort());
+		ent.setKeywords(dto.getKeywords());
 		ent.setAreaGroup(TransformAreaGroup.fromDtoAdmin(dto.getAreaGroup()));
 		return ent;
 	}
@@ -38,6 +41,8 @@ public class TransformArea {
 		dto.setId(ent.getId());
 		dto.setStatus(ent.getStatus());
 		dto.setCode(ent.getCode());
+		dto.setIsPort(ent.getIsPort());
+		dto.setKeywords(ent.getKeywords());
 		dto.setAreaGroup(TransformAreaGroup.toDtoAdmin(ent.getAreaGroup()));
 		return dto;
 	}
@@ -46,6 +51,8 @@ public class TransformArea {
 		AreaDto dto = new AreaDto();
 		dto.setId(ent.getId());
 		dto.setCode(ent.getCode());
+		dto.setIsPort(ent.getIsPort());
+		dto.setKeywords(ent.getKeywords());
 		dto.setAreaGroup(TransformAreaGroup.toDtoPublic(ent.getAreaGroup()));
 		return dto;
 	}
