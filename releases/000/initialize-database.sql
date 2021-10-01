@@ -2,8 +2,8 @@
 -- PostgreSQL database dump
 --
 
--- Dumped from database version 12.7 (Ubuntu 12.7-1.pgdg20.04+1)
--- Dumped by pg_dump version 12.7 (Ubuntu 12.7-1.pgdg20.04+1)
+-- Dumped from database version 12.8 (Ubuntu 12.8-1.pgdg20.04+1)
+-- Dumped by pg_dump version 12.8 (Ubuntu 12.8-1.pgdg20.04+1)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -313,7 +313,9 @@ CREATE TABLE public.skp_area (
     status character varying(255),
     updated_at timestamp without time zone,
     code character varying(255),
-    area_group_fk bigint
+    area_group_fk bigint,
+    keywords text,
+    is_port boolean
 );
 
 
@@ -739,8 +741,111 @@ COPY public.skp_account_type_assoc (account_fk, type) FROM stdin;
 -- Data for Name: skp_area; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.skp_area (id, inserted_at, status, updated_at, code, area_group_fk) FROM stdin;
-1	2021-08-01 01:29:22.077	ACTIVE	2021-08-01 01:29:22.077	area.mykonos	1
+COPY public.skp_area (id, inserted_at, status, updated_at, code, area_group_fk, keywords, is_port) FROM stdin;
+1	2021-08-01 01:29:22	ACTIVE	2021-08-01 01:29:22	area.athens	1	\N	t
+2	2021-08-02 01:29:22	ACTIVE	2021-08-02 01:29:22	area.volos	1	\N	t
+3	2021-08-03 01:29:22	ACTIVE	2021-08-03 01:29:22	area.lavrio	1	\N	t
+7	2021-08-07 01:29:22	ACTIVE	2021-08-07 01:29:22	area.kalimnos	2	\N	t
+9	2021-08-09 01:29:22	ACTIVE	2021-08-09 01:29:22	area.kasos	2	\N	t
+76	2021-10-15 01:29:22	ACTIVE	2021-10-15 01:29:22	area.santorini	6	\N	f
+77	2021-10-16 01:29:22	ACTIVE	2021-10-16 01:29:22	area.serifos	6	\N	f
+4	2021-08-04 01:29:22	ACTIVE	2021-08-04 01:29:22	area.rodos	2	\N	f
+5	2021-08-05 01:29:22	ACTIVE	2021-08-05 01:29:22	area.karpathos	2	\N	f
+6	2021-08-06 01:29:22	ACTIVE	2021-08-06 01:29:22	area.kos	2	\N	f
+8	2021-08-08 01:29:22	ACTIVE	2021-08-08 01:29:22	area.astipalaia	2	\N	f
+10	2021-08-10 01:29:22	ACTIVE	2021-08-10 01:29:22	area.tilos	2	\N	f
+11	2021-08-11 01:29:22	ACTIVE	2021-08-11 01:29:22	area.symi	2	\N	f
+12	2021-08-12 01:29:22	ACTIVE	2021-08-12 01:29:22	area.leros	2	\N	f
+13	2021-08-13 01:29:22	ACTIVE	2021-08-13 01:29:22	area.nisyros	2	\N	f
+14	2021-08-14 01:29:22	ACTIVE	2021-08-14 01:29:22	area.patmos	2	\N	f
+15	2021-08-15 01:29:22	ACTIVE	2021-08-15 01:29:22	area.chalki	2	\N	f
+16	2021-08-16 01:29:22	ACTIVE	2021-08-16 01:29:22	area.saria	2	\N	f
+17	2021-08-17 01:29:22	ACTIVE	2021-08-17 01:29:22	area.lipsi	2	\N	f
+18	2021-08-18 01:29:22	ACTIVE	2021-08-18 01:29:22	area.pserimos	2	\N	f
+19	2021-08-19 01:29:22	ACTIVE	2021-08-19 01:29:22	area.agathonisi	2	\N	f
+20	2021-08-20 01:29:22	ACTIVE	2021-08-20 01:29:22	area.levitha	2	\N	f
+21	2021-08-21 01:29:22	ACTIVE	2021-08-21 01:29:22	area.kastelorizo	2	\N	f
+22	2021-08-22 01:29:22	ACTIVE	2021-08-22 01:29:22	area.syrna	2	\N	f
+23	2021-08-23 01:29:22	ACTIVE	2021-08-23 01:29:22	area.alimia	2	\N	f
+24	2021-08-24 01:29:22	ACTIVE	2021-08-24 01:29:22	area.arkoi	2	\N	f
+25	2021-08-25 01:29:22	ACTIVE	2021-08-25 01:29:22	area.nimos	2	\N	f
+26	2021-08-26 01:29:22	ACTIVE	2021-08-26 01:29:22	area.telendos	2	\N	f
+27	2021-08-27 01:29:22	ACTIVE	2021-08-27 01:29:22	area.kinaros	2	\N	f
+28	2021-08-28 01:29:22	ACTIVE	2021-08-28 01:29:22	area.guali	2	\N	f
+29	2021-08-29 01:29:22	ACTIVE	2021-08-29 01:29:22	area.farmakonisi	2	\N	f
+30	2021-08-30 01:29:22	ACTIVE	2021-08-30 01:29:22	area.kefalonia	3	\N	f
+31	2021-08-31 01:29:22	ACTIVE	2021-08-31 01:29:22	area.corfu	3	\N	f
+32	2021-09-01 01:29:22	ACTIVE	2021-09-01 01:29:22	area.zakynthos	3	\N	f
+33	2021-09-02 01:29:22	ACTIVE	2021-09-02 01:29:22	area.leukada	3	\N	f
+34	2021-09-03 01:29:22	ACTIVE	2021-09-03 01:29:22	area.kythira	3	\N	f
+35	2021-09-04 01:29:22	ACTIVE	2021-09-04 01:29:22	area.ithaca	3	\N	f
+36	2021-09-05 01:29:22	ACTIVE	2021-09-05 01:29:22	area.paxos	3	\N	f
+37	2021-09-06 01:29:22	ACTIVE	2021-09-06 01:29:22	area.kalamos	3	\N	f
+38	2021-09-07 01:29:22	ACTIVE	2021-09-07 01:29:22	area.maganisi	3	\N	f
+39	2021-09-08 01:29:22	ACTIVE	2021-09-08 01:29:22	area.antikythira	3	\N	f
+40	2021-09-09 01:29:22	ACTIVE	2021-09-09 01:29:22	area.othonoi	3	\N	f
+41	2021-09-10 01:29:22	ACTIVE	2021-09-10 01:29:22	area.kastos	3	\N	f
+42	2021-09-11 01:29:22	ACTIVE	2021-09-11 01:29:22	area.erikousa	3	\N	f
+43	2021-09-12 01:29:22	ACTIVE	2021-09-12 01:29:22	area.antipaxos	3	\N	f
+44	2021-09-13 01:29:22	ACTIVE	2021-09-13 01:29:22	area.skorpios	3	\N	f
+45	2021-09-14 01:29:22	ACTIVE	2021-09-14 01:29:22	area.lesvos	4	\N	f
+46	2021-09-15 01:29:22	ACTIVE	2021-09-15 01:29:22	area.chios	4	\N	f
+47	2021-09-16 01:29:22	ACTIVE	2021-09-16 01:29:22	area.samos	4	\N	f
+48	2021-09-17 01:29:22	ACTIVE	2021-09-17 01:29:22	area.lemnos	4	\N	f
+49	2021-09-18 01:29:22	ACTIVE	2021-09-18 01:29:22	area.thasos	4	\N	f
+50	2021-09-19 01:29:22	ACTIVE	2021-09-19 01:29:22	area.imbros	4	\N	f
+51	2021-09-20 01:29:22	ACTIVE	2021-09-20 01:29:22	area.ikaria	4	\N	f
+52	2021-09-21 01:29:22	ACTIVE	2021-09-21 01:29:22	area.samothraki	4	\N	f
+53	2021-09-22 01:29:22	ACTIVE	2021-09-22 01:29:22	area.agios-efstratios	4	\N	f
+54	2021-09-23 01:29:22	ACTIVE	2021-09-23 01:29:22	area.psara	4	\N	f
+55	2021-09-24 01:29:22	ACTIVE	2021-09-24 01:29:22	area.tenedos	4	\N	f
+56	2021-09-25 01:29:22	ACTIVE	2021-09-25 01:29:22	area.fourni	4	\N	f
+57	2021-09-26 01:29:22	ACTIVE	2021-09-26 01:29:22	area.oinousses	4	\N	f
+58	2021-09-27 01:29:22	ACTIVE	2021-09-27 01:29:22	area.salamina	5	\N	f
+59	2021-09-28 01:29:22	ACTIVE	2021-09-28 01:29:22	area.aegina	5	\N	f
+60	2021-09-29 01:29:22	ACTIVE	2021-09-29 01:29:22	area.hydra	5	\N	f
+61	2021-09-30 01:29:22	ACTIVE	2021-09-30 01:29:22	area.poros	5	\N	f
+62	2021-10-01 01:29:22	ACTIVE	2021-10-01 01:29:22	area.spetses	5	\N	f
+63	2021-10-02 01:29:22	ACTIVE	2021-10-02 01:29:22	area.dokos	5	\N	f
+64	2021-10-03 01:29:22	ACTIVE	2021-10-03 01:29:22	area.agkistri	5	\N	f
+65	2021-10-04 01:29:22	ACTIVE	2021-10-04 01:29:22	area.naxos	6	\N	f
+66	2021-10-05 01:29:22	ACTIVE	2021-10-05 01:29:22	area.andros	6	\N	f
+67	2021-10-06 01:29:22	ACTIVE	2021-10-06 01:29:22	area.paros	6	\N	f
+68	2021-10-07 01:29:22	ACTIVE	2021-10-07 01:29:22	area.tinos	6	\N	f
+69	2021-10-08 01:29:22	ACTIVE	2021-10-08 01:29:22	area.milos	6	\N	f
+70	2021-10-09 01:29:22	ACTIVE	2021-10-09 01:29:22	area.kea	6	\N	f
+71	2021-10-10 01:29:22	ACTIVE	2021-10-10 01:29:22	area.amorgos	6	\N	f
+72	2021-10-11 01:29:22	ACTIVE	2021-10-11 01:29:22	area.ios	6	\N	f
+73	2021-10-12 01:29:22	ACTIVE	2021-10-12 01:29:22	area.kythnos	6	\N	f
+74	2021-10-13 01:29:22	ACTIVE	2021-10-13 01:29:22	area.mykonos	6	\N	f
+75	2021-10-14 01:29:22	ACTIVE	2021-10-14 01:29:22	area.syros	6	\N	f
+78	2021-10-17 01:29:22	ACTIVE	2021-10-17 01:29:22	area.sifnos	6	\N	f
+79	2021-10-18 01:29:22	ACTIVE	2021-10-18 01:29:22	area.sikinos	6	\N	f
+80	2021-10-19 01:29:22	ACTIVE	2021-10-19 01:29:22	area.anafi	6	\N	f
+81	2021-10-20 01:29:22	ACTIVE	2021-10-20 01:29:22	area.kimolos	6	\N	f
+82	2021-10-21 01:29:22	ACTIVE	2021-10-21 01:29:22	area.antiparos	6	\N	f
+83	2021-10-22 01:29:22	ACTIVE	2021-10-22 01:29:22	area.folegandros	6	\N	f
+84	2021-10-23 01:29:22	ACTIVE	2021-10-23 01:29:22	area.makronisos	6	\N	f
+85	2021-10-24 01:29:22	ACTIVE	2021-10-24 01:29:22	area.polyaigos	6	\N	f
+86	2021-10-25 01:29:22	ACTIVE	2021-10-25 01:29:22	area.irakleia	6	\N	f
+87	2021-10-26 01:29:22	ACTIVE	2021-10-26 01:29:22	area.gyaros	6	\N	f
+88	2021-10-27 01:29:22	ACTIVE	2021-10-27 01:29:22	area.keros	6	\N	f
+89	2021-10-28 01:29:22	ACTIVE	2021-10-28 01:29:22	area.rineia	6	\N	f
+90	2021-10-29 01:29:22	ACTIVE	2021-10-29 01:29:22	area.donousa	6	\N	f
+91	2021-10-30 01:29:22	ACTIVE	2021-10-30 01:29:22	area.therasia	6	\N	f
+92	2021-10-31 01:29:22	ACTIVE	2021-10-31 01:29:22	area.schoinousa	6	\N	f
+93	2021-11-01 01:29:22	ACTIVE	2021-11-01 01:29:22	area.antimilos	6	\N	f
+94	2021-11-02 01:29:22	ACTIVE	2021-11-02 01:29:22	area.despotiko	6	\N	f
+95	2021-11-03 01:29:22	ACTIVE	2021-11-03 01:29:22	area.ano-koufonisi	6	\N	f
+96	2021-11-04 01:29:22	ACTIVE	2021-11-04 01:29:22	area.kato-koufonisi	6	\N	f
+97	2021-11-05 01:29:22	ACTIVE	2021-11-05 01:29:22	area.delos	6	\N	f
+98	2021-11-06 01:29:22	ACTIVE	2021-11-06 01:29:22	area.skyros	7	\N	f
+99	2021-11-07 01:29:22	ACTIVE	2021-11-07 01:29:22	area.skopelos	7	\N	f
+100	2021-11-08 01:29:22	ACTIVE	2021-11-08 01:29:22	area.alonissos	7	\N	f
+101	2021-11-09 01:29:22	ACTIVE	2021-11-09 01:29:22	area.skiathos	7	\N	f
+102	2021-11-10 01:29:22	ACTIVE	2021-11-10 01:29:22	area.kyra-panagia	7	\N	f
+103	2021-11-11 01:29:22	ACTIVE	2021-11-11 01:29:22	area.peristera	7	\N	f
+104	2021-11-12 01:29:22	ACTIVE	2021-11-12 01:29:22	area.gioura	7	\N	f
 \.
 
 
@@ -749,14 +854,14 @@ COPY public.skp_area (id, inserted_at, status, updated_at, code, area_group_fk) 
 --
 
 COPY public.skp_area_group (id, inserted_at, status, updated_at, code) FROM stdin;
-1	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.cyclades
-2	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.ionian
-3	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.sporades
-4	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.dodecanese
-5	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.saronic
-6	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.peloponnese
-7	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.crete
-8	2021-08-01 01:29:22.005	ACTIVE	2021-08-01 01:29:22.005	area.group.northern.greece
+1	2021-08-01 01:29:22	ACTIVE	2021-08-01 01:29:22	area.group.main-land
+2	2021-08-02 01:29:22	ACTIVE	2021-08-02 01:29:22	area.group.dodecanese
+3	2021-08-03 01:29:22	ACTIVE	2021-08-03 01:29:22	area.group.ionian
+4	2021-08-04 01:29:22	ACTIVE	2021-08-04 01:29:22	area.group.northern-greece
+5	2021-08-05 01:29:22	ACTIVE	2021-08-05 01:29:22	area.group.saronic
+6	2021-08-06 01:29:22	ACTIVE	2021-08-06 01:29:22	area.group.cyclades
+7	2021-08-07 01:29:22	ACTIVE	2021-08-07 01:29:22	area.group.sporades
+8	2021-08-07 01:29:22	ACTIVE	2021-08-07 01:29:22	area.group.crete
 \.
 
 
@@ -949,7 +1054,7 @@ COPY public.skp_tag (id, inserted_at, status, updated_at, title) FROM stdin;
 --
 
 COPY public.skp_user (id, inserted_at, status, updated_at, confirmation_token, email, facebook_email, facebook_id, google_email, google_id, password, twitter_email, twitter_id, forgot_password_token, last_login, password_last_changed, user_details_fk) FROM stdin;
-1	\N	ACTIVE	2021-08-01 01:29:22.292	\N	thanos.tourik@gmail.com	\N	\N	\N	\N	{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2	\N	\N	\N	\N	2021-08-01 00:00:00	1
+1	\N	ACTIVE	2021-10-01 17:00:54.637	\N	thanos.tourik@gmail.com	\N	\N	\N	\N	{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2	\N	\N	\N	2021-10-01 17:00:54.625	2021-08-01 00:00:00	1
 \.
 
 
@@ -997,7 +1102,7 @@ SELECT pg_catalog.setval('public.area_group_id_seq', 8, true);
 -- Name: area_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.area_id_seq', 1, true);
+SELECT pg_catalog.setval('public.area_id_seq', 104, true);
 
 
 --
