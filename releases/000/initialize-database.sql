@@ -1055,7 +1055,10 @@ COPY public.skp_tag (id, inserted_at, status, updated_at, title) FROM stdin;
 --
 
 COPY public.skp_user (id, inserted_at, status, updated_at, confirmation_token, email, facebook_email, facebook_id, google_email, google_id, password, twitter_email, twitter_id, forgot_password_token, last_login, password_last_changed, user_details_fk) FROM stdin;
-1	\N	ACTIVE	2021-10-01 17:00:54.637	\N	thanos.tourik@gmail.com	\N	\N	\N	\N	{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2	\N	\N	\N	2021-10-01 17:00:54.625	2021-08-01 00:00:00	1
+2	2021-10-01 17:00:54.637	ACTIVE	2021-10-01 17:00:54.637	\N	vaskort@gmail.com	\N	\N	\N	\N	{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2	\N	\N	\N	\N	2021-08-01 00:00:00	2
+3	2021-10-01 17:00:54.637	ACTIVE	2021-10-01 17:00:54.637	\N	Stefanos.papagiannopoulos@gmail.com	\N	\N	\N	\N	{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2	\N	\N	\N	\N	2021-08-01 00:00:00	3
+4	2021-10-01 17:00:54.637	ACTIVE	2021-10-01 17:00:54.637	\N	st.kourt@gmail.com	\N	\N	\N	\N	{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2	\N	\N	\N	\N	2021-08-01 00:00:00	4
+1	2021-10-01 17:00:54.637	ACTIVE	2021-10-01 17:00:54.637	\N	thanos.tourik@gmail.com	\N	\N	\N	\N	{bcrypt}$2a$10$4ROd8mSUArRUilHNPPQcVOLxAbIwddEfRCN8UPS/fCUL/CNsKPDE2	\N	\N	\N	\N	2021-08-01 00:00:00	1
 \.
 
 
@@ -1072,7 +1075,10 @@ COPY public.skp_user_account_assoc (account_fk, user_fk) FROM stdin;
 --
 
 COPY public.skp_user_details (id, inserted_at, status, updated_at, birthdate, first_name, last_name) FROM stdin;
-1	\N	ACTIVE	2021-08-01 01:29:22.195	\N	Thanos	Tourikas
+1	2021-08-01 01:29:22.195	ACTIVE	2021-08-01 01:29:22.195	\N	Thanos	Tourikas
+2	2021-08-01 01:29:22.195	ACTIVE	2021-08-01 01:29:22.195	\N	Vasilis	Kortsimelidis
+3	2021-08-01 01:29:22.195	ACTIVE	2021-08-01 01:29:22.195	\N	Stefanos	Papagiannopoulos
+4	2021-08-01 01:29:22.195	ACTIVE	2021-08-01 01:29:22.195	\N	Stergios	Kourtellas
 \.
 
 
@@ -1082,6 +1088,13 @@ COPY public.skp_user_details (id, inserted_at, status, updated_at, birthdate, fi
 
 COPY public.skp_user_role_assoc (role_fk, user_fk) FROM stdin;
 1	1
+3	1
+1	2
+3	2
+1	3
+3	3
+1	4
+3	4
 \.
 
 
