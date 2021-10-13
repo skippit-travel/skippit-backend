@@ -403,7 +403,7 @@ CREATE TABLE public.skp_email_translation (
     inserted_at timestamp without time zone,
     status character varying(255),
     updated_at timestamp without time zone,
-    body character varying(255),
+    body text,
     locale character varying(255),
     subject character varying(255),
     email_template_fk bigint

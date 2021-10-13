@@ -18,8 +18,8 @@ public class TransformEmailTranslation {
 
 	public static EmailTranslation get(Long id, Locale locale, String subject, String body) {
 		var translation = new EmailTranslation();
-		translation.setStatus(Status.ACTIVE);
 		translation.setId(id);
+		translation.setStatus(Status.ACTIVE);
 		translation.setLocale(locale);
 		translation.setSubject(subject);
 		translation.setBody(body);
@@ -33,6 +33,8 @@ public class TransformEmailTranslation {
 	 */
 	public static EmailTranslationDto toDto(EmailTranslation entity) {
 		return EmailTranslationDto.builder()
+				.id(entity.getId())
+				.status(entity.getStatus())
 				.subject(entity.getSubject())
 				.body(entity.getBody())
 				.build();
@@ -46,6 +48,8 @@ public class TransformEmailTranslation {
 	 */
 	public static EmailTranslation fromDto(Locale locale, EmailTranslationDto dto) {
 		EmailTranslation entity = new EmailTranslation();
+		entity.setId(dto.getId());
+		entity.setStatus(dto.getStatus());
 		entity.setLocale(locale);
 		entity.setSubject(dto.getSubject());
 		entity.setBody(dto.getBody());

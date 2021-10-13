@@ -21,8 +21,8 @@ public class TransformEmailTemplate {
 
 	public static EmailTemplate get(Long id, EmailEvent event, Set<EmailTranslation> translations) {
 		var template = new EmailTemplate();
-		template.setStatus(Status.ACTIVE);
 		template.setId(id);
+		template.setStatus(Status.ACTIVE);
 		template.setEvent(event);
 		template.setTranslations(translations);
 		return template;
@@ -41,6 +41,7 @@ public class TransformEmailTemplate {
 
 		return EmailTemplateDto.builder()
 				.id(entity.getId())
+				.status(entity.getStatus())
 				.event(entity.getEvent())
 				.translations(translations)
 				.test(TransformEmailTemplateTest.toDto(entity.getTest()))
@@ -60,6 +61,7 @@ public class TransformEmailTemplate {
 
 		EmailTemplate entity = new EmailTemplate();
 		entity.setId(dto.getId());
+		entity.setStatus(dto.getStatus());
 		entity.setEvent(dto.getEvent());
 		entity.setTranslations(translations);
 		entity.setTest(TransformEmailTemplateTest.fromDto(dto.getTest()));

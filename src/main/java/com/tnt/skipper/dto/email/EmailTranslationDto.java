@@ -1,14 +1,13 @@
 package com.tnt.skipper.dto.email;
 
+import com.tnt.skipper.model.base.Status;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import javax.validation.constraints.NotEmpty;
-import javax.validation.constraints.NotNull;
 import java.io.Serializable;
-import java.util.Locale;
 
 /**
  * @author TnT
@@ -19,8 +18,8 @@ import java.util.Locale;
 @AllArgsConstructor
 public class EmailTranslationDto implements Serializable {
 
-//	@NotNull(message = "email.translation.locale.null")
-//	private Locale locale;
+	private Long id;
+	private Status status;
 
 	@NotEmpty(message = "email.translation.subject.null")
 	private String subject;

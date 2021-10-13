@@ -94,7 +94,7 @@ public class RegisterRest {
 
         // Send confirmation email
         try {
-            emailFacade.sendRegister(user.getCredentials().getEmail(), user.getConfirmationToken());
+            emailFacade.sendRegister(user.getCredentials().getEmail(), user.getUserDetails().getFirstName(), user.getConfirmationToken());
             logger.info("Register confirmation email sent to user: {}", user.getCredentials().getEmail());
         }
         catch (Exception e) {

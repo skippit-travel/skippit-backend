@@ -44,6 +44,6 @@ public class EmailTranslation extends BaseModel {
 	@Column
 	private String subject;
 
-	@Column
+	@Column(columnDefinition = "TEXT")
 	private String body;
 }

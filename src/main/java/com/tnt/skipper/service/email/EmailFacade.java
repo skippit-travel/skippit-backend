@@ -51,10 +51,11 @@ public class EmailFacade {
      * @param email User email
      * @param token Confirmation token
      */
-    public void sendRegister(String email, String token) {
+    public void sendRegister(String email, String name, String token) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.REGISTER);
 
         Map<String, Object> params = new HashMap<>();
+        params.put("name", name);
         params.put("confirmationLink", domain + registerConfirmationLink + "/" + token);
 
         emailService.send(noreply, email, template, params);
