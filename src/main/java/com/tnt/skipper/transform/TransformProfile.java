@@ -9,6 +9,7 @@ import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.service.book.BookFactory;
 import com.tnt.skipper.service.book.BookService;
 import com.tnt.skipper.transform.general.TransformTag;
@@ -18,6 +19,7 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * @author TnT
@@ -345,6 +347,17 @@ public class TransformProfile {
 		return SkipperOverviewDto.builder()
 				.id(skipper.getId())
 				.name(skipper.getName())
+				.userPhoto(
+					skipper
+						.getUsers()
+						.stream().findFirst()
+						.map(User::getUserDetails)
+						.map(UserDetails::getPhotos)
+						.orElse(Collections.emptySet())
+						.stream().findFirst()
+						.map(TransformFile::toDto)
+						.orElse(null)
+				)
 				.requireApproval(skipper.getAvailabilityConfig().getRequireApproval())
 				.offer(offer)
 				.build();
