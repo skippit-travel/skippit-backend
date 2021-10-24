@@ -53,8 +53,8 @@ public class ConfirmRest {
      * @param response The http response where to set the refresh token cookie
      * @return The response
      */
-    @PutMapping
-    public ResponseEntity<Object> put(@RequestBody String token, HttpServletResponse response) {
+    @PutMapping(params = "token")
+    public ResponseEntity<Object> put(@RequestParam String token, HttpServletResponse response) {
         logger.info("Confirm register request with token: {}", token);
 
         User user = userService.findByConfirmationToken(token);
