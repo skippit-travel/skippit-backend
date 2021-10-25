@@ -11,6 +11,7 @@ import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.validation.account.ProfileCreateBasicsValidation;
 import com.tnt.skipper.validation.account.ProfileCreateDetailsValidation;
 import com.tnt.skipper.validation.account.ProfileCreateLicenceValidation;
+import com.tnt.skipper.validation.age.IsAdult;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -33,7 +34,8 @@ public class ProfileCreateDto extends BaseModelDto {
 	@NotNull(message = "validation.error.phone.null", groups = ProfileCreateBasicsValidation.class)
 	private PhoneDto phone = new PhoneDto();
 
-	@NotNull(message = "validation.error.birthday.null", groups = ProfileCreateBasicsValidation.class)
+	@IsAdult(groups = ProfileCreateBasicsValidation.class)
+//	@NotNull(message = "validation.error.birthday.null", groups = ProfileCreateBasicsValidation.class)
 	private LocalDate birthday;
 
 	@NotEmpty(message = "validation.error.licenceTypes.null", groups = ProfileCreateLicenceValidation.class)
