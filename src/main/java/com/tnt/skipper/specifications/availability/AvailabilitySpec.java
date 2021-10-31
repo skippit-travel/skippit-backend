@@ -21,8 +21,8 @@ public class AvailabilitySpec {
      */
     private AvailabilitySpec() {}
 
-    public static Specification<Availability> isActive() {
-        return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("status"), Status.ACTIVE);
+    public static Specification<Availability> isAvailable() {
+        return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("status"), Status.AVAILABLE);
     }
 
     public static Specification<Availability> forAccount(Long account) {

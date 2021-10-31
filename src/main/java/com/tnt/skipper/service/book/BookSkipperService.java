@@ -48,7 +48,7 @@ public class BookSkipperService implements BookService {
     @Override
     public List<Availability> check(Long account, List<LocalDate> days) {
 
-        Specification<Availability> specs = Specification.where(AvailabilitySpec.isActive())
+        Specification<Availability> specs = Specification.where(AvailabilitySpec.isAvailable())
                 .and(AvailabilitySpec.forAccount(account))
                 .and(AvailabilitySpec.daysRange(days.size()))
                 .and(AvailabilitySpec.available(days));

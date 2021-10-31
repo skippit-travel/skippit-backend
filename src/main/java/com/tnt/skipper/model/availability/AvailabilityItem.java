@@ -1,7 +1,6 @@
 package com.tnt.skipper.model.availability;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.base.Status;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.hibernate.annotations.GenericGenerator;
@@ -40,13 +39,4 @@ public class AvailabilityItem extends BaseModel {
 	@ManyToOne
 	@JoinColumn(name = "availability_fk")
 	private Availability availability;
-
-	/**
-	 *
-	 * Constructor
-	 *
-	 */
-	public AvailabilityItem() {
-		this.setStatus(Status.AVAILABLE);
-	}
 }

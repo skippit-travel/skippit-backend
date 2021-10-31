@@ -3,6 +3,7 @@ package com.tnt.skipper.transform;
 import com.tnt.skipper.dto.availability.AvailabilityItemDto;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityItem;
+import com.tnt.skipper.model.base.Status;
 
 import java.time.LocalDate;
 
@@ -41,6 +42,7 @@ public class TransformAvailabilityItem {
 	public static AvailabilityItem fromDto(Availability availability, AvailabilityItemDto dto) {
 		AvailabilityItem ent = new AvailabilityItem();
 		ent.setId(dto.getId());
+		ent.setStatus(Status.AVAILABLE);
 		ent.setAvailability(availability);
 		ent.setDate(dto.getDate());
 		return ent;
