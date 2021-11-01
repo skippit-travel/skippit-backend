@@ -87,10 +87,12 @@ public class TransformProfile {
 	 * @return The transformed SkipperDto
 	 */
 	public static SkipperDto toSkipper(Account ent) {
+		if (ent == null) return null;
 		User user = ent.getUsers().iterator().next();
 		return SkipperDto
 				.builder()
 				.id(ent.getId())
+				.status(ent.getStatus())
 				.insertedAt(ent.getInsertedAt())
 				.name(user.getName())
 				.bio(ent.getBio())

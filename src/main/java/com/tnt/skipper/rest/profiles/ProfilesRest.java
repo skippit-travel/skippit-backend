@@ -3,6 +3,7 @@ package com.tnt.skipper.rest.profiles;
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.business.profile.UserInfoDto;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.transform.TransformProfile;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,14 +40,31 @@ public class ProfilesRest {
 	 * @return The found profile
 	 */
 	@GetMapping(value = "/{id}")
-	public ResponseEntity<Object> get(@PathVariable Long id) {
-		var account = accountService.getActiveById(id);
-		if ( account == null ) {
+	public ResponseEntity<Object> get(@CurrentUser AuthUser user, @PathVariable Long id) {
+		var account = accountService.findOne(id);
+		var profile = TransformProfile.toSkipper(account);
+
+		if ( profile == null ) {
 			return ResponseEntity
-					.status(HttpStatus.NOT_FOUND)
-					.body(HttpStatus.NOT_FOUND);
+				.status(HttpStatus.NOT_FOUND)
+				.body("");
 		}
-		return ResponseEntity.ok(TransformProfile.toSkipper(account));
+
+		if ( Status.ACTIVE.equals(account.getStatus()) ) {
+			return ResponseEntity.ok(profile);
+		}
+
+		var isOwner = accountService.isOwner(user, id);
+		if (
+				isOwner &&
+				(Status.PENDING.equals(account.getStatus()) || Status.DRAFT.equals(account.getStatus()))
+		) {
+			return ResponseEntity.ok(profile);
+		}
+
+		return ResponseEntity
+				.status(HttpStatus.NOT_FOUND)
+				.body("");
 	}
 
 	/**
@@ -58,12 +76,10 @@ public class ProfilesRest {
 	 */
 	@GetMapping(value = "/{id}/user-info")
 	public ResponseEntity<Object> getUserInfo(@CurrentUser AuthUser user, @PathVariable Long id) {
-		var dto = new UserInfoDto();
-		var loggedProfile = accountService.getByUser(user.getId());
-		if ( loggedProfile != null && id.equals(loggedProfile.getId()) ) {
-			dto.setIsViewerProfileOwner(true);
-		}
-
-		return ResponseEntity.ok(dto);
+		var isOwner = accountService.isOwner(user, id);
+		var userInfo = UserInfoDto.builder()
+				.isViewerProfileOwner(isOwner)
+				.build();
+		return ResponseEntity.ok(userInfo);
 	}
 }

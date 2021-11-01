@@ -1,5 +1,6 @@
 package com.tnt.skipper.service.account;
 
+import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.dto.business.profile.ProfileTeaserDto;
 import com.tnt.skipper.dto.filters.PageFilters;
 import com.tnt.skipper.dto.filters.SearchFilters;
@@ -130,7 +131,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 				.and(SearchAccountSpecs.available(days));
 		Optional<Account> account = getRepo().findOne(specs);
 
-		return account.isPresent() ? account.get() : null;
+		return account.orElse(null);
 	}
 
 	/**
@@ -154,6 +155,21 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 		return assoc != null
 				? assoc.getAccount()
 				: null;
+	}
+
+	/**
+	 *
+	 * @param user Logged in user
+	 * @param profileId Profile id to check if {@param user} is the owner
+	 * @return Is owner?
+	 */
+	public boolean isOwner(AuthUser user, Long profileId) {
+		if ( user == null ) return false;
+		UserAccountAssoc assoc = userAccountAssocRepo.findByUserId(user.getId());
+		return (
+				assoc != null &&
+				assoc.getAccount().getId().equals(profileId)
+		);
 	}
 
 	/**
