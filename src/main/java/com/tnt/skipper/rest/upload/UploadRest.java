@@ -1,7 +1,9 @@
 package com.tnt.skipper.rest.upload;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
 import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
+import com.tnt.skipper.dto.file.MediaMetadata;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.service.file.UploadFacade;
@@ -77,14 +79,18 @@ public class UploadRest {
 	public ResponseEntity<Object> upload(
 			@CurrentUser AuthUser user,
 			@RequestParam UploadType uploadType,
-			@RequestParam MultipartFile file
-	) throws IOException
+			@RequestParam MultipartFile file,
+			@RequestParam(required = false) String meta
+		) throws IOException
 	{
 		if ( file == null || file.isEmpty() ) {
 			return ResponseEntity
 					.status(HttpStatus.BAD_REQUEST)
 					.body("No images selected");
 		}
+
+		ObjectMapper mapper = new ObjectMapper();
+		MediaMetadata mediaMeta = mapper.readValue(meta, MediaMetadata.class);
 
 		List<SkippitFile.ContentType> allowedContentTypes = Arrays.asList(SkippitFile.ContentType.values());
 		SkippitFile.ContentType contentType = SkippitFile.ContentType.get(file.getContentType());
@@ -96,7 +102,7 @@ public class UploadRest {
 					.body(errorService.getError("media.content.type.not.allowed"));
 		}
 
-		SkippitFile skippitFile = uploadFacade.upload(user, uploadType, file);
+		SkippitFile skippitFile = uploadFacade.upload(user, uploadType, file, mediaMeta);
 		return ResponseEntity
 				.status(HttpStatus.CREATED)
 				.body(TransformFile.toDto(skippitFile));

@@ -1,5 +1,6 @@
 package com.tnt.skipper.service.file;
 
+import com.tnt.skipper.dto.file.MediaMetadata;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.utils.FileUtils;
 import net.coobird.thumbnailator.Thumbnails;
@@ -40,7 +41,7 @@ public class UploadFilesystemPNGService extends UploadFilesystemImageService {
 	}
 
 	@Override
-	public void writeToFileSystem(SkippitFile skippitFile, MultipartFile multipartFile) throws IOException {
+	public void writeToFileSystem(SkippitFile skippitFile, MultipartFile multipartFile, MediaMetadata meta) throws IOException {
 
 		// Create root directory if it does not exist
 		File directory = new File(imagesBasePath);

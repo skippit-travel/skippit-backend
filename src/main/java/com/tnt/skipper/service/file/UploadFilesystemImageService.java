@@ -1,5 +1,6 @@
 package com.tnt.skipper.service.file;
 
+import com.tnt.skipper.dto.file.MediaMetadata;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.utils.FileUtils;
 import net.coobird.thumbnailator.Thumbnails;
@@ -38,7 +39,7 @@ public abstract class UploadFilesystemImageService implements UploadFilesystemSe
 	}
 
 	@Override
-	public void writeToFileSystem(SkippitFile skippitFile, MultipartFile multipartFile) throws IOException {
+	public void writeToFileSystem(SkippitFile skippitFile, MultipartFile multipartFile, MediaMetadata meta) throws IOException {
 
 		// Create root directory if it does not exist
 		File directory = new File(imagesBasePath);
@@ -51,8 +52,18 @@ public abstract class UploadFilesystemImageService implements UploadFilesystemSe
 
 		// Get buffered image from multipart file
 		BufferedImage originalImage = ImageIO.read(multipartFile.getInputStream());
+
+		// Decide how many degrees need to rotate, if any
+		int deg = 0;
+		if (meta != null && meta.getOrientation() != null) {
+			if (meta.getOrientation() == 3 || meta.getOrientation() == 4) deg = 180;
+			if (meta.getOrientation() == 5 || meta.getOrientation() == 6) deg = 90;
+			if (meta.getOrientation() == 7 || meta.getOrientation() == 8) deg = -90;
+		}
+
 		originalImage = Thumbnails.of(originalImage)
 				.size(originalImage.getWidth(), originalImage.getHeight())
+				.rotate(deg)
 				.outputFormat(formatName)
 				.asBufferedImage();
 

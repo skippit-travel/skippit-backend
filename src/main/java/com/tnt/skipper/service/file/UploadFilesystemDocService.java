@@ -1,5 +1,6 @@
 package com.tnt.skipper.service.file;
 
+import com.tnt.skipper.dto.file.MediaMetadata;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.utils.FileUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,7 +30,7 @@ public class UploadFilesystemDocService implements UploadFilesystemService {
 	}
 
 	@Override
-	public void writeToFileSystem(SkippitFile file, MultipartFile multipartFile) throws IOException {
+	public void writeToFileSystem(SkippitFile file, MultipartFile multipartFile, MediaMetadata meta) throws IOException {
 
 		// Create root directory if it does not exist
 		File directory = new File(docsBasePath);

@@ -1,6 +1,7 @@
 package com.tnt.skipper.service.file;
 
 import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
+import com.tnt.skipper.dto.file.MediaMetadata;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.file.UploadType;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,7 +38,7 @@ public class UploadFacade {
 	 * @return List of uploaded FileDtos
 	 * @throws IOException May throw IO exception
 	 */
-	public SkippitFile upload(AuthUser authUser, UploadType uploadType, MultipartFile multipartFile)
+	public SkippitFile upload(AuthUser authUser, UploadType uploadType, MultipartFile multipartFile, MediaMetadata meta)
 			throws IOException
 	{
 		// Save the file in Database
@@ -48,7 +49,7 @@ public class UploadFacade {
 		// Create files in file system
 		UploadFilesystemFactory
 				.get(SkippitFile.ContentType.get(multipartFile.getContentType()))
-				.writeToFileSystem(skippitFile, multipartFile);
+				.writeToFileSystem(skippitFile, multipartFile, meta);
 
 		return skippitFile;
 	}
