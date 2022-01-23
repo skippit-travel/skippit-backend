@@ -12,17 +12,12 @@ CREATE TABLE IF NOT EXISTS skp_interested_for_product
     account_types jsonb,
     CONSTRAINT skp_interested_for_product_pkey PRIMARY KEY (id),
     CONSTRAINT skp_interested_for_product_unique_email UNIQUE (email)
-)
+);
 
-    TABLESPACE pg_default;
-
-ALTER TABLE IF EXISTS skp_interested_for_product
-    OWNER to postgres;
 -- Index: skp_interested_for_product_id_idx
 
 -- DROP INDEX IF EXISTS skp_interested_for_product_id_idx;
 
 CREATE INDEX IF NOT EXISTS skp_interested_for_product_id_idx
     ON skp_interested_for_product USING btree
-        (id ASC NULLS LAST)
-    TABLESPACE pg_default;
+        (id ASC NULLS LAST);
