@@ -1,0 +1,28 @@
+-- Table: skp_interested_for_product
+
+-- DROP TABLE IF EXISTS skp_interested_for_product;
+
+CREATE TABLE IF NOT EXISTS skp_interested_for_product
+(
+    id bigint NOT NULL,
+    inserted_at timestamp without time zone,
+    status character varying(255) COLLATE pg_catalog."default",
+    updated_at timestamp without time zone,
+    email character varying(255) COLLATE pg_catalog."default",
+    account_types jsonb,
+    CONSTRAINT skp_interested_for_product_pkey PRIMARY KEY (id),
+    CONSTRAINT skp_interested_for_product_unique_email UNIQUE (email)
+)
+
+    TABLESPACE pg_default;
+
+ALTER TABLE IF EXISTS skp_interested_for_product
+    OWNER to postgres;
+-- Index: skp_interested_for_product_id_idx
+
+-- DROP INDEX IF EXISTS skp_interested_for_product_id_idx;
+
+CREATE INDEX IF NOT EXISTS skp_interested_for_product_id_idx
+    ON skp_interested_for_product USING btree
+        (id ASC NULLS LAST)
+    TABLESPACE pg_default;

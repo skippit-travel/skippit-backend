@@ -26,7 +26,7 @@ import java.util.List;
 @Entity
 @Table(
 	name = "skp_interested_for_product",
-	uniqueConstraints = { @UniqueConstraint(columnNames = "email") },
+	uniqueConstraints = { @UniqueConstraint(columnNames = "email", name = "skp_interested_for_product_unique_email") },
 	indexes = { @Index(columnList = "id", name = "skp_interested_for_product_id_idx") }
 )
 @GenericGenerator(
