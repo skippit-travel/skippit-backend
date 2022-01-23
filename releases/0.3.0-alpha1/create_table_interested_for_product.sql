@@ -1,7 +1,5 @@
 -- Table: skp_interested_for_product
-
 -- DROP TABLE IF EXISTS skp_interested_for_product;
-
 CREATE TABLE IF NOT EXISTS skp_interested_for_product
 (
     id bigint NOT NULL,
@@ -15,9 +13,16 @@ CREATE TABLE IF NOT EXISTS skp_interested_for_product
 );
 
 -- Index: skp_interested_for_product_id_idx
-
 -- DROP INDEX IF EXISTS skp_interested_for_product_id_idx;
-
 CREATE INDEX IF NOT EXISTS skp_interested_for_product_id_idx
     ON skp_interested_for_product USING btree
         (id ASC NULLS LAST);
+
+-- SEQUENCE: interested_for_product_id_seq
+-- DROP SEQUENCE IF EXISTS interested_for_product_id_seq;
+CREATE SEQUENCE IF NOT EXISTS interested_for_product_id_seq
+    INCREMENT 1
+    START 1
+    MINVALUE 1
+    MAXVALUE 9223372036854775807
+    CACHE 1;
