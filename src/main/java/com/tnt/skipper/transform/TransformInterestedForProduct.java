@@ -1,7 +1,7 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.interested.InterestedForProductDto;
-import com.tnt.skipper.model.interested.InterestedForProduct;
+import com.tnt.skipper.model.newsletter.Newsletter;
 
 /**
  * @author TnT
@@ -13,8 +13,8 @@ public class TransformInterestedForProduct {
 	 */
 	private TransformInterestedForProduct() {}
 
-	public static InterestedForProduct fromDto(InterestedForProductDto dto) {
-		InterestedForProduct entity = new InterestedForProduct();
+	public static Newsletter fromDto(InterestedForProductDto dto) {
+		Newsletter entity = new Newsletter();
 		entity.setEmail(dto.getEmail());
 		entity.setAccountTypes(dto.getAccountTypes());
 		return entity;

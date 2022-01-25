@@ -1,4 +1,4 @@
-package com.tnt.skipper.model.interested;
+package com.tnt.skipper.model.newsletter;
 
 import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.model.base.BaseModel;
@@ -25,15 +25,15 @@ import java.util.List;
 @AllArgsConstructor
 @Entity
 @Table(
-	name = "skp_interested_for_product",
-	uniqueConstraints = { @UniqueConstraint(columnNames = "email", name = "skp_interested_for_product_unique_email") },
-	indexes = { @Index(columnList = "id", name = "skp_interested_for_product_id_idx") }
+	name = "skp_newsletter",
+	indexes = { @Index(columnList = "id", name = "skp_newsletter_id_idx") },
+	uniqueConstraints = { @UniqueConstraint(columnNames = "email", name = "skp_newsletter_unique_email") }
 )
 @GenericGenerator(
 	name = "SEQ_STORE",
 	strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
 	parameters = {
-		@Parameter(name = "sequence_name", value = "interested_for_product_id_seq"),
+		@Parameter(name = "sequence_name", value = "newsletter_id_seq"),
 		@Parameter(name = "initial_value", value = "1"),
 		@Parameter(name = "increment_size", value = "1")
 	}
@@ -41,7 +41,7 @@ import java.util.List;
 @TypeDefs({
 		@TypeDef(name = "jsonb", typeClass = JsonBinaryType.class)
 })
-public class InterestedForProduct extends BaseModel {
+public class Newsletter extends BaseModel {
 
 	@Column(name = "email")
 	private String email;

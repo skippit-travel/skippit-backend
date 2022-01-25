@@ -4,4 +4,4 @@ PSQL_USER=skipper
 PGPASSWORD=skipper
 export PGPASSWORD=skipper
 
-psql -h $PSQL_HOST -U $PSQL_USER $PSQL_DB < create_table_interested_for_product.sql
+psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < create_table_newsletter.sql

@@ -40,7 +40,7 @@ public class SkipperSecurityConfig extends WebSecurityConfigurerAdapter {
                 .antMatchers(HttpMethod.POST, "/oauth/forgot").permitAll()
                 .antMatchers(HttpMethod.PUT, "/oauth/forgot").permitAll()
 
-                .antMatchers("/api/interested/**").permitAll()
+                .antMatchers("/api/newsletter/**").permitAll()
                 .antMatchers("/api/search/**").permitAll()
                 .antMatchers(HttpMethod.GET, "/api/profiles/**").permitAll()
                 .antMatchers(HttpMethod.GET, "/api/media/**").permitAll()
