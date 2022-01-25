@@ -1,6 +1,7 @@
 package com.tnt.skipper.dto.business.profile;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.file.FileDto;
@@ -21,6 +22,7 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class ProfileDto extends BaseModelDto {
+	private String email;
 	private String name;
 	private String bio;
 	private PhoneDto phone = new PhoneDto();
@@ -35,4 +37,5 @@ public class ProfileDto extends BaseModelDto {
 	private List<FileDto> licencePhotos;
 	private List<FileDto> galleryPhotos;
 	private Boolean requireApproval;
+	private UserDto user;
 }

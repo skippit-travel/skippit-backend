@@ -1,5 +1,6 @@
 package com.tnt.skipper.transform;
 
+import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.dto.business.profile.*;
 import com.tnt.skipper.model.account.Account;
@@ -229,6 +230,14 @@ public class TransformProfile {
 		dto.setBirthday(ent.getBirthday());
 		dto.setTypes(new ArrayList<>(ent.getTypes()));
 		dto.setName(ent.getUsers().iterator().next().getName());
+		dto.setEmail(
+			ent.getUsers()
+				.stream()
+				.findFirst()
+				.orElse(new User())
+				.getCredentials()
+				.getEmail()
+		);
 		return dto;
 	}
 
