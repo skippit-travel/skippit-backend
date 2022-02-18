@@ -50,4 +50,7 @@ public class Newsletter extends BaseModel {
 	@Column(name = "account_types", columnDefinition = "jsonb")
 	@Basic(fetch = FetchType.LAZY)
 	private List<AccountType> accountTypes;
+
+	@Column(name = "unsubscribe_token")
+	private String unsubscribeToken;
 }

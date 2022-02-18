@@ -1,0 +1,1 @@
+ALTER TABLE skp_newsletter ADD COLUMN unsubscribe_token character varying(255);

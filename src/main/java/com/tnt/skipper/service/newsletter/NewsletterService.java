@@ -8,6 +8,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 /**
  * @author TnT
  */
@@ -28,5 +30,13 @@ public class NewsletterService extends AbstractService<Newsletter, NewsletterRep
 
 	public Newsletter findOneByEmail(String email) {
 		return getRepo().findOneByEmail(email);
+	}
+
+	public Optional<Newsletter> findOneByUnsubscribeToken(String token) {
+		return getRepo().findOneByUnsubscribeToken(token);
+	}
+
+	public void deleteByUnsubscribeToken(String token) {
+		getRepo().deleteByUnsubscribeToken(token);
 	}
 }

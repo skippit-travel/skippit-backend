@@ -3,6 +3,8 @@ package com.tnt.skipper.transform;
 import com.tnt.skipper.dto.interested.InterestedForProductDto;
 import com.tnt.skipper.model.newsletter.Newsletter;
 
+import java.util.UUID;
+
 /**
  * @author TnT
  */
@@ -17,6 +19,7 @@ public class TransformInterestedForProduct {
 		Newsletter entity = new Newsletter();
 		entity.setEmail(dto.getEmail());
 		entity.setAccountTypes(dto.getAccountTypes());
+		entity.setUnsubscribeToken(UUID.randomUUID().toString());
 		return entity;
 	}
 }

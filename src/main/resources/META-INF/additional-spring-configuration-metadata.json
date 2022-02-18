@@ -164,6 +164,11 @@
 			"name": "skippit.web.paths.forgot-password-change",
 			"type": "java.lang.String",
 			"description": "Description for skippit.web.paths.forgot-password-change."
+		},
+		{
+			"name": "skippit.web.paths.newsletter-unsubscribe",
+			"type": "java.lang.String",
+			"description": "Description for skippit.web.paths.newsletter-unsubscribe."
 		}
 	]
 }
