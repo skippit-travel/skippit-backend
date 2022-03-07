@@ -30,6 +30,7 @@ public class TransformArea {
 		ent.setId(dto.getId());
 		ent.setStatus(dto.getStatus());
 		ent.setCode(dto.getCode());
+		ent.setOrder(dto.getOrder());
 		ent.setIsPort(dto.getIsPort());
 		ent.setKeywords(dto.getKeywords());
 		ent.setAreaGroup(TransformAreaGroup.fromDtoAdmin(dto.getAreaGroup()));
@@ -37,23 +38,25 @@ public class TransformArea {
 	}
 
 	public static AreaDto toDtoAdmin(Area ent) {
-		AreaDto dto = new AreaDto();
-		dto.setId(ent.getId());
-		dto.setStatus(ent.getStatus());
-		dto.setCode(ent.getCode());
-		dto.setIsPort(ent.getIsPort());
-		dto.setKeywords(ent.getKeywords());
-		dto.setAreaGroup(TransformAreaGroup.toDtoAdmin(ent.getAreaGroup()));
-		return dto;
+		return AreaDto.builder()
+			.id(ent.getId())
+			.status(ent.getStatus())
+			.code(ent.getCode())
+			.order(ent.getOrder())
+			.isPort(ent.getIsPort())
+			.keywords(ent.getKeywords())
+			.areaGroup(TransformAreaGroup.toDtoAdmin(ent.getAreaGroup()))
+			.build();
 	}
 
 	public static AreaDto toDtoPublic(Area ent) {
-		AreaDto dto = new AreaDto();
-		dto.setId(ent.getId());
-		dto.setCode(ent.getCode());
-		dto.setIsPort(ent.getIsPort());
-		dto.setKeywords(ent.getKeywords());
-		dto.setAreaGroup(TransformAreaGroup.toDtoPublic(ent.getAreaGroup()));
-		return dto;
+		return AreaDto.builder()
+			.id(ent.getId())
+			.code(ent.getCode())
+			.order(ent.getOrder())
+			.isPort(ent.getIsPort())
+			.keywords(ent.getKeywords())
+			.areaGroup(TransformAreaGroup.toDtoAdmin(ent.getAreaGroup()))
+			.build();
 	}
 }

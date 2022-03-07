@@ -126,8 +126,8 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	public Account getActiveOverviewById(Long id, List<LocalDate> days) {
 
 		Specification<Account> specs = Specification
-				.where(BaseModelSpecs.isActive())
-				.and(BaseModelSpecs.withId(id))
+				.where(BaseModelSpecs.<Account>isActive())
+				.and(BaseModelSpecs.<Account>withId(id))
 				.and(SearchAccountSpecs.available(days));
 		Optional<Account> account = getRepo().findOne(specs);
 

@@ -1,0 +1,1 @@
+ALTER TABLE skp_area ADD COLUMN order_no integer;

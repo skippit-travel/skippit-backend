@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -137,6 +138,14 @@ public class CommonsRest {
 	public ResponseEntity<List<AreaDto>> getAreas() {
 		List<AreaDto> areas = areaService.findAllByStatus(Status.ACTIVE)
 				.stream()
+				.sorted((a1, a2) -> {
+					if (a1.getOrder() != null && a2.getOrder() == null) return -1;
+					if (a1.getOrder() == null && a2.getOrder() != null) return 1;
+					if (a1.getOrder() != null && a2.getOrder() != null && !Objects.equals(a1.getOrder(), a2.getOrder())) {
+						return a1.getOrder().compareTo(a2.getOrder());
+					}
+					return a1.getCode().compareTo(a2.getCode());
+				})
 				.map(TransformArea::toDtoPublic)
 				.collect(Collectors.toList());
 

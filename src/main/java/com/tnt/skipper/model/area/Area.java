@@ -40,6 +40,9 @@ public class Area extends BaseModel {
 	@Column
 	private String keywords;
 
+	@Column(name = "order_no")
+	private Integer order;
+
 	@Column(name = "is_port")
 	private Boolean isPort;
 

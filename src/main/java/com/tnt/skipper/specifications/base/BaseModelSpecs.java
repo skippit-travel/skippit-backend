@@ -1,7 +1,7 @@
 package com.tnt.skipper.specifications.base;
 
+import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.base.Status;
-import com.tnt.skipper.model.account.Account;
 import org.springframework.data.jpa.domain.Specification;
 
 /**
@@ -10,10 +10,16 @@ import org.springframework.data.jpa.domain.Specification;
  *
  */
 public class BaseModelSpecs {
-	public static Specification<Account> isActive() {
+
+	/**
+	 * Private constructor to hide the public implicit one
+	 */
+	private BaseModelSpecs() {}
+
+	public static <T extends BaseModel> Specification<T> isActive() {
 		return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("status"), Status.ACTIVE);
 	}
-	public static Specification<Account> withId(Long id) {
+	public static <T extends BaseModel> Specification<T> withId(Long id) {
 		return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("id"), id);
 	}
 }
