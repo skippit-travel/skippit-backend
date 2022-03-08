@@ -151,6 +151,11 @@
 			"description": "Description for skippit.oauth2.authorization-server.refresh-token-cookie.secure."
 		},
 		{
+			"name": "skippit.oauth2.authorization-server.refresh-token-cookie.http-only",
+			"type": "java.lang.String",
+			"description": "Description for skippit.oauth2.authorization-server.refresh-token-cookie.http-only."
+		},
+		{
 			"name": "skippit.web.domain",
 			"type": "java.lang.String",
 			"description": "Description for skippit.web.domain."

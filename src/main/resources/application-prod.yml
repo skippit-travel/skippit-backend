@@ -1,15 +1,20 @@
 logging:
+  file:
+    name: /web-pub/skippit/logs/skippit.log
   level:
     org:
       springframework:
         security: INFO
+
+server:
+  port: 8080
 
 spring:
   datasource:
     driver-class-name: org.postgresql.Driver
     url: jdbc:postgresql://localhost:5432/skippit
     username: skippit
-    password: Nya1wSL7h$YXUymac%
+    password: 'Nya1wSL7h$YXUymac%'
   jpa:
     database: default
     show-sql: false
@@ -55,10 +60,11 @@ skippit:
       refresh-token-validity: 604800
       refresh-token-cookie:
         secure: true
+        http-only: true
       rsa:
         alias: oauth2jwt
         password: e3qRURsG7zL0G7o2T4jCFCfI5SsPezga
-        keystore: keystore.jks
+        keystore: keystore/staging.jks
     provider:
       facebook:
         app-id: 2610008309296258

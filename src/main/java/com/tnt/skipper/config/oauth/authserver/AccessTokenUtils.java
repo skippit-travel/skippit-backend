@@ -17,7 +17,13 @@ public class AccessTokenUtils {
 	public static final String REFRESH_TOKEN = "refresh_token";
 
 	@Setter
+	private static String domain;
+
+	@Setter
 	private static Boolean secure;
+
+	@Setter
+	private static Boolean httpOnly;
 
 	/**
 	 * Private constructor to hide the public implicit one
@@ -73,10 +79,13 @@ public class AccessTokenUtils {
 		int refreshCookieExpiration = refreshTokenExpiration - (int) (Calendar.getInstance().getTimeInMillis() / 1000);
 
 		Cookie cookie = new Cookie(REFRESH_TOKEN, refreshToken);
+		cookie.setDomain(domain);
 		cookie.setSecure(secure);
-		cookie.setHttpOnly(true);
+		cookie.setHttpOnly(httpOnly);
 		cookie.setMaxAge(refreshCookieExpiration);
-		cookie.setPath("/oauth/token");
+		// We used to have issued with CustomTokenEndpoint being ignored and not working.
+		// The problem was that the path was set to something else than "/"
+		cookie.setPath("/");
 		response.addCookie(cookie);
 	}
 
@@ -87,10 +96,11 @@ public class AccessTokenUtils {
 	public static void removeRefreshTokenCookie(HttpServletResponse response) {
 		// Set the refresh_token cookie to the response with 0 expiration
 		Cookie cookie = new Cookie(REFRESH_TOKEN, "");
+		cookie.setDomain(domain);
 		cookie.setSecure(secure);
-		cookie.setHttpOnly(true);
+		cookie.setHttpOnly(httpOnly);
 		cookie.setMaxAge(0);
-		cookie.setPath("/oauth/token");
+		cookie.setPath("/");
 		response.addCookie(cookie);
 	}
 }

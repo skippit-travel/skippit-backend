@@ -1,15 +1,20 @@
 logging:
+  file:
+    name: /web-pub/stg.skippit.travel/logs/stg.skippit.log
   level:
     org:
       springframework:
         security: INFO
 
+server:
+  port: 8081
+
 spring:
   datasource:
     driver-class-name: org.postgresql.Driver
-    url: jdbc:postgresql://localhost:5432/skippit
-    username: skippit
-    password: Nya1wSL7h$YXUymac%
+    url: jdbc:postgresql://localhost:5432/skippit_stag
+    username: skippit_stag
+    password: '!UVMC#tx#jO0M4R8Gm'
   jpa:
     database: default
     show-sql: false
@@ -43,7 +48,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          jwk-set-uri: http://localhost:8080/.well-known/jwks.json
+          jwk-set-uri: http://localhost:8081/.well-known/jwks.json
 
 skippit:
   initialize:
@@ -54,7 +59,8 @@ skippit:
       access-token-validity: 600
       refresh-token-validity: 604800
       refresh-token-cookie:
-        secure: false
+        secure: true
+        http-only: true
       rsa:
         alias: oauth2jwt
         password: e3qRURsG7zL0G7o2T4jCFCfI5SsPezga
@@ -80,8 +86,8 @@ skippit:
         client-secret: qARNGzJRSgdb9ig66W4fDs4dF6L81zmX
   paths:
     upload:
-      docs: /web-pub/skippit/uploads/docs
-      images: /web-pub/skippit/uploads/images
+      docs: /web-pub/stg.skippit.travel/uploads/docs
+      images: /web-pub/stg.skippit.travel/uploads/images
   email:
     noreply: Skippit <noreply@skippit.travel>
   rest:
@@ -89,7 +95,7 @@ skippit:
     api-url: /api
     admin-url: /api/admin
   web:
-    domain: skippit.travel
+    domain: stg.skippit.travel
     paths:
       verify-email: /auth/verify
       forgot-password-change: /auth/forgot/change
