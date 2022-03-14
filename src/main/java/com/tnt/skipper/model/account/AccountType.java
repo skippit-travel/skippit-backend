@@ -10,7 +10,8 @@ public enum AccountType {
 	SKIPPER(Values.SKIPPER),
 	DECKHAND(Values.DECKHAND),
 	HOSTESS(Values.HOSTESS),
-	COOK(Values.COOK);
+	COOK(Values.COOK),
+	OTHER(Values.OTHER);
 
 	AccountType(String value) {
 		// force equality between name of enum instance, and value of constant
@@ -24,5 +25,6 @@ public enum AccountType {
 		public static final String DECKHAND = "DECKHAND";
 		public static final String HOSTESS = "HOSTESS";
 		public static final String COOK = "COOK";
+		public static final String OTHER = "OTHER";
 	}
 }
