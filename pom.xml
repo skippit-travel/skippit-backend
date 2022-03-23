@@ -4,12 +4,12 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.tnt</groupId>
-    <artifactId>skipper</artifactId>
-    <version>0.3.0-alpha7</version>
+    <artifactId>skippit</artifactId>
+    <version>0.3.0-alpha8</version>
     <packaging>war</packaging>
 
-    <name>skipper-backend</name>
-    <description>Skipper Backend</description>
+    <name>skippit-backend</name>
+    <description>Skippit Backend</description>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
