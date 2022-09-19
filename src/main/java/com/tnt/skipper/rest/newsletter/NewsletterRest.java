@@ -1,11 +1,12 @@
 package com.tnt.skipper.rest.newsletter;
 
-import com.tnt.skipper.dto.interested.LaunchNewsletterDto;
+import com.tnt.skipper.dto.newsletter.LaunchNewsletterDto;
+import com.tnt.skipper.dto.newsletter.NewsletterDto;
 import com.tnt.skipper.model.newsletter.Newsletter;
 import com.tnt.skipper.model.newsletter.NewsletterType;
 import com.tnt.skipper.service.email.EmailFacade;
 import com.tnt.skipper.service.newsletter.NewsletterService;
-import com.tnt.skipper.transform.TransformInterestedForProduct;
+import com.tnt.skipper.transform.TransformNewsletter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import javax.validation.Valid;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * @author TnT
@@ -41,16 +43,19 @@ public class NewsletterRest {
 	}
 
 	@GetMapping
-	public ResponseEntity<Object> get() {
-		List<Newsletter> interested = newsletterService.findAll();
-		return ResponseEntity.ok(interested);
+	public ResponseEntity<List<NewsletterDto>> get() {
+		List<NewsletterDto> newsletters = newsletterService.findAll()
+				.stream()
+				.map(TransformNewsletter::toDtoAdmin)
+				.collect(Collectors.toList());
+		return ResponseEntity.ok(newsletters);
 	}
 
 	@PostMapping
 	public ResponseEntity<Long> launchNewsletter(@RequestBody @Valid LaunchNewsletterDto dto) {
 		logger.info("Subscribe to launch newsletter: {}", dto.getEmail());
 
-		Newsletter newsletter = TransformInterestedForProduct.fromDto(dto);
+		Newsletter newsletter = TransformNewsletter.fromDto(dto);
 		newsletter.setType(NewsletterType.LAUNCH);
 		if (newsletterService.findOneByEmail(newsletter.getEmail()) != null) {
 			return ResponseEntity

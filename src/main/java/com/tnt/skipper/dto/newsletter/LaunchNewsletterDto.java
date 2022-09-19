@@ -1,4 +1,4 @@
-package com.tnt.skipper.dto.interested;
+package com.tnt.skipper.dto.newsletter;
 
 import com.tnt.skipper.model.account.AccountType;
 import lombok.AllArgsConstructor;
