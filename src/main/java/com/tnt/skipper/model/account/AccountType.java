@@ -11,6 +11,7 @@ public enum AccountType {
 	DECKHAND(Values.DECKHAND),
 	HOSTESS(Values.HOSTESS),
 	COOK(Values.COOK),
+	CLIENT(Values.CLIENT),
 	OTHER(Values.OTHER);
 
 	AccountType(String value) {
@@ -25,6 +26,7 @@ public enum AccountType {
 		public static final String DECKHAND = "DECKHAND";
 		public static final String HOSTESS = "HOSTESS";
 		public static final String COOK = "COOK";
+		public static final String CLIENT = "CLIENT";
 		public static final String OTHER = "OTHER";
 	}
 }

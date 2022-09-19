@@ -1,7 +1,8 @@
 package com.tnt.skipper.rest.newsletter;
 
-import com.tnt.skipper.dto.interested.InterestedForProductDto;
+import com.tnt.skipper.dto.interested.LaunchNewsletterDto;
 import com.tnt.skipper.model.newsletter.Newsletter;
+import com.tnt.skipper.model.newsletter.NewsletterType;
 import com.tnt.skipper.service.email.EmailFacade;
 import com.tnt.skipper.service.newsletter.NewsletterService;
 import com.tnt.skipper.transform.TransformInterestedForProduct;
@@ -46,10 +47,11 @@ public class NewsletterRest {
 	}
 
 	@PostMapping
-	public ResponseEntity<Object> subscribe(@RequestBody @Valid InterestedForProductDto dto) {
-		logger.info("Subscribe to newsletter for future products: {}", dto.getEmail());
+	public ResponseEntity<Long> launchNewsletter(@RequestBody @Valid LaunchNewsletterDto dto) {
+		logger.info("Subscribe to launch newsletter: {}", dto.getEmail());
 
 		Newsletter newsletter = TransformInterestedForProduct.fromDto(dto);
+		newsletter.setType(NewsletterType.LAUNCH);
 		if (newsletterService.findOneByEmail(newsletter.getEmail()) != null) {
 			return ResponseEntity
 					.status(HttpStatus.CONFLICT)

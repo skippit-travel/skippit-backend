@@ -16,7 +16,7 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class InterestedForProductDto {
+public class LaunchNewsletterDto {
 
 	@NotEmpty
 	private String email;

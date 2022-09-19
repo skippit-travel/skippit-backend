@@ -38,10 +38,12 @@ import java.util.List;
 		@Parameter(name = "increment_size", value = "1")
 	}
 )
-@TypeDefs({
-		@TypeDef(name = "jsonb", typeClass = JsonBinaryType.class)
-})
+@TypeDef(name = "jsonb", typeClass = JsonBinaryType.class)
 public class Newsletter extends BaseModel {
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "type")
+	private NewsletterType type;
 
 	@Column(name = "email")
 	private String email;

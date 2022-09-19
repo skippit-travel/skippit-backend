@@ -1,0 +1,1 @@
+ALTER TABLE skp_newsletter ADD COLUMN type character varying(255);
