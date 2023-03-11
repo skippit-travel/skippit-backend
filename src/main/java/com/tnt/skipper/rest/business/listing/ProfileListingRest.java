@@ -1,7 +1,7 @@
 package com.tnt.skipper.rest.business.listing;
 
-import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
-import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
+import com.tnt.skipper.security.AuthUser;
+import com.tnt.skipper.security.CurrentUser;
 import com.tnt.skipper.dto.business.profile.ProfileCreateDto;
 import com.tnt.skipper.dto.validation.ValidationErrorDto;
 import com.tnt.skipper.service.account.AccountService;

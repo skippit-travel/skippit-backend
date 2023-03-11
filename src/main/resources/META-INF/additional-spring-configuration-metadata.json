@@ -1,179 +1,49 @@
 {
-	"properties": [
-		{
-			"name": "skippit.initialize.database",
-			"type": "java.lang.Boolean",
-			"description": "Description for skippit.initialize.database."
-		},
-		{
-			"name": "skippit.initialize.dummy",
-			"type": "java.lang.Boolean",
-			"description": "Description for skippit.initialize.dummy."
-		},
-		{
-			"name": "skippit.oauth2.authorization-server.access-token-validity",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.authorization-server.access-token-validity."
-		},
-		{
-			"name": "skippit.oauth2.authorization-server.refresh-token-validity",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.authorization-server.refresh-token-validity."
-		},
-		{
-			"name": "skippit.oauth2.authorization-server.rsa.alias",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.authorization-server.rsa.alias."
-		},
-		{
-			"name": "skippit.oauth2.authorization-server.rsa.password",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.authorization-server.rsa.password."
-		},
-		{
-			"name": "skippit.oauth2.authorization-server.rsa.keystore",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.authorization-server.rsa.keystore."
-		},
-		{
-			"name": "skippit.oauth2.provider.facebook.app-id",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.provider.facebook.app-id."
-		},
-		{
-			"name": "skippit.oauth2.provider.facebook.app-secret",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.provider.facebook.app-secret."
-		},
-		{
-			"name": "skippit.oauth2.provider.facebook.callback",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.provider.facebook.callback."
-		},
-		{
-			"name": "skippit.oauth2.provider.twitter.consumer-key",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.provider.twitter.consumer-key."
-		},
-		{
-			"name": "skippit.oauth2.provider.twitter.consumer-secret",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.provider.twitter.consumer-secret."
-		},
-		{
-			"name": "skippit.oauth2.provider.twitter.login-callback",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.provider.twitter.login-callback."
-		},
-		{
-			"name": "skippit.oauth2.provider.twitter.link-callback",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.provider.twitter.link-callback."
-		},
-		{
-			"name": "skippit.oauth2.provider.google.consumer-id",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.provider.google.consumer-id."
-		},
-		{
-			"name": "skippit.oauth2.provider.google.consumer-secret",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.provider.google.consumer-secret."
-		},
-		{
-			"name": "skippit.oauth2.provider.google.login-callback",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.provider.google.login-callback."
-		},
-		{
-			"name": "skippit.oauth2.provider.google.link-callback",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.provider.google.link-callback."
-		},
-		{
-			"name": "skippit.oauth2.client.web-react.client-id",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.client.web-react.client-id."
-		},
-		{
-			"name": "skippit.oauth2.client.web-react.client-secret",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.client.web-react.client-secret."
-		},
-		{
-			"name": "skippit.paths.upload.docs",
-			"type": "java.lang.String",
-			"description": "Description for skippit.paths.upload.docs."
-		},
-		{
-			"name": "skippit.paths.upload.images",
-			"type": "java.lang.String",
-			"description": "Description for skippit.paths.upload.images."
-		},
-		{
-			"name": "skippit.email.noreply",
-			"type": "java.lang.String",
-			"description": "Description for skippit.email.noreply."
-		},
-		{
-			"name": "skippit.rest.oauth-url",
-			"type": "java.lang.String",
-			"description": "Description for skippit.rest.oauth-url."
-		},
-		{
-			"name": "skippit.rest.api-url",
-			"type": "java.lang.String",
-			"description": "Description for skippit.rest.api-url."
-		},
-		{
-			"name": "skippit.rest.admin-url",
-			"type": "java.lang.String",
-			"description": "Description for skippit.rest.admin-url."
-		},
-		{
-			"name": "braintree.merchant-id",
-			"type": "java.lang.String",
-			"description": "Description for braintree.merchant-id."
-		},
-		{
-			"name": "braintree.public-key",
-			"type": "java.lang.String",
-			"description": "Description for braintree.public-key."
-		},
-		{
-			"name": "braintree.private-key",
-			"type": "java.lang.String",
-			"description": "Description for braintree.private-key."
-		},
-		{
-			"name": "skippit.oauth2.authorization-server.refresh-token-cookie.secure",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.authorization-server.refresh-token-cookie.secure."
-		},
-		{
-			"name": "skippit.oauth2.authorization-server.refresh-token-cookie.http-only",
-			"type": "java.lang.String",
-			"description": "Description for skippit.oauth2.authorization-server.refresh-token-cookie.http-only."
-		},
-		{
-			"name": "skippit.web.domain",
-			"type": "java.lang.String",
-			"description": "Description for skippit.web.domain."
-		},
-		{
-			"name": "skippit.web.paths.verify-email",
-			"type": "java.lang.String",
-			"description": "Description for skippit.web.paths.verify-email."
-		},
-		{
-			"name": "skippit.web.paths.forgot-password-change",
-			"type": "java.lang.String",
-			"description": "Description for skippit.web.paths.forgot-password-change."
-		},
-		{
-			"name": "skippit.web.paths.newsletter-unsubscribe",
-			"type": "java.lang.String",
-			"description": "Description for skippit.web.paths.newsletter-unsubscribe."
-		}
-	]
+  "properties": [
+    {
+      "name": "skippit.initialize.database",
+      "type": "java.lang.String",
+      "description": "Description for skippit.initialize.database."
+    },
+    {
+      "name": "skippit.initialize.dummy",
+      "type": "java.lang.String",
+      "description": "Description for skippit.initialize.dummy."
+    },
+    {
+      "name": "skippit.security.cors.allowed-origins",
+      "type": "java.lang.String",
+      "description": "Description for skippit.security.cors.allowed-origins."
+    },
+    {
+      "name": "skippit.security.cors.allowed-origin-patterns",
+      "type": "java.lang.String",
+      "description": "Description for skippit.security.cors.allowed-origin-patterns."
+    },
+    {
+      "name": "skippit.security.cors.allowed-methods",
+      "type": "java.lang.String",
+      "description": "Description for skippit.security.cors.allowed-methods."
+    },
+    {
+      "name": "skippit.security.cors.allowed-headers",
+      "type": "java.lang.String",
+      "description": "Description for skippit.security.cors.allowed-headers."
+    },
+    {
+      "name": "skippit.security.cors.exposed-headers",
+      "type": "java.lang.String",
+      "description": "Description for skippit.security.cors.exposed-headers."
+    },
+    {
+      "name": "skippit.security.cors.allow-credentials",
+      "type": "java.lang.String",
+      "description": "Description for skippit.security.cors.allow-credentials."
+    },
+    {
+      "name": "skippit.security.cors.max-age",
+      "type": "java.lang.String",
+      "description": "Description for skippit.security.cors.max-age."
+    }
+  ]
 }

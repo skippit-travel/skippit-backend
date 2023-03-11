@@ -1,15 +1,17 @@
-package com.tnt.skipper.rest.auth;
+package com.tnt.skipper.security.rest;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.scribejava.core.model.*;
 import com.github.scribejava.core.oauth.OAuth10aService;
-import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
-import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
+import com.tnt.skipper.security.AuthUser;
+import com.tnt.skipper.security.CurrentUser;
 import com.tnt.skipper.dto.auth.TwitterDto;
 import com.tnt.skipper.model.user.AuthProvider;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.auth.LoginService;
+import com.tnt.skipper.security.AuthenticationError;
+import com.tnt.skipper.security.AuthenticationResponse;
+import com.tnt.skipper.security.AuthenticationService;
 import com.tnt.skipper.service.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -29,11 +31,11 @@ import java.util.concurrent.ExecutionException;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.oauth-url}/twitter")
+@RequestMapping(value = "${skippit.rest.authentication-url}/twitter")
 public class TwitterRest {
 
     private final UserService userService;
-    private final LoginService loginService;
+    private final AuthenticationService authenticationService;
     private final OAuth10aService twitterLinkService;
     private final OAuth10aService twitterLoginService;
 
@@ -41,21 +43,21 @@ public class TwitterRest {
      * Constructor
      *
      * @param userService UserService
-     * @param loginService LoginService
+     * @param authenticationService LoginService
      * @param twitterLinkService OAuth10aService
      * @param twitterLoginService OAuth10aService
      */
     @Autowired
     public TwitterRest(
             UserService userService,
-            LoginService loginService,
+            AuthenticationService authenticationService,
             @Qualifier(value = "TwitterLinkService")
             OAuth10aService twitterLinkService,
             @Qualifier(value = "TwitterLoginService")
             OAuth10aService twitterLoginService
     ) {
         this.userService = userService;
-        this.loginService = loginService;
+        this.authenticationService = authenticationService;
         this.twitterLinkService = twitterLinkService;
         this.twitterLoginService = twitterLoginService;
     }
@@ -101,14 +103,14 @@ public class TwitterRest {
      * @throws IOException TwitterService possible exception
      */
     @PostMapping("/login")
-    public ResponseEntity<Object> login(@RequestBody TwitterDto dto, HttpServletResponse response)
+    public ResponseEntity<AuthenticationResponse> login(@RequestBody TwitterDto dto, HttpServletResponse response)
             throws InterruptedException, ExecutionException, IOException
     {
         JsonNode twitterUser = callTwitter(twitterLoginService, dto);
         if ( twitterUser.get("id") == null ) {
             return ResponseEntity
                     .status(HttpStatus.NOT_FOUND)
-                    .body("social.twitter.user.not.found");
+                    .body(AuthenticationError.of("social.twitter.user.not.found"));
         }
 
         String socialId = twitterUser.get("id").asText();
@@ -117,7 +119,7 @@ public class TwitterRest {
         String firstName = name.length > 0 ? name[0] : "";
         String lastName = name.length > 1 ? name[1] : "";
 
-        return loginService.socialLogin(socialId, email, firstName, lastName, dto.getRoles(), AuthProvider.TWITTER, response);
+        return authenticationService.socialLogin(socialId, email, firstName, lastName, dto.getRoles(), AuthProvider.TWITTER, response);
     }
 
     /**

@@ -1,13 +1,14 @@
 package com.tnt.skipper.rest.settings.personal;
 
-import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
-import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
+import com.tnt.skipper.security.AuthUser;
+import com.tnt.skipper.security.CurrentUser;
 import com.tnt.skipper.dto.SettingsDto;
 import com.tnt.skipper.dto.auth.ChangePasswordDto;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
-import com.tnt.skipper.service.auth.LoginService;
-import com.tnt.skipper.service.message.ErrorService;
+import com.tnt.skipper.security.AuthenticationError;
+import com.tnt.skipper.security.AuthenticationResponse;
+import com.tnt.skipper.security.AuthenticationService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
 import com.tnt.skipper.transform.TransformUser;
@@ -16,13 +17,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletResponse;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Arrays;
 
 /**
  *
@@ -34,33 +35,29 @@ import java.time.ZoneId;
 public class SettingsRest {
 
 	private final UserService userService;
-	private final LoginService loginService;
+	private final AuthenticationService authenticationService;
 	private final PasswordEncoder passwordEncoder;
-	private final ErrorService errorMsgService;
 	private final UserDetailsService userDetailsService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param userService UserService
-	 * @param loginService LoginService
+	 * @param authenticationService LoginService
 	 * @param passwordEncoder PasswordEncoder
-	 * @param errorMsgService ErrorMessageService
 	 * @param userDetailsService UserDetailsService
 	 */
 	@Autowired
 	public SettingsRest(
 			UserService userService,
-			LoginService loginService,
+			AuthenticationService authenticationService,
 			PasswordEncoder passwordEncoder,
-			ErrorService errorMsgService,
 			UserDetailsService userDetailsService
 	) {
 		super();
 		this.userService = userService;
-		this.loginService = loginService;
+		this.authenticationService = authenticationService;
 		this.passwordEncoder = passwordEncoder;
-		this.errorMsgService = errorMsgService;
 		this.userDetailsService = userDetailsService;
 	}
 
@@ -70,7 +67,7 @@ public class SettingsRest {
 	 * @return The response
 	 */
 	@GetMapping
-	public ResponseEntity<Object> settings(@CurrentUser AuthUser authUser) {
+	public ResponseEntity<SettingsDto> settings(@CurrentUser AuthUser authUser) {
 		User user = userService.findOne(authUser.getId());
 		return ResponseEntity.ok(TransformUser.toSettingsDto(user));
 	}
@@ -84,7 +81,7 @@ public class SettingsRest {
 	 * @return The response
 	 */
 	@PutMapping("/name")
-	public ResponseEntity<Object> name(@CurrentUser AuthUser user, @RequestBody SettingsDto dto, HttpServletResponse response) {
+	public ResponseEntity<AuthenticationResponse> name(@CurrentUser AuthUser user, @RequestBody SettingsDto dto, HttpServletResponse response) {
 		User userDb = userService.findOne(user.getId());
 		UserDetails userDetails = userDb.getUserDetails();
 		userDetails.setFirstName(dto.getFirstName());
@@ -93,8 +90,7 @@ public class SettingsRest {
 
 		userDb.setUserDetails(userDetails);
 
-		OAuth2AccessToken jwt = loginService.nativeWebLogin(userDb, response);
-		return ResponseEntity.ok(jwt);
+        return authenticationService.generateJWTResponse(response, user, Arrays.asList("token", "idtoken"));
 	}
 
 	/**
@@ -106,9 +102,9 @@ public class SettingsRest {
 	 * @return The response
 	 */
 	@PutMapping("/email")
-	public ResponseEntity<Object> email(@CurrentUser AuthUser user, @RequestBody SettingsDto dto, HttpServletResponse response) {
+	public ResponseEntity<AuthenticationResponse> email(@CurrentUser AuthUser user, @RequestBody SettingsDto dto, HttpServletResponse response) {
 
-		// If user with email already exists and is different than logged in user,
+		// If user with email already exists and is different from logged-in user,
 		// then this is a conflict
 		boolean hasConflict = userService.findByEmail(dto.getEmail())
 				.filter(userExists -> !userExists.getId().equals(user.getId()))
@@ -117,15 +113,14 @@ public class SettingsRest {
 		if ( hasConflict ) {
 			return ResponseEntity
 					.status(HttpStatus.CONFLICT)
-					.body("");
+                    .build();
 		}
 
 		User userDb = userService.findOne(user.getId());
 		userDb.getCredentials().setEmail(dto.getEmail().toLowerCase());
 		userDb = userService.save(userDb);
 
-		OAuth2AccessToken jwt = loginService.nativeWebLogin(userDb, response);
-		return ResponseEntity.ok(jwt);
+        return authenticationService.nativeWebLogin(userDb, response);
 	}
 
 	/**
@@ -137,7 +132,7 @@ public class SettingsRest {
 	 * @return The response
 	 */
 	@PutMapping("/password")
-	public ResponseEntity<Object> password(
+	public ResponseEntity<AuthenticationResponse> password(
 			@CurrentUser AuthUser user,
 			@RequestBody
 			@Validated(value = { PasswordChangeValidationGroup.class })
@@ -148,14 +143,13 @@ public class SettingsRest {
 		if (userDb.getCredentials().getPassword().equals(passwordEncoder.encode(dto.getPasswordOld()))) {
 			return ResponseEntity
 					.status(HttpStatus.BAD_REQUEST)
-					.body(errorMsgService.getError("error.password.change.old.not.match"));
+					.body(AuthenticationError.of("error.password.change.old.not.match"));
 		}
 
 		userDb.getCredentials().setPassword(passwordEncoder.encode(dto.getPasswordNew()));
 		userDb.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
 		userDb = userService.save(userDb);
 
-		OAuth2AccessToken jwt = loginService.nativeWebLogin(userDb, response);
-		return ResponseEntity.ok(jwt);
+        return authenticationService.nativeWebLogin(userDb, response);
 	}
 }

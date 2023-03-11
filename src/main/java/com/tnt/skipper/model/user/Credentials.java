@@ -1,9 +1,12 @@
 package com.tnt.skipper.model.user;
 
 import lombok.Data;
+import org.springframework.util.StringUtils;
 
 import javax.persistence.*;
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * @author TnT
@@ -59,4 +62,17 @@ public class Credentials implements Serializable {
 			this.googleEmail = email;
 		}
 	}
+
+    public String getUsername() {
+        List<String> usernames = new ArrayList<>();
+        if (StringUtils.hasText(email)) {
+            usernames.add(email);
+        }
+        else {
+            if (StringUtils.hasText(facebookEmail)) usernames.add(facebookEmail);
+            if (StringUtils.hasText(twitterEmail)) usernames.add(twitterEmail);
+            if (StringUtils.hasText(googleEmail)) usernames.add(googleEmail);
+        }
+        return String.join(",", usernames);
+    }
 }

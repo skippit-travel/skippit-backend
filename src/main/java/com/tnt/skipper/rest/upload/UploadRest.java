@@ -1,8 +1,8 @@
 package com.tnt.skipper.rest.upload;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
-import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
+import com.tnt.skipper.security.AuthUser;
+import com.tnt.skipper.security.CurrentUser;
 import com.tnt.skipper.dto.file.MediaMetadata;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.file.UploadType;

@@ -1,4 +1,4 @@
-package com.tnt.skipper.rest.auth;
+package com.tnt.skipper.security.rest;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -7,12 +7,14 @@ import com.github.scribejava.core.model.OAuthRequest;
 import com.github.scribejava.core.model.Response;
 import com.github.scribejava.core.model.Verb;
 import com.github.scribejava.core.oauth.OAuth20Service;
-import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
-import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
+import com.tnt.skipper.security.AuthUser;
+import com.tnt.skipper.security.CurrentUser;
 import com.tnt.skipper.dto.auth.FacebookDto;
 import com.tnt.skipper.model.user.AuthProvider;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.auth.LoginService;
+import com.tnt.skipper.security.AuthenticationError;
+import com.tnt.skipper.security.AuthenticationResponse;
+import com.tnt.skipper.security.AuthenticationService;
 import com.tnt.skipper.service.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -33,29 +35,29 @@ import java.util.concurrent.ExecutionException;
  * @author TnT
  */
 @RestController
-@RequestMapping("${skippit.rest.oauth-url}/facebook")
+@RequestMapping("${skippit.rest.authentication-url}/facebook")
 public class FacebookRest {
 
     private final UserService userService;
-    private final LoginService loginService;
+    private final AuthenticationService authenticationService;
     private final OAuth20Service facebookService;
 
     /**
      * Constructor
      *
      * @param userService UserService
-     * @param loginService LoginService
+     * @param authenticationService LoginService
      * @param facebookService OAuth20Service
      */
     @Autowired
     public FacebookRest(
             UserService userService,
-            LoginService loginService,
+            AuthenticationService authenticationService,
             @Qualifier("FacebookService")
             OAuth20Service facebookService
     ) {
         this.userService = userService;
-        this.loginService = loginService;
+        this.authenticationService = authenticationService;
         this.facebookService = facebookService;
     }
 
@@ -69,14 +71,14 @@ public class FacebookRest {
      * @throws IOException FacebookService possible exception
      */
     @PostMapping("/login")
-    public ResponseEntity<Object> login(@RequestBody FacebookDto dto, HttpServletResponse response)
+    public ResponseEntity<AuthenticationResponse> login(@RequestBody FacebookDto dto, HttpServletResponse response)
             throws InterruptedException, ExecutionException, IOException
     {
         JsonNode fbUser = callFacebook("id,email,first_name,last_name", dto.getFbAccessToken());
         if ( fbUser.get("id") == null ) {
             return ResponseEntity
                     .status(HttpStatus.NOT_FOUND)
-                    .body("social.facebook.user.not.found");
+                    .body(AuthenticationError.of("social.facebook.user.not.found"));
         }
 
         String socialId = fbUser.get("id").asText();
@@ -84,7 +86,7 @@ public class FacebookRest {
         String firstName = fbUser.get("first_name") != null ? fbUser.get("first_name").asText() : null;
         String lastName = fbUser.get("last_name") != null ? fbUser.get("last_name").asText() : null;
 
-        return loginService.socialLogin(socialId, email, firstName, lastName, dto.getRoles(), AuthProvider.FACEBOOK, response);
+        return authenticationService.socialLogin(socialId, email, firstName, lastName, dto.getRoles(), AuthProvider.FACEBOOK, response);
     }
 
     /**

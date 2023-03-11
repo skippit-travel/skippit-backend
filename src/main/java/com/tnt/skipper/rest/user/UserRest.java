@@ -1,7 +1,7 @@
 package com.tnt.skipper.rest.user;
 
-import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
-import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
+import com.tnt.skipper.security.AuthUser;
+import com.tnt.skipper.security.CurrentUser;
 import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.account.AccountService;

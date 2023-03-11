@@ -1,6 +1,6 @@
 package com.tnt.skipper.service.file;
 
-import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
+import com.tnt.skipper.security.AuthUser;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.file.UploadType;

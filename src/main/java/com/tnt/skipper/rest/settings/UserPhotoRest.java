@@ -1,9 +1,9 @@
 package com.tnt.skipper.rest.settings;
 
-import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
-import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
 import com.tnt.skipper.dto.file.FileDto;
 import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.security.AuthUser;
+import com.tnt.skipper.security.CurrentUser;
 import com.tnt.skipper.service.user.UserService;
 import com.tnt.skipper.transform.TransformFile;
 import org.springframework.beans.factory.annotation.Autowired;

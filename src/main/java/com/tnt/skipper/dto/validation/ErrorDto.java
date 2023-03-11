@@ -1,5 +1,6 @@
 package com.tnt.skipper.dto.validation;
 
+import lombok.Builder;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -10,6 +11,7 @@ import java.io.Serializable;
  *
  */
 @Data
+@Builder
 public class ErrorDto implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -25,8 +27,8 @@ public class ErrorDto implements Serializable {
     /**
      * Constructor
      *
-     * @param code
-     * @param message
+     * @param code String
+     * @param message String
      */
     public ErrorDto(String code, String message) {
         this.code = code;

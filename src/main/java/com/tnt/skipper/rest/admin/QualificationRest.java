@@ -1,7 +1,7 @@
 package com.tnt.skipper.rest.admin;
 
-import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
-import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
+import com.tnt.skipper.security.AuthUser;
+import com.tnt.skipper.security.CurrentUser;
 import com.tnt.skipper.dto.qualification.QualificationDto;
 import com.tnt.skipper.dto.validation.ErrorDto;
 import com.tnt.skipper.dto.validation.ValidationErrorDto;

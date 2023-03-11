@@ -54,17 +54,24 @@ skippit:
   initialize:
     database: false
     dummy: false
-  oauth2:
-    authorization-server:
-      access-token-validity: 600
-      refresh-token-validity: 604800
-      refresh-token-cookie:
-        secure: true
-        http-only: true
-      rsa:
-        alias: oauth2jwt
-        password: e3qRURsG7zL0G7o2T4jCFCfI5SsPezga
-        keystore: keystore/staging.jks
+  security:
+    cors:
+      allowed-origins: 'https://stg.skippit.travel'
+      allowed-origin-patterns:
+      allowed-methods: '*'
+      allowed-headers: '*'
+      exposed-headers: 'Authorization,Link,X-Total-Count,X-SkippitApp-alert,X-SkippitApp-error,X-SkippitApp-params'
+      allow-credentials: true
+      max-age: 1800
+    authentication:
+      jwt:
+        # This token must be encoded using Base64 and be at least 256 bits long (you can type `openssl rand -base64 64` on your command line to generate a 512 bits one)
+        base64-secret: bG9zc2V2ZXJtYWduZXRjYXN0bGVzb2Z0bGVhZGVyc29uZ2Z1bmhlcmRkaWFncmFtYnJlYWR0cmFjZWhpZGRlbmtleWNvbXBhbnlhY3R1YWxjb3JyZWN0c2hvdXRzdGFnZWNvbW1vbmFyZWxvdGFyb3VuZHNlcGFyYXRlc3R1ZGllZHN5bGxhYmxldGl0bGVnbGFzc3N5bWJvbHRoZW1zZWx2ZXNqdWRnZXNwaXJpdGNoYXJhY3RlcmlzdGljc21pbGVhYm9hcmRncmFpbmtpdGNoZW5nb3RzdG9uZXdvbmRlcmZ1bGxlbGVjdHJpY29uY2VhZGplY3RpdmVwbGFubmluZ2x1Y2t5bm90YWNjb3JkaW5nYmVpbmdzaGlydHRocm9hdGZhbW91c21pc3Npbmd3ZWlnaGZpbmVwbHVzZGlmZmVybWFzc2FnZW5hdGlvbmhhbGZkcml2ZW5zdHJpcGFib3ZlY2FuYWxzdG9tYWNobGlmdGR1c3R3aGVlbHVwd2FyZGhlYXZ5Y2hvc2VuZGllY29tbXVuaXR5ZGVlcGx5bmVhcmVzdGJyZWFrZGF3bnVuZGVybGluZWxvYWRjaGlja2Vud29ydGhsb29rZGlyZWN0bWlsa2NvdXJ0YXRtb3NwaGVyZXRob3VnaHRkaXNlYXNlaWRlYXBsYW5laHU=
+        jwt-token-validity-in-seconds: 600
+        refresh-token-validity-in-seconds: 604800
+        refresh-token-cookie:
+          secure: true
+          http-only: true
     provider:
       facebook:
         app-id: 2610008309296258
@@ -80,10 +87,6 @@ skippit:
         consumer-secret: tmzAxRdTl88M9S1K849G-Iwz
         login-callback: https://skippit.herokuapp.com//auth/login/google
         link-callback: https://skippit.herokuapp.com//auth/link/google
-    client:
-      web-react:
-        client-id: web-react
-        client-secret: qARNGzJRSgdb9ig66W4fDs4dF6L81zmX
   paths:
     upload:
       docs: /web-pub/stg.skippit.travel/uploads/docs

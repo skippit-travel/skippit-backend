@@ -1,6 +1,6 @@
 package com.tnt.skipper.transform;
 
-import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
+import com.tnt.skipper.security.AuthUser;
 import com.tnt.skipper.dto.SettingsDto;
 import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.model.base.Status;

@@ -1,22 +1,23 @@
 package com.tnt.skipper.rest.register;
 
-import com.tnt.skipper.dto.validation.ValidationErrorDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.auth.LoginService;
-import com.tnt.skipper.service.message.ErrorService;
+import com.tnt.skipper.security.AuthenticationError;
+import com.tnt.skipper.security.AuthenticationResponse;
+import com.tnt.skipper.security.AuthenticationService;
 import com.tnt.skipper.service.user.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.oauth2.common.OAuth2AccessToken;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import javax.servlet.http.HttpServletResponse;
 import java.time.ZonedDateTime;
-import java.util.Collections;
 
 /**
  *
@@ -24,26 +25,23 @@ import java.util.Collections;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.oauth-url}/confirm")
+@RequestMapping(value = "${skippit.rest.authentication-url}/confirm")
 public class ConfirmRest {
     private final Logger logger = LoggerFactory.getLogger(ConfirmRest.class);
 
     private final UserService userService;
-    private final LoginService loginService;
-    private final ErrorService errorMsgService;
+    private final AuthenticationService authenticationService;
 
     /**
      * Constructor
      *
      * @param userService UserService
-     * @param loginService LoginService
-     * @param errorMsgService ErrorMessageService
+     * @param authenticationService AuthenticationService
      */
     @Autowired
-    public ConfirmRest(UserService userService, LoginService loginService, ErrorService errorMsgService) {
+    public ConfirmRest(UserService userService, AuthenticationService authenticationService) {
         this.userService = userService;
-        this.loginService = loginService;
-        this.errorMsgService = errorMsgService;
+        this.authenticationService = authenticationService;
     }
 
     /**
@@ -54,16 +52,15 @@ public class ConfirmRest {
      * @return The response
      */
     @PutMapping(params = "token")
-    public ResponseEntity<Object> put(@RequestParam String token, HttpServletResponse response) {
+    public ResponseEntity<AuthenticationResponse> put(@RequestParam String token, HttpServletResponse response) {
         logger.info("Confirm register request with token: {}", token);
 
         User user = userService.findByConfirmationToken(token);
         if ( user == null ) {
             logger.info("Could not find user with register confirmation token: {}", token);
-            ValidationErrorDto veDto = new ValidationErrorDto(Collections.singletonList(errorMsgService.getError("error.not-found")));
             return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
-                    .body(veDto);
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(AuthenticationError.of(AuthenticationError.Response.CONFIRMATION_TOKEN_NOT_FOUND.name()));
         }
 
         // Make user confirmed
@@ -73,11 +70,7 @@ public class ConfirmRest {
         userService.save(user);
         logger.info("User confirmed: {}", user.getCredentials().getEmail());
 
-        // Log user after confirmation success
-        OAuth2AccessToken jwtToken = loginService.nativeWebLogin(user, response);
-        logger.info("User: {} logged in after confirmation with jwt: {}", user.getCredentials().getEmail(), jwtToken);
-
         // Send the response
-        return ResponseEntity.ok(jwtToken);
+        return authenticationService.nativeWebLogin(user, response);
     }
 }

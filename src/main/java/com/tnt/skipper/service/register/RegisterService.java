@@ -125,7 +125,7 @@ public class RegisterService {
         user.setStatus(Status.ACTIVE);
         user.setLastLogin(ZonedDateTime.now());
         user.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
-        user.getCredentials().setEmail(email.toLowerCase());
+//        user.getCredentials().setEmail(AuthUtils.SOCIAL_USERNAME_SSO);
         user.getCredentials().setPassword(AuthUtils.SOCIAL_PASSWORD_SSO);
         user.getCredentials().setSocialId(id, provider);
         user.getCredentials().setSocialEmail(email.toLowerCase(), provider);

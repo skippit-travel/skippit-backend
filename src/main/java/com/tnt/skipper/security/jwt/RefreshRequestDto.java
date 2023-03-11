@@ -1,0 +1,18 @@
+package com.tnt.skipper.security.jwt;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.Getter;
+import lombok.Setter;
+
+import javax.validation.constraints.NotNull;
+
+@Setter
+@Getter
+public class RefreshRequestDto {
+
+    @NotNull
+    @JsonProperty("grant_type")
+    private String grantType;
+
+    private String scope;
+}

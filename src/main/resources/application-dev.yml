@@ -49,17 +49,25 @@ skippit:
   initialize:
     database: false
     dummy: false
-  oauth2:
-    authorization-server:
-      access-token-validity: 600
-      refresh-token-validity: 604800
-      refresh-token-cookie:
-        secure: true
-        http-only: true
-      rsa:
-        alias: oauth2jwt
-        password: oauth2jwt
-        keystore: keystore/local.jks
+  security:
+    cors:
+      allowed-origins: 'https://local.skippit.com,https://localhost:3000,http://localhost:3000'
+      # Enable CORS when running in GitHub Codespaces
+      allowed-origin-patterns: 'https://*.githubpreview.dev'
+      allowed-methods: '*'
+      allowed-headers: '*'
+      exposed-headers: 'Authorization,Link,X-Total-Count,X-SkippitApp-alert,X-SkippitApp-error,X-SkippitApp-params'
+      allow-credentials: true
+      max-age: 1800
+    authentication:
+      jwt:
+        # This token must be encoded using Base64 and be at least 256 bits long (you can type `openssl rand -base64 64` on your command line to generate a 512 bits one)
+        base64-secret: bmF0dXJhbHNvbm91dHNpbmdkb2luZ3N0dWRlbnRmcm9udGxhbmR3ZWhlYXJpbmdjaGVlc2VuaWNlZm9vZHN0cmF3Ym9uZW1ha2V0b29ob3R3aXRoY29sb3JidXNoc21vb3Roc3RvdmVhd2FyZWFycm93c2VudGVuY2VzY2llbnRpc3RhbGlrZW5vYm9keWNvbXBhcmV3ZWFyYWdhaW5wcmltaXRpdmVleHBlcmllbmNld2hlbmV2ZXJzZWVjb2xkaW5kaXZpZHVhbHVuaXZlcnNlbmVnYXRpdmVyb29tZmluZXN0ZHVja2FwYXJ0c2VsZG9tZGVjaWRlY2VydGFpbg==
+        jwt-token-validity-in-seconds: 600
+        refresh-token-validity-in-seconds: 604800
+        refresh-token-cookie:
+          secure: true
+          http-only: true
     provider:
       facebook:
         app-id: 924575568367239
@@ -75,10 +83,6 @@ skippit:
         consumer-secret: tmzAxRdTl88M9S1K849G-Iwz
         login-callback: https://local.skippit.com/auth/login/google
         link-callback: https://local.skippit.com/auth/link/google
-    client:
-      web-react:
-        client-id: web-react
-        client-secret: web-react-secret
   paths:
     upload:
       docs: /home/thanos/Devel/deploy/skippit/docs

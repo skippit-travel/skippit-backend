@@ -1,4 +1,4 @@
-package com.tnt.skipper.rest.auth;
+package com.tnt.skipper.security.rest;
 
 import com.tnt.skipper.dto.auth.ChangePasswordDto;
 import com.tnt.skipper.model.user.User;
@@ -20,7 +20,7 @@ import java.util.UUID;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.oauth-url}/forgot")
+@RequestMapping(value = "${skippit.rest.authentication-url}/forgot")
 public class ForgotPasswordRest {
 
 	private final EmailFacade emailFacade;

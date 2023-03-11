@@ -1,4 +1,4 @@
-package com.tnt.skipper.rest.auth;
+package com.tnt.skipper.security.rest;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -7,12 +7,14 @@ import com.github.scribejava.core.model.OAuthRequest;
 import com.github.scribejava.core.model.Response;
 import com.github.scribejava.core.model.Verb;
 import com.github.scribejava.core.oauth.OAuth20Service;
-import com.tnt.skipper.config.oauth.resourceserver.AuthUser;
-import com.tnt.skipper.config.oauth.resourceserver.CurrentUser;
+import com.tnt.skipper.security.AuthUser;
+import com.tnt.skipper.security.CurrentUser;
 import com.tnt.skipper.dto.auth.GoogleDto;
 import com.tnt.skipper.model.user.AuthProvider;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.auth.LoginService;
+import com.tnt.skipper.security.AuthenticationError;
+import com.tnt.skipper.security.AuthenticationResponse;
+import com.tnt.skipper.security.AuthenticationService;
 import com.tnt.skipper.service.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -30,11 +32,11 @@ import java.util.concurrent.ExecutionException;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.oauth-url}/google")
+@RequestMapping(value = "${skippit.rest.authentication-url}/google")
 public class GoogleRest {
 
     private final UserService userService;
-    private final LoginService loginService;
+    private final AuthenticationService authenticationService;
     private final OAuth20Service googleLinkService;
     private final OAuth20Service googleLoginService;
 
@@ -42,19 +44,19 @@ public class GoogleRest {
      * Constructor
      *
      * @param userService UserService
-     * @param loginService LoginService
+     * @param authenticationService LoginService
      * @param googleLinkService OAuth20Service
      * @param googleLoginService OAuth20Service
      */
     @Autowired
     public GoogleRest(
             UserService userService,
-            LoginService loginService,
+            AuthenticationService authenticationService,
             @Qualifier("GoogleLinkService") OAuth20Service googleLinkService,
             @Qualifier("GoogleLoginService") OAuth20Service googleLoginService
     ) {
         this.userService = userService;
-        this.loginService = loginService;
+        this.authenticationService = authenticationService;
         this.googleLinkService = googleLinkService;
         this.googleLoginService = googleLoginService;
     }
@@ -88,14 +90,14 @@ public class GoogleRest {
      * @throws IOException Google service possible exception
      */
     @PostMapping("/login")
-    public ResponseEntity<Object> google(@RequestBody GoogleDto dto, HttpServletResponse response)
+    public ResponseEntity<AuthenticationResponse> google(@RequestBody GoogleDto dto, HttpServletResponse response)
             throws InterruptedException, ExecutionException, IOException
     {
         Response googleResponse = callGoogle(googleLoginService, dto.getAuthenticationCode());
         if ( googleResponse.getCode() != 200 ) {
             return ResponseEntity
                     .status(HttpStatus.NOT_FOUND)
-                    .body("social.twitter.user.not.found");
+                    .body(AuthenticationError.of("social.twitter.user.not.found"));
         }
 
         ObjectMapper mapper = new ObjectMapper();
@@ -105,7 +107,7 @@ public class GoogleRest {
         String firstName = googleJson.get("given_name").asText();
         String lastName = googleJson.get("family_name").asText();
 
-        return loginService.socialLogin(socialId, email, firstName, lastName, dto.getRoles(), AuthProvider.GOOGLE, response);
+        return authenticationService.socialLogin(socialId, email, firstName, lastName, dto.getRoles(), AuthProvider.GOOGLE, response);
     }
 
     /**

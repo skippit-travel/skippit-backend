@@ -1,6 +1,7 @@
 package com.tnt.skipper.model.user;
 
 import com.tnt.skipper.model.base.BaseModel;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.role.PermissionEnum;
 import com.tnt.skipper.model.role.Role;
 import lombok.Data;
@@ -72,6 +73,13 @@ public class User extends BaseModel {
             inverseJoinColumns = @JoinColumn(name = "role_fk", referencedColumnName = "id")
     )
     private Set<Role> roles = new HashSet<>();
+
+    public boolean isNotActive() {
+        return (
+            Status.DISABLED.equals(this.status) ||
+            Status.DELETED.equals(this.status)
+        );
+    }
 
     public String getName() {
         if ( !StringUtils.isEmpty(userDetails.getFirstName()) && !StringUtils.isEmpty(userDetails.getLastName()) ) {
