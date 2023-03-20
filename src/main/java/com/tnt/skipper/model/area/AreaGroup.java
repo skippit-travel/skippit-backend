@@ -1,15 +1,11 @@
 package com.tnt.skipper.model.area;
 
 import com.tnt.skipper.model.base.BaseModel;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
-import lombok.ToString;
-import org.hibernate.annotations.GenericGenerator;
-import org.hibernate.annotations.Parameter;
+import jakarta.persistence.*;
+import lombok.*;
+import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.Where;
 
-import javax.persistence.*;
 import java.util.Set;
 
 /**
@@ -18,28 +14,26 @@ import java.util.Set;
  *
  */
 @Entity
-@Data
+@Getter
+@Setter
+@SuperBuilder
 @NoArgsConstructor
-@EqualsAndHashCode(callSuper = true, exclude = {"areas"})
-@ToString(exclude = {"areas"})
+@AllArgsConstructor
 @Table(name = "skp_area_group", indexes = {
-		@Index(columnList = "id", name = "area_group_id_idx")
+    @Index(columnList = "id", name = "area_group_id_idx")
 })
-@GenericGenerator(
-		name = "SEQ_STORE",
-		strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
-		parameters = {
-				@Parameter(name = "sequence_name", value = "area_group_id_seq"),
-				@Parameter(name = "initial_value", value = "1"),
-				@Parameter(name = "increment_size", value = "1")
-		}
-)
 public class AreaGroup extends BaseModel {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    @Column(name = "id", insertable = false, updatable = false)
+    protected Long id;
 
 	@Column
 	private String code;
 
 	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "areaGroup")
 	@Where(clause = "status = 'ACTIVE'")
-	private Set<Area> areas;
+    @ToString.Exclude
+    private Set<Area> areas;
 }

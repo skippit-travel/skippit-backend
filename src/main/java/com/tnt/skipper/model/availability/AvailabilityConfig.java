@@ -2,39 +2,31 @@ package com.tnt.skipper.model.availability;
 
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.base.BaseModel;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
-import org.hibernate.Hibernate;
-import org.hibernate.annotations.GenericGenerator;
-import org.hibernate.annotations.Parameter;
+import jakarta.persistence.*;
+import lombok.*;
 
-import javax.persistence.*;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
  * @author TnT
  */
-@Data
-@ToString
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 @Entity
 @Table(name = "skp_availability_config",
-		indexes = {
-				@Index(columnList = "id", name = "availability_config_id_idx"),
-				@Index(columnList = "account_fk", name = "availability_config_account_fk_idx")
-		})
-@GenericGenerator(
-		name = "SEQ_STORE",
-		strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
-		parameters = {
-				@Parameter(name = "sequence_name", value = "availability_config_id_seq"),
-				@Parameter(name = "initial_value", value = "1"),
-				@Parameter(name = "increment_size", value = "1")
-		}
-)
+    indexes = {
+        @Index(columnList = "id", name = "availability_config_id_idx"),
+        @Index(columnList = "account_fk", name = "availability_config_account_fk_idx")
+    })
 public class AvailabilityConfig extends BaseModel {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    @Column(name = "id", insertable = false, updatable = false)
+    protected Long id;
 
 	@Column(name = "min_days")
 	private Integer minDays;
@@ -63,18 +55,5 @@ public class AvailabilityConfig extends BaseModel {
 				// Do not return availabilities with empty items list
 				.filter(availability -> !availability.getItems().isEmpty())
 				.collect(Collectors.toList());
-	}
-
-	@Override
-	public boolean equals(Object o) {
-		if (this == o) return true;
-		if (o == null || Hibernate.getClass(this) != Hibernate.getClass(o)) return false;
-		AvailabilityConfig that = (AvailabilityConfig) o;
-		return Objects.equals(id, that.id);
-	}
-
-	@Override
-	public int hashCode() {
-		return 1062569207;
 	}
 }

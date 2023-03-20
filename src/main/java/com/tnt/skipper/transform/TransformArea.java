@@ -25,6 +25,22 @@ public class TransformArea {
 		return area;
 	}
 
+    public static Area fromDto(AreaDto dto) {
+        return fromDto(dto, false);
+    }
+
+    public static Area fromDto(AreaDto dto, boolean ignoreAreaGroup) {
+        return Area.builder()
+                .id(dto.getId())
+                .status(dto.getStatus())
+                .code(dto.getCode())
+                .order(dto.getOrder())
+                .isPort(dto.getIsPort())
+                .keywords(dto.getKeywords())
+                .areaGroup(!ignoreAreaGroup ? TransformAreaGroup.fromDto(dto.getAreaGroup(), true): null)
+                .build();
+    }
+
 	public static Area fromDtoAdmin(AreaDto dto) {
 		Area ent = new Area();
 		ent.setId(dto.getId());

@@ -3,7 +3,7 @@ package com.tnt.skipper.model.user;
 import lombok.Data;
 import org.springframework.util.StringUtils;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;

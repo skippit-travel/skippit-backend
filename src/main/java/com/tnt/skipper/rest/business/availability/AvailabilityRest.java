@@ -18,7 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -110,13 +110,13 @@ public class AvailabilityRest {
 			List<Long> availabilitiesToSave = dto.getAvailabilities()
 					.stream()
 					.map(BaseModelDto::getId)
-					.collect(Collectors.toList());
+                    .toList();
 
 			List<Long> itemsToSave = dto.getAvailabilities()
 					.stream()
 					.flatMap(a -> a.getItems().stream())
 					.map(BaseModelDto::getId)
-					.collect(Collectors.toList());
+                    .toList();
 
 			List<Long> availabilitiesToDelete = availabilities
 					.stream()

@@ -4,7 +4,7 @@ import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.user.User;
 import lombok.*;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.io.Serializable;
 
 /**

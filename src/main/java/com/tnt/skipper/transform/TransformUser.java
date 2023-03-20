@@ -55,7 +55,7 @@ public class TransformUser {
 	 */
 	public static User fromDto(UserDto dto) {
 		User ent = new User();
-		TransformBase.fromDto(ent, dto);
+        ent.setId(dto.getId());
 		ent.setUserDetails(TransformUserDetails.fromDto(dto));
 		return ent;
 	}

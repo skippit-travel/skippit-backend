@@ -3,12 +3,12 @@ package com.tnt.skipper.model.order;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.user.User;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import org.hibernate.annotations.GenericGenerator;
-import org.hibernate.annotations.Parameter;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-import javax.persistence.*;
 import java.time.LocalDate;
 
 /**
@@ -16,25 +16,23 @@ import java.time.LocalDate;
  * @author TnT
  *
  */
-@Data
-@EqualsAndHashCode(callSuper = true)
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 @Entity
 @Table(name = "skp_order",
-		indexes = {
-				@Index(columnList = "id", name = "order_id_idx"),
-				@Index(columnList = "user_fk", name = "order_user_fk_idx"),
-				@Index(columnList = "account_fk", name = "order_account_fk_idx")
-		})
-@GenericGenerator(
-		name = "SEQ_STORE",
-		strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
-		parameters = {
-				@Parameter(name = "sequence_name", value = "order_id_seq"),
-				@Parameter(name = "initial_value", value = "1"),
-				@Parameter(name = "increment_size", value = "1")
-		}
-)
+    indexes = {
+        @Index(columnList = "id", name = "order_id_idx"),
+        @Index(columnList = "user_fk", name = "order_user_fk_idx"),
+        @Index(columnList = "account_fk", name = "order_account_fk_idx")
+    })
 public class Order extends BaseModel {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    @Column(name = "id", insertable = false, updatable = false)
+    protected Long id;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "book_status")

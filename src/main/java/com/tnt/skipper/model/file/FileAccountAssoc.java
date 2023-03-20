@@ -1,23 +1,23 @@
 package com.tnt.skipper.model.file;
 
 import com.tnt.skipper.model.account.Account;
+import jakarta.persistence.*;
 import lombok.*;
 
-import javax.persistence.*;
 import java.io.Serializable;
 
 /**
  * @author TnT
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
-@RequiredArgsConstructor
-@ToString(exclude = { "file", "account" })
+@AllArgsConstructor
 @Entity
 @Table(name = "skp_file_account_assoc", indexes = {
-        @Index(columnList = "file_fk,account_fk", name = "file_account_assoc_idx"),
-        @Index(columnList = "file_fk", name = "file_account_assoc_file_fk_idx"),
-        @Index(columnList = "account_fk", name = "file_account_assoc_account_fk_idx")
+    @Index(columnList = "file_fk,account_fk", name = "file_account_assoc_idx"),
+    @Index(columnList = "file_fk", name = "file_account_assoc_file_fk_idx"),
+    @Index(columnList = "account_fk", name = "file_account_assoc_account_fk_idx")
 })
 public class FileAccountAssoc {
 

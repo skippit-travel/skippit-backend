@@ -4,6 +4,8 @@ import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.base.Status;
 
+import java.util.stream.Collectors;
+
 /**
  * @author TnT
  */
@@ -28,6 +30,25 @@ public class TransformAreaGroup {
 		dto.setCode(ent.getCode());
 		return dto;
 	}
+
+    public static AreaGroup fromDto(AreaGroupDto dto) {
+        return fromDto(dto, false);
+    }
+
+    public static AreaGroup fromDto(AreaGroupDto dto, boolean ignoreAreas) {
+        return AreaGroup.builder()
+                .id(dto.getId())
+                .status(dto.getStatus())
+                .code(dto.getCode())
+                .areas(!ignoreAreas
+                    ? dto.getAreas()
+                        .stream()
+                        .map(area -> TransformArea.fromDto(area, true))
+                        .collect(Collectors.toSet())
+                    : null
+                )
+                .build();
+    }
 
 	public static AreaGroup fromDtoAdmin(AreaGroupDto dto) {
 		AreaGroup ent = new AreaGroup();

@@ -6,8 +6,9 @@ import com.tnt.skipper.security.jwt.TokenProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -21,8 +22,9 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 
+@Configuration
 @EnableWebSecurity
-@EnableGlobalMethodSecurity(prePostEnabled = true, securedEnabled = true)
+@EnableMethodSecurity
 public class SecurityConfig {
     private final Logger logger = LoggerFactory.getLogger(SecurityConfig.class);
     private final TokenProvider tokenProvider;
@@ -62,7 +64,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .csrf().disable()
             .addFilterBefore(corsFilter(), UsernamePasswordAuthenticationFilter.class)
@@ -81,28 +83,28 @@ public class SecurityConfig {
             .sessionManagement()
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
         .and()
-            .authorizeRequests()
-            .antMatchers(HttpMethod.POST, "/authentication/token").permitAll()
-            .antMatchers(HttpMethod.POST, "/authentication/refresh").permitAll()
-            .antMatchers(HttpMethod.POST, "/authentication/revoke").permitAll()
-            .antMatchers(HttpMethod.POST, "/authentication/register").permitAll()
-            .antMatchers(HttpMethod.PUT, "/authentication/confirm").permitAll()
-            .antMatchers(HttpMethod.POST, "/authentication/forgot").permitAll()
-            .antMatchers(HttpMethod.PUT, "/authentication/forgot").permitAll()
-            .antMatchers(HttpMethod.POST,"/authentication/facebook/**").permitAll()
-            .antMatchers(HttpMethod.POST,"/authentication/twitter/**").permitAll()
-            .antMatchers(HttpMethod.POST,"/authentication/google/**").permitAll()
+            .authorizeHttpRequests(requests -> requests
+                .requestMatchers(HttpMethod.POST, "/authentication/token").permitAll()
+                .requestMatchers(HttpMethod.POST, "/authentication/refresh").permitAll()
+                .requestMatchers(HttpMethod.POST, "/authentication/revoke").permitAll()
+                .requestMatchers(HttpMethod.POST, "/authentication/register").permitAll()
+                .requestMatchers(HttpMethod.PUT, "/authentication/confirm").permitAll()
+                .requestMatchers(HttpMethod.POST, "/authentication/forgot").permitAll()
+                .requestMatchers(HttpMethod.PUT, "/authentication/forgot").permitAll()
+                .requestMatchers(HttpMethod.POST,"/authentication/facebook/**").permitAll()
+                .requestMatchers(HttpMethod.POST,"/authentication/twitter/**").permitAll()
+                .requestMatchers(HttpMethod.POST,"/authentication/google/**").permitAll()
 
-            .antMatchers("/api/newsletter/**").permitAll()
-            .antMatchers("/api/search/**").permitAll()
-            .antMatchers(HttpMethod.GET, "/api/profiles/**").permitAll()
-            .antMatchers(HttpMethod.GET, "/api/media/**").permitAll()
-            .antMatchers(HttpMethod.GET, "/api/commons/**").permitAll()
-            .antMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
-            .antMatchers(HttpMethod.GET, "/api/availability/**").permitAll()
+                .requestMatchers("/api/newsletter/**").permitAll()
+                .requestMatchers("/api/search/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/profiles/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/media/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/commons/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/availability/**").permitAll()
 
-            .anyRequest().authenticated()
-        .and()
+                .anyRequest().authenticated()
+            )
             .apply(securityConfigurerAdapter());
         return http.build();
     }

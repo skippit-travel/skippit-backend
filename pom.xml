@@ -5,26 +5,31 @@
 
     <groupId>com.tnt</groupId>
     <artifactId>skippit</artifactId>
-    <version>0.3.0-alpha15</version>
+    <version>0.3.0-alpha16</version>
     <packaging>war</packaging>
 
     <name>skippit-backend</name>
     <description>Skippit Backend</description>
 
-    <parent>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-starter-parent</artifactId>
-        <version>2.7.3</version>
-        <relativePath/> <!-- lookup parent from repository -->
-    </parent>
-
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <java.version>11</java.version>
-        <boot.version>2.7.3</boot.version>
+        <java.version>17</java.version>
+        <boot.version>3.0.4</boot.version>
         <jjwt.version>0.11.5</jjwt.version>
+        <hibernate-types-60.version>2.21.1</hibernate-types-60.version>
+        <thumbnailator.version>0.4.19</thumbnailator.version>
+        <braintree-java.version>3.21.0</braintree-java.version>
+        <scribejava-apis.version>8.3.3</scribejava-apis.version>
+        <hibernate-enhance-maven-plugin.version>6.1.7.Final</hibernate-enhance-maven-plugin.version>
     </properties>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.0.4</version>
+        <relativePath/> <!-- lookup parent from repository -->
+    </parent>
 
     <dependencies>
         <dependency>
@@ -100,8 +105,8 @@
         <!-- https://mvnrepository.com/artifact/com.vladmihalcea/hibernate-types-52 -->
         <dependency>
             <groupId>com.vladmihalcea</groupId>
-            <artifactId>hibernate-types-52</artifactId>
-            <version>2.14.0</version>
+            <artifactId>hibernate-types-60</artifactId>
+            <version>${hibernate-types-60.version}</version>
         </dependency>
 
         <dependency>
@@ -110,7 +115,7 @@
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-hibernate5</artifactId>
+            <artifactId>jackson-datatype-hibernate5-jakarta</artifactId>
         </dependency>
 
         <dependency>
@@ -119,32 +124,25 @@
             <optional>true</optional>
         </dependency>
 
-        <!-- https://mvnrepository.com/artifact/io.projectreactor/reactor-core -->
-        <dependency>
-            <groupId>io.projectreactor</groupId>
-            <artifactId>reactor-core</artifactId>
-            <version>3.4.4</version>
-        </dependency>
-
         <!-- https://mvnrepository.com/artifact/net.coobird/thumbnailator -->
         <dependency>
             <groupId>net.coobird</groupId>
             <artifactId>thumbnailator</artifactId>
-            <version>0.4.16</version>
+            <version>${thumbnailator.version}</version>
         </dependency>
 
         <!-- https://developers.braintreepayments.com/start/hello-server/java -->
         <dependency>
             <groupId>com.braintreepayments.gateway</groupId>
             <artifactId>braintree-java</artifactId>
-            <version>2.106.0</version>
+            <version>${braintree-java.version}</version>
         </dependency>
 
         <!-- https://mvnrepository.com/artifact/com.github.scribejava/scribejava-apis -->
         <dependency>
             <groupId>com.github.scribejava</groupId>
             <artifactId>scribejava-apis</artifactId>
-            <version>6.9.0</version>
+            <version>${scribejava-apis.version}</version>
         </dependency>
 
         <!-- Test Dependencies -->
@@ -165,31 +163,6 @@
             <artifactId>spring-boot-starter-tomcat</artifactId>
             <scope>provided</scope>
         </dependency>
-
-        <!-- needed to deploy on JDK 10 -->
-        <dependency>
-            <groupId>javax.xml.bind</groupId>
-            <artifactId>jaxb-api</artifactId>
-            <version>2.2.11</version>
-        </dependency>
-        <!-- needed to deploy on JDK 10 -->
-        <dependency>
-            <groupId>com.sun.xml.bind</groupId>
-            <artifactId>jaxb-core</artifactId>
-            <version>2.2.11</version>
-        </dependency>
-        <!-- needed to deploy on JDK 10 -->
-        <dependency>
-            <groupId>com.sun.xml.bind</groupId>
-            <artifactId>jaxb-impl</artifactId>
-            <version>2.2.11</version>
-        </dependency>
-        <!-- needed to deploy on JDK 10 -->
-        <dependency>
-            <groupId>javax.activation</groupId>
-            <artifactId>activation</artifactId>
-            <version>1.1.1</version>
-        </dependency>
     </dependencies>
 
     <build>
@@ -197,13 +170,21 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
             </plugin>
 
-            <!-- We need this for LAZY loading in hibernate-types-52 jsonb -->
+            <!-- We need this for LAZY loading in hibernate-types-60 jsonb -->
             <plugin>
                 <groupId>org.hibernate.orm.tooling</groupId>
                 <artifactId>hibernate-enhance-maven-plugin</artifactId>
-                <version>5.6.4.Final</version>
+                <version>${hibernate-enhance-maven-plugin.version}</version>
                 <executions>
                     <execution>
                         <configuration>

@@ -6,8 +6,8 @@ import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.availability.AvailabilityItem;
 import org.springframework.data.jpa.domain.Specification;
 
-import javax.persistence.criteria.Join;
-import javax.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import java.time.LocalDate;
 
 /**

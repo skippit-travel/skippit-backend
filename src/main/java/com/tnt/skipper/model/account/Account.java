@@ -11,13 +11,11 @@ import com.tnt.skipper.model.general.Tag;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.model.user.User;
+import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.GenericGenerator;
-import org.hibernate.annotations.Parameter;
 import org.hibernate.annotations.Where;
 
-import javax.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -26,26 +24,21 @@ import java.util.Set;
 /**
  * @author TnT
  */
-@Data
-@SuperBuilder(toBuilder = true)
-@AllArgsConstructor
-@ToString
-@EqualsAndHashCode(callSuper = true)
+@Getter
+@Setter
 @NoArgsConstructor
+@AllArgsConstructor
+@SuperBuilder(toBuilder = true)
 @Entity
 @Table(name = "skp_account", indexes = {
     @Index(columnList = "id", name = "account_id_idx")
 })
-@GenericGenerator(
-    name = "SEQ_STORE",
-    strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
-    parameters = {
-            @Parameter(name = "sequence_name", value = "account_id_seq"),
-            @Parameter(name = "initial_value", value = "1"),
-            @Parameter(name = "increment_size", value = "1")
-    }
-)
 public class Account extends BaseModel {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    @Column(name = "id", insertable = false, updatable = false)
+    protected Long id;
 
 	@Column(name = "bio", columnDefinition="TEXT")
 	private String bio;

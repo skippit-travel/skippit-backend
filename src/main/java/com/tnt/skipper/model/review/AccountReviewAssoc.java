@@ -1,12 +1,9 @@
 package com.tnt.skipper.model.review;
 
 import com.tnt.skipper.model.account.Account;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.NonNull;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.io.Serializable;
 
 /**
@@ -14,14 +11,15 @@ import java.io.Serializable;
  * @author TnT
  *
  */
-@Data
-@Entity
+@Getter
+@Setter
 @NoArgsConstructor
-@RequiredArgsConstructor
+@AllArgsConstructor
+@Entity
 @Table(name = "skp_account_review_assoc", indexes = {
-		@Index(columnList = "account_fk,review_fk", name = "account_review_assoc_id_idx"),
-		@Index(columnList = "account_fk", name = "account_review_assoc_account_fk_idx"),
-		@Index(columnList = "review_fk", name = "account_review_assoc_review_fk_idx")
+    @Index(columnList = "account_fk,review_fk", name = "account_review_assoc_id_idx"),
+    @Index(columnList = "account_fk", name = "account_review_assoc_account_fk_idx"),
+    @Index(columnList = "review_fk", name = "account_review_assoc_review_fk_idx")
 })
 public class AccountReviewAssoc {
 

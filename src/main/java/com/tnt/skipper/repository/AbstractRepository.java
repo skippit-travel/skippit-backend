@@ -3,11 +3,11 @@ package com.tnt.skipper.repository;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.base.Status;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.NoRepositoryBean;
-import org.springframework.data.repository.PagingAndSortingRepository;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
@@ -21,7 +21,7 @@ import java.util.List;
  * @param <T>
  */
 @NoRepositoryBean
-public interface AbstractRepository<T extends BaseModel> extends PagingAndSortingRepository<T, Long>, JpaSpecificationExecutor<T> {
+public interface AbstractRepository<T extends BaseModel> extends JpaRepository<T, Long>, JpaSpecificationExecutor<T> {
 
     List<T> findAll(Sort sort);
     List<T> findAllByStatus(Status status);
@@ -31,10 +31,10 @@ public interface AbstractRepository<T extends BaseModel> extends PagingAndSortin
     void updateStatus(@Param("id") Long id, @Param("status") Status status);
 
     @Modifying
-    @Query("UPDATE #{#entityName} set status = 'DELETED' WHERE id = :id")
+    @Query("UPDATE #{#entityName} set status = com.tnt.skipper.model.base.Status.DELETED WHERE id = :id")
     void markDeleted(@Param("id") Long id);
 
     @Modifying
-    @Query("UPDATE #{#entityName} set status = 'DELETED' WHERE id IN (:ids)")
+    @Query("UPDATE #{#entityName} set status = com.tnt.skipper.model.base.Status.DELETED WHERE id IN (:ids)")
     void markDeleted(@Param("ids") List<Long> ids);
 }

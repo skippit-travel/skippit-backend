@@ -1,12 +1,9 @@
 package com.tnt.skipper.model.account;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
-import javax.persistence.Column;
-import javax.persistence.Embeddable;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
 import java.io.Serializable;
 
 /**
@@ -14,11 +11,12 @@ import java.io.Serializable;
  * @author TnT
  *
  */
-@Data
-@Builder(toBuilder = true)
+@Getter
+@Setter
 @Embeddable
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder(toBuilder = true)
 public class Phone implements Serializable {
 	private static final long serialVersionUID = 1L;
 

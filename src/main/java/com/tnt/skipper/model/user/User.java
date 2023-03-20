@@ -4,16 +4,12 @@ import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.role.PermissionEnum;
 import com.tnt.skipper.model.role.Role;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
-import org.hibernate.annotations.GenericGenerator;
-import org.hibernate.annotations.Parameter;
+import jakarta.persistence.*;
+import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.util.StringUtils;
 
-import javax.persistence.*;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.Collection;
@@ -24,9 +20,10 @@ import java.util.stream.Collectors;
 /**
  * @author TnT
  */
-@Data
-@EqualsAndHashCode(callSuper = true)
+@Getter
+@Setter
 @NoArgsConstructor
+@AllArgsConstructor
 @Entity
 @Table(name = "skp_user",
     uniqueConstraints = {
@@ -36,16 +33,12 @@ import java.util.stream.Collectors;
         @Index(columnList = "id", name = "user_id_idx"),
         @Index(columnList = "user_details_fk", name = "user_login_user_details_fk_idx")
 })
-@GenericGenerator(
-    name = "SEQ_STORE",
-    strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
-    parameters = {
-        @Parameter(name = "sequence_name", value = "user_id_seq"),
-        @Parameter(name = "initial_value", value = "1"),
-        @Parameter(name = "increment_size", value = "1")
-    }
-)
 public class User extends BaseModel {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    @Column(name = "id", insertable = false, updatable = false)
+    protected Long id;
 
     @Column(name = "password_last_changed")
     private LocalDate passwordLastChanged;
@@ -64,6 +57,7 @@ public class User extends BaseModel {
 
     @ManyToOne(cascade = { CascadeType.REMOVE }, fetch = FetchType.LAZY)
     @JoinColumn(name = "user_details_fk")
+    @ToString.Exclude
     private UserDetails userDetails;
 
     @ManyToMany(cascade = CascadeType.DETACH)
@@ -72,6 +66,7 @@ public class User extends BaseModel {
             joinColumns = @JoinColumn(name = "user_fk", referencedColumnName = "id"),
             inverseJoinColumns = @JoinColumn(name = "role_fk", referencedColumnName = "id")
     )
+    @ToString.Exclude
     private Set<Role> roles = new HashSet<>();
 
     public boolean isNotActive() {

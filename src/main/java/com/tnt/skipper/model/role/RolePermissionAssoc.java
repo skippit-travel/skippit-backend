@@ -1,11 +1,8 @@
 package com.tnt.skipper.model.role;
 
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.NonNull;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.io.Serializable;
 
 /**
@@ -13,13 +10,14 @@ import java.io.Serializable;
  * @author TnT
  *
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
-@RequiredArgsConstructor
+@AllArgsConstructor
 @Entity
 @Table(name = "skp_role_permission_assoc", indexes = {
-		@Index(columnList = "role_fk", name = "role_permission_assoc_id_idx"),
-		@Index(columnList = "role_fk", name = "role_permission_assoc_role_fk_idx")
+    @Index(columnList = "role_fk", name = "role_permission_assoc_id_idx"),
+    @Index(columnList = "role_fk", name = "role_permission_assoc_role_fk_idx")
 })
 public class RolePermissionAssoc {
 

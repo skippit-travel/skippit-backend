@@ -4,7 +4,7 @@ import com.tnt.skipper.security.jwt.JwtParserFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 
 /**
  * @author TnT

@@ -1,11 +1,8 @@
 package com.tnt.skipper.transform;
 
-import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.dto.business.profile.*;
 import com.tnt.skipper.model.account.Account;
-import com.tnt.skipper.model.area.AreaGroup;
-import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.model.general.Product;
@@ -20,7 +17,6 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * @author TnT
@@ -67,8 +63,12 @@ public class TransformProfile {
 	public static Account fromDto(ProfileDto dto) {
 		if ( dto == null ) return null;
 		Account ent = new Account();
-		ent = TransformBase.fromDto(ent, dto);
-		ent.setBio(StringUtils.trimWhitespace(dto.getBio()));
+        ent.setId(dto.getId());
+		ent.setBio(
+            Optional.ofNullable(dto.getBio())
+                .map(String::trim)
+                .orElse(null)
+        );
 		ent.setPhone(TransformPhone.fromDto(dto.getPhone()));
 		ent.setBirthday(dto.getBirthday());
 		if (dto.getTags() != null) {
@@ -104,7 +104,7 @@ public class TransformProfile {
 					ent.getAreaGroups()
 						.stream()
 						.map(TransformAreaGroup::toDtoPublic)
-						.collect(Collectors.toList())
+                        .toList()
 				)
 				.licenceTypes(List.copyOf(ent.getLicenceTypes()))
 				.qualifications(
@@ -112,13 +112,13 @@ public class TransformProfile {
 						.stream()
 						.map(TransformProfileQualification::toDto)
 						.sorted(Comparator.comparing(ProfileQualificationDto::getId))
-						.collect(Collectors.toList())
+                        .toList()
 				)
 				.tags(
 					ent.getTags()
 						.stream()
 						.map(TransformTag::toDto)
-						.collect(Collectors.toList())
+                        .toList()
 				)
 				.cv(ent.getFiles()
 						.stream()
@@ -137,13 +137,13 @@ public class TransformProfile {
 						.stream()
 						.filter(file -> UploadType.LICENCE.equals(file.getUploadType()))
 						.map(TransformFile::toDto)
-						.collect(Collectors.toList())
+                        .toList()
 				)
 				.galleryPhotos(ent.getFiles()
 						.stream()
 						.filter(file -> UploadType.ACCOUNT.equals(file.getUploadType()))
 						.map(TransformFile::toDto)
-						.collect(Collectors.toList())
+                        .toList()
 				)
 				.build();
 	}
@@ -151,7 +151,7 @@ public class TransformProfile {
 	public static ProfileCreateDto toCreateDto(Account ent) {
 		if ( ent == null ) return null;
 		var dto = new ProfileCreateDto();
-		TransformBase.toDto(dto, ent);
+        dto.setId(ent.getId());
 		dto.setBio(ent.getBio());
 		dto.setPhone(TransformPhone.toDto(ent.getPhone()));
 		dto.setBirthday(ent.getBirthday());
@@ -163,14 +163,18 @@ public class TransformProfile {
 					.stream()
 					.map(TransformProfileQualification::toDto)
 					.sorted(Comparator.comparing(ProfileQualificationDto::getId))
-					.collect(Collectors.toList())
+                    .toList()
 			);
 		}
 		if ( !ListUtils.isEmpty(ent.getLanguages()) ) {
 			dto.setLanguages(new ArrayList<>(ent.getLanguages()));
 		}
 		if ( !ListUtils.isEmpty(ent.getAreaGroups()) ) {
-			dto.setAreaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDtoPublic).collect(Collectors.toList()));
+			dto.setAreaGroups(ent.getAreaGroups()
+                    .stream()
+                    .map(TransformAreaGroup::toDtoPublic)
+                    .toList()
+            );
 		}
 		if ( !ListUtils.isEmpty(ent.getFiles()) ) {
 			dto.setCv(ent.getFiles()
@@ -184,13 +188,13 @@ public class TransformProfile {
 					.stream()
 					.filter(file -> UploadType.LICENCE.equals(file.getUploadType()))
 					.map(TransformFile::toDto)
-					.collect(Collectors.toList())
+                    .toList()
 			);
 			dto.setGalleryPhotos(ent.getFiles()
 					.stream()
 					.filter(file -> UploadType.ACCOUNT.equals(file.getUploadType()))
 					.map(TransformFile::toDto)
-					.collect(Collectors.toList())
+                    .toList()
 			);
 		}
 		if ( !ListUtils.isEmpty(ent.getTags()) ) {
@@ -198,7 +202,7 @@ public class TransformProfile {
 					ent.getTags()
 							.stream()
 							.map(TransformTag::toDto)
-							.collect(Collectors.toList())
+                            .toList()
 			);
 		}
 		return dto;
@@ -223,7 +227,7 @@ public class TransformProfile {
 	 * @return The transformed dto
 	 */
 	public static ProfileDto toDtoMin(ProfileDto dto, Account ent) {
-		dto = TransformBase.toDto(dto, ent);
+        dto.setId(ent.getId());
 		dto.setStatus(ent.getStatus());
 		dto.setBio(ent.getBio());
 		dto.setPhone(TransformPhone.toDto(ent.getPhone()));
@@ -260,14 +264,18 @@ public class TransformProfile {
 					.stream()
 					.map(TransformProfileQualification::toDto)
 					.sorted(Comparator.comparing(ProfileQualificationDto::getId))
-					.collect(Collectors.toList())
+                    .toList()
 			);
 		}
 		if ( !ListUtils.isEmpty(ent.getLanguages()) ) {
 			dto.setLanguages(new ArrayList<>(ent.getLanguages()));
 		}
 		if ( !ListUtils.isEmpty(ent.getAreaGroups()) ) {
-			dto.setAreaGroups(ent.getAreaGroups().stream().map(TransformAreaGroup::toDtoPublic).collect(Collectors.toList()));
+			dto.setAreaGroups(ent.getAreaGroups()
+                    .stream()
+                    .map(TransformAreaGroup::toDtoPublic)
+                    .toList()
+            );
 		}
 		if ( !ListUtils.isEmpty(ent.getFiles()) ) {
 			dto.setCv(ent.getFiles()
@@ -281,13 +289,13 @@ public class TransformProfile {
 					.stream()
 					.filter(file -> UploadType.LICENCE.equals(file.getUploadType()))
 					.map(TransformFile::toDto)
-					.collect(Collectors.toList())
+                    .toList()
 			);
 			dto.setGalleryPhotos(ent.getFiles()
 					.stream()
 					.filter(file -> UploadType.ACCOUNT.equals(file.getUploadType()))
 					.map(TransformFile::toDto)
-					.collect(Collectors.toList())
+                    .toList()
 			);
 		}
 		if ( !ListUtils.isEmpty(ent.getTags()) ) {
@@ -295,7 +303,7 @@ public class TransformProfile {
 				ent.getTags()
 					.stream()
 					.map(TransformTag::toDto)
-					.collect(Collectors.toList())
+                    .toList()
 			);
 		}
 		return dto;
@@ -312,7 +320,7 @@ public class TransformProfile {
 	public static Account copyFromDto(ProfileCreateDto dto, Account ent) {
 		var account = ent.toBuilder().build();
 		account.setPhone(TransformPhone.update(dto.getPhone(), ent.getPhone()));
-		if (!StringUtils.isEmpty(dto.getBio())) account.setBio(dto.getBio());
+		if (StringUtils.hasText(dto.getBio())) account.setBio(dto.getBio());
 		if (dto.getBirthday() != null) account.setBirthday(dto.getBirthday());
 		if (!ListUtils.isEmpty(dto.getLicenceTypes())) account.setLicenceTypes(new HashSet<>(dto.getLicenceTypes()));
 		if (!ListUtils.isEmpty(dto.getTypes())) account.setTypes(new HashSet<>(dto.getTypes()));
@@ -331,7 +339,7 @@ public class TransformProfile {
 			account.setAreaGroups(
 				dto.getAreaGroups()
 					.stream()
-					.map(ag -> TransformBase.fromDto(new AreaGroup(), ag))
+					.map(ag -> TransformAreaGroup.fromDto(ag, true))
 					.collect(Collectors.toSet())
 			);
 		}

@@ -5,13 +5,12 @@ import com.tnt.skipper.dto.business.profile.PhoneDto;
 import com.tnt.skipper.dto.business.profile.ProfileCreateDto;
 import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.model.account.Account;
-import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.repository.account.assoc.UserAccountAssocRepository;
 import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.service.register.RegisterService;
-import com.tnt.skipper.transform.TransformBase;
+import com.tnt.skipper.transform.TransformAreaGroup;
 import com.tnt.skipper.transform.TransformPhone;
 import com.tnt.skipper.transform.TransformProfile;
 import com.tnt.skipper.transform.general.TransformTag;
@@ -20,17 +19,17 @@ import com.tnt.skipper.validation.account.ProfileCreateBasicsValidation;
 import com.tnt.skipper.validation.account.ProfileCreateDetailsValidation;
 import com.tnt.skipper.validation.account.ProfileCreateLicenceValidation;
 import com.tnt.skipper.validation.account.ProfileCreatePhotosValidation;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 
-import javax.validation.ConstraintViolation;
-import javax.validation.Validator;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -138,7 +137,11 @@ public class ProfileListingFacade {
 		var userAccountAssoc = userAccountAssocRepository.findByUserId(user);
 		var account = userAccountAssoc.getAccount();
 
-		account.setBio(StringUtils.trimWhitespace(bio));
+		account.setBio(
+            Optional.ofNullable(bio)
+                .map(String::trim)
+                .orElse(null)
+        );
 		accountService.save(account);
 	}
 
@@ -169,7 +172,7 @@ public class ProfileListingFacade {
 		account.setAreaGroups(
 			areas
 				.stream()
-				.map(ag -> TransformBase.fromDto(new AreaGroup(), ag))
+				.map(ag -> TransformAreaGroup.fromDto(ag, true))
 				.collect(Collectors.toSet())
 		);
 		accountService.save(account);

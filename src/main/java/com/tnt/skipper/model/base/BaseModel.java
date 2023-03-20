@@ -2,13 +2,19 @@ package com.tnt.skipper.model.base;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.MappedSuperclass;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.Type;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 
-import javax.persistence.*;
+import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
@@ -26,14 +32,9 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @MappedSuperclass
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public class BaseModel implements Serializable {
+public abstract class BaseModel implements Serializable {
+    @Serial
     private static final long serialVersionUID = 1L;
-
-    @Id
-    @Type(type = "java.lang.Long")
-    @Column(name = "id", insertable = false, updatable = false)
-    @GeneratedValue(strategy = GenerationType.AUTO, generator = "SEQ_STORE")
-    protected Long id;
 
     @JsonIgnore
     @Enumerated(EnumType.STRING)
@@ -49,4 +50,6 @@ public class BaseModel implements Serializable {
     @LastModifiedDate
     @Column(name = "updated_at")
     protected LocalDateTime updatedAt;
+
+    public abstract Long getId();
 }

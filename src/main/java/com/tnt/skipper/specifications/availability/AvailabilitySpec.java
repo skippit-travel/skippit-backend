@@ -9,7 +9,7 @@ import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
 import org.springframework.data.jpa.domain.Specification;
 
-import javax.persistence.criteria.*;
+import jakarta.persistence.criteria.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;

@@ -1,13 +1,12 @@
 package com.tnt.skipper.model.email;
 
 import com.tnt.skipper.model.base.BaseModel;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.GenericGenerator;
+import lombok.Setter;
 
-import javax.persistence.*;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -15,23 +14,19 @@ import java.util.Set;
 /**
  * @author TnT
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "skp_email_template",
-		indexes = { @Index(columnList = "id", name = "email_template_id_idx") })
-@GenericGenerator(
-		name = "SEQ_STORE",
-		strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
-		parameters = {
-				@org.hibernate.annotations.Parameter(name = "sequence_name", value = "email_template_id_seq"),
-				@org.hibernate.annotations.Parameter(name = "initial_value", value = "1"),
-				@org.hibernate.annotations.Parameter(name = "increment_size", value = "1")
-		}
-)
+    indexes = { @Index(columnList = "id", name = "email_template_id_idx") })
 public class EmailTemplate extends BaseModel {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    @Column(name = "id", insertable = false, updatable = false)
+    protected Long id;
 
 	@Column
 	@Enumerated(EnumType.STRING)

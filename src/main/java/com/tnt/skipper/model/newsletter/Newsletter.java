@@ -2,18 +2,14 @@ package com.tnt.skipper.model.newsletter;
 
 import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.model.base.BaseModel;
-import com.vladmihalcea.hibernate.type.json.JsonBinaryType;
+import com.vladmihalcea.hibernate.type.json.JsonType;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.Parameter;
-import org.hibernate.annotations.*;
+import org.hibernate.annotations.Type;
 
-import javax.persistence.Entity;
-import javax.persistence.Index;
-import javax.persistence.Table;
-import javax.persistence.*;
 import java.util.List;
 
 /**
@@ -29,17 +25,12 @@ import java.util.List;
 	indexes = { @Index(columnList = "id", name = "skp_newsletter_id_idx") },
 	uniqueConstraints = { @UniqueConstraint(columnNames = "email", name = "skp_newsletter_unique_email") }
 )
-@GenericGenerator(
-	name = "SEQ_STORE",
-	strategy = "org.hibernate.id.enhanced.SequenceStyleGenerator",
-	parameters = {
-		@Parameter(name = "sequence_name", value = "newsletter_id_seq"),
-		@Parameter(name = "initial_value", value = "1"),
-		@Parameter(name = "increment_size", value = "1")
-	}
-)
-@TypeDef(name = "jsonb", typeClass = JsonBinaryType.class)
 public class Newsletter extends BaseModel {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    @Column(name = "id", insertable = false, updatable = false)
+    protected Long id;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "type")
@@ -48,7 +39,7 @@ public class Newsletter extends BaseModel {
 	@Column(name = "email")
 	private String email;
 
-	@Type(type = "jsonb")
+    @Type(JsonType.class)
 	@Column(name = "account_types", columnDefinition = "jsonb")
 	@Basic(fetch = FetchType.LAZY)
 	private List<AccountType> accountTypes;
