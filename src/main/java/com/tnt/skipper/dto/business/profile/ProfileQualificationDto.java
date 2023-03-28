@@ -7,6 +7,9 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.io.Serial;
+import java.io.Serializable;
+
 /**
  * @author TnT
  */
@@ -15,7 +18,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder(toBuilder = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public class ProfileQualificationDto {
+public class ProfileQualificationDto implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 1L;
+
 	protected Long id;
 	private QualificationDto qualification;
 	private String other;
