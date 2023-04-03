@@ -51,13 +51,19 @@ public class PublicAvailabilityRest {
     public ResponseEntity<Object> get(@RequestParam("account") Long id) {
 
         Account account = accountService.findOne(id);
+        if (account == null) {
+            return ResponseEntity
+                    .ok()
+                    .build();
+        }
+
         List<AvailabilityItemDto> availabilityItems = account
                 .getAvailabilityConfig()
                 .getAvailabilities()
                 .stream()
                 .flatMap(availability -> availability.getItems().stream())
                 .map(TransformAvailabilityItem::toDto)
-                .collect(Collectors.toList());
+                .toList();
 
         return ResponseEntity.ok(availabilityItems);
     }
