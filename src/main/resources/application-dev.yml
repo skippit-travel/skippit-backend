@@ -93,6 +93,7 @@ skippit:
     oauth-url: /oauth
     api-url: /api
     admin-url: /api/admin
+    authentication-url: /authentication
   web:
     domain: http://local.skippit.com
     paths:

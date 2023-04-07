@@ -76,17 +76,17 @@ skippit:
       facebook:
         app-id: 2610008309296258
         app-secret: 658acd38d9b6790b7f53671b2d771c33
-        callback: https://skippit.herokuapp.com
+        callback: https://skippit.travel
       twitter:
         consumer-key: Yxve5K45Gttl2Vgan5Ht5l9xU
         consumer-secret: GQjPWE0iYdRLudeyet8eyukXKDcSExRjwCt8V60QT9Pghovfyo
-        login-callback: https://skippit.herokuapp.com//auth/login/twitter
-        link-callback: https://skippit.herokuapp.com//auth/link/twitter
+        login-callback: https://skippit.travel/auth/login/twitter
+        link-callback: https://skippit.travel/auth/link/twitter
       google:
         consumer-id: 917568365304-lsl48p07l8hn6pkdv2apmmfcke42uv4l.apps.googleusercontent.com
         consumer-secret: tmzAxRdTl88M9S1K849G-Iwz
-        login-callback: https://skippit.herokuapp.com//auth/login/google
-        link-callback: https://skippit.herokuapp.com//auth/link/google
+        login-callback: https://skippit.travel/auth/login/google
+        link-callback: https://skippit.travel/auth/link/google
   paths:
     upload:
       docs: /web-pub/skippit/uploads/docs
@@ -97,6 +97,7 @@ skippit:
     oauth-url: /oauth
     api-url: /api
     admin-url: /api/admin
+    authentication-url: /authentication
   web:
     domain: skippit.travel
     paths:
