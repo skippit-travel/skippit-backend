@@ -97,6 +97,7 @@ public class SecurityConfig {
 
                 .requestMatchers("/api/newsletter/**").permitAll()
                 .requestMatchers("/api/search/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/yachts/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/profiles/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/media/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/commons/**").permitAll()
