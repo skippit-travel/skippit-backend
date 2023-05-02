@@ -83,8 +83,8 @@ skippit:
         login-callback: https://stg.skippit.travel/auth/login/twitter
         link-callback: https://stg.skippit.travel/auth/link/twitter
       google:
-        consumer-id: 917568365304-lsl48p07l8hn6pkdv2apmmfcke42uv4l.apps.googleusercontent.com
-        consumer-secret: tmzAxRdTl88M9S1K849G-Iwz
+        consumer-id: 180476404263-e70hnhu5hprieqag3qnbvs55sm3aq12l.apps.googleusercontent.com
+        consumer-secret: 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
         login-callback: https://stg.skippit.travel/auth/login/google
         link-callback: https://stg.skippit.travel/auth/link/google
   paths:
