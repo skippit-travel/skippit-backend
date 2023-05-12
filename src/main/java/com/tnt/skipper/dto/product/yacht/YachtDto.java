@@ -38,7 +38,7 @@ public class YachtDto extends BaseModelDto {
     private Integer cabins;
     private Integer bathrooms;
     private Integer minNumberOfPersons;
-    private Integer maxNumberOfPersosn;
+    private Integer maxNumberOfPersons;
 
     // Other
     private BaseDto base;

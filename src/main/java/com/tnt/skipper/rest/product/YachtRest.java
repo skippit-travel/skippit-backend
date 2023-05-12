@@ -48,7 +48,7 @@ public class YachtRest {
                 .cabins(8)
                 .bathrooms(2)
                 .minNumberOfPersons(2)
-                .maxNumberOfPersosn(8)
+                .maxNumberOfPersons(8)
 
                 .base(getBase())
                 .images(getImages())
