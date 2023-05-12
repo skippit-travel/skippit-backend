@@ -7,7 +7,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.scheduling.quartz.SchedulerFactoryBean;
 
 import java.util.TimeZone;
 
@@ -50,19 +49,4 @@ public class NausysSyncCommonsScheduler {
 				)
                 .build();
     }
-
-//    @Bean(name = "NausysSyncCommonsScheduler.scheduler")
-//    public Scheduler scheduler(
-//            @Qualifier("NausysSyncCommonsScheduler.trigger") Trigger trigger,
-//            @Qualifier("NausysSyncCommonsScheduler.jobDetail") JobDetail job,
-//            SchedulerFactoryBean factory
-//    ) throws SchedulerException {
-//        logger.debug("Getting a handle to the Scheduler");
-//        Scheduler scheduler = factory.getScheduler();
-//        scheduler.deleteJob(job.getKey());
-//        scheduler.scheduleJob(job, trigger);
-//        logger.debug("Starting Scheduler threads");
-//        scheduler.start();
-//        return scheduler;
-//    }
 }
