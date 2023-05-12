@@ -104,6 +104,9 @@ skippit:
       verify-email: /auth/verify
       forgot-password-change: /auth/forgot/change
       newsletter-unsubscribe: /newsletter/unsubscribe
+  nausys:
+    scheduler:
+      enabled: true
 
 braintree:
   merchant-id: 23q4gcy4x4kht53t
