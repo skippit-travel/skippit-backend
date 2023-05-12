@@ -22,11 +22,12 @@ import java.time.LocalTime;
 })
 public class Yacht extends BaseModel {
 
-    @Id
-    @Column
-    @GeneratedValue(strategy = GenerationType.SEQUENCE)
-    protected Long id;
+//    @Id
+//    @Column
+//    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+//    protected Long id;
 
+    @Id
     private Long nausysId;
     private String name;
 
@@ -71,6 +72,6 @@ public class Yacht extends BaseModel {
 
     @Override
     public Long getId() {
-        return id;
+        return nausysId;
     }
 }

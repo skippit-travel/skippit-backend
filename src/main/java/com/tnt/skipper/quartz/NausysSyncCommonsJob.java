@@ -1,0 +1,48 @@
+package com.tnt.skipper.quartz;
+
+import com.tnt.skipper.nausys.service.NausysFacade;
+import org.quartz.DisallowConcurrentExecution;
+import org.quartz.Job;
+import org.quartz.JobExecutionContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+@Component
+@DisallowConcurrentExecution
+public class NausysSyncCommonsJob implements Job {
+    private final Logger logger = LoggerFactory.getLogger(getClass());
+
+    // Constructor injection does not work properly inside Job
+    @Autowired
+    private NausysFacade nausysFacade;
+
+    /**
+     * Default constructor, needed by quartz to work.
+     */
+    public NausysSyncCommonsJob() {
+        // Default constructor, needed by quartz to work
+    }
+
+    /**
+     * @param context JobExecutionContext
+     */
+    @Override
+    public void execute(JobExecutionContext context) {
+        logger.info("Job ** {} ** starting @ {}", context.getJobDetail().getKey().getName(), context.getFireTime());
+        nausysFacade.syncCharterBases();
+        nausysFacade.syncCharterCompanies();
+        nausysFacade.syncCountries();
+        nausysFacade.syncCountryStates();
+        nausysFacade.syncLocations();
+        nausysFacade.syncRegions();
+        nausysFacade.syncYachtBuilders();
+        nausysFacade.syncYachtCategories();
+        nausysFacade.syncYachtModels();
+        nausysFacade.syncEquipment();
+        nausysFacade.syncEquipmentCategories();
+        nausysFacade.syncYachts();
+        logger.info("Job ** {} ** completed.  Next job scheduled @ {}", context.getJobDetail().getKey().getName(), context.getNextFireTime());
+    }
+}
