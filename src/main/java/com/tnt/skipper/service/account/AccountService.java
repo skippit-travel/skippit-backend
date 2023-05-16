@@ -1,6 +1,6 @@
 package com.tnt.skipper.service.account;
 
-import com.tnt.skipper.security.AuthUser;
+import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.dto.business.profile.ProfileTeaserDto;
 import com.tnt.skipper.dto.filters.PageFilters;
 import com.tnt.skipper.dto.filters.SearchFilters;

@@ -1,7 +1,7 @@
 package com.tnt.skipper.rest.business.listing;
 
-import com.tnt.skipper.security.AuthUser;
-import com.tnt.skipper.security.CurrentUser;
+import com.tnt.skipper.security.model.AuthUser;
+import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.dto.business.profile.ProfileEditDto;
 import com.tnt.skipper.service.listing.ProfileListingFacade;
 import com.tnt.skipper.validation.account.*;

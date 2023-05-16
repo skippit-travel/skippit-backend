@@ -1,7 +1,7 @@
 package com.tnt.skipper.rest.profiles;
 
-import com.tnt.skipper.security.AuthUser;
-import com.tnt.skipper.security.CurrentUser;
+import com.tnt.skipper.security.model.AuthUser;
+import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.dto.business.profile.UserInfoDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.service.account.AccountService;

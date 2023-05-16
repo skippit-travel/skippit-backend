@@ -1,6 +1,6 @@
 package com.tnt.skipper.security.utils;
 
-import com.tnt.skipper.security.jwt.JwtParserFactory;
+import com.tnt.skipper.security.model.jwt.JwtParserFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 

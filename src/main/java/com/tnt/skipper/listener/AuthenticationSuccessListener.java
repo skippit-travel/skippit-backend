@@ -1,7 +1,7 @@
 package com.tnt.skipper.listener;
 
-import com.tnt.skipper.config.oauth.authserver.AuthUser;
 import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.service.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationListener;
@@ -34,15 +34,14 @@ public class AuthenticationSuccessListener implements ApplicationListener<Authen
 	@Override
 	public void onApplicationEvent(AuthenticationSuccessEvent event) {
 		if (
-				event.getAuthentication() instanceof  UsernamePasswordAuthenticationToken &&
-				event.getAuthentication().getPrincipal() instanceof AuthUser
+				event.getAuthentication() instanceof UsernamePasswordAuthenticationToken authentication &&
+                authentication.getPrincipal() instanceof AuthUser authUser
 		) {
-			AuthUser user = (AuthUser) event.getAuthentication().getPrincipal();
-			User dbUser = userService.findOne(user.getId());
+            User user = userService.findOne(authUser.getId());
 			ZonedDateTime insertedAt = ZonedDateTime.ofInstant(Instant.ofEpochMilli(event.getTimestamp()), ZoneId.of("UTC"));
-			if ( dbUser != null ) {
-				dbUser.setLastLogin(insertedAt);
-				userService.save(dbUser);
+			if ( user != null ) {
+				user.setLastLogin(insertedAt);
+				userService.save(user);
 			}
 		}
 	}

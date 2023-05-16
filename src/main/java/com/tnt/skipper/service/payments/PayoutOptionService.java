@@ -1,6 +1,6 @@
 package com.tnt.skipper.service.payments;
 
-import com.tnt.skipper.security.AuthUser;
+import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.dto.payments.PayoutOptionDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.payments.PayoutOption;

@@ -11,11 +11,9 @@ import org.springframework.lang.Nullable;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
 
 /**
  *
@@ -38,7 +36,7 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
 
     /**
      *
-     * @return
+     * @return R
      */
     public R getRepo() {
         return repo;
@@ -46,45 +44,25 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
 
     /**
      *
-     * @param rec
-     * @return
+     * @param rec T
+     * @return T
      */
     public T save(T rec) {
-
-        if ( rec.getId() == null ) {
-            rec.setInsertedAt(LocalDateTime.now());
-            rec.setUpdatedAt(LocalDateTime.now());
-        }
-        else {
-            rec.setUpdatedAt(LocalDateTime.now());
-        }
-
         return repo.save(rec);
     }
 
     /**
      *
-     * @param recs
-     * @return
+     * @param recs Iterable<T>
+     * @return List<T>
      */
-    public Iterable<T> save(Iterable<T> recs) {
-
-        recs.forEach(r -> {
-            if ( r.getId() == null ) {
-                r.setInsertedAt(LocalDateTime.now());
-                r.setUpdatedAt(LocalDateTime.now());
-            }
-            else {
-                r.setUpdatedAt(LocalDateTime.now());
-            }
-        });
-
+    public List<T> save(Iterable<T> recs) {
         return repo.saveAll(recs);
     }
 
     /**
      *
-     * @param id
+     * @param id Long
      */
     public void delete(Long id) {
 //        repo.delete(id);
@@ -93,7 +71,7 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
 
 	/**
 	 *
-	 * @param ids
+	 * @param ids List<Long>
 	 */
 	public void delete(List<Long> ids) {
 		repo.markDeleted(ids);
@@ -101,7 +79,7 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
 
     /**
      *
-     * @param rec
+     * @param rec T
      */
     public void delete(T rec) {
 //        repo.delete(rec);
@@ -110,7 +88,7 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
 
     /**
      *
-     * @param recs
+     * @param recs List<T>
      */
     public void deleteRecords(List<T> recs) {
 //        repo.delete(recs);
@@ -120,8 +98,8 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
     /**
      * Find one record by id
      *
-     * @param id
-     * @return
+     * @param id Long
+     * @return T
      */
     public T findOne(Long id) {
         return repo.findById(id).orElse(null);
@@ -129,8 +107,8 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
 
     /**
      *
-     * @param specs
-     * @return
+     * @param specs Specification<T>
+     * @return Optional<T>
      */
     public Optional<T> findOne(@Nullable Specification<T> specs) {
         return repo.findOne(specs);
@@ -139,16 +117,26 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
     /**
      * Return all records
      *
-     * @return
+     * @return List<T>
      */
     public List<T> findAll() {
-        return StreamSupport.stream(repo.findAll().spliterator(), false).collect(Collectors.toList());
+        return repo.findAll();
+    }
+
+    /**
+     * Return all records by ids
+     *
+     * @param ids Long
+     * @return List<T>
+     */
+    public List<T> findAllById(Iterable<Long> ids) {
+        return repo.findAllById(ids);
     }
 
     /**
      *
-     * @param var1
-     * @return
+     * @param var1 Specification<T>
+     * @return List<T>
      */
     public List<T> findAll(@Nullable Specification<T> var1) {
         return repo.findAll(var1);
@@ -156,9 +144,9 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
 
     /**
      *
-     * @param var1
-     * @param var2
-     * @return
+     * @param var1 Specification<T>
+     * @param var2 Pageable
+     * @return Page<T>
      */
     public Page<T> findAll(@Nullable Specification<T> var1, Pageable var2) {
         return repo.findAll(var1, var2);
@@ -166,9 +154,9 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
 
     /**
      *
-     * @param var1
-     * @param var2
-     * @return
+     * @param var1 Specification<T>
+     * @param var2 Sort
+     * @return List<T>
      */
     public List<T> findAll(@Nullable Specification<T> var1, Sort var2) {
         return repo.findAll(var1, var2);
@@ -176,8 +164,8 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
 
     /**
      *
-     * @param status
-     * @return
+     * @param status Status
+     * @return List<T>
      */
     public List<T> findAllByStatus(Status status) {
         return repo.findAllByStatus(status);

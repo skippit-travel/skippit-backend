@@ -1,15 +1,16 @@
 package com.tnt.skipper.model.product;
 
 import com.tnt.skipper.model.base.BaseModel;
+import com.tnt.skipper.model.user.User;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -18,7 +19,8 @@ import java.time.LocalTime;
 @AllArgsConstructor
 @Entity
 @Table(name = "skp_yacht", indexes = {
-        @Index(columnList = "id", name = "yacht_id_idx")
+//        @Index(columnList = "id", name = "yacht_id_idx"),
+        @Index(columnList = "nausys_id", name = "yacht_nausys_id_idx")
 })
 public class Yacht extends BaseModel {
 
@@ -28,6 +30,7 @@ public class Yacht extends BaseModel {
 //    protected Long id;
 
     @Id
+    @Column(name = "nausys_id")
     private Long nausysId;
     private String name;
 
@@ -69,6 +72,14 @@ public class Yacht extends BaseModel {
 
     private String mainImage;
 //    private List<String> images;
+
+    @ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "skp_yacht_equipment_assoc",
+            joinColumns = @JoinColumn(name = "yacht_fk", referencedColumnName = "nausys_id"),
+            inverseJoinColumns = @JoinColumn(name = "equipment_fk", referencedColumnName = "nausys_id")
+    )
+    private List<Equipment> equipment;
 
     @Override
     public Long getId() {

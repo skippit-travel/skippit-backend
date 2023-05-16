@@ -2,8 +2,8 @@ package com.tnt.skipper.rest.admin.email;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeType;
-import com.tnt.skipper.security.AuthUser;
-import com.tnt.skipper.security.CurrentUser;
+import com.tnt.skipper.security.model.AuthUser;
+import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.dto.email.EmailTemplateTestDto;
 import com.tnt.skipper.model.email.EmailTemplate;
 import com.tnt.skipper.service.email.EmailService;

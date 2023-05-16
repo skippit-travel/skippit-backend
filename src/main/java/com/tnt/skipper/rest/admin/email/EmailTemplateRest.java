@@ -1,7 +1,7 @@
 package com.tnt.skipper.rest.admin.email;
 
-import com.tnt.skipper.security.AuthUser;
-import com.tnt.skipper.security.CurrentUser;
+import com.tnt.skipper.security.model.AuthUser;
+import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.dto.email.EmailTemplateDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.email.EmailTemplate;

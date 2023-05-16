@@ -1,7 +1,7 @@
 package com.tnt.skipper.rest.admin;
 
-import com.tnt.skipper.security.AuthUser;
-import com.tnt.skipper.security.CurrentUser;
+import com.tnt.skipper.security.model.AuthUser;
+import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.dto.validation.ErrorDto;
 import com.tnt.skipper.model.general.Tag;

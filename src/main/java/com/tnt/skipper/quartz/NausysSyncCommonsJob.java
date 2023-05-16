@@ -32,7 +32,6 @@ public class NausysSyncCommonsJob implements Job {
     public void execute(JobExecutionContext context) {
         logger.info("Job ** {} ** starting @ {}", context.getJobDetail().getKey().getName(), context.getFireTime());
         nausysFacade.syncCharterBases();
-        nausysFacade.syncCharterCompanies();
         nausysFacade.syncCountries();
         nausysFacade.syncCountryStates();
         nausysFacade.syncLocations();
@@ -40,8 +39,11 @@ public class NausysSyncCommonsJob implements Job {
         nausysFacade.syncYachtBuilders();
         nausysFacade.syncYachtCategories();
         nausysFacade.syncYachtModels();
-        nausysFacade.syncEquipment();
+
         nausysFacade.syncEquipmentCategories();
+        nausysFacade.syncEquipment();
+
+        nausysFacade.syncCharterCompanies();
         nausysFacade.syncYachts();
         logger.info("Job ** {} ** completed.  Next job scheduled @ {}", context.getJobDetail().getKey().getName(), context.getNextFireTime());
     }

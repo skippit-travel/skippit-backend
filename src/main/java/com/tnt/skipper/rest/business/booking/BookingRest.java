@@ -1,7 +1,7 @@
 package com.tnt.skipper.rest.business.booking;
 
-import com.tnt.skipper.security.AuthUser;
-import com.tnt.skipper.security.CurrentUser;
+import com.tnt.skipper.security.model.AuthUser;
+import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.dto.order.OrderDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.order.Order;

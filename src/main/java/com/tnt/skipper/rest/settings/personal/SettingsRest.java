@@ -1,14 +1,14 @@
 package com.tnt.skipper.rest.settings.personal;
 
-import com.tnt.skipper.security.AuthUser;
-import com.tnt.skipper.security.CurrentUser;
+import com.tnt.skipper.security.model.AuthUser;
+import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.dto.SettingsDto;
 import com.tnt.skipper.dto.auth.ChangePasswordDto;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
-import com.tnt.skipper.security.AuthenticationError;
-import com.tnt.skipper.security.AuthenticationResponse;
-import com.tnt.skipper.security.AuthenticationService;
+import com.tnt.skipper.security.model.AuthenticationError;
+import com.tnt.skipper.security.model.AuthenticationResponse;
+import com.tnt.skipper.security.service.AuthenticationService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
 import com.tnt.skipper.transform.TransformUser;

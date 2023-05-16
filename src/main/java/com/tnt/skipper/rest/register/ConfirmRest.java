@@ -2,9 +2,9 @@ package com.tnt.skipper.rest.register;
 
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.security.AuthenticationError;
-import com.tnt.skipper.security.AuthenticationResponse;
-import com.tnt.skipper.security.AuthenticationService;
+import com.tnt.skipper.security.model.AuthenticationError;
+import com.tnt.skipper.security.model.AuthenticationResponse;
+import com.tnt.skipper.security.service.AuthenticationService;
 import com.tnt.skipper.service.user.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

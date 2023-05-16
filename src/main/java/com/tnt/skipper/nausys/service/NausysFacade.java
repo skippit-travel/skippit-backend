@@ -1,9 +1,13 @@
 package com.tnt.skipper.nausys.service;
 
-import com.tnt.skipper.model.product.Yacht;
+import com.tnt.skipper.model.product.*;
 import com.tnt.skipper.nausys.dto.*;
 import com.tnt.skipper.nausys.util.NausysApi;
+import com.tnt.skipper.nausys.util.transform.TransformCharterCompany;
+import com.tnt.skipper.nausys.util.transform.TransformEquipment;
 import com.tnt.skipper.nausys.util.transform.TransformYacht;
+import com.tnt.skipper.service.product.CharterCompanyService;
+import com.tnt.skipper.service.product.EquipmentService;
 import com.tnt.skipper.service.product.YachtService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,9 +19,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 public class NausysFacade {
@@ -29,14 +31,20 @@ public class NausysFacade {
     private final RestTemplate restTemplate = new RestTemplate();
 
     private final YachtService yachtService;
+    private final EquipmentService equipmentService;
+    private final CharterCompanyService charterCompanyService;
 
     /**
      * Constructor
      */
     public NausysFacade(
-            YachtService yachtService
+            YachtService yachtService,
+            EquipmentService equipmentService,
+            CharterCompanyService charterCompanyService
     ) {
         this.yachtService = yachtService;
+        this.equipmentService = equipmentService;
+        this.charterCompanyService = charterCompanyService;
 
         headers.setContentType(MediaType.APPLICATION_JSON);
         try {
@@ -52,12 +60,6 @@ public class NausysFacade {
         NAUSYS_RestCharterBaseList bases = restTemplate
                 .postForObject(NausysApi.CHARTER_BASES_URL, request, NAUSYS_RestCharterBaseList.class);
         logger.info("Finished charterBases sync");
-    }
-
-    public void syncCharterCompanies() {
-        NAUSYS_RestCharterCompanyList companies = restTemplate
-                .postForObject(NausysApi.CHARTER_COMPANIES_URL, request, NAUSYS_RestCharterCompanyList.class);
-        logger.info("Finished charterCompanies sync");
     }
 
     public void syncCountries() {
@@ -102,29 +104,79 @@ public class NausysFacade {
         logger.info("Finished yachtModels sync");
     }
 
+    public void syncEquipmentCategories() {
+        List<EquipmentCategory> equipmentCategories = Optional.ofNullable(
+                    restTemplate.postForObject(NausysApi.EQUIPMENT_CATEGORIES_URL, request, NAUSYS_RestEquipmentCategoryList.class)
+                )
+                .map(NAUSYS_RestEquipmentCategoryList::getEquipmentCategories)
+                .stream()
+                .flatMap(Collection::stream)
+                .map(TransformEquipment::fromNausys)
+                .toList();
+
+        equipmentService.saveCategories(equipmentCategories);
+        logger.info("Finished equipmentCategories sync");
+    }
+
     public void syncEquipment() {
-        NAUSYS_RestEquipmentList equipment = restTemplate
-                .postForObject(NausysApi.EQUIPMENT_URL, request, NAUSYS_RestEquipmentList.class);
+        List<Equipment> equipment = Optional.ofNullable(restTemplate.postForObject(NausysApi.EQUIPMENT_URL, request, NAUSYS_RestEquipmentList.class))
+                .map(NAUSYS_RestEquipmentList::getEquipment)
+                .stream()
+                .flatMap(Collection::stream)
+                .map(TransformEquipment::fromNausys)
+                .toList();
+
+        equipmentService.saveEquipment(equipment);
         logger.info("Finished equipment sync");
     }
 
-    public void syncEquipmentCategories() {
-        NAUSYS_RestEquipmentCategoryList equipmentCategories = restTemplate
-                .postForObject(NausysApi.EQUIPMENT_CATEGORIES_URL, request, NAUSYS_RestEquipmentCategoryList.class);
-        logger.info("Finished yachtModels sync");
+    public void syncCharterCompanies() {
+        List<CharterCompany> companies = Optional.ofNullable(restTemplate
+                .postForObject(NausysApi.CHARTER_COMPANIES_URL, request, NAUSYS_RestCharterCompanyList.class)
+        )
+                .map(NAUSYS_RestCharterCompanyList::getCompanies)
+                .stream()
+                .flatMap(Collection::stream)
+                .map(TransformCharterCompany::fromNausys)
+                .toList();
+
+        charterCompanyService.save(companies);
+        logger.info("Finished charterCompanies sync");
     }
 
     public void syncYachts() {
-        Map<String, Object> params = new HashMap<>();
-        params.put("charterCompanyId", 102701);
+        charterCompanyService.findAll()
+                .stream()
+                .map(CharterCompany::getId)
+                .forEach(companyId -> {
+                    Map<String, Object> params = new HashMap<>();
+                    params.put("charterCompanyId", companyId);
 
-        List<Yacht> yachts = restTemplate
-                .postForObject(NausysApi.YACHTS_URL, request, NAUSYS_RestYachtList.class, params)
-                .getYachts().stream()
-                .map(TransformYacht::fromNausys)
-                .toList();
+                    List<NAUSYS_RestYacht> yachtList = Optional.ofNullable(restTemplate
+                                    .postForObject(NausysApi.YACHTS_URL, request, NAUSYS_RestYachtList.class, params)
+                            )
+                            .map(NAUSYS_RestYachtList::getYachts)
+                            .stream()
+                            .flatMap(Collection::stream)
+                            .toList();
 
-        yachtService.save(yachts);
+                    List<Yacht> yachts = yachtList
+                            .stream()
+                            .map(TransformYacht::fromNausys)
+                            .toList();
+
+                    List<YachtEquipmentAssoc> equipmentAssocs = yachtList
+                            .stream()
+                            .flatMap(yacht ->
+                                    yacht.getStandardYachtEquipment().stream()
+                                            .map(equipment -> TransformEquipment.fromNausys(yacht.getId(), equipment))
+                            )
+                            .toList();
+
+                    yachtService.save(yachts);
+                    yachtService.saveEquipment(equipmentAssocs);
+                });
+
         logger.info("Finished yachts sync");
     }
 }

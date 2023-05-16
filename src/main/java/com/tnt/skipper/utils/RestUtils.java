@@ -1,6 +1,6 @@
 package com.tnt.skipper.utils;
 
-import com.tnt.skipper.security.AuthUser;
+import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.model.role.PermissionEnum;
 
 /**

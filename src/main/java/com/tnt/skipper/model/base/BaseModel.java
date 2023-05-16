@@ -2,10 +2,7 @@ package com.tnt.skipper.model.base;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import jakarta.persistence.Column;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.MappedSuperclass;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -13,6 +10,7 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -32,6 +30,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @MappedSuperclass
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
+@EntityListeners(AuditingEntityListener.class)
 public abstract class BaseModel implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
@@ -50,6 +49,16 @@ public abstract class BaseModel implements Serializable {
     @LastModifiedDate
     @Column(name = "updated_at")
     protected LocalDateTime updatedAt;
+
+//    @CreatedBy
+//    @ManyToOne(cascade = {CascadeType.DETACH})
+//    @JoinColumn(name = "inserted_by")
+//    protected User insertedBy;
+//
+//    @LastModifiedBy
+//    @ManyToOne(cascade = {CascadeType.DETACH})
+//    @JoinColumn(name = "updated_by")
+//    protected User updatedBy;
 
     public abstract Long getId();
 }

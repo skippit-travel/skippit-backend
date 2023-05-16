@@ -2,12 +2,12 @@ package com.tnt.skipper.security.rest;
 
 import com.tnt.skipper.model.user.RefreshToken;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.security.AuthenticationError;
-import com.tnt.skipper.security.AuthenticationResponse;
-import com.tnt.skipper.security.AuthenticationService;
-import com.tnt.skipper.security.jwt.JwtRequestDto;
-import com.tnt.skipper.security.jwt.RefreshRequestDto;
-import com.tnt.skipper.security.jwt.TokenProvider;
+import com.tnt.skipper.security.model.AuthenticationError;
+import com.tnt.skipper.security.model.AuthenticationResponse;
+import com.tnt.skipper.security.service.AuthenticationService;
+import com.tnt.skipper.security.model.jwt.JwtRequestDto;
+import com.tnt.skipper.security.model.jwt.RefreshRequestDto;
+import com.tnt.skipper.security.model.jwt.TokenProvider;
 import com.tnt.skipper.security.utils.AccessTokenUtils;
 import com.tnt.skipper.service.user.RefreshTokenService;
 import org.springframework.beans.factory.annotation.Autowired;
