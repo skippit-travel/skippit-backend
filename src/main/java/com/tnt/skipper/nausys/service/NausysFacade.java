@@ -6,8 +6,10 @@ import com.tnt.skipper.nausys.util.NausysApi;
 import com.tnt.skipper.nausys.util.transform.TransformCharterCompany;
 import com.tnt.skipper.nausys.util.transform.TransformEquipment;
 import com.tnt.skipper.nausys.util.transform.TransformYacht;
+import com.tnt.skipper.nausys.util.transform.TransformYachtModel;
 import com.tnt.skipper.service.product.CharterCompanyService;
 import com.tnt.skipper.service.product.EquipmentService;
+import com.tnt.skipper.service.product.YachtModelService;
 import com.tnt.skipper.service.product.YachtService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +34,7 @@ public class NausysFacade {
 
     private final YachtService yachtService;
     private final EquipmentService equipmentService;
+    private final YachtModelService yachtModelService;
     private final CharterCompanyService charterCompanyService;
 
     /**
@@ -40,10 +43,12 @@ public class NausysFacade {
     public NausysFacade(
             YachtService yachtService,
             EquipmentService equipmentService,
+            YachtModelService yachtModelService,
             CharterCompanyService charterCompanyService
     ) {
         this.yachtService = yachtService;
         this.equipmentService = equipmentService;
+        this.yachtModelService = yachtModelService;
         this.charterCompanyService = charterCompanyService;
 
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -86,21 +91,46 @@ public class NausysFacade {
         logger.info("Finished regions sync");
     }
 
-    public void syncYachtBuilders() {
-        NAUSYS_RestYachtBuilderList builders = restTemplate
-                .postForObject(NausysApi.YACHT_BUILDERS_URL, request, NAUSYS_RestYachtBuilderList.class);
-        logger.info("Finished yachtBuilders sync");
-    }
-
     public void syncYachtCategories() {
-        NAUSYS_RestYachtCategoryList categories = restTemplate
-                .postForObject(NausysApi.YACHT_CATEGORIES_URL, request, NAUSYS_RestYachtCategoryList.class);
+        List<YachtCategory> categories = Optional.ofNullable(restTemplate
+                .postForObject(NausysApi.YACHT_CATEGORIES_URL, request, NAUSYS_RestYachtCategoryList.class)
+        )
+                .map(NAUSYS_RestYachtCategoryList::getCategories)
+                .stream()
+                .flatMap(Collection::stream)
+                .map(TransformYachtModel::fromNausys)
+                .toList();
+
+        yachtModelService.saveCategories(categories);
         logger.info("Finished yachtCategories sync");
     }
 
+    public void syncYachtBuilders() {
+        List<YachtBuilder> builders = Optional.ofNullable(restTemplate
+                .postForObject(NausysApi.YACHT_BUILDERS_URL, request, NAUSYS_RestYachtBuilderList.class)
+        )
+                .map(NAUSYS_RestYachtBuilderList::getBuilders)
+                .stream()
+                .flatMap(Collection::stream)
+                .map(TransformYachtModel::fromNausys)
+                .toList();
+
+        yachtModelService.saveBuilders(builders);
+        logger.info("Finished yachtBuilders sync");
+    }
+
+
     public void syncYachtModels() {
-        NAUSYS_RestYachtModelList models = restTemplate
-                .postForObject(NausysApi.YACHT_MODELS_URL, request, NAUSYS_RestYachtModelList.class);
+        List<YachtModel> models = Optional.ofNullable(restTemplate
+                .postForObject(NausysApi.YACHT_MODELS_URL, request, NAUSYS_RestYachtModelList.class)
+        )
+                .map(NAUSYS_RestYachtModelList::getModels)
+                .stream()
+                .flatMap(Collection::stream)
+                .map(TransformYachtModel::fromNausys)
+                .toList();
+
+        yachtModelService.saveModels(models);
         logger.info("Finished yachtModels sync");
     }
 
@@ -173,7 +203,7 @@ public class NausysFacade {
                             )
                             .toList();
 
-                    yachtService.save(yachts);
+                    yachtService.saveYachts(yachts);
                     yachtService.saveEquipment(equipmentAssocs);
                 });
 

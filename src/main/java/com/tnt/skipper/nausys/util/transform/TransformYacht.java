@@ -22,9 +22,6 @@ public class TransformYacht {
                 .status(Status.ACTIVE)
                 .nausysId(dto.getId())
                 .name(dto.getName())
-                .modelId(dto.getYachtModelId())
-//                .beam()
-//                .length()
                 .draught(dto.getDraft())
                 .enginePower(dto.getEnginePower())
                 .sailTypeId(dto.getSailTypeId())
@@ -40,6 +37,7 @@ public class TransformYacht {
                 .checkInDay(dto.getCheckInPeriods().get(0).getCheckInDay())
                 .checkOutDay(dto.getCheckInPeriods().get(0).getCheckOutDay())
                 .mainImage(dto.getMainPictureUrl())
+                .model(TransformYachtModel.get(dto.getYachtModelId()))
                 .build();
     }
 }

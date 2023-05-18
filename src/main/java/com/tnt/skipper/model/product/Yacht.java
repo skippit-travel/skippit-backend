@@ -1,16 +1,16 @@
 package com.tnt.skipper.model.product;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.user.User;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 @Getter
 @Setter
@@ -37,7 +37,6 @@ public class Yacht extends BaseModel {
     //
     // Yacht Model properties
     // ======================
-    private Long modelId;
 
     // aka width
     private Float beam;
@@ -72,6 +71,10 @@ public class Yacht extends BaseModel {
 
     private String mainImage;
 //    private List<String> images;
+
+    @ManyToOne
+    @JoinColumn(name = "model_fk")
+    private YachtModel model;
 
     @ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
     @JoinTable(

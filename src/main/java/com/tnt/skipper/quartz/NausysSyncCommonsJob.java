@@ -36,8 +36,10 @@ public class NausysSyncCommonsJob implements Job {
         nausysFacade.syncCountryStates();
         nausysFacade.syncLocations();
         nausysFacade.syncRegions();
-        nausysFacade.syncYachtBuilders();
+
+
         nausysFacade.syncYachtCategories();
+        nausysFacade.syncYachtBuilders();
         nausysFacade.syncYachtModels();
 
         nausysFacade.syncEquipmentCategories();
