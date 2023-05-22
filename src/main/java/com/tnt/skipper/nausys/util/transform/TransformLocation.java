@@ -1,0 +1,65 @@
+package com.tnt.skipper.nausys.util.transform;
+
+import com.tnt.skipper.model.base.Status;
+import com.tnt.skipper.model.product.Country;
+import com.tnt.skipper.model.product.Location;
+import com.tnt.skipper.model.product.Region;
+import com.tnt.skipper.nausys.dto.NAUSYS_RestCountry;
+import com.tnt.skipper.nausys.dto.NAUSYS_RestLocation;
+import com.tnt.skipper.nausys.dto.NAUSYS_RestRegion;
+
+public class TransformLocation {
+
+    /**
+     * Private constructor to hide the public implicit one
+     */
+    private TransformLocation() {}
+
+    public static Country getCountry(Long id) {
+        return Country.builder()
+                .nausysId(id)
+                .build();
+    }
+
+    public static Region getRegion(Long id) {
+        return Region.builder()
+                .nausysId(id)
+                .build();
+    }
+
+    public static Location getLocation(Long id) {
+        return Location.builder()
+                .nausysId(id)
+                .build();
+    }
+
+    public static Country fromNausys(NAUSYS_RestCountry dto) {
+        return Country.builder()
+                .status(Status.ACTIVE)
+                .nausysId(dto.getId())
+                .code(dto.getCode())
+                .code2(dto.getCode2())
+                .name(TransformTranslation.fromNausys(dto.getName()))
+                .build();
+    }
+
+    public static Region fromNausys(NAUSYS_RestRegion dto) {
+        return Region.builder()
+                .status(Status.ACTIVE)
+                .nausysId(dto.getId())
+                .name(TransformTranslation.fromNausys(dto.getName()))
+                .country(TransformLocation.getCountry(dto.getCountryId()))
+                .build();
+    }
+
+    public static Location fromNausys(NAUSYS_RestLocation dto) {
+        return Location.builder()
+                .status(Status.ACTIVE)
+                .nausysId(dto.getId())
+                .name(TransformTranslation.fromNausys(dto.getName()))
+                .lat(dto.getLat())
+                .lon(dto.getLon())
+                .region(TransformLocation.getRegion(dto.getRegionId()))
+                .build();
+    }
+}

@@ -3,14 +3,8 @@ package com.tnt.skipper.nausys.service;
 import com.tnt.skipper.model.product.*;
 import com.tnt.skipper.nausys.dto.*;
 import com.tnt.skipper.nausys.util.NausysApi;
-import com.tnt.skipper.nausys.util.transform.TransformCharterCompany;
-import com.tnt.skipper.nausys.util.transform.TransformEquipment;
-import com.tnt.skipper.nausys.util.transform.TransformYacht;
-import com.tnt.skipper.nausys.util.transform.TransformYachtModel;
-import com.tnt.skipper.service.product.CharterCompanyService;
-import com.tnt.skipper.service.product.EquipmentService;
-import com.tnt.skipper.service.product.YachtModelService;
-import com.tnt.skipper.service.product.YachtService;
+import com.tnt.skipper.nausys.util.transform.*;
+import com.tnt.skipper.service.product.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.configurationprocessor.json.JSONException;
@@ -33,23 +27,29 @@ public class NausysFacade {
     private final RestTemplate restTemplate = new RestTemplate();
 
     private final YachtService yachtService;
+    private final LocationService locationService;
     private final EquipmentService equipmentService;
     private final YachtModelService yachtModelService;
     private final CharterCompanyService charterCompanyService;
+    private final YachtTechnicalService yachtTechnicalService;
 
     /**
      * Constructor
      */
     public NausysFacade(
             YachtService yachtService,
+            LocationService locationService,
             EquipmentService equipmentService,
             YachtModelService yachtModelService,
-            CharterCompanyService charterCompanyService
+            CharterCompanyService charterCompanyService,
+            YachtTechnicalService yachtTechnicalService
     ) {
         this.yachtService = yachtService;
+        this.locationService = locationService;
         this.equipmentService = equipmentService;
         this.yachtModelService = yachtModelService;
         this.charterCompanyService = charterCompanyService;
+        this.yachtTechnicalService = yachtTechnicalService;
 
         headers.setContentType(MediaType.APPLICATION_JSON);
         try {
@@ -67,9 +67,46 @@ public class NausysFacade {
         logger.info("Finished charterBases sync");
     }
 
+
+    public void syncSailTypes() {
+        List<SailType> sailTypes = Optional.ofNullable(restTemplate
+                .postForObject(NausysApi.SAIL_TYPES_URL, request, NAUSYS_RestSailTypeList.class)
+        )
+                .map(NAUSYS_RestSailTypeList::getSailTypes)
+                .stream()
+                .flatMap(Collection::stream)
+                .map(TransformYachtTechnical::fromNausys)
+                .toList();
+
+        yachtTechnicalService.saveSailTypes(sailTypes);
+        logger.info("Finished sailTypes sync");
+    }
+
+    public void syncSteeringTypes() {
+        List<SteeringType> steeringTypes = Optional.ofNullable(restTemplate
+                        .postForObject(NausysApi.STEERING_TYPES_URL, request, NAUSYS_RestSteeringTypeList.class)
+                )
+                .map(NAUSYS_RestSteeringTypeList::getSteeringTypes)
+                .stream()
+                .flatMap(Collection::stream)
+                .map(TransformYachtTechnical::fromNausys)
+                .toList();
+
+        yachtTechnicalService.saveSteeringTypes(steeringTypes);
+        logger.info("Finished steeringTypes sync");
+    }
+
     public void syncCountries() {
-        NAUSYS_RestCountryList countries = restTemplate
-                .postForObject(NausysApi.COUNTRIES_URL, request, NAUSYS_RestCountryList.class);
+        List<Country> countries = Optional.ofNullable(restTemplate
+                .postForObject(NausysApi.COUNTRIES_URL, request, NAUSYS_RestCountryList.class)
+        )
+                .map(NAUSYS_RestCountryList::getCountries)
+                .stream()
+                .flatMap(Collection::stream)
+                .map(TransformLocation::fromNausys)
+                .toList();
+
+        locationService.saveCountries(countries);
         logger.info("Finished countries sync");
     }
 
@@ -79,16 +116,32 @@ public class NausysFacade {
         logger.info("Finished countrystates sync");
     }
 
-    public void syncLocations() {
-        NAUSYS_RestLocationList locations = restTemplate
-                .postForObject(NausysApi.LOCATIONS_URL, request, NAUSYS_RestLocationList.class);
-        logger.info("Finished locations sync");
+    public void syncRegions() {
+        List<Region> regions = Optional.ofNullable(restTemplate
+                .postForObject(NausysApi.REGIONS_URL, request, NAUSYS_RestRegionList.class)
+        )
+                .map(NAUSYS_RestRegionList::getRegions)
+                .stream()
+                .flatMap(Collection::stream)
+                .map(TransformLocation::fromNausys)
+                .toList();
+
+        locationService.saveRegions(regions);
+        logger.info("Finished regions sync");
     }
 
-    public void syncRegions() {
-        NAUSYS_RestRegionList regions = restTemplate
-                .postForObject(NausysApi.REGIONS_URL, request, NAUSYS_RestRegionList.class);
-        logger.info("Finished regions sync");
+    public void syncLocations() {
+        List<Location> locations = Optional.ofNullable(restTemplate
+                .postForObject(NausysApi.LOCATIONS_URL, request, NAUSYS_RestLocationList.class)
+        )
+                .map(NAUSYS_RestLocationList::getLocations)
+                .stream()
+                .flatMap(Collection::stream)
+                .map(TransformLocation::fromNausys)
+                .toList();
+
+        locationService.saveLocations(locations);
+        logger.info("Finished locations sync");
     }
 
     public void syncYachtCategories() {

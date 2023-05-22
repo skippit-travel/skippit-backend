@@ -32,11 +32,14 @@ public class NausysSyncCommonsJob implements Job {
     public void execute(JobExecutionContext context) {
         logger.info("Job ** {} ** starting @ {}", context.getJobDetail().getKey().getName(), context.getFireTime());
         nausysFacade.syncCharterBases();
-        nausysFacade.syncCountries();
         nausysFacade.syncCountryStates();
-        nausysFacade.syncLocations();
-        nausysFacade.syncRegions();
 
+        nausysFacade.syncSailTypes();
+        nausysFacade.syncSteeringTypes();
+
+        nausysFacade.syncCountries();
+        nausysFacade.syncRegions();
+        nausysFacade.syncLocations();
 
         nausysFacade.syncYachtCategories();
         nausysFacade.syncYachtBuilders();

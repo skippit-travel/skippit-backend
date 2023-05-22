@@ -8,6 +8,8 @@ public class NausysApi {
 
     public static final String CHARTER_BASES_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/charterBases";
     public static final String CHARTER_COMPANIES_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/charterCompanies";
+    public static final String SAIL_TYPES_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/sailTypes";
+    public static final String STEERING_TYPES_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/steeringTypes";
     public static final String COUNTRIES_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/countries";
     public static final String COUNTRY_STATES_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/countrystates";
     public static final String LOCATIONS_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/locations";

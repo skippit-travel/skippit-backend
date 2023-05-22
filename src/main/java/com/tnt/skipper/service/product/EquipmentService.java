@@ -6,11 +6,14 @@ import com.tnt.skipper.repository.product.EquipmentCategoryRepository;
 import com.tnt.skipper.repository.product.EquipmentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.function.Consumer;
 
 @Service(EquipmentService.SPRING_KEY)
+@Transactional(propagation= Propagation.REQUIRED)
 public class EquipmentService {
     public static final String SPRING_KEY = "com.tnt.skipper.service.product.EquipmentService";
 

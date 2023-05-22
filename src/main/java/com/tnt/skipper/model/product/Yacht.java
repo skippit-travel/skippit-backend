@@ -20,7 +20,11 @@ import java.util.List;
 @Entity
 @Table(name = "skp_yacht", indexes = {
 //        @Index(columnList = "id", name = "yacht_id_idx"),
-        @Index(columnList = "nausys_id", name = "yacht_nausys_id_idx")
+        @Index(columnList = "nausys_id", name = "yacht_nausys_id_idx"),
+        @Index(columnList = "sail_type_fk", name = "yacht_sail_type_fk_idx"),
+        @Index(columnList = "steering_type_fk", name = "yacht_steering_type_fk_idx"),
+        @Index(columnList = "location_fk", name = "yacht_location_fk_idx"),
+        @Index(columnList = "model_fk", name = "yacht_model_fk_idx")
 })
 public class Yacht extends BaseModel {
 
@@ -47,7 +51,6 @@ public class Yacht extends BaseModel {
     // aka draft
     private Float draught;
     private Float enginePower;
-    private Long sailTypeId;
     private Long genoaTypeId;
 
     private Integer fuelTank;
@@ -71,6 +74,18 @@ public class Yacht extends BaseModel {
 
     private String mainImage;
 //    private List<String> images;
+
+    @ManyToOne
+    @JoinColumn(name = "sail_type_fk")
+    private SailType sailType;
+
+    @ManyToOne
+    @JoinColumn(name = "steering_type_fk")
+    private SteeringType steeringType;
+
+    @ManyToOne
+    @JoinColumn(name = "location_fk")
+    private Location location;
 
     @ManyToOne
     @JoinColumn(name = "model_fk")

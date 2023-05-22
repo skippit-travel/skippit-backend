@@ -24,7 +24,6 @@ public class TransformYacht {
                 .name(dto.getName())
                 .draught(dto.getDraft())
                 .enginePower(dto.getEnginePower())
-                .sailTypeId(dto.getSailTypeId())
                 .genoaTypeId(dto.getGenoaTypeId())
                 .fuelTank(dto.getFuelTank())
                 .waterTank(dto.getWaterTank())
@@ -37,6 +36,9 @@ public class TransformYacht {
                 .checkInDay(dto.getCheckInPeriods().get(0).getCheckInDay())
                 .checkOutDay(dto.getCheckInPeriods().get(0).getCheckOutDay())
                 .mainImage(dto.getMainPictureUrl())
+                .sailType(TransformYachtTechnical.getSailType(dto.getSailTypeId()))
+                .steeringType(TransformYachtTechnical.getSteeringType(dto.getSteeringTypeId()))
+                .location(TransformLocation.getLocation(dto.getLocationId()))
                 .model(TransformYachtModel.get(dto.getYachtModelId()))
                 .build();
     }
