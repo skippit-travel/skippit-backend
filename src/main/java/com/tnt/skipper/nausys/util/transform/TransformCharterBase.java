@@ -1,5 +1,6 @@
 package com.tnt.skipper.nausys.util.transform;
 
+import com.tnt.skipper.dto.product.CharterBaseDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.CharterBase;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestCharterBase;
@@ -31,6 +32,15 @@ public class TransformCharterBase {
                 .disabled(dto.getDisabled())
                 .location(TransformLocation.getLocation(dto.getLocationId()))
                 .company(TransformCharterCompany.get(dto.getCompanyId()))
+                .build();
+    }
+
+    public static CharterBaseDto toDto(CharterBase base) {
+        return CharterBaseDto.builder()
+                .id(base.getId())
+                .lat(base.getLat())
+                .lon(base.getLon())
+                .location(TransformLocation.toDto(base.getLocation()))
                 .build();
     }
 }

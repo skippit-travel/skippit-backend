@@ -1,5 +1,8 @@
 package com.tnt.skipper.nausys.util.transform;
 
+import com.tnt.skipper.dto.product.CountryDto;
+import com.tnt.skipper.dto.product.LocationDto;
+import com.tnt.skipper.dto.product.RegionDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.Country;
 import com.tnt.skipper.model.product.Location;
@@ -60,6 +63,33 @@ public class TransformLocation {
                 .lat(dto.getLat())
                 .lon(dto.getLon())
                 .region(TransformLocation.getRegion(dto.getRegionId()))
+                .build();
+    }
+
+    public static CountryDto toDto(Country country) {
+        return CountryDto.builder()
+                .id(country.getId())
+                .name(country.getName().getTextEN())
+                .code(country.getCode())
+                .code2(country.getCode2())
+                .build();
+    }
+
+    public static RegionDto toDto(Region region) {
+        return RegionDto.builder()
+                .id(region.getId())
+                .name(region.getName().getTextEN())
+                .country(TransformLocation.toDto(region.getCountry()))
+                .build();
+    }
+
+    public static LocationDto toDto(Location location) {
+        return LocationDto.builder()
+                .id(location.getId())
+                .name(location.getName().getTextEN())
+                .lat(location.getLat())
+                .lon(location.getLon())
+                .region(TransformLocation.toDto(location.getRegion()))
                 .build();
     }
 }

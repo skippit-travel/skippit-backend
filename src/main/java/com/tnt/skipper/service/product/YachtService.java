@@ -1,14 +1,28 @@
 package com.tnt.skipper.service.product;
 
+import com.tnt.skipper.dto.filters.PageFilters;
+import com.tnt.skipper.dto.filters.SearchFilters;
+import com.tnt.skipper.dto.product.yacht.YachtTeaserDto;
 import com.tnt.skipper.model.product.Yacht;
 import com.tnt.skipper.model.product.YachtEquipmentAssoc;
+import com.tnt.skipper.nausys.util.transform.TransformYacht;
 import com.tnt.skipper.repository.product.*;
 import com.tnt.skipper.service.AbstractService;
+import com.tnt.skipper.specifications.base.BaseModelSpecs;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 @Service(YachtService.SPRING_KEY)
 public class YachtService extends AbstractService<Yacht, YachtRepository>  {
@@ -108,5 +122,27 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
                 })
                 .toList()
         );
+    }
+
+    /**
+     * Search profile listings
+     *
+     * @param searchFilters Search filters
+     * @param pageFilters Page filters
+     * @return The search result
+     */
+    public Page<YachtTeaserDto> search(SearchFilters searchFilters, PageFilters pageFilters, @Nullable String[] sort) {
+
+        List<Sort.Order> orders = Arrays.stream(Optional.ofNullable(sort).orElse(new String[] {}))
+                .map(_sort -> _sort.split(":"))
+                .map(_sort -> new Sort.Order(Sort.Direction.valueOf(_sort[1]), _sort[0]))
+                .toList();
+
+        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), Sort.by(orders));
+        Specification<Yacht> specs = Specification.where(BaseModelSpecs.isActive());
+
+        return getRepo()
+                .findAll(specs, pageable)
+                .map(TransformYacht::toTeaser);
     }
 }

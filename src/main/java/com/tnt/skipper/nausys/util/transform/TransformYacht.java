@@ -1,5 +1,6 @@
 package com.tnt.skipper.nausys.util.transform;
 
+import com.tnt.skipper.dto.product.yacht.YachtTeaserDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.Yacht;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestYacht;
@@ -42,6 +43,15 @@ public class TransformYacht {
                 .steeringType(TransformYachtTechnical.getSteeringType(dto.getSteeringTypeId()))
                 .location(TransformLocation.getLocation(dto.getLocationId()))
                 .model(TransformYachtModel.get(dto.getYachtModelId()))
+                .build();
+    }
+
+    public static YachtTeaserDto toTeaser(Yacht yacht) {
+        return YachtTeaserDto.builder()
+                .id(yacht.getId())
+                .name(yacht.getName())
+                .base(TransformCharterBase.toDto(yacht.getBase()))
+                .location(TransformLocation.toDto(yacht.getLocation()))
                 .build();
     }
 }

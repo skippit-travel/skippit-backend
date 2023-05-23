@@ -14,6 +14,23 @@ import java.util.List;
 @SuperBuilder(toBuilder = true)
 @EqualsAndHashCode(callSuper = true)
 public class YachtDto extends BaseModelDto {
+//    private String name;
+//
+//    private Float beam;
+//    private Float length;
+//    private Float draught;
+//
+//    private Integer fuelTank;
+//    private Integer waterTank;
+//    private Integer wc;
+//    private Integer cabins;
+//    private Integer berths;
+//    private Integer maxPersons;
+//
+//    private String mainImage;
+
+
+
     private String name;
     private String model;
     private Long modelId;
