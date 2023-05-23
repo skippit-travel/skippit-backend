@@ -16,7 +16,8 @@ import lombok.experimental.SuperBuilder;
 @Entity
 @Table(name = "skp_charter_company", indexes = {
 //        @Index(columnList = "id", name = "yacht_id_idx"),
-        @Index(columnList = "nausys_id", name = "charter_company_nausys_id_idx")
+        @Index(columnList = "nausys_id", name = "charter_company_nausys_id_idx"),
+        @Index(columnList = "country_fk", name = "charter_company_country_fk_idx")
 })
 public class CharterCompany extends BaseModel {
 
@@ -37,8 +38,9 @@ public class CharterCompany extends BaseModel {
     private String email;
     private Boolean pac;
 
-    // TODO: This should be converted to JoinColumn
-    private Long countryId;
+    @ManyToOne
+    @JoinColumn(name = "country_fk")
+    private Country country;
 
     // TODO: Add bankAccounts from NAUSYS_RestCharterCompany
 

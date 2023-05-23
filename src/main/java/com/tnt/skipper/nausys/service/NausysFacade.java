@@ -30,6 +30,7 @@ public class NausysFacade {
     private final LocationService locationService;
     private final EquipmentService equipmentService;
     private final YachtModelService yachtModelService;
+    private final CharterBaseService charterBaseService;
     private final CharterCompanyService charterCompanyService;
     private final YachtTechnicalService yachtTechnicalService;
 
@@ -41,6 +42,7 @@ public class NausysFacade {
             LocationService locationService,
             EquipmentService equipmentService,
             YachtModelService yachtModelService,
+            CharterBaseService charterBaseService,
             CharterCompanyService charterCompanyService,
             YachtTechnicalService yachtTechnicalService
     ) {
@@ -48,6 +50,7 @@ public class NausysFacade {
         this.locationService = locationService;
         this.equipmentService = equipmentService;
         this.yachtModelService = yachtModelService;
+        this.charterBaseService = charterBaseService;
         this.charterCompanyService = charterCompanyService;
         this.yachtTechnicalService = yachtTechnicalService;
 
@@ -62,11 +65,18 @@ public class NausysFacade {
     }
 
     public void syncCharterBases() {
-        NAUSYS_RestCharterBaseList bases = restTemplate
-                .postForObject(NausysApi.CHARTER_BASES_URL, request, NAUSYS_RestCharterBaseList.class);
+        List<CharterBase> bases = Optional.ofNullable(restTemplate
+                .postForObject(NausysApi.CHARTER_BASES_URL, request, NAUSYS_RestCharterBaseList.class)
+        )
+                .map(NAUSYS_RestCharterBaseList::getBases)
+                .stream()
+                .flatMap(Collection::stream)
+                .map(TransformCharterBase::fromNausys)
+                .toList();
+
+        charterBaseService.save(bases);
         logger.info("Finished charterBases sync");
     }
-
 
     public void syncSailTypes() {
         List<SailType> sailTypes = Optional.ofNullable(restTemplate

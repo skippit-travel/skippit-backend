@@ -31,15 +31,16 @@ public class NausysSyncCommonsJob implements Job {
     @Override
     public void execute(JobExecutionContext context) {
         logger.info("Job ** {} ** starting @ {}", context.getJobDetail().getKey().getName(), context.getFireTime());
+        nausysFacade.syncCountries();
+        nausysFacade.syncRegions();
+        nausysFacade.syncLocations();
+
+        nausysFacade.syncCharterCompanies();
         nausysFacade.syncCharterBases();
         nausysFacade.syncCountryStates();
 
         nausysFacade.syncSailTypes();
         nausysFacade.syncSteeringTypes();
-
-        nausysFacade.syncCountries();
-        nausysFacade.syncRegions();
-        nausysFacade.syncLocations();
 
         nausysFacade.syncYachtCategories();
         nausysFacade.syncYachtBuilders();

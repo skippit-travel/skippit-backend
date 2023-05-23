@@ -1,0 +1,48 @@
+package com.tnt.skipper.service.product;
+
+import com.tnt.skipper.model.product.CharterBase;
+import com.tnt.skipper.repository.product.CharterBaseRepository;
+import com.tnt.skipper.repository.product.CharterCompanyRepository;
+import com.tnt.skipper.repository.product.LocationRepository;
+import com.tnt.skipper.service.AbstractService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service(CharterBaseService.SPRING_KEY)
+public class CharterBaseService extends AbstractService<CharterBase, CharterBaseRepository>  {
+    public static final String SPRING_KEY = "com.tnt.skipper.service.product.CharterBaseService";
+
+    private final LocationRepository locationRepository;
+    private final CharterCompanyRepository charterCompanyRepository;
+
+    /**
+     * Constructor
+     *
+     * @param repo Entity repository extending AbstractRepository
+     * @param locationRepository LocationRepository
+     * @param charterCompanyRepository CharterCompanyRepository
+     */
+    @Autowired
+    protected CharterBaseService(
+            CharterBaseRepository repo,
+            LocationRepository locationRepository,
+            CharterCompanyRepository charterCompanyRepository
+    ) {
+        super(repo);
+        this.locationRepository = locationRepository;
+        this.charterCompanyRepository = charterCompanyRepository;
+    }
+
+    public List<CharterBase> save(List<CharterBase> bases) {
+        return getRepo().saveAll(
+                bases.stream()
+                .peek(base -> {
+                    base.setLocation(locationRepository.getReferenceById(base.getLocation().getId()));
+                    base.setCompany(charterCompanyRepository.getReferenceById(base.getCompany().getId()));
+                })
+                .toList()
+        );
+    }
+}

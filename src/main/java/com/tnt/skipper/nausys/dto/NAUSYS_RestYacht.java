@@ -9,6 +9,7 @@ public class NAUSYS_RestYacht {
     private Long id;
     private String name;
     private Long companyId;
+    private Long baseId;
     private Long locationId;
     private Long yachtModelId;
     private Boolean internalUse;

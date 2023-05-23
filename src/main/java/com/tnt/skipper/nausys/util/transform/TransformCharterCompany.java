@@ -11,6 +11,12 @@ public class TransformCharterCompany {
      */
     private TransformCharterCompany() {}
 
+    public static CharterCompany get(Long id) {
+        return CharterCompany.builder()
+                .nausysId(id)
+                .build();
+    }
+
     public static CharterCompany fromNausys(NAUSYS_RestCharterCompany dto) {
         return CharterCompany.builder()
                 .status(Status.ACTIVE)
@@ -27,7 +33,7 @@ public class TransformCharterCompany {
                 .web(dto.getWeb())
                 .email(dto.getEmail())
                 .pac(dto.getPac())
-                .countryId(dto.getCountryId())
+                .country(TransformLocation.getCountry(dto.getCountryId()))
                 .build();
     }
 }

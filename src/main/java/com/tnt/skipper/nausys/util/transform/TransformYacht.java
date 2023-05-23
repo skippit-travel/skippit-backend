@@ -36,6 +36,8 @@ public class TransformYacht {
                 .checkInDay(dto.getCheckInPeriods().get(0).getCheckInDay())
                 .checkOutDay(dto.getCheckInPeriods().get(0).getCheckOutDay())
                 .mainImage(dto.getMainPictureUrl())
+                .company(TransformCharterCompany.get(dto.getCompanyId()))
+                .base(TransformCharterBase.get(dto.getBaseId()))
                 .sailType(TransformYachtTechnical.getSailType(dto.getSailTypeId()))
                 .steeringType(TransformYachtTechnical.getSteeringType(dto.getSteeringTypeId()))
                 .location(TransformLocation.getLocation(dto.getLocationId()))

@@ -21,6 +21,8 @@ import java.util.List;
 @Table(name = "skp_yacht", indexes = {
 //        @Index(columnList = "id", name = "yacht_id_idx"),
         @Index(columnList = "nausys_id", name = "yacht_nausys_id_idx"),
+        @Index(columnList = "company_fk", name = "yacht_company_fk_idx"),
+        @Index(columnList = "base_fk", name = "yacht_base_fk_idx"),
         @Index(columnList = "sail_type_fk", name = "yacht_sail_type_fk_idx"),
         @Index(columnList = "steering_type_fk", name = "yacht_steering_type_fk_idx"),
         @Index(columnList = "location_fk", name = "yacht_location_fk_idx"),
@@ -74,6 +76,14 @@ public class Yacht extends BaseModel {
 
     private String mainImage;
 //    private List<String> images;
+
+    @ManyToOne
+    @JoinColumn(name = "company_fk")
+    private CharterCompany company;
+
+    @ManyToOne
+    @JoinColumn(name = "base_fk")
+    private CharterBase base;
 
     @ManyToOne
     @JoinColumn(name = "sail_type_fk")
