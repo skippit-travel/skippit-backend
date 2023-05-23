@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 @Service(CharterCompanyService.SPRING_KEY)
 public class CharterCompanyService extends AbstractService<CharterCompany, CharterCompanyRepository>  {
@@ -28,9 +29,14 @@ public class CharterCompanyService extends AbstractService<CharterCompany, Chart
     }
 
     public List<CharterCompany> save(List<CharterCompany> companies) {
+
+        UnaryOperator<CharterCompany> fetchReferences = company -> company.toBuilder()
+                .country(countryRepository.getReferenceById(company.getCountry().getId()))
+                .build();
+
         return getRepo().saveAll(
             companies.stream()
-                .peek(company -> company.setCountry(countryRepository.getReferenceById(company.getCountry().getId())))
+                .map(fetchReferences)
                 .toList()
         );
     }

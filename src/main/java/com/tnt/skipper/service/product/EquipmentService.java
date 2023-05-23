@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 
 @Service(EquipmentService.SPRING_KEY)
 @Transactional(propagation= Propagation.REQUIRED)
@@ -34,18 +34,15 @@ public class EquipmentService {
 
     public List<Equipment> saveEquipment(List<Equipment> equipment) {
 
-        Consumer<Equipment> fetchCategoryReference = eq -> {
-            if (eq.getEquipmentCategory().getId() != null) {
-                eq.setEquipmentCategory(equipmentCategoryRepository.getReferenceById(eq.getEquipmentCategory().getId()));
-            }
-            else {
-                eq.setEquipmentCategory(null);
-            }
-        };
+        UnaryOperator<Equipment> fetchCategoryReference = eq -> eq.toBuilder()
+                .equipmentCategory(eq.getEquipmentCategory().getId() != null
+                        ? equipmentCategoryRepository.getReferenceById(eq.getEquipmentCategory().getId())
+                        : null
+                ).build();
 
         return equipmentRepository.saveAll(
             equipment.stream()
-                .peek(fetchCategoryReference)
+                .map(fetchCategoryReference)
                 .toList()
         );
     }

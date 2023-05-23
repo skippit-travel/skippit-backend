@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 @Service(LocationService.SPRING_KEY)
 @Transactional(propagation= Propagation.REQUIRED)
@@ -36,17 +37,27 @@ public class LocationService {
     }
 
     public List<Region> saveRegions(List<Region> regions) {
+
+        UnaryOperator<Region> fetchReferences = region -> region.toBuilder()
+                .country(countryRepository.getReferenceById(region.getCountry().getId()))
+                .build();
+
         return regionRepository.saveAll(
             regions.stream()
-                .peek(region -> region.setCountry(countryRepository.getReferenceById(region.getCountry().getId())))
+                .map(fetchReferences)
                 .toList()
         );
     }
 
     public List<Location> saveLocations(List<Location> locations) {
+
+        UnaryOperator<Location> fetchReferences = location -> location.toBuilder()
+                .region(regionRepository.getReferenceById(location.getRegion().getId()))
+                .build();
+
         return locationRepository.saveAll(
             locations.stream()
-                .peek(location -> location.setRegion(regionRepository.getReferenceById(location.getRegion().getId())))
+                .map(fetchReferences)
                 .toList()
         );
     }

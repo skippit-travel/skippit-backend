@@ -21,8 +21,7 @@ import org.springframework.stereotype.Service;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
-import java.util.stream.Collectors;
+import java.util.function.UnaryOperator;
 
 @Service(YachtService.SPRING_KEY)
 public class YachtService extends AbstractService<Yacht, YachtRepository>  {
@@ -75,40 +74,42 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
 
     public List<Yacht> saveYachts(List<Yacht> yachts) {
 
-        Consumer<Yacht> fetchCompanyReference = yacht -> yacht.setCompany(
-                yacht.getCompany().getId() != null
-                        ? charterCompanyRepository.getReferenceById(yacht.getCompany().getId())
-                        : null
-        );
+        UnaryOperator<Yacht> fetchCompanyReference = (Yacht yacht) -> yacht.toBuilder()
+            .company(yacht.getCompany().getId() != null
+                ? charterCompanyRepository.getReferenceById(yacht.getCompany().getId())
+                : null
+            ).build();
 
-        Consumer<Yacht> fetchBaseReference = yacht -> yacht.setBase(
-                yacht.getBase().getId() != null
-                        ? charterBaseRepository.getReferenceById(yacht.getBase().getId())
-                        : null
-        );
+        UnaryOperator<Yacht> fetchBaseReference = yacht -> yacht.toBuilder()
+            .base(yacht.getBase().getId() != null
+                ? charterBaseRepository.getReferenceById(yacht.getBase().getId())
+                : null
+            ).build();
 
-        Consumer<Yacht> fetchSailTypeReference = yacht -> yacht.setSailType(
-                yacht.getSailType().getId() != null
-                        ? sailTypeRepository.getReferenceById(yacht.getSailType().getId())
-                        : null
-        );
+        UnaryOperator<Yacht> fetchSailTypeReference = yacht -> yacht.toBuilder()
+            .sailType(yacht.getSailType().getId() != null
+                ? sailTypeRepository.getReferenceById(yacht.getSailType().getId())
+                : null
+            ).build();
 
-        Consumer<Yacht> fetchSteeringTypeReference = yacht -> yacht.setSteeringType(
-                yacht.getSteeringType().getId() != null
-                        ? steeringTypeRepository.getReferenceById(yacht.getSteeringType().getId())
-                        : null
-        );
+        UnaryOperator<Yacht> fetchSteeringTypeReference = yacht -> yacht.toBuilder()
+            .steeringType(yacht.getSteeringType().getId() != null
+                ? steeringTypeRepository.getReferenceById(yacht.getSteeringType().getId())
+                : null
+            ).build();
+
+        UnaryOperator<Yacht> fetchReferences = yacht -> yacht.toBuilder()
+            .location(locationRepository.getReferenceById(yacht.getLocation().getId()))
+            .model(yachtModelRepository.getReferenceById(yacht.getModel().getId()))
+            .build();
 
         return getRepo().saveAll(
             yachts.stream()
-                .peek(fetchCompanyReference)
-                .peek(fetchBaseReference)
-                .peek(fetchSailTypeReference)
-                .peek(fetchSteeringTypeReference)
-                .peek(yacht -> {
-                    yacht.setLocation(locationRepository.getReferenceById(yacht.getLocation().getId()));
-                    yacht.setModel(yachtModelRepository.getReferenceById(yacht.getModel().getId()));
-                })
+                .map(fetchCompanyReference)
+                .map(fetchBaseReference)
+                .map(fetchSailTypeReference)
+                .map(fetchSteeringTypeReference)
+                .map(fetchReferences)
                 .toList()
         );
     }
@@ -116,10 +117,11 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
     public List<YachtEquipmentAssoc> saveEquipment(List<YachtEquipmentAssoc> equipmentAssocs) {
         return yachtEquipmentAssocRepository.saveAll(
             equipmentAssocs.stream()
-                .peek(assoc -> {
-                    assoc.setYacht(getRepo().getReferenceById(assoc.getYacht().getId()));
-                    assoc.setEquipment(equipmentRepository.getReferenceById(assoc.getEquipment().getId()));
-                })
+                .map(assoc -> assoc.toBuilder()
+                        .yacht(getRepo().getReferenceById(assoc.getYacht().getId()))
+                        .equipment(equipmentRepository.getReferenceById(assoc.getEquipment().getId()))
+                        .build()
+                )
                 .toList()
         );
     }

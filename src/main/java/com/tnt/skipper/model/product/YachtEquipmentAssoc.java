@@ -10,7 +10,7 @@ import lombok.*;
  */
 @Getter
 @Setter
-@Builder
+@Builder(toBuilder = true)
 @NoArgsConstructor(force = true)
 @AllArgsConstructor
 @Entity

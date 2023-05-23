@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 @Service(YachtModelService.SPRING_KEY)
 public class YachtModelService extends AbstractService<YachtModel, YachtModelRepository>  {
@@ -38,12 +39,15 @@ public class YachtModelService extends AbstractService<YachtModel, YachtModelRep
     }
 
     public List<YachtModel> saveModels(List<YachtModel> models) {
+
+        UnaryOperator<YachtModel> fetchReferences = model -> model.toBuilder()
+                .category(categoryRepository.getReferenceById(model.getCategory().getId()))
+                .builder(builderRepository.getReferenceById(model.getBuilder().getId()))
+                .build();
+
         return getRepo().saveAll(
                 models.stream()
-                .peek(model -> {
-                    model.setCategory(categoryRepository.getReferenceById(model.getCategory().getId()));
-                    model.setBuilder(builderRepository.getReferenceById(model.getBuilder().getId()));
-                })
+                .map(fetchReferences)
                 .toList()
         );
     }
