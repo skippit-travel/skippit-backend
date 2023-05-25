@@ -4,6 +4,7 @@ import com.tnt.skipper.dto.product.yacht.YachtTeaserDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.Yacht;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestYacht;
+import com.tnt.skipper.transform.TransformFile;
 
 public class TransformYacht {
 
@@ -50,8 +51,9 @@ public class TransformYacht {
         return YachtTeaserDto.builder()
                 .id(yacht.getId())
                 .name(yacht.getName())
+                .image(TransformFile.toImageFromNausys(yacht.getMainImage()))
                 .base(TransformCharterBase.toDto(yacht.getBase()))
-                .location(TransformLocation.toDto(yacht.getLocation()))
+                .insertedAt(yacht.getInsertedAt())
                 .build();
     }
 }
