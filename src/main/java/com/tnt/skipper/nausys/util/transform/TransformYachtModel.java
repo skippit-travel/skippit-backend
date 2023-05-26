@@ -1,5 +1,8 @@
 package com.tnt.skipper.nausys.util.transform;
 
+import com.tnt.skipper.dto.product.yacht.YachtBuilderDto;
+import com.tnt.skipper.dto.product.yacht.YachtCategoryDto;
+import com.tnt.skipper.dto.product.yacht.YachtModelDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.YachtBuilder;
 import com.tnt.skipper.model.product.YachtCategory;
@@ -64,6 +67,37 @@ public class TransformYachtModel {
                 .status(Status.ACTIVE)
                 .nausysId(dto.getId())
                 .name(dto.getName())
+                .build();
+    }
+
+    public static YachtModelDto toDto(YachtModel model) {
+        return YachtModelDto.builder()
+                .id(model.getId())
+                .name(model.getName())
+                .beam(model.getBeam())
+                .length(model.getLength())
+                .draught(model.getDraught())
+                .fuelTank(model.getFuelTank())
+                .waterTank(model.getWaterTank())
+                .wc(model.getWc())
+                .cabins(model.getCabins())
+                .displacement(model.getDisplacement())
+                .category(TransformYachtModel.toDto(model.getCategory()))
+                .builder(TransformYachtModel.toDto(model.getBuilder()))
+                .build();
+    }
+
+    public static YachtCategoryDto toDto(YachtCategory category) {
+        return YachtCategoryDto.builder()
+                .id(category.getId())
+                .name(category.getName())
+                .build();
+    }
+
+    public static YachtBuilderDto toDto(YachtBuilder builder) {
+        return YachtBuilderDto.builder()
+                .id(builder.getId())
+                .name(builder.getName())
                 .build();
     }
 }

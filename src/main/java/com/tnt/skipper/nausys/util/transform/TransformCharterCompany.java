@@ -1,5 +1,6 @@
 package com.tnt.skipper.nausys.util.transform;
 
+import com.tnt.skipper.dto.product.yacht.CharterCompanyDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.CharterCompany;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestCharterCompany;
@@ -34,6 +35,25 @@ public class TransformCharterCompany {
                 .email(dto.getEmail())
                 .pac(dto.getPac())
                 .country(TransformLocation.getCountry(dto.getCountryId()))
+                .build();
+    }
+
+    public static CharterCompanyDto toDto(CharterCompany company) {
+        return CharterCompanyDto.builder()
+                .id(company.getId())
+                .name(company.getName())
+                .companyName(company.getCompanyName())
+                .address(company.getAddress())
+                .city(company.getCity())
+                .zip(company.getZip())
+                .phone(company.getPhone())
+                .fax(company.getFax())
+                .mobile(company.getMobile())
+                .vatcode(company.getVatcode())
+                .web(company.getWeb())
+                .email(company.getEmail())
+                .pac(company.getPac())
+                .country(TransformLocation.toDto(company.getCountry()))
                 .build();
     }
 }

@@ -5,6 +5,8 @@ import com.tnt.skipper.dto.file.ImageDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.file.UploadType;
+import com.tnt.skipper.model.product.YachtImage;
+import com.tnt.skipper.nausys.dto.NAUSYS_RestYachtPicture;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
@@ -90,5 +92,14 @@ public class TransformFile {
 
     public static String getDocUrl(String filename) {
         return String.format("/docs/%s/%s.pdf", String.join("/", filename.split("", 3)), filename);
+    }
+
+    public static YachtImage fromNausys(NAUSYS_RestYachtPicture image) {
+        return YachtImage.builder()
+                .src(image.getSrc())
+                .catalogPhoto(image.getCatalogPhoto())
+                .layoutPicture(image.getLayoutPicture())
+                .mainPicture(image.getMainPicture())
+                .build();
     }
 }

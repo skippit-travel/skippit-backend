@@ -1,12 +1,14 @@
 package com.tnt.skipper.model.product;
 
 import com.tnt.skipper.model.base.BaseModel;
+import com.vladmihalcea.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.Type;
 
 @Getter
 @Setter
@@ -29,7 +31,10 @@ public class Equipment extends BaseModel {
     @Column(name = "nausys_id")
     private Long nausysId;
 
-    private String name;
+    @Type(JsonType.class)
+    @Column(columnDefinition = "jsonb")
+    @Basic(fetch = FetchType.LAZY)
+    private Translation name;
 
     @ManyToOne(cascade = {CascadeType.DETACH})
     @JoinColumn(name = "equipment_category_fk")

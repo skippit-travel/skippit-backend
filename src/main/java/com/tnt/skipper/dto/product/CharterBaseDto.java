@@ -9,7 +9,7 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 @EqualsAndHashCode(callSuper = true)
 public class CharterBaseDto extends BaseModelDto {
-    private Float lat;
-    private Float lon;
+    private Float latitude;
+    private Float longitude;
     private LocationDto location;
 }

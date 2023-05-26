@@ -38,6 +38,7 @@ public class NAUSYS_RestYacht {
     private Boolean fourStarCharter;
     private String mainPictureUrl;
     private List<String> picturesURL;
+    private List<NAUSYS_RestYachtPicture> pictures;
     private Float commission;
     private Float deposit;
     private Float depositWhenInsured;

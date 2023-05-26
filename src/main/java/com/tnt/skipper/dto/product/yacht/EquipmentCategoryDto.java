@@ -1,16 +1,16 @@
 package com.tnt.skipper.dto.product.yacht;
 
-import lombok.Builder;
+import com.tnt.skipper.dto.base.BaseModelDto;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.experimental.SuperBuilder;
 
-import java.io.Serializable;
 import java.util.List;
 
 @Data
-@Builder(toBuilder = true)
-public class EquipmentCategoryDto implements Serializable {
-    private Long id;
-    private String code;
-    private String label;
-    private List<EquipmentDto> items;
+@SuperBuilder(toBuilder = true)
+@EqualsAndHashCode(callSuper = true)
+public class EquipmentCategoryDto extends BaseModelDto {
+    private String name;
+    private List<EquipmentDto> equipment;
 }

@@ -24,8 +24,8 @@ public class TransformCharterBase {
                 .nausysId(dto.getId())
                 .checkInTime(dto.getCheckInTime())
                 .checkOutTime(dto.getCheckOutTime())
-                .lat(dto.getLat())
-                .lon(dto.getLon())
+                .latitude(dto.getLat())
+                .longitude(dto.getLon())
                 .baseManagerId(dto.getBaseManagerId())
                 .domainId(dto.getDomainId())
                 .secondaryBase(dto.getSecondaryBase())
@@ -38,8 +38,8 @@ public class TransformCharterBase {
     public static CharterBaseDto toDto(CharterBase base) {
         return CharterBaseDto.builder()
                 .id(base.getId())
-                .lat(base.getLat())
-                .lon(base.getLon())
+                .latitude(base.getLatitude())
+                .longitude(base.getLongitude())
                 .location(TransformLocation.toDto(base.getLocation()))
                 .build();
     }

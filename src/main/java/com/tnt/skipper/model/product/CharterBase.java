@@ -34,8 +34,8 @@ public class CharterBase extends BaseModel {
     @Column(name = "check_out_time")
     private LocalTime checkOutTime;
 
-    private Float lat;
-    private Float lon;
+    private Float latitude;
+    private Float longitude;
 
     @Column(name = "base_manager_id")
     private Long baseManagerId;

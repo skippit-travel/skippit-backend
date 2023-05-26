@@ -1,5 +1,6 @@
 package com.tnt.skipper.nausys.util.transform;
 
+import com.tnt.skipper.dto.product.yacht.YachtDto;
 import com.tnt.skipper.dto.product.yacht.YachtTeaserDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.Yacht;
@@ -38,6 +39,10 @@ public class TransformYacht {
                 .checkInDay(dto.getCheckInPeriods().get(0).getCheckInDay())
                 .checkOutDay(dto.getCheckInPeriods().get(0).getCheckOutDay())
                 .mainImage(dto.getMainPictureUrl())
+                .images(dto.getPictures().stream()
+                        .map(TransformFile::fromNausys)
+                        .toList()
+                )
                 .company(TransformCharterCompany.get(dto.getCompanyId()))
                 .base(TransformCharterBase.get(dto.getBaseId()))
                 .sailType(TransformYachtTechnical.getSailType(dto.getSailTypeId()))
@@ -54,6 +59,36 @@ public class TransformYacht {
                 .image(TransformFile.toImageFromNausys(yacht.getMainImage()))
                 .base(TransformCharterBase.toDto(yacht.getBase()))
                 .insertedAt(yacht.getInsertedAt())
+                .build();
+    }
+
+    public static YachtDto toDto(Yacht yacht) {
+        return YachtDto.builder()
+                .id(yacht.getId())
+                .name(yacht.getName())
+                .draught(yacht.getDraught())
+                .enginePower(yacht.getEnginePower())
+                .fuelTank(yacht.getFuelTank())
+                .waterTank(yacht.getWaterTank())
+                .wc(yacht.getWc())
+                .cabins(yacht.getCabins())
+                .berths(yacht.getBerths())
+                .maxPersons(yacht.getMaxPersons())
+                .model(TransformYachtModel.toDto(yacht.getModel()))
+                .base(TransformCharterBase.toDto(yacht.getBase()))
+                .sailType(TransformYachtTechnical.toDto(yacht.getSailType()))
+                .steeringType(TransformYachtTechnical.toDto(yacht.getSteeringType()))
+//                .charterCompany(TransformCharterCompany.toDto(yacht.getCompany()))
+                .equipment(
+                    yacht.getEquipment().stream()
+                        .map(TransformEquipment::toDto)
+                        .toList()
+                )
+                .images(
+                    yacht.getImages().stream()
+                        .map(image -> TransformFile.toImageFromNausys(image.getSrc()))
+                        .toList()
+                )
                 .build();
     }
 }

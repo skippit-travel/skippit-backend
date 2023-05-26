@@ -1,12 +1,14 @@
 package com.tnt.skipper.dto.product.yacht;
 
-import lombok.Builder;
+import com.tnt.skipper.dto.base.BaseModelDto;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.experimental.SuperBuilder;
 
 @Data
-@Builder(toBuilder = true)
-public class EquipmentDto {
-    private Long id;
-    private String code;
-    private String label;
+@SuperBuilder(toBuilder = true)
+@EqualsAndHashCode(callSuper = true)
+public class EquipmentDto extends BaseModelDto {
+    private String name;
+    private EquipmentCategoryDto equipmentCategory;
 }

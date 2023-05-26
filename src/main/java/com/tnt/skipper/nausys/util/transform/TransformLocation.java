@@ -60,8 +60,8 @@ public class TransformLocation {
                 .status(Status.ACTIVE)
                 .nausysId(dto.getId())
                 .name(TransformTranslation.fromNausys(dto.getName()))
-                .lat(dto.getLat())
-                .lon(dto.getLon())
+                .latitude(dto.getLat())
+                .longitude(dto.getLon())
                 .region(TransformLocation.getRegion(dto.getRegionId()))
                 .build();
     }
@@ -87,8 +87,8 @@ public class TransformLocation {
         return LocationDto.builder()
                 .id(location.getId())
                 .name(location.getName().getTextEN())
-                .lat(location.getLat())
-                .lon(location.getLon())
+                .latitude(location.getLatitude())
+                .longitude(location.getLongitude())
                 .region(TransformLocation.toDto(location.getRegion()))
                 .build();
     }

@@ -1,5 +1,7 @@
 package com.tnt.skipper.nausys.util.transform;
 
+import com.tnt.skipper.dto.product.yacht.EquipmentCategoryDto;
+import com.tnt.skipper.dto.product.yacht.EquipmentDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.Equipment;
 import com.tnt.skipper.model.product.EquipmentCategory;
@@ -31,7 +33,7 @@ public class TransformEquipment {
         return Equipment.builder()
                 .status(Status.ACTIVE)
                 .nausysId(dto.getId())
-                .name(dto.getName().getTextEN())
+                .name(TransformTranslation.fromNausys(dto.getName()))
                 .equipmentCategory(TransformEquipment.getCategory(dto.getCategoryId()))
                 .build();
     }
@@ -40,7 +42,7 @@ public class TransformEquipment {
         return EquipmentCategory.builder()
                 .status(Status.ACTIVE)
                 .nausysId(dto.getId())
-                .name(dto.getName().getTextEN())
+                .name(TransformTranslation.fromNausys(dto.getName()))
                 .build();
     }
 
@@ -50,6 +52,30 @@ public class TransformEquipment {
                 .quantity(dto.getQuantity())
                 .yacht(TransformYacht.get(yachtId))
                 .equipment(TransformEquipment.get(dto.getEquipmentId()))
+                .build();
+    }
+
+    public static EquipmentDto toDto(Equipment equipment) {
+        if (equipment == null) return null;
+        return EquipmentDto.builder()
+                .id(equipment.getId())
+                .name(equipment.getName().getTextEN())
+                .equipmentCategory(TransformEquipment.toDto(equipment.getEquipmentCategory(), false))
+                .build();
+    }
+
+    public static EquipmentCategoryDto toDto(EquipmentCategory category, boolean transformEquipment) {
+        if (category == null) return null;
+        return EquipmentCategoryDto.builder()
+                .id(category.getId())
+                .name(category.getName().getTextEN())
+                .equipment(
+                    transformEquipment
+                        ? category.getEquipment().stream()
+                            .map(TransformEquipment::toDto)
+                            .toList()
+                        : null
+                )
                 .build();
     }
 }

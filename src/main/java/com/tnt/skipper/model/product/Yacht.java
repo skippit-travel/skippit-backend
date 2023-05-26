@@ -1,12 +1,14 @@
 package com.tnt.skipper.model.product;
 
 import com.tnt.skipper.model.base.BaseModel;
+import com.vladmihalcea.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.Type;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
@@ -44,12 +46,6 @@ public class Yacht extends BaseModel {
     // Yacht Model properties
     // ======================
 
-    // aka width
-    private Float beam;
-
-    // aka loa(length overall)
-    private Float length;
-
     // aka draft
     private Float draught;
     private Float enginePower;
@@ -75,7 +71,11 @@ public class Yacht extends BaseModel {
     private DayOfWeek checkOutDay;
 
     private String mainImage;
-//    private List<String> images;
+
+    @Type(JsonType.class)
+    @Column(columnDefinition = "jsonb")
+    @Basic(fetch = FetchType.LAZY)
+    private List<YachtImage> images;
 
     @ManyToOne
     @JoinColumn(name = "company_fk")

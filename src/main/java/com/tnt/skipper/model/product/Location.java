@@ -32,8 +32,8 @@ public class Location extends BaseModel {
     @Basic(fetch = FetchType.LAZY)
     private Translation name;
 
-    private Float lat;
-    private Float lon;
+    private Float latitude;
+    private Float longitude;
 
     @ManyToOne
     @JoinColumn(name = "region_fk")

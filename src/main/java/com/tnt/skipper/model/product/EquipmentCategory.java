@@ -1,14 +1,16 @@
 package com.tnt.skipper.model.product;
 
-import com.tnt.skipper.model.area.Area;
 import com.tnt.skipper.model.base.BaseModel;
+import com.vladmihalcea.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.Where;
+import org.hibernate.annotations.Type;
 
 import java.util.List;
-import java.util.Set;
 
 @Getter
 @Setter
@@ -31,7 +33,10 @@ public class EquipmentCategory extends BaseModel {
     @Column(name = "nausys_id")
     private Long nausysId;
 
-    private String name;
+    @Type(JsonType.class)
+    @Column(columnDefinition = "jsonb")
+    @Basic(fetch = FetchType.LAZY)
+    private Translation name;
 
     @OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "equipmentCategory")
 //    @Where(clause = "status = 'ACTIVE'")
