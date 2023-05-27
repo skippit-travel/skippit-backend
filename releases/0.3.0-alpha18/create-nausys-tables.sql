@@ -12,6 +12,9 @@ create table skp_nausys_sync
 create index nausys_sync_id_idx
     on skp_nausys_sync (id);
 
+create sequence skp_nausys_sync_seq
+    increment by 50;
+
 -- -----------
 -- skp_country
 -- -----------

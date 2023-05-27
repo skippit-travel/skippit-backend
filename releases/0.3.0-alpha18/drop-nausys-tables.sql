@@ -1,4 +1,5 @@
 DROP TABLE IF EXISTS skp_nausys_sync;
+DROP SEQUENCE IF EXISTS skp_nausys_sync_seq;
 DROP TABLE IF EXISTS skp_yacht_equipment_assoc;
 DROP TABLE IF EXISTS skp_yacht;
 DROP TABLE IF EXISTS skp_charter_base;
