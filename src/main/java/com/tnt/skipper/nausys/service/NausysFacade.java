@@ -1,9 +1,11 @@
 package com.tnt.skipper.nausys.service;
 
+import com.tnt.skipper.model.admin.NausysSync;
 import com.tnt.skipper.model.product.*;
 import com.tnt.skipper.nausys.dto.*;
 import com.tnt.skipper.nausys.util.NausysApi;
 import com.tnt.skipper.nausys.util.transform.*;
+import com.tnt.skipper.service.admin.NausysSyncService;
 import com.tnt.skipper.service.product.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,6 +31,7 @@ public class NausysFacade {
     private final YachtService yachtService;
     private final LocationService locationService;
     private final EquipmentService equipmentService;
+    private final NausysSyncService nausysSyncService;
     private final YachtModelService yachtModelService;
     private final CharterBaseService charterBaseService;
     private final CharterCompanyService charterCompanyService;
@@ -41,6 +44,7 @@ public class NausysFacade {
             YachtService yachtService,
             LocationService locationService,
             EquipmentService equipmentService,
+            NausysSyncService nausysSyncService,
             YachtModelService yachtModelService,
             CharterBaseService charterBaseService,
             CharterCompanyService charterCompanyService,
@@ -49,6 +53,7 @@ public class NausysFacade {
         this.yachtService = yachtService;
         this.locationService = locationService;
         this.equipmentService = equipmentService;
+        this.nausysSyncService = nausysSyncService;
         this.yachtModelService = yachtModelService;
         this.charterBaseService = charterBaseService;
         this.charterCompanyService = charterCompanyService;
@@ -271,5 +276,30 @@ public class NausysFacade {
                 });
 
         logger.info("Finished yachts sync");
+    }
+
+    public NausysSync sync() {
+        syncCountries();
+        syncRegions();
+        syncLocations();
+
+        syncCharterCompanies();
+        syncCharterBases();
+        syncCountryStates();
+
+        syncSailTypes();
+        syncSteeringTypes();
+
+        syncYachtCategories();
+        syncYachtBuilders();
+        syncYachtModels();
+
+        syncEquipmentCategories();
+        syncEquipment();
+
+        syncCharterCompanies();
+        syncYachts();
+
+        return nausysSyncService.logSync();
     }
 }

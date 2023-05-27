@@ -106,7 +106,7 @@ skippit:
       newsletter-unsubscribe: /newsletter/unsubscribe
   nausys:
     scheduler:
-      enabled: true
+      enabled: false
 
 braintree:
   merchant-id: 23q4gcy4x4kht53t
