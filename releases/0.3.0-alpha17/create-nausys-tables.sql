@@ -1,0 +1,317 @@
+-- ---------------
+-- skp_nausys_sync
+-- ---------------
+create table skp_nausys_sync
+(
+    id          bigint not null primary key,
+    inserted_at timestamp(6),
+    status      varchar(255),
+    updated_at  timestamp(6)
+);
+
+create index nausys_sync_id_idx
+    on skp_nausys_sync (id);
+
+-- -----------
+-- skp_country
+-- -----------
+create table skp_country
+(
+    nausys_id   bigint not null primary key,
+    inserted_at timestamp(6),
+    status      varchar(255),
+    updated_at  timestamp(6),
+    code        varchar(255),
+    code2       varchar(255),
+    name        jsonb
+);
+
+create index country_nausys_id_idx
+    on skp_country (nausys_id);
+
+-- ----------
+-- skp_region
+-- ----------
+create table skp_region
+(
+    nausys_id   bigint not null primary key,
+    inserted_at timestamp(6),
+    status      varchar(255),
+    updated_at  timestamp(6),
+    name        jsonb,
+    country_fk  bigint constraint fkh4ybt9ui2w9wi6qaqolrvf87f references skp_country
+);
+
+create index region_nausys_id_idx
+    on skp_region (nausys_id);
+
+create index region_country_fk_idx
+    on skp_region (country_fk);
+
+-- ------------
+-- skp_location
+-- ------------
+create table skp_location
+(
+    nausys_id   bigint not null primary key,
+    inserted_at timestamp(6),
+    status      varchar(255),
+    updated_at  timestamp(6),
+    latitude    real,
+    longitude   real,
+    name        jsonb,
+    region_fk   bigint constraint fkecl55bmossqw7rmqm04heg0s0 references skp_region
+);
+
+create index location_nausys_id_idx
+    on skp_location (nausys_id);
+
+create index location_region_fk_idx
+    on skp_location (region_fk);
+
+-- -------------------
+-- skp_charter_company
+-- -------------------
+create table skp_charter_company
+(
+    nausys_id    bigint not null primary key,
+    inserted_at  timestamp(6),
+    status       varchar(255),
+    updated_at   timestamp(6),
+    address      varchar(255),
+    city         varchar(255),
+    company_name varchar(255),
+    email        varchar(255),
+    fax          varchar(255),
+    mobile       varchar(255),
+    name         varchar(255),
+    pac          boolean,
+    phone        varchar(255),
+    vatcode      varchar(255),
+    web          varchar(255),
+    zip          varchar(255),
+    country_fk   bigint constraint fk4h37cipgm52ylh3w0gbabm8id references skp_country
+);
+
+create index charter_company_nausys_id_idx
+    on skp_charter_company (nausys_id);
+
+create index charter_company_country_fk_idx
+    on skp_charter_company (country_fk);
+
+-- ----------------
+-- skp_charter_base
+-- ----------------
+create table skp_charter_base
+(
+    nausys_id       bigint not null primary key,
+    inserted_at     timestamp(6),
+    status          varchar(255),
+    updated_at      timestamp(6),
+    base_manager_id bigint,
+    check_in_time   timestamp(6),
+    check_out_time  timestamp(6),
+    disabled        boolean,
+    domain_id       bigint,
+    latitude        real,
+    longitude       real,
+    secondary_base  boolean,
+    company_fk      bigint constraint fk2rycm2epf1re64vjk7cf2syvk references skp_charter_company,
+    location_fk     bigint constraint fk4oedqt9c9w1bd4m0tglxur3pl references skp_location
+);
+
+create index charter_base_nausys_id_idx
+    on skp_charter_base (nausys_id);
+
+create index charter_base_company_fk_idx
+    on skp_charter_base (location_fk, company_fk);
+
+-- ------------------
+-- skp_yacht_category
+-- ------------------
+create table skp_yacht_category
+(
+    nausys_id   bigint not null primary key,
+    inserted_at timestamp(6),
+    status      varchar(255),
+    updated_at  timestamp(6),
+    name        varchar(255)
+);
+
+create index yacht_category_nausys_id_idx
+    on skp_yacht_category (nausys_id);
+
+-- -----------------
+-- skp_yacht_builder
+-- -----------------
+create table skp_yacht_builder
+(
+    nausys_id   bigint not null primary key,
+    inserted_at timestamp(6),
+    status      varchar(255),
+    updated_at  timestamp(6),
+    name        varchar(255)
+);
+
+create index yacht_builder_nausys_id_idx
+    on skp_yacht_builder (nausys_id);
+
+-- ---------------
+-- skp_yacht_model
+-- ---------------
+create table skp_yacht_model
+(
+    nausys_id    bigint not null primary key,
+    inserted_at  timestamp(6),
+    status       varchar(255),
+    updated_at   timestamp(6),
+    beam         real,
+    cabins       integer,
+    displacement integer,
+    draught      real,
+    fuel_tank    integer,
+    length       real,
+    name         varchar(255),
+    water_tank   integer,
+    wc           integer,
+    builder_fk   bigint constraint fkty3us62tn8lufqx44ky97hug references skp_yacht_builder,
+    category_fk  bigint constraint fkoeodqjq9ryxc4lgr3bdnb2rk8 references skp_yacht_category
+);
+
+create index yacht_model_nausys_id_idx
+    on skp_yacht_model (nausys_id);
+
+-- -------------
+-- skp_sail_type
+-- -------------
+create table skp_sail_type
+(
+    nausys_id   bigint not null primary key,
+    inserted_at timestamp(6),
+    status      varchar(255),
+    updated_at  timestamp(6),
+    name        jsonb
+);
+
+create index sail_type_nausys_id_idx
+    on skp_sail_type (nausys_id);
+
+-- -----------------
+-- skp_steering_type
+-- -----------------
+create table skp_steering_type
+(
+    nausys_id   bigint not null primary key,
+    inserted_at timestamp(6),
+    status      varchar(255),
+    updated_at  timestamp(6),
+    name        jsonb
+);
+
+create index steering_type_nausys_id_idx
+    on skp_steering_type (nausys_id);
+
+-- ----------------------
+-- skp_equipment_category
+-- ----------------------
+create table skp_equipment_category
+(
+    nausys_id   bigint not null primary key,
+    inserted_at timestamp(6),
+    status      varchar(255),
+    updated_at  timestamp(6),
+    name        jsonb
+);
+
+create index equipment_category_nausysid_idx
+    on skp_equipment_category (nausys_id);
+
+-- -------------
+-- skp_equipment
+-- -------------
+create table skp_equipment
+(
+    nausys_id             bigint not null primary key,
+    inserted_at           timestamp(6),
+    status                varchar(255),
+    updated_at            timestamp(6),
+    name                  jsonb,
+    equipment_category_fk bigint constraint fk8em7uea2hqqhurjm1dopulh05 references skp_equipment_category
+);
+
+create index equipment_nausysid_idx
+    on skp_equipment (nausys_id);
+
+-- ---------
+-- skp_yacht
+-- ---------
+create table skp_yacht
+(
+    nausys_id        bigint not null primary key,
+    inserted_at      timestamp(6),
+    status           varchar(255),
+    updated_at       timestamp(6),
+    berths           integer,
+    cabins           integer,
+    check_in_day     varchar(255),
+    check_in_time    timestamp(6),
+    check_out_day    varchar(255),
+    check_out_time   timestamp(6),
+    draught          real,
+    engine_power     real,
+    fuel_tank        integer,
+    genoa_type_id    bigint,
+    images           jsonb,
+    main_image       varchar(255),
+    max_persons      integer,
+    name             varchar(255),
+    water_tank       integer,
+    wc               integer,
+    base_fk          bigint constraint fkmbbqj0b9uoj5r3r66hbn903u5 references skp_charter_base,
+    company_fk       bigint constraint fk4fpmerkyp96rxoahvqeaftcfu references skp_charter_company,
+    location_fk      bigint constraint fkc8syrbso7j2knc7oncf0km9ry references skp_location,
+    model_fk         bigint constraint fkdtwuclhptl3xmbxpm7jcdq5ef references skp_yacht_model,
+    sail_type_fk     bigint constraint fk2j8c4x10f1817fldet00o60c0 references skp_sail_type,
+    steering_type_fk bigint constraint fkf4ibv446h4wnxr8i4r39gl0kg references skp_steering_type
+);
+
+create index yacht_nausys_id_idx
+    on skp_yacht (nausys_id);
+
+create index yacht_company_fk_idx
+    on skp_yacht (company_fk);
+
+create index yacht_base_fk_idx
+    on skp_yacht (base_fk);
+
+create index yacht_sail_type_fk_idx
+    on skp_yacht (sail_type_fk);
+
+create index yacht_steering_type_fk_idx
+    on skp_yacht (steering_type_fk);
+
+create index yacht_location_fk_idx
+    on skp_yacht (location_fk);
+
+create index yacht_model_fk_idx
+    on skp_yacht (model_fk);
+
+-- -------------------------
+-- skp_yacht_equipment_assoc
+-- -------------------------
+create table skp_yacht_equipment_assoc
+(
+    nausys_id    bigint not null primary key,
+    quantity     integer,
+    equipment_fk bigint constraint fkaeofmqj03vosy5x0gcqxj2bnh references skp_equipment,
+    yacht_fk     bigint constraint fk87mqgv75w3bfp0je2dyywou52 references skp_yacht
+);
+
+create index yacht_equipment_assoc_nausys_id_idx
+    on skp_yacht_equipment_assoc (nausys_id);
+
+create index yacht_equipment_assoc_yacht_fk_idx
+    on skp_yacht_equipment_assoc (yacht_fk);
+
+create index yacht_equipment_assoc_equipment_fk_idx
+    on skp_yacht_equipment_assoc (equipment_fk);
