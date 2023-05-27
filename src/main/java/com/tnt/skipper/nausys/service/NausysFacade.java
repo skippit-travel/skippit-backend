@@ -1,5 +1,7 @@
 package com.tnt.skipper.nausys.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.tnt.skipper.model.admin.NausysSync;
 import com.tnt.skipper.model.product.*;
 import com.tnt.skipper.nausys.dto.*;
@@ -9,8 +11,6 @@ import com.tnt.skipper.service.admin.NausysSyncService;
 import com.tnt.skipper.service.product.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.configurationprocessor.json.JSONException;
-import org.springframework.boot.configurationprocessor.json.JSONObject;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -24,8 +24,8 @@ public class NausysFacade {
     private final Logger logger = LoggerFactory.getLogger(NausysFacade.class);
 
     private final HttpEntity<String> request;
-    private final JSONObject authJson = new JSONObject();
-    private final HttpHeaders headers = new HttpHeaders();
+    private final ObjectNode authJson;
+    private final HttpHeaders headers;
     private final RestTemplate restTemplate = new RestTemplate();
 
     private final YachtService yachtService;
@@ -59,13 +59,14 @@ public class NausysFacade {
         this.charterCompanyService = charterCompanyService;
         this.yachtTechnicalService = yachtTechnicalService;
 
+        ObjectMapper mapper = new ObjectMapper();
+        authJson = mapper.createObjectNode();
+        authJson.put("username", "rest281@TTTTT");
+        authJson.put("password", "8u1U4g8z");
+
+        headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        try {
-            authJson.put("username", "rest281@TTTTT");
-            authJson.put("password", "8u1U4g8z");
-        } catch (JSONException e) {
-            throw new RuntimeException(e);
-        }
+
         request = new HttpEntity<>(authJson.toString(), headers);
     }
 
