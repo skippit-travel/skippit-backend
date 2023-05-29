@@ -5,11 +5,11 @@ import com.tnt.skipper.model.product.Yacht;
 import com.tnt.skipper.nausys.util.transform.TransformYacht;
 import com.tnt.skipper.service.product.YachtService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/yachts")
@@ -28,9 +28,17 @@ public class YachtRest {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<YachtDto> get(@PathVariable Long id) {
+    public ResponseEntity<YachtDto> get(
+            @PathVariable Long id,
+            @RequestParam(value = "from", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate from,
+            @RequestParam(value = "to", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate to
+    ) {
         Yacht yacht = yachtService.findOne(id);
         if (yacht == null) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(TransformYacht.toDto(yacht));
+        return ResponseEntity.ok(TransformYacht.toDto(yacht, from, to));
     }
 }

@@ -7,6 +7,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.SuperBuilder;
 
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.List;
 
 @Data
@@ -24,6 +26,11 @@ public class YachtDto extends BaseModelDto {
     private Integer cabins;
     private Integer berths;
     private Integer maxPersons;
+
+    private LocalTime checkInTime;
+    private LocalTime checkOutTime;
+    private List<DayOfWeek> checkInDays;
+    private List<DayOfWeek> checkOutDays;
 
     private List<ImageDto> images;
 

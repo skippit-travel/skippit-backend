@@ -4,8 +4,12 @@ import com.tnt.skipper.dto.product.yacht.YachtDto;
 import com.tnt.skipper.dto.product.yacht.YachtTeaserDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.Yacht;
+import com.tnt.skipper.model.product.yacht.YachtCheckInPeriods;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestYacht;
+import com.tnt.skipper.nausys.dto.NAUSYS_RestYachtCheckInPeriod;
 import com.tnt.skipper.transform.TransformFile;
+
+import java.time.LocalDate;
 
 public class TransformYacht {
 
@@ -17,6 +21,17 @@ public class TransformYacht {
     public static Yacht get(Long id) {
         return Yacht.builder()
                 .nausysId(id)
+                .build();
+    }
+
+    public static YachtCheckInPeriods fromNausys(NAUSYS_RestYachtCheckInPeriod period) {
+        return YachtCheckInPeriods.builder()
+                .dateFrom(period.getDateFrom())
+                .dateTo(period.getDateTo())
+                .checkInDays(period.getCheckInDays())
+                .checkOutDays(period.getCheckOutDays())
+                .checkInTime(period.getCheckInTime())
+                .checkOutTime(period.getCheckOutTime())
                 .build();
     }
 
@@ -34,10 +49,10 @@ public class TransformYacht {
                 .cabins(dto.getCabins())
                 .berths(dto.getBerthsTotal())
                 .maxPersons(dto.getMaxPersons())
-                .checkInTime(dto.getCheckInPeriods().get(0).getCheckInTime())
-                .checkOutTime(dto.getCheckInPeriods().get(0).getCheckOutTime())
-                .checkInDay(dto.getCheckInPeriods().get(0).getCheckInDay())
-                .checkOutDay(dto.getCheckInPeriods().get(0).getCheckOutDay())
+                .checkInPeriods(dto.getCheckInPeriods().stream()
+                        .map(TransformYacht::fromNausys)
+                        .toList()
+                )
                 .mainImage(dto.getMainPictureUrl())
                 .images(dto.getPictures().stream()
                         .map(TransformFile::fromNausys)
@@ -63,6 +78,25 @@ public class TransformYacht {
     }
 
     public static YachtDto toDto(Yacht yacht) {
+        return toDto(yacht, LocalDate.now(), LocalDate.now());
+    }
+
+    public static YachtDto toDto(Yacht yacht, LocalDate from, LocalDate to) {
+        LocalDate _from = from != null ? from : LocalDate.now();
+        LocalDate _to = to != null ? to : LocalDate.now();
+
+        YachtCheckInPeriods checkIn = yacht.getCheckInPeriods().stream()
+                .filter(period -> period.getDateFrom().equals(_from) || period.getDateFrom().isBefore(_from))
+                .filter(period -> period.getDateTo().equals(_from) || period.getDateTo().isAfter(_from))
+                .findFirst()
+                .orElse(new YachtCheckInPeriods());
+
+        YachtCheckInPeriods checkOut = yacht.getCheckInPeriods().stream()
+                .filter(period -> period.getDateFrom().equals(_to) || period.getDateFrom().isBefore(_to))
+                .filter(period -> period.getDateTo().equals(_to) || period.getDateTo().isAfter(_to))
+                .findFirst()
+                .orElse(new YachtCheckInPeriods());
+
         return YachtDto.builder()
                 .id(yacht.getId())
                 .name(yacht.getName())
@@ -74,6 +108,10 @@ public class TransformYacht {
                 .cabins(yacht.getCabins())
                 .berths(yacht.getBerths())
                 .maxPersons(yacht.getMaxPersons())
+                .checkInTime(checkIn.getCheckInTime())
+                .checkOutTime(checkOut.getCheckOutTime())
+                .checkInDays(checkIn.getCheckInDays())
+                .checkOutDays(checkOut.getCheckOutDays())
                 .model(TransformYachtModel.toDto(yacht.getModel()))
                 .base(TransformCharterBase.toDto(yacht.getBase()))
                 .sailType(TransformYachtTechnical.toDto(yacht.getSailType()))

@@ -1,6 +1,7 @@
 package com.tnt.skipper.model.product;
 
 import com.tnt.skipper.model.base.BaseModel;
+import com.tnt.skipper.model.product.yacht.YachtCheckInPeriods;
 import com.vladmihalcea.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -61,14 +62,10 @@ public class Yacht extends BaseModel {
     // End Yacht Model properties
     //
 
-    private LocalTime checkInTime;
-    private LocalTime checkOutTime;
-
-    @Enumerated(EnumType.STRING)
-    private DayOfWeek checkInDay;
-
-    @Enumerated(EnumType.STRING)
-    private DayOfWeek checkOutDay;
+    @Type(JsonType.class)
+    @Column(columnDefinition = "jsonb", name = "check_in_periods")
+    @Basic(fetch = FetchType.LAZY)
+    private List<YachtCheckInPeriods> checkInPeriods;
 
     private String mainImage;
 
