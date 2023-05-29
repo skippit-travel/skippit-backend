@@ -56,7 +56,7 @@ skippit:
     dummy: false
   security:
     cors:
-      allowed-origins: 'https://stg.skippitravel.com'
+      allowed-origins: 'https://stg.skippitravel.com,https://stg.skippitravel.gr'
       allowed-origin-patterns:
       allowed-methods: '*'
       allowed-headers: '*'
