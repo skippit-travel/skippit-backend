@@ -275,7 +275,8 @@ create table skp_yacht
     location_fk      bigint constraint fkc8syrbso7j2knc7oncf0km9ry references skp_location,
     model_fk         bigint constraint fkdtwuclhptl3xmbxpm7jcdq5ef references skp_yacht_model,
     sail_type_fk     bigint constraint fk2j8c4x10f1817fldet00o60c0 references skp_sail_type,
-    steering_type_fk bigint constraint fkf4ibv446h4wnxr8i4r39gl0kg references skp_steering_type
+    steering_type_fk bigint constraint fkf4ibv446h4wnxr8i4r39gl0kg references skp_steering_type,
+    check_in_periods jsonb
 );
 
 create index yacht_nausys_id_idx

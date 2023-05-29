@@ -1,6 +1,6 @@
 logging:
   file:
-    name: /web-pub/skippitravel.com/logs/skippit.log
+    name: /web-pub/production/logs/skippit.log
   level:
     org:
       springframework:
