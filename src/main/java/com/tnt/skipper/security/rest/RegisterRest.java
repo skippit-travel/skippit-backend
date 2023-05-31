@@ -1,4 +1,4 @@
-package com.tnt.skipper.rest.register;
+package com.tnt.skipper.security.rest;
 
 import com.tnt.skipper.dto.auth.RegisterDto;
 import com.tnt.skipper.model.role.Role;

@@ -1,4 +1,4 @@
-package com.tnt.skipper.rest.register;
+package com.tnt.skipper.security.rest;
 
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.user.User;
