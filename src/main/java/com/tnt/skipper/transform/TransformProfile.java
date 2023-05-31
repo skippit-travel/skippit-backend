@@ -233,7 +233,11 @@ public class TransformProfile {
 		dto.setPhone(TransformPhone.toDto(ent.getPhone()));
 		dto.setBirthday(ent.getBirthday());
 		dto.setTypes(new ArrayList<>(ent.getTypes()));
-		dto.setName(ent.getUsers().iterator().next().getName());
+		dto.setName(
+            !ListUtils.isEmpty(ent.getUsers())
+                ? ent.getUsers().iterator().next().getName()
+                : null
+        );
 		dto.setEmail(
 			ent.getUsers()
 				.stream()
