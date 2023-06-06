@@ -1,5 +1,6 @@
 package com.tnt.skipper.model.product;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.tnt.skipper.model.base.BaseModel;
 import com.vladmihalcea.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
@@ -35,6 +36,7 @@ public class Country extends BaseModel {
     private Translation name;
 
     @Override
+    @JsonIgnore
     public Long getId() {
         return nausysId;
     }

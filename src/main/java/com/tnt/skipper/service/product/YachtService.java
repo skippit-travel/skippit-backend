@@ -27,6 +27,7 @@ import java.util.function.UnaryOperator;
 public class YachtService extends AbstractService<Yacht, YachtRepository>  {
     public static final String SPRING_KEY = "com.tnt.skipper.service.product.YachtService";
 
+    private final SeasonRepository seasonRepository;
     private final SailTypeRepository sailTypeRepository;
     private final LocationRepository locationRepository;
     private final EquipmentRepository equipmentRepository;
@@ -40,6 +41,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
      * Constructor
      *
      * @param repo Entity repository extending AbstractRepository
+     * @param seasonRepository SeasonRepository
      * @param sailTypeRepository SailTypeRepository
      * @param locationRepository LocationRepository
      * @param equipmentRepository EquipmentRepository
@@ -52,6 +54,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
     @Autowired
     protected YachtService(
             YachtRepository repo,
+            SeasonRepository seasonRepository,
             SailTypeRepository sailTypeRepository,
             LocationRepository locationRepository,
             EquipmentRepository equipmentRepository,
@@ -62,12 +65,13 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
             YachtEquipmentAssocRepository yachtEquipmentAssocRepository
     ) {
         super(repo);
+        this.seasonRepository = seasonRepository;
         this.sailTypeRepository = sailTypeRepository;
-        this.charterBaseRepository = charterBaseRepository;
-        this.steeringTypeRepository = steeringTypeRepository;
         this.locationRepository = locationRepository;
         this.equipmentRepository = equipmentRepository;
         this.yachtModelRepository = yachtModelRepository;
+        this.charterBaseRepository = charterBaseRepository;
+        this.steeringTypeRepository = steeringTypeRepository;
         this.charterCompanyRepository = charterCompanyRepository;
         this.yachtEquipmentAssocRepository = yachtEquipmentAssocRepository;
     }
@@ -103,6 +107,19 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
             .model(yachtModelRepository.getReferenceById(yacht.getModel().getId()))
             .build();
 
+        UnaryOperator<Yacht> fetchSeasonReferences = yacht -> yacht.toBuilder()
+            .seasonSpecificData(
+                yacht.getSeasonSpecificData().stream()
+                    .map(season -> season.toBuilder()
+                        .season(seasonRepository.getReferenceById(season.getSeason().getId()))
+                        .base(charterBaseRepository.getReferenceById(season.getBase().getId()))
+                        .location(locationRepository.getReferenceById(season.getLocation().getId()))
+                        .build()
+                    )
+                    .toList()
+            )
+            .build();
+
         return getRepo().saveAll(
             yachts.stream()
                 .map(fetchCompanyReference)
@@ -110,6 +127,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
                 .map(fetchSailTypeReference)
                 .map(fetchSteeringTypeReference)
                 .map(fetchReferences)
+                .map(fetchSeasonReferences)
                 .toList()
         );
     }

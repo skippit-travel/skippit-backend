@@ -29,11 +29,13 @@ public class NausysFacade {
     private final RestTemplate restTemplate = new RestTemplate();
 
     private final YachtService yachtService;
+    private final SeasonService seasonService;
     private final LocationService locationService;
     private final EquipmentService equipmentService;
     private final NausysSyncService nausysSyncService;
     private final YachtModelService yachtModelService;
     private final CharterBaseService charterBaseService;
+    private final PriceMeasureService priceMeasureService;
     private final CharterCompanyService charterCompanyService;
     private final YachtTechnicalService yachtTechnicalService;
 
@@ -42,20 +44,24 @@ public class NausysFacade {
      */
     public NausysFacade(
             YachtService yachtService,
+            SeasonService seasonService,
             LocationService locationService,
             EquipmentService equipmentService,
             NausysSyncService nausysSyncService,
             YachtModelService yachtModelService,
             CharterBaseService charterBaseService,
+            PriceMeasureService priceMeasureService,
             CharterCompanyService charterCompanyService,
             YachtTechnicalService yachtTechnicalService
     ) {
         this.yachtService = yachtService;
+        this.seasonService = seasonService;
         this.locationService = locationService;
         this.equipmentService = equipmentService;
         this.nausysSyncService = nausysSyncService;
         this.yachtModelService = yachtModelService;
         this.charterBaseService = charterBaseService;
+        this.priceMeasureService = priceMeasureService;
         this.charterCompanyService = charterCompanyService;
         this.yachtTechnicalService = yachtTechnicalService;
 
@@ -130,6 +136,21 @@ public class NausysFacade {
         NAUSYS_RestCountryStateList states = restTemplate
                 .postForObject(NausysApi.COUNTRY_STATES_URL, request, NAUSYS_RestCountryStateList.class);
         logger.info("Finished countrystates sync");
+    }
+
+    public void syncPriceMeasures() {
+        List<PriceMeasure> priceMeasures = Optional.ofNullable(restTemplate
+                .postForObject(NausysApi.PRICE_MEASURES_URL, request, NAUSYS_RestPriceMeasureList.class)
+
+        )
+                .map(NAUSYS_RestPriceMeasureList::getPriceMeasures)
+                .stream()
+                .flatMap(Collection::stream)
+                .map(TransformPriceMeasure::fromNausys)
+                .toList();
+
+        priceMeasureService.save(priceMeasures);
+        logger.info("Finished priceMeasures sync");
     }
 
     public void syncRegions() {
@@ -243,6 +264,33 @@ public class NausysFacade {
         logger.info("Finished charterCompanies sync");
     }
 
+    public void syncSeasons() {
+        List<NAUSYS_RestSeason> seasonList = Optional.ofNullable(restTemplate
+                .postForObject(NausysApi.SEASONS_URL, request, NAUSYS_RestSeasonList.class)
+        )
+                .map(NAUSYS_RestSeasonList::getSeasons)
+                .stream()
+                .flatMap(Collection::stream)
+                .toList();
+
+        List<Season> seasons = seasonList
+                .stream()
+                .map(TransformSeason::fromNausys)
+                .toList();
+
+        List<SeasonLocationAssoc> locationAssocs = seasonList
+                .stream()
+                .flatMap(season ->
+                        season.getLocationsId().stream()
+                                .map(locationId -> TransformSeason.fromNausys(season.getId(), locationId))
+                )
+                .toList();
+
+        seasonService.saveSeasons(seasons);
+        seasonService.saveLocations(locationAssocs);
+        logger.info("Finished seasons sync");
+    }
+
     public void syncYachts() {
         charterCompanyService.findAll()
                 .stream()
@@ -283,10 +331,8 @@ public class NausysFacade {
         syncCountries();
         syncRegions();
         syncLocations();
-
-        syncCharterCompanies();
-        syncCharterBases();
         syncCountryStates();
+        syncPriceMeasures();
 
         syncSailTypes();
         syncSteeringTypes();
@@ -299,6 +345,8 @@ public class NausysFacade {
         syncEquipment();
 
         syncCharterCompanies();
+        syncCharterBases();
+        syncSeasons();
         syncYachts();
 
         return nausysSyncService.logSync();

@@ -1,5 +1,6 @@
 package com.tnt.skipper.model.product;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.tnt.skipper.model.base.BaseModel;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -57,6 +58,7 @@ public class CharterBase extends BaseModel {
     private CharterCompany company;
 
     @Override
+    @JsonIgnore
     public Long getId() {
         return nausysId;
     }

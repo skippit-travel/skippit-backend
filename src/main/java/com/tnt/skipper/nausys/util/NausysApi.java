@@ -12,8 +12,10 @@ public class NausysApi {
     public static final String STEERING_TYPES_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/steeringTypes";
     public static final String COUNTRIES_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/countries";
     public static final String COUNTRY_STATES_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/countrystates";
+    public static final String PRICE_MEASURES_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/priceMeasures";
     public static final String LOCATIONS_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/locations";
     public static final String REGIONS_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/regions";
+    public static final String SEASONS_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/seasons";
     public static final String YACHT_BUILDERS_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/yachtBuilders";
     public static final String YACHT_CATEGORIES_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/yachtCategories";
     public static final String YACHT_MODELS_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/yachtModels";

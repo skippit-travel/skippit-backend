@@ -11,8 +11,6 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.Type;
 
-import java.time.DayOfWeek;
-import java.time.LocalTime;
 import java.util.List;
 
 @Getter
@@ -105,6 +103,11 @@ public class Yacht extends BaseModel {
             inverseJoinColumns = @JoinColumn(name = "equipment_fk", referencedColumnName = "nausys_id")
     )
     private List<Equipment> equipment;
+
+    @Type(JsonType.class)
+    @Column(columnDefinition = "jsonb", name = "season_specific_data")
+    @Basic(fetch = FetchType.LAZY)
+    private List<YachtSeason> seasonSpecificData;
 
     @Override
     public Long getId() {

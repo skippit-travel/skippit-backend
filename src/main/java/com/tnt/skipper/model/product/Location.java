@@ -1,5 +1,6 @@
 package com.tnt.skipper.model.product;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.tnt.skipper.model.base.BaseModel;
 import com.vladmihalcea.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
@@ -40,6 +41,7 @@ public class Location extends BaseModel {
     private Region region;
 
     @Override
+    @JsonIgnore
     public Long getId() {
         return nausysId;
     }

@@ -129,6 +129,21 @@ create index charter_base_nausys_id_idx
 create index charter_base_company_fk_idx
     on skp_charter_base (location_fk, company_fk);
 
+-- -----------------
+-- skp_price_measure
+-- -----------------
+create table skp_price_measure
+(
+    nausys_id   bigint not null primary key,
+    inserted_at timestamp(6),
+    status      varchar(255),
+    updated_at  timestamp(6),
+    name        jsonb
+);
+
+create index price_measure_nausys_id_idx
+    on skp_price_measure (nausys_id);
+
 -- ------------------
 -- skp_yacht_category
 -- ------------------
@@ -244,6 +259,47 @@ create table skp_equipment
 
 create index equipment_nausysid_idx
     on skp_equipment (nausys_id);
+
+-- ----------
+-- skp_season
+-- ----------
+create table skp_season
+(
+    nausys_id      bigint not null primary key,
+    inserted_at    timestamp(6),
+    status         varchar(255),
+    updated_at     timestamp(6),
+    default_season boolean,
+    date_from      timestamp(6),
+    season         varchar(255),
+    date_to        timestamp(6),
+    company_fk     bigint constraint fk68edh1h3eulfm7hmjmj2udvdb references skp_charter_company
+);
+
+create index season_nausys_id_idx
+    on skp_season (nausys_id);
+
+create index season_company_fk_idx
+    on skp_season (company_fk);
+
+-- -------------------------
+-- skp_season_location_assoc
+-- -------------------------
+create table skp_season_location_assoc
+(
+    location_fk bigint not null constraint fknqsan749sa5tfo4fxkf3ly5oe references skp_location,
+    season_fk   bigint not null constraint fk9mw3xgkcldcsfn64ojds4w8u0 references skp_season,
+    primary key (location_fk, season_fk)
+);
+
+create index season_location_assoc_idx
+    on skp_season_location_assoc (season_fk, location_fk);
+
+create index season_location_assoc_season_fk_idx
+    on skp_season_location_assoc (season_fk);
+
+create index season_location_assoc_location_fk_idx
+    on skp_season_location_assoc (location_fk);
 
 -- ---------
 -- skp_yacht

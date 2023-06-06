@@ -1,0 +1,37 @@
+package com.tnt.skipper.nausys.util.transform;
+
+import com.tnt.skipper.model.product.Season;
+import com.tnt.skipper.model.product.SeasonLocationAssoc;
+import com.tnt.skipper.nausys.dto.NAUSYS_RestSeason;
+
+public class TransformSeason {
+
+    /**
+     * Private constructor to hide the public implicit one
+     */
+    private TransformSeason() {}
+
+    public static Season get(Long id) {
+        return Season.builder()
+                .nausysId(id)
+                .build();
+    }
+
+    public static Season fromNausys(NAUSYS_RestSeason dto) {
+        return Season.builder()
+                .nausysId(dto.getId())
+                .season(dto.getSeason())
+                .from(dto.getFrom())
+                .to(dto.getTo())
+                .defaultSeason(dto.getDefaultSeason())
+                .charterCompany(TransformCharterCompany.get(dto.getCharterCompanyId()))
+                .build();
+    }
+
+    public static SeasonLocationAssoc fromNausys(Long seasonId, Long locationId) {
+        return SeasonLocationAssoc.builder()
+                .season(TransformSeason.get(seasonId))
+                .location(TransformLocation.getLocation(locationId))
+                .build();
+    }
+}

@@ -4,9 +4,11 @@ import com.tnt.skipper.dto.product.yacht.YachtDto;
 import com.tnt.skipper.dto.product.yacht.YachtTeaserDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.Yacht;
+import com.tnt.skipper.model.product.YachtSeason;
 import com.tnt.skipper.model.product.yacht.YachtCheckInPeriods;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestYacht;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestYachtCheckInPeriod;
+import com.tnt.skipper.nausys.dto.NAUSYS_RestYachtSeason;
 import com.tnt.skipper.transform.TransformFile;
 
 import java.time.LocalDate;
@@ -32,6 +34,14 @@ public class TransformYacht {
                 .checkOutDays(period.getCheckOutDays())
                 .checkInTime(period.getCheckInTime())
                 .checkOutTime(period.getCheckOutTime())
+                .build();
+    }
+
+    public static YachtSeason fromNausys(NAUSYS_RestYachtSeason season) {
+        return YachtSeason.builder()
+                .season(TransformSeason.get(season.getSeasonId()))
+                .base(TransformCharterBase.get(season.getBaseId()))
+                .location(TransformLocation.getLocation(season.getLocationId()))
                 .build();
     }
 
@@ -64,6 +74,11 @@ public class TransformYacht {
                 .steeringType(TransformYachtTechnical.getSteeringType(dto.getSteeringTypeId()))
                 .location(TransformLocation.getLocation(dto.getLocationId()))
                 .model(TransformYachtModel.get(dto.getYachtModelId()))
+                .seasonSpecificData(
+                    dto.getSeasonSpecificData().stream()
+                        .map(TransformYacht::fromNausys)
+                        .toList()
+                )
                 .build();
     }
 

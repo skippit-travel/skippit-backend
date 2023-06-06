@@ -13,7 +13,7 @@ import java.io.Serializable;
  *
  */
 @Data
-@NoArgsConstructor
+@NoArgsConstructor(force = true)
 @RequiredArgsConstructor
 @ToString(exclude = {"account", "areaGroup"})
 @Entity
