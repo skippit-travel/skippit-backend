@@ -46,7 +46,6 @@ public class CharterCompany extends BaseModel {
     // TODO: Add bankAccounts from NAUSYS_RestCharterCompany
 
     @Override
-    @JsonIgnore
     public Long getId() {
         return nausysId;
     }

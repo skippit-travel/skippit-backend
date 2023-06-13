@@ -58,7 +58,6 @@ public class CharterBase extends BaseModel {
     private CharterCompany company;
 
     @Override
-    @JsonIgnore
     public Long getId() {
         return nausysId;
     }

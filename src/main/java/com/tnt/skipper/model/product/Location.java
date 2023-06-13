@@ -41,7 +41,6 @@ public class Location extends BaseModel {
     private Region region;
 
     @Override
-    @JsonIgnore
     public Long getId() {
         return nausysId;
     }

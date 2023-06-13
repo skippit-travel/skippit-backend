@@ -1,5 +1,6 @@
 package com.tnt.skipper.model.product;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.tnt.skipper.model.base.BaseModel;
 import com.vladmihalcea.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
@@ -43,6 +44,7 @@ public class EquipmentCategory extends BaseModel {
     private List<Equipment> equipment;
 
     @Override
+    @JsonIgnore
     public Long getId() {
         return nausysId;
     }

@@ -312,10 +312,7 @@ create table skp_yacht
     updated_at       timestamp(6),
     berths           integer,
     cabins           integer,
-    check_in_day     varchar(255),
-    check_in_time    timestamp(6),
-    check_out_day    varchar(255),
-    check_out_time   timestamp(6),
+    check_in_periods jsonb,
     draught          real,
     engine_power     real,
     fuel_tank        integer,
@@ -331,8 +328,7 @@ create table skp_yacht
     location_fk      bigint constraint fkc8syrbso7j2knc7oncf0km9ry references skp_location,
     model_fk         bigint constraint fkdtwuclhptl3xmbxpm7jcdq5ef references skp_yacht_model,
     sail_type_fk     bigint constraint fk2j8c4x10f1817fldet00o60c0 references skp_sail_type,
-    steering_type_fk bigint constraint fkf4ibv446h4wnxr8i4r39gl0kg references skp_steering_type,
-    check_in_periods jsonb
+    steering_type_fk bigint constraint fkf4ibv446h4wnxr8i4r39gl0kg references skp_steering_type
 );
 
 create index yacht_nausys_id_idx
@@ -375,3 +371,72 @@ create index yacht_equipment_assoc_yacht_fk_idx
 
 create index yacht_equipment_assoc_equipment_fk_idx
     on skp_yacht_equipment_assoc (equipment_fk);
+
+-- ----------------
+-- skp_yacht_season
+-- ----------------
+create table skp_yacht_season
+(
+    charter_base_fk bigint not null constraint fkn38tai7dwwcem7u34u5tga2rv references skp_charter_base,
+    location_fk     bigint not null constraint fkgcieumfi9svek60i3svfyx5br references skp_location,
+    season_fk       bigint not null constraint fk8nvqotlicb3t5nt9iy8mhjheg references skp_season,
+    yacht_fk        bigint not null constraint fk8m4jhgxi565teaqve781u5fqp references skp_yacht,
+    primary key (charter_base_fk, location_fk, season_fk, yacht_fk)
+);
+
+create index yacht_season_idx
+    on skp_yacht_season (yacht_fk, season_fk, charter_base_fk, location_fk);
+
+create index yacht_season_yacht_fk_idx
+    on skp_yacht_season (yacht_fk);
+
+create index yacht_season_season_fk_idx
+    on skp_yacht_season (season_fk);
+
+create index yacht_season_charter_base_fk_idx
+    on skp_yacht_season (charter_base_fk);
+
+create index yacht_season_location_fk_idx
+    on skp_yacht_season (location_fk);
+
+-- ------------------------------------
+-- skp_yacht_additional_equipment_price
+-- ------------------------------------
+create table skp_yacht_additional_equipment_price
+(
+    nausys_id                   bigint not null primary key,
+    inserted_at                 timestamp(6),
+    status                      varchar(255),
+    updated_at                  timestamp(6),
+    amount                      varchar(255),
+    amount_is_percentage        boolean,
+    calculation_type            varchar(255),
+    comment                     bytea,
+    condition                   bytea,
+    currency                    varchar(255),
+    max_duration                integer,
+    min_duration                integer,
+    minimum_price               varchar(255),
+    percentage_calculation_type varchar(255),
+    quantity                    integer,
+    valid_for_bases             jsonb,
+    equipment_fk                bigint constraint fk6f1jlplekevdlge1yjrbnxdyw references skp_equipment,
+    price_measure_fk            bigint constraint fkovwiy0r5lm0ebx0o0ak40v8cg references skp_price_measure,
+    charter_base_fk             bigint,
+    location_fk                 bigint,
+    season_fk                   bigint,
+    yacht_fk                    bigint,
+    constraint fk3avnp8uni9nysxtfhymi60s54 foreign key (charter_base_fk, location_fk, season_fk, yacht_fk) references skp_yacht_season
+);
+
+create index yacht_additional_equipment_price_yacht_season_idx
+    on skp_yacht_additional_equipment_price (yacht_fk, season_fk, charter_base_fk, location_fk);
+
+create index yacht_additional_equipment_price_nausys_id_idx
+    on skp_yacht_additional_equipment_price (nausys_id);
+
+create index yacht_additional_equipment_price_equipment_fk_idx
+    on skp_yacht_additional_equipment_price (equipment_fk);
+
+create index yacht_additional_equipment_price_price_measure_fk_idx
+    on skp_yacht_additional_equipment_price (price_measure_fk);

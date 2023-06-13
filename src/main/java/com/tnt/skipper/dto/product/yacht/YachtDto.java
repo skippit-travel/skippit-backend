@@ -41,6 +41,7 @@ public class YachtDto extends BaseModelDto {
     private SteeringTypeDto steeringType;
 
     private List<EquipmentDto> equipment;
+    private List<YachtOptionDto> options;
 
 //    private Integer wc;
 //    private Integer cabins;

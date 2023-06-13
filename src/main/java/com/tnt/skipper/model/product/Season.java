@@ -1,6 +1,5 @@
 package com.tnt.skipper.model.product;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.tnt.skipper.model.base.BaseModel;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -50,7 +49,6 @@ public class Season extends BaseModel {
     private List<Location> locations;
 
     @Override
-    @JsonIgnore
     public Long getId() {
         return nausysId;
     }

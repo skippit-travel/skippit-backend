@@ -6,5 +6,5 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface SeasonLocationAssocRepository extends JpaRepository<SeasonLocationAssoc, Long>, JpaSpecificationExecutor<SeasonLocationAssoc> {
+public interface SeasonLocationAssocRepository extends JpaRepository<SeasonLocationAssoc, SeasonLocationAssoc.ID>, JpaSpecificationExecutor<SeasonLocationAssoc> {
 }

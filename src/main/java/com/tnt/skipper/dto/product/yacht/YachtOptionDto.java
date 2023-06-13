@@ -9,8 +9,11 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder(toBuilder = true)
 @EqualsAndHashCode(callSuper = true)
 public class YachtOptionDto extends BaseModelDto {
-    private String code;
     private String label;
-    private Integer eurocents;
-    private String priceUnit;
+    private String amount;
+    private String priceMeasure;
+//    private String code;
+//    private String label;
+//    private Integer eurocents;
+//    private String priceUnit;
 }

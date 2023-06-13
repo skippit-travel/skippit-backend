@@ -38,7 +38,6 @@ public class Region extends BaseModel {
     private Country country;
 
     @Override
-    @JsonIgnore
     public Long getId() {
         return nausysId;
     }

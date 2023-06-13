@@ -320,8 +320,36 @@ public class NausysFacade {
                             )
                             .toList();
 
+                    List<YachtSeason> seasons = yachtList
+                            .stream()
+                            .flatMap(yacht -> yacht.getSeasonSpecificData()
+                                    .stream()
+                                    .map(season -> TransformYacht.fromNausys(yacht.getId(), season))
+                            )
+                            .toList();
+
+
+                    List<YachtAdditionalEquipmentPrice> additionalYachtEquipment = yachtList.stream()
+                            .flatMap(yacht -> yacht.getSeasonSpecificData()
+                                    .stream()
+                                    .flatMap(season -> {
+                                        YachtSeason.ID id = new YachtSeason.ID(
+                                                yacht.getId(),
+                                                season.getSeasonId(),
+                                                season.getBaseId(),
+                                                season.getLocationId()
+                                        );
+                                        return season.getAdditionalYachtEquipment()
+                                                .stream()
+                                                .map(additionalEquipment -> TransformYacht.fromNausys(id, additionalEquipment));
+                                    })
+                            )
+                            .toList();
+
                     yachtService.saveYachts(yachts);
                     yachtService.saveEquipment(equipmentAssocs);
+                    yachtService.saveSeasons(seasons);
+                    yachtService.saveAdditionalEquipment(additionalYachtEquipment);
                 });
 
         logger.info("Finished yachts sync");

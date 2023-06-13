@@ -11,6 +11,7 @@ public class TransformTranslation {
     private TransformTranslation() {}
 
     public static Translation fromNausys(NAUSYS_RestInternationalText dto) {
+        if (dto == null) return null;
         return Translation.builder()
                 .textEN(dto.getTextEN())
                 .textDE(dto.getTextDE())

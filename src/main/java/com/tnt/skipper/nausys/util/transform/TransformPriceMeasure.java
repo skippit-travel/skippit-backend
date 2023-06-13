@@ -10,6 +10,12 @@ public class TransformPriceMeasure {
      */
     private TransformPriceMeasure() {}
 
+    public static PriceMeasure get(Long id) {
+        return PriceMeasure.builder()
+                .nausysId(id)
+                .build();
+    }
+
     public static PriceMeasure fromNausys(NAUSYS_RestPriceMeasure dto) {
         return PriceMeasure.builder()
                 .nausysId(dto.getId())

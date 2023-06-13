@@ -1,12 +1,13 @@
 package com.tnt.skipper.nausys.util.transform;
 
 import com.tnt.skipper.dto.product.yacht.YachtDto;
+import com.tnt.skipper.dto.product.yacht.YachtOptionDto;
 import com.tnt.skipper.dto.product.yacht.YachtTeaserDto;
 import com.tnt.skipper.model.base.Status;
-import com.tnt.skipper.model.product.Yacht;
-import com.tnt.skipper.model.product.YachtSeason;
+import com.tnt.skipper.model.product.*;
 import com.tnt.skipper.model.product.yacht.YachtCheckInPeriods;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestYacht;
+import com.tnt.skipper.nausys.dto.NAUSYS_RestYachtAdditionalEquipmentPrice;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestYachtCheckInPeriod;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestYachtSeason;
 import com.tnt.skipper.transform.TransformFile;
@@ -26,6 +27,12 @@ public class TransformYacht {
                 .build();
     }
 
+    public static YachtSeason getSeason(YachtSeason.ID id) {
+        return YachtSeason.builder()
+                .id(id)
+                .build();
+    }
+
     public static YachtCheckInPeriods fromNausys(NAUSYS_RestYachtCheckInPeriod period) {
         return YachtCheckInPeriods.builder()
                 .dateFrom(period.getDateFrom())
@@ -37,11 +44,34 @@ public class TransformYacht {
                 .build();
     }
 
-    public static YachtSeason fromNausys(NAUSYS_RestYachtSeason season) {
+    public static YachtSeason fromNausys(Long yachtId, NAUSYS_RestYachtSeason dto) {
         return YachtSeason.builder()
-                .season(TransformSeason.get(season.getSeasonId()))
-                .base(TransformCharterBase.get(season.getBaseId()))
-                .location(TransformLocation.getLocation(season.getLocationId()))
+                .id(new YachtSeason.ID(yachtId, dto.getSeasonId(), dto.getBaseId(), dto.getLocationId()))
+                .yacht(TransformYacht.get(yachtId))
+                .season(TransformSeason.get(dto.getSeasonId()))
+                .base(TransformCharterBase.get(dto.getBaseId()))
+                .location(TransformLocation.getLocation(dto.getLocationId()))
+                .build();
+    }
+
+    public static YachtAdditionalEquipmentPrice fromNausys(YachtSeason.ID seasonId, NAUSYS_RestYachtAdditionalEquipmentPrice option) {
+        return YachtAdditionalEquipmentPrice.builder()
+                .yachtSeason(TransformYacht.getSeason(seasonId))
+                .nausysId(option.getId())
+                .quantity(option.getQuantity())
+                .currency(option.getCurrency())
+                .amount(option.getAmount())
+                .comment(TransformTranslation.fromNausys(option.getComment()))
+                .condition(TransformTranslation.fromNausys(option.getCondition()))
+                .amountIsPercentage(option.getAmountIsPercentage())
+                .calculationType(CalculationType.fromNausys(option.getCalculationType()))
+                .percentageCalculationType(PercentageCalculationType.fromNausys(option.getPercentageCalculationType()))
+                .minimumPrice(option.getMinimumPrice())
+                .minDuration(option.getMinDuration())
+                .maxDuration(option.getMaxDuration())
+                .equipment(TransformEquipment.get(option.getEquipmentId()))
+                .priceMeasure(TransformPriceMeasure.get(option.getPriceMeasureId()))
+                .validForBases(option.getValidForBases())
                 .build();
     }
 
@@ -74,11 +104,6 @@ public class TransformYacht {
                 .steeringType(TransformYachtTechnical.getSteeringType(dto.getSteeringTypeId()))
                 .location(TransformLocation.getLocation(dto.getLocationId()))
                 .model(TransformYachtModel.get(dto.getYachtModelId()))
-                .seasonSpecificData(
-                    dto.getSeasonSpecificData().stream()
-                        .map(TransformYacht::fromNausys)
-                        .toList()
-                )
                 .build();
     }
 
@@ -89,6 +114,23 @@ public class TransformYacht {
                 .image(TransformFile.toImageFromNausys(yacht.getMainImage()))
                 .base(TransformCharterBase.toDto(yacht.getBase()))
                 .insertedAt(yacht.getInsertedAt())
+                .build();
+    }
+
+    public static YachtOptionDto toDto(YachtAdditionalEquipmentPrice option) {
+        return YachtOptionDto.builder()
+                .id(option.getNausysId())
+                .label(
+                    option.getEquipment().getName() != null
+                        ? option.getEquipment().getName().getTextEN()
+                        : null
+                )
+                .amount(option.getAmount())
+                .priceMeasure(
+                    option.getPriceMeasure().getName() != null
+                        ? option.getPriceMeasure().getName().getTextEN()
+                        : null
+                )
                 .build();
     }
 
@@ -136,6 +178,13 @@ public class TransformYacht {
                     yacht.getEquipment().stream()
                         .map(TransformEquipment::toDto)
                         .toList()
+                )
+                .options(
+                    yacht.getSeasonSpecificData().get(0)
+                            .getAdditionalYachtEquipment()
+                            .stream()
+                            .map(TransformYacht::toDto)
+                            .toList()
                 )
                 .images(
                     yacht.getImages().stream()
