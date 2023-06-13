@@ -1,9 +1,11 @@
 package com.tnt.skipper.model.product;
 
-import com.tnt.skipper.model.base.BaseModel;
 import com.vladmihalcea.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.Type;
 
@@ -22,7 +24,7 @@ import java.util.List;
         @Index(columnList = "equipment_fk", name = "yacht_additional_equipment_price_equipment_fk_idx"),
         @Index(columnList = "price_measure_fk", name = "yacht_additional_equipment_price_price_measure_fk_idx")
 })
-public class YachtAdditionalEquipmentPrice extends BaseModel {
+public class YachtAdditionalEquipmentPrice {
 
     @ManyToOne
     @JoinColumn(name = "yacht_fk", referencedColumnName = "yacht_fk")
@@ -36,8 +38,8 @@ public class YachtAdditionalEquipmentPrice extends BaseModel {
     private Long nausysId;
 
     private Integer quantity;
-    private String currency;
     private String amount;
+    private String currency;
     private Translation comment;
     private Translation condition;
 
@@ -71,9 +73,4 @@ public class YachtAdditionalEquipmentPrice extends BaseModel {
     @Basic(fetch = FetchType.LAZY)
     @Column(columnDefinition = "jsonb", name = "valid_for_bases")
     private List<Long> validForBases;
-
-    @Override
-    public Long getId() {
-        return nausysId;
-    }
 }

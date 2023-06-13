@@ -36,6 +36,7 @@ public class NausysFacade {
     private final YachtModelService yachtModelService;
     private final CharterBaseService charterBaseService;
     private final PriceMeasureService priceMeasureService;
+    private final ExtraServiceService extraServiceService;
     private final CharterCompanyService charterCompanyService;
     private final YachtTechnicalService yachtTechnicalService;
 
@@ -51,6 +52,7 @@ public class NausysFacade {
             YachtModelService yachtModelService,
             CharterBaseService charterBaseService,
             PriceMeasureService priceMeasureService,
+            ExtraServiceService extraServiceService,
             CharterCompanyService charterCompanyService,
             YachtTechnicalService yachtTechnicalService
     ) {
@@ -62,6 +64,7 @@ public class NausysFacade {
         this.yachtModelService = yachtModelService;
         this.charterBaseService = charterBaseService;
         this.priceMeasureService = priceMeasureService;
+        this.extraServiceService = extraServiceService;
         this.charterCompanyService = charterCompanyService;
         this.yachtTechnicalService = yachtTechnicalService;
 
@@ -224,6 +227,18 @@ public class NausysFacade {
         logger.info("Finished yachtModels sync");
     }
 
+    public void syncServices() {
+        List<ExtraService> services = Optional.ofNullable(restTemplate.postForObject(NausysApi.SERVICES_URL, request, NAUSYS_RestServiceList.class))
+                .map(NAUSYS_RestServiceList::getServices)
+                .stream()
+                .flatMap(Collection::stream)
+                .map(TransformService::fromNausys)
+                .toList();
+
+        extraServiceService.save(services);
+        logger.info("Finished services sync");
+    }
+
     public void syncEquipmentCategories() {
         List<EquipmentCategory> equipmentCategories = Optional.ofNullable(
                     restTemplate.postForObject(NausysApi.EQUIPMENT_CATEGORIES_URL, request, NAUSYS_RestEquipmentCategoryList.class)
@@ -299,7 +314,7 @@ public class NausysFacade {
                     Map<String, Object> params = new HashMap<>();
                     params.put("charterCompanyId", companyId);
 
-                    List<NAUSYS_RestYacht> yachtList = Optional.ofNullable(restTemplate
+                    List<NAUSYS_RestYacht> restYachts = Optional.ofNullable(restTemplate
                                     .postForObject(NausysApi.YACHTS_URL, request, NAUSYS_RestYachtList.class, params)
                             )
                             .map(NAUSYS_RestYachtList::getYachts)
@@ -307,12 +322,12 @@ public class NausysFacade {
                             .flatMap(Collection::stream)
                             .toList();
 
-                    List<Yacht> yachts = yachtList
+                    List<Yacht> yachts = restYachts
                             .stream()
                             .map(TransformYacht::fromNausys)
                             .toList();
 
-                    List<YachtEquipmentAssoc> equipmentAssocs = yachtList
+                    List<YachtEquipmentAssoc> equipmentAssocs = restYachts
                             .stream()
                             .flatMap(yacht ->
                                     yacht.getStandardYachtEquipment().stream()
@@ -320,7 +335,7 @@ public class NausysFacade {
                             )
                             .toList();
 
-                    List<YachtSeason> seasons = yachtList
+                    List<YachtSeason> seasons = restYachts
                             .stream()
                             .flatMap(yacht -> yacht.getSeasonSpecificData()
                                     .stream()
@@ -328,8 +343,24 @@ public class NausysFacade {
                             )
                             .toList();
 
+                    List<YachtServicePrice> services = restYachts.stream()
+                            .flatMap(yacht -> yacht.getSeasonSpecificData()
+                                    .stream()
+                                    .flatMap(season -> {
+                                        YachtSeason.ID id = new YachtSeason.ID(
+                                                yacht.getId(),
+                                                season.getSeasonId(),
+                                                season.getBaseId(),
+                                                season.getLocationId()
+                                        );
+                                        return season.getServices()
+                                                .stream()
+                                                .map(service -> TransformYacht.fromNausys(id, service));
+                                    })
+                            )
+                            .toList();
 
-                    List<YachtAdditionalEquipmentPrice> additionalYachtEquipment = yachtList.stream()
+                    List<YachtAdditionalEquipmentPrice> additionalYachtEquipment = restYachts.stream()
                             .flatMap(yacht -> yacht.getSeasonSpecificData()
                                     .stream()
                                     .flatMap(season -> {
@@ -349,6 +380,7 @@ public class NausysFacade {
                     yachtService.saveYachts(yachts);
                     yachtService.saveEquipment(equipmentAssocs);
                     yachtService.saveSeasons(seasons);
+                    yachtService.saveServices(services);
                     yachtService.saveAdditionalEquipment(additionalYachtEquipment);
                 });
 
@@ -369,6 +401,7 @@ public class NausysFacade {
         syncYachtBuilders();
         syncYachtModels();
 
+        syncServices();
         syncEquipmentCategories();
         syncEquipment();
 

@@ -104,9 +104,6 @@ public class Yacht extends BaseModel {
     )
     private List<Equipment> equipment;
 
-//    @Type(JsonType.class)
-//    @Column(columnDefinition = "jsonb", name = "season_specific_data")
-//    @Basic(fetch = FetchType.LAZY)
     @OneToMany(mappedBy = "yacht", fetch = FetchType.LAZY)
     private List<YachtSeason> seasonSpecificData;
 

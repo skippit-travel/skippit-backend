@@ -45,6 +45,9 @@ public class YachtSeason implements Serializable {
     private Location location;
 
     @OneToMany(mappedBy = "yachtSeason", fetch = FetchType.LAZY)
+    private List<YachtServicePrice> services;
+
+    @OneToMany(mappedBy = "yachtSeason", fetch = FetchType.LAZY)
     private List<YachtAdditionalEquipmentPrice> additionalYachtEquipment;
 
     @Data

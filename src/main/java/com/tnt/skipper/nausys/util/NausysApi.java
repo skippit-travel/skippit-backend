@@ -19,6 +19,7 @@ public class NausysApi {
     public static final String YACHT_BUILDERS_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/yachtBuilders";
     public static final String YACHT_CATEGORIES_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/yachtCategories";
     public static final String YACHT_MODELS_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/yachtModels";
+    public static final String SERVICES_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/services";
     public static final String EQUIPMENT_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/equipment";
     public static final String EQUIPMENT_CATEGORIES_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/equipmentCategories";
     public static final String YACHTS_URL = "http://ws.nausys.com/CBMS-external/rest/catalogue/v6/yachts/{charterCompanyId}";

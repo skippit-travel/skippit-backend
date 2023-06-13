@@ -229,6 +229,18 @@ create table skp_steering_type
 create index steering_type_nausys_id_idx
     on skp_steering_type (nausys_id);
 
+-- -----------------
+-- skp_extra_service
+-- -----------------
+create table skp_extra_service
+(
+    nausys_id bigint not null primary key,
+    name      jsonb
+);
+
+create index extra_service_nausys_id_idx
+    on skp_extra_service (nausys_id);
+
 -- ----------------------
 -- skp_equipment_category
 -- ----------------------
@@ -398,6 +410,49 @@ create index yacht_season_charter_base_fk_idx
 
 create index yacht_season_location_fk_idx
     on skp_yacht_season (location_fk);
+
+-- -----------------------
+-- skp_yacht_service_price
+-- -----------------------
+create table skp_yacht_service_price
+(
+    nausys_id                   bigint not null primary key,
+    amount                      varchar(255),
+    amount_is_percentage        boolean,
+    calculation_type            varchar(255),
+    currency                    varchar(255),
+    description                 bytea,
+    max_duration                integer,
+    min_duration                integer,
+    minimum_price               varchar(255),
+    obligatory                  boolean,
+    on_request_only             boolean,
+    percentage_calculation_type varchar(255),
+    valid_for_bases             jsonb,
+    valied_max_pax              varchar(255),
+    valied_min_pax              varchar(255),
+    valied_period_from          timestamp(6),
+    valied_period_to            timestamp(6),
+    price_measure_fk            bigint constraint fkmqwm4sm8w5gscx8ask0s1o731 references skp_price_measure,
+    service_fk                  bigint constraint fkgb3fs72jrquadc8g807k6kml references skp_extra_service,
+    charter_base_fk             bigint,
+    location_fk                 bigint,
+    season_fk                   bigint,
+    yacht_fk                    bigint,
+    constraint fk2oivdllomonslv0rtlx85orye foreign key (charter_base_fk, location_fk, season_fk, yacht_fk) references skp_yacht_season
+);
+
+create index yacht_service_price_yacht_season_idx
+    on skp_yacht_service_price (yacht_fk, season_fk, charter_base_fk, location_fk);
+
+create index yacht_service_price_nausys_id_idx
+    on skp_yacht_service_price (nausys_id);
+
+create index yacht_service_price_service_fk_idx
+    on skp_yacht_service_price (service_fk);
+
+create index yacht_service_price_price_measure_fk_idx
+    on skp_yacht_service_price (price_measure_fk);
 
 -- ------------------------------------
 -- skp_yacht_additional_equipment_price

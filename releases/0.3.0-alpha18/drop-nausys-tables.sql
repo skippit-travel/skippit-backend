@@ -1,6 +1,7 @@
 DROP TABLE IF EXISTS skp_nausys_sync;
 DROP SEQUENCE IF EXISTS skp_nausys_sync_seq;
 DROP TABLE IF EXISTS skp_yacht_equipment_assoc;
+DROP TABLE IF EXISTS skp_yacht_service_price;
 DROP TABLE IF EXISTS skp_yacht_additional_equipment_price;
 DROP TABLE IF EXISTS skp_yacht_season;
 DROP TABLE IF EXISTS skp_yacht;
@@ -17,5 +18,6 @@ DROP TABLE IF EXISTS skp_price_measure;
 DROP TABLE IF EXISTS skp_location;
 DROP TABLE IF EXISTS skp_region;
 DROP TABLE IF EXISTS skp_country;
+DROP TABLE IF EXISTS skp_extra_service;
 DROP TABLE IF EXISTS skp_equipment;
 DROP TABLE IF EXISTS skp_equipment_category;

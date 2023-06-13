@@ -6,10 +6,7 @@ import com.tnt.skipper.dto.product.yacht.YachtTeaserDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.*;
 import com.tnt.skipper.model.product.yacht.YachtCheckInPeriods;
-import com.tnt.skipper.nausys.dto.NAUSYS_RestYacht;
-import com.tnt.skipper.nausys.dto.NAUSYS_RestYachtAdditionalEquipmentPrice;
-import com.tnt.skipper.nausys.dto.NAUSYS_RestYachtCheckInPeriod;
-import com.tnt.skipper.nausys.dto.NAUSYS_RestYachtSeason;
+import com.tnt.skipper.nausys.dto.*;
 import com.tnt.skipper.transform.TransformFile;
 
 import java.time.LocalDate;
@@ -51,6 +48,31 @@ public class TransformYacht {
                 .season(TransformSeason.get(dto.getSeasonId()))
                 .base(TransformCharterBase.get(dto.getBaseId()))
                 .location(TransformLocation.getLocation(dto.getLocationId()))
+                .build();
+    }
+
+    public static YachtServicePrice fromNausys(YachtSeason.ID seasonId, NAUSYS_RestYachtServicePrice option) {
+        return YachtServicePrice.builder()
+                .yachtSeason(TransformYacht.getSeason(seasonId))
+                .nausysId(option.getId())
+                .amount(option.getAmount())
+                .currency(option.getCurrency())
+                .obligatory(option.getObligatory())
+                .description(TransformTranslation.fromNausys(option.getDescription()))
+                .amountIsPercentage(option.getAmountIsPercentage())
+                .calculationType(CalculationType.fromNausys(option.getCalculationType()))
+                .percentageCalculationType(PercentageCalculationType.fromNausys(option.getPercentageCalculationType()))
+                .validPeriodFrom(option.getValidPeriodFrom())
+                .validPeriodTo(option.getValidPeriodTo())
+                .validMinPax(option.getValidMinPax())
+                .validMaxPax(option.getValidMaxPax())
+                .minimumPrice(option.getMinimumPrice())
+                .minDuration(option.getMinDuration())
+                .maxDuration(option.getMaxDuration())
+                .onRequestOnly(option.getOnRequestOnly())
+                .service(TransformService.get(option.getServiceId()))
+                .priceMeasure(TransformPriceMeasure.get(option.getPriceMeasureId()))
+                .validForBases(option.getValidForBases())
                 .build();
     }
 
@@ -117,9 +139,28 @@ public class TransformYacht {
                 .build();
     }
 
+    public static YachtOptionDto toDto(YachtServicePrice option) {
+        return YachtOptionDto.builder()
+                .id(option.getNausysId())
+                .type(OptionType.SERVICE)
+                .label(
+                        option.getService().getName() != null
+                                ? option.getService().getName().getTextEN()
+                                : null
+                )
+                .amount(option.getAmount())
+                .priceMeasure(
+                        option.getPriceMeasure().getName() != null
+                                ? option.getPriceMeasure().getName().getTextEN()
+                                : null
+                )
+                .build();
+    }
+
     public static YachtOptionDto toDto(YachtAdditionalEquipmentPrice option) {
         return YachtOptionDto.builder()
                 .id(option.getNausysId())
+                .type(OptionType.EQUIPMENT)
                 .label(
                     option.getEquipment().getName() != null
                         ? option.getEquipment().getName().getTextEN()
@@ -179,7 +220,14 @@ public class TransformYacht {
                         .map(TransformEquipment::toDto)
                         .toList()
                 )
-                .options(
+                .extraServices(
+                    yacht.getSeasonSpecificData().get(0)
+                            .getServices()
+                            .stream()
+                            .map(TransformYacht::toDto)
+                            .toList()
+                )
+                .extraEquipment(
                     yacht.getSeasonSpecificData().get(0)
                             .getAdditionalYachtEquipment()
                             .stream()

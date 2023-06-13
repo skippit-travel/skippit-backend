@@ -3,10 +3,7 @@ package com.tnt.skipper.service.product;
 import com.tnt.skipper.dto.filters.PageFilters;
 import com.tnt.skipper.dto.filters.SearchFilters;
 import com.tnt.skipper.dto.product.yacht.YachtTeaserDto;
-import com.tnt.skipper.model.product.Yacht;
-import com.tnt.skipper.model.product.YachtAdditionalEquipmentPrice;
-import com.tnt.skipper.model.product.YachtEquipmentAssoc;
-import com.tnt.skipper.model.product.YachtSeason;
+import com.tnt.skipper.model.product.*;
 import com.tnt.skipper.nausys.util.transform.TransformYacht;
 import com.tnt.skipper.repository.product.*;
 import com.tnt.skipper.service.AbstractService;
@@ -32,17 +29,19 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
     private final SailTypeRepository sailTypeRepository;
     private final YachtSeasonRepository yachtSeasonRepository;
     private final SteeringTypeRepository steeringTypeRepository;
+    private final YachtServicePriceRepository yachtServicePriceRepository;
     private final YachtEquipmentAssocRepository yachtEquipmentAssocRepository;
     private final YachtAdditionalEquipmentPriceRepository yachtAdditionalEquipmentPriceRepository;
 
     /**
      * Constructor
      *
-     * @param repo Entity repository extending AbstractRepository
-     * @param sailTypeRepository SailTypeRepository
-     * @param yachtSeasonRepository YachtSeasonRepository
-     * @param steeringTypeRepository SteeringTypeRepository
-     * @param yachtEquipmentAssocRepository YachtEquipmentAssocRepository
+     * @param repo                                    Entity repository extending AbstractRepository
+     * @param sailTypeRepository                      SailTypeRepository
+     * @param yachtSeasonRepository                   YachtSeasonRepository
+     * @param steeringTypeRepository                  SteeringTypeRepository
+     * @param yachtServicePriceRepository             YachtEquipmentAssocRepository
+     * @param yachtEquipmentAssocRepository           YachtEquipmentAssocRepository
      * @param yachtAdditionalEquipmentPriceRepository YachtAdditionalEquipmentPriceRepository
      */
     @Autowired
@@ -51,6 +50,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
             SailTypeRepository sailTypeRepository,
             YachtSeasonRepository yachtSeasonRepository,
             SteeringTypeRepository steeringTypeRepository,
+            YachtServicePriceRepository yachtServicePriceRepository,
             YachtEquipmentAssocRepository yachtEquipmentAssocRepository,
             YachtAdditionalEquipmentPriceRepository yachtAdditionalEquipmentPriceRepository
     ) {
@@ -58,6 +58,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
         this.sailTypeRepository = sailTypeRepository;
         this.yachtSeasonRepository = yachtSeasonRepository;
         this.steeringTypeRepository = steeringTypeRepository;
+        this.yachtServicePriceRepository = yachtServicePriceRepository;
         this.yachtEquipmentAssocRepository = yachtEquipmentAssocRepository;
         this.yachtAdditionalEquipmentPriceRepository = yachtAdditionalEquipmentPriceRepository;
     }
@@ -90,6 +91,10 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
 
     public List<YachtSeason> saveSeasons(List<YachtSeason> seasons) {
         return yachtSeasonRepository.saveAll(seasons);
+    }
+
+    public List<YachtServicePrice> saveServices(List<YachtServicePrice> services) {
+        return yachtServicePriceRepository.saveAll(services);
     }
 
     public List<YachtAdditionalEquipmentPrice> saveAdditionalEquipment(List<YachtAdditionalEquipmentPrice> additionalEquipments) {
