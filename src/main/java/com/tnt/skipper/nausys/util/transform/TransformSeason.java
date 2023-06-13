@@ -30,6 +30,7 @@ public class TransformSeason {
 
     public static SeasonLocationAssoc fromNausys(Long seasonId, Long locationId) {
         return SeasonLocationAssoc.builder()
+                .id(new SeasonLocationAssoc.ID(seasonId, locationId))
                 .season(TransformSeason.get(seasonId))
                 .location(TransformLocation.getLocation(locationId))
                 .build();

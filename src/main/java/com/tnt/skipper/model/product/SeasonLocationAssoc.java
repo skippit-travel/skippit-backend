@@ -39,6 +39,8 @@ public class SeasonLocationAssoc {
     private Location location;
 
     @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
     @Embeddable
     public static class ID implements Serializable {
 
