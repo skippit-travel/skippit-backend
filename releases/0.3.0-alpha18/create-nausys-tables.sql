@@ -412,6 +412,31 @@ create index yacht_season_location_fk_idx
     on skp_yacht_season (location_fk);
 
 -- -----------------------
+-- skp_yacht_price
+-- -----------------------
+create table skp_yacht_price
+(
+    nausys_id       bigint not null primary key,
+    currency        varchar(255),
+    date_from       timestamp(6),
+    date_to         timestamp(6),
+    location_ids    jsonb,
+    price           real,
+    type            varchar(255),
+    charter_base_fk bigint,
+    location_fk     bigint,
+    season_fk       bigint,
+    yacht_fk        bigint,
+    constraint fk3jodkje3972aow8hrk7ynefsb foreign key (charter_base_fk, location_fk, season_fk, yacht_fk) references skp_yacht_season
+);
+
+create index yacht_price_yacht_season_idx
+    on skp_yacht_price (yacht_fk, season_fk, charter_base_fk, location_fk);
+
+create index yacht_price_nausys_id_idx
+    on skp_yacht_price (nausys_id);
+
+-- -----------------------
 -- skp_yacht_service_price
 -- -----------------------
 create table skp_yacht_service_price

@@ -343,6 +343,23 @@ public class NausysFacade {
                             )
                             .toList();
 
+                    List<YachtPrice> prices = restYachts.stream()
+                            .flatMap(yacht -> yacht.getSeasonSpecificData()
+                                    .stream()
+                                    .flatMap(season -> {
+                                        YachtSeason.ID id = new YachtSeason.ID(
+                                                yacht.getId(),
+                                                season.getSeasonId(),
+                                                season.getBaseId(),
+                                                season.getLocationId()
+                                        );
+                                        return season.getPrices()
+                                                .stream()
+                                                .map(price -> TransformYacht.fromNausys(id, price));
+                                    })
+                            )
+                            .toList();
+
                     List<YachtServicePrice> services = restYachts.stream()
                             .flatMap(yacht -> yacht.getSeasonSpecificData()
                                     .stream()
@@ -380,6 +397,7 @@ public class NausysFacade {
                     yachtService.saveYachts(yachts);
                     yachtService.saveEquipment(equipmentAssocs);
                     yachtService.saveSeasons(seasons);
+                    yachtService.savePrices(prices);
                     yachtService.saveServices(services);
                     yachtService.saveAdditionalEquipment(additionalYachtEquipment);
                 });

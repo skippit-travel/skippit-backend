@@ -2,6 +2,7 @@ package com.tnt.skipper.nausys.util.transform;
 
 import com.tnt.skipper.dto.product.yacht.YachtDto;
 import com.tnt.skipper.dto.product.yacht.YachtOptionDto;
+import com.tnt.skipper.dto.product.yacht.YachtPriceDto;
 import com.tnt.skipper.dto.product.yacht.YachtTeaserDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.*;
@@ -48,6 +49,19 @@ public class TransformYacht {
                 .season(TransformSeason.get(dto.getSeasonId()))
                 .base(TransformCharterBase.get(dto.getBaseId()))
                 .location(TransformLocation.getLocation(dto.getLocationId()))
+                .build();
+    }
+
+    public static YachtPrice fromNausys(YachtSeason.ID seasonId, NAUSYS_RestYachtPrice price) {
+        return YachtPrice.builder()
+                .yachtSeason(TransformYacht.getSeason(seasonId))
+                .nausysId(price.getId())
+                .dateFrom(price.getDateFrom())
+                .dateTo(price.getDateTo())
+                .price(price.getPrice())
+                .currency(price.getCurrency())
+                .type(price.getType())
+                .locationIds(price.getLocationsId())
                 .build();
     }
 
@@ -139,6 +153,18 @@ public class TransformYacht {
                 .build();
     }
 
+    public static YachtPriceDto toDto(YachtPrice price) {
+        return YachtPriceDto.builder()
+                .id(price.getNausysId())
+                .dateFrom(price.getDateFrom())
+                .dateTo(price.getDateTo())
+                .price(price.getPrice())
+                .currency(price.getCurrency())
+                .type(price.getType())
+                .locationIds(price.getLocationIds())
+                .build();
+    }
+
     public static YachtOptionDto toDto(YachtServicePrice option) {
         return YachtOptionDto.builder()
                 .id(option.getNausysId())
@@ -219,6 +245,13 @@ public class TransformYacht {
                     yacht.getEquipment().stream()
                         .map(TransformEquipment::toDto)
                         .toList()
+                )
+                .prices(
+                    yacht.getSeasonSpecificData().get(0)
+                            .getPrices()
+                            .stream()
+                            .map(TransformYacht::toDto)
+                            .toList()
                 )
                 .extraServices(
                     yacht.getSeasonSpecificData().get(0)

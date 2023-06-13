@@ -27,6 +27,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
     public static final String SPRING_KEY = "com.tnt.skipper.service.product.YachtService";
 
     private final SailTypeRepository sailTypeRepository;
+    private final YachtPriceRepository yachtPriceRepository;
     private final YachtSeasonRepository yachtSeasonRepository;
     private final SteeringTypeRepository steeringTypeRepository;
     private final YachtServicePriceRepository yachtServicePriceRepository;
@@ -38,6 +39,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
      *
      * @param repo                                    Entity repository extending AbstractRepository
      * @param sailTypeRepository                      SailTypeRepository
+     * @param yachtPriceRepository                    YachtSeasonRepository
      * @param yachtSeasonRepository                   YachtSeasonRepository
      * @param steeringTypeRepository                  SteeringTypeRepository
      * @param yachtServicePriceRepository             YachtEquipmentAssocRepository
@@ -48,6 +50,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
     protected YachtService(
             YachtRepository repo,
             SailTypeRepository sailTypeRepository,
+            YachtPriceRepository yachtPriceRepository,
             YachtSeasonRepository yachtSeasonRepository,
             SteeringTypeRepository steeringTypeRepository,
             YachtServicePriceRepository yachtServicePriceRepository,
@@ -56,6 +59,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
     ) {
         super(repo);
         this.sailTypeRepository = sailTypeRepository;
+        this.yachtPriceRepository = yachtPriceRepository;
         this.yachtSeasonRepository = yachtSeasonRepository;
         this.steeringTypeRepository = steeringTypeRepository;
         this.yachtServicePriceRepository = yachtServicePriceRepository;
@@ -91,6 +95,10 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
 
     public List<YachtSeason> saveSeasons(List<YachtSeason> seasons) {
         return yachtSeasonRepository.saveAll(seasons);
+    }
+
+    public List<YachtPrice> savePrices(List<YachtPrice> prices) {
+        return yachtPriceRepository.saveAll(prices);
     }
 
     public List<YachtServicePrice> saveServices(List<YachtServicePrice> services) {

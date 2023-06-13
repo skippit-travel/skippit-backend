@@ -1,6 +1,7 @@
 DROP TABLE IF EXISTS skp_nausys_sync;
 DROP SEQUENCE IF EXISTS skp_nausys_sync_seq;
 DROP TABLE IF EXISTS skp_yacht_equipment_assoc;
+DROP TABLE IF EXISTS skp_yacht_price;
 DROP TABLE IF EXISTS skp_yacht_service_price;
 DROP TABLE IF EXISTS skp_yacht_additional_equipment_price;
 DROP TABLE IF EXISTS skp_yacht_season;

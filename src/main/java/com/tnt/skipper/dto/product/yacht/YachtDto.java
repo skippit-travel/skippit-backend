@@ -41,6 +41,8 @@ public class YachtDto extends BaseModelDto {
     private SteeringTypeDto steeringType;
 
     private List<EquipmentDto> equipment;
+    // TODO: possibly we don't need all prices but only for current date (or the searched date)
+    private List<YachtPriceDto> prices;
     private List<YachtOptionDto> extraServices;
     private List<YachtOptionDto> extraEquipment;
 
