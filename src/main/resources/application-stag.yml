@@ -89,8 +89,8 @@ skippit:
         link-callback: https://stg.skippitravel.com/auth/link/google
   paths:
     upload:
-      docs: /web-pub/stg.skippitravel.com/uploads/docs
-      images: /web-pub/stg.skippitravel.com/uploads/images
+      docs: /web-pub/staging/uploads/docs
+      images: /web-pub/staging/uploads/images
   email:
     noreply: Skippit <noreply@skippitravel.com>
   rest:
