@@ -88,14 +88,14 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 		if ( !ListUtils.isEmpty(searchFilters.getTypes()) ) {
 			specs = specs.and(SearchAccountSpecs.hasTypes(searchFilters.getTypes()));
 		}
-		if ( searchFilters.getLicenceType() != null ) {
-			specs = specs.and(SearchAccountSpecs.hasLicenceTypes(searchFilters.getLicenceType()));
+		if ( !ListUtils.isEmpty(searchFilters.getLicenceTypes()) ) {
+			specs = specs.and(SearchAccountSpecs.hasLicenceTypes(searchFilters.getLicenceTypes()));
 		}
 		if ( !ListUtils.isEmpty(searchFilters.getLanguages()) ) {
 			specs = specs.and(SearchAccountSpecs.speaks(searchFilters.getLanguages()));
 		}
-		if ( !ListUtils.isEmpty(searchFilters.getLocation()) ) {
-			specs = specs.and(SearchAccountSpecs.worksInArea(searchFilters.getLocation()));
+		if ( !ListUtils.isEmpty(searchFilters.getLocations()) ) {
+			specs = specs.and(SearchAccountSpecs.worksInArea(searchFilters.getLocations()));
 		}
 		if ( !days.isEmpty() ) {
 			specs = specs

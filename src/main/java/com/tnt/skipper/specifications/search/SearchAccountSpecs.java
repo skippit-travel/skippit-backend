@@ -44,11 +44,11 @@ public class SearchAccountSpecs {
 		};
 	}
 
-	public static Specification<Account> hasLicenceTypes(LicenceType licenceType) {
+	public static Specification<Account> hasLicenceTypes(List<LicenceType> licenceTypes) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
 			Join<Account, LicenceType> join = root.join("licenceTypes", JoinType.LEFT);
-			return criteriaBuilder.equal(join, licenceType);
+			return join.in(licenceTypes);
 		};
 	}
 

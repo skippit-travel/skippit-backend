@@ -24,8 +24,8 @@ public class SearchFilters implements Serializable {
 	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
 	private LocalDate to;
 
-	private LicenceType licenceType;
+	private List<LicenceType> licenceTypes = new ArrayList<>();
 	private List<AccountType> types = new ArrayList<>();
 	private List<String> languages = new ArrayList<>();
-	private List<String> location = new ArrayList<>();
+	private List<String> locations = new ArrayList<>();
 }
