@@ -73,10 +73,10 @@ public class CommonsRest {
 	public ResponseEntity<CommonsDto> get() {
 		CommonsDto commons = new CommonsDto();
 		commons.setBusinessAccountTypes(Arrays.asList(AccountType.SKIPPER, AccountType.DECKHAND, AccountType.HOSTESS));
-		commons.setQualifications(qualificationService.findAll().stream().map(TransformQualification::toDtoPublic).collect(Collectors.toList()));
-		commons.setLanguages(languageService.findAll().stream().map(TransformLanguage::toDtoPublic).collect(Collectors.toList()));
-		commons.setAreaGroups(areaGroupService.findAll().stream().map(TransformAreaGroup::toDtoPublic).collect(Collectors.toList()));
-		commons.setTags(tagService.findAll().stream().map(TransformTag::toDto).collect(Collectors.toList()));
+		commons.setQualifications(qualificationService.findAllByStatus(Status.ACTIVE).stream().map(TransformQualification::toDtoPublic).collect(Collectors.toList()));
+		commons.setLanguages(languageService.findAllByStatus(Status.ACTIVE).stream().map(TransformLanguage::toDtoPublic).collect(Collectors.toList()));
+		commons.setAreaGroups(areaGroupService.findAllByStatus(Status.ACTIVE).stream().map(TransformAreaGroup::toDtoPublic).collect(Collectors.toList()));
+		commons.setTags(tagService.findAllByStatus(Status.ACTIVE).stream().map(TransformTag::toDto).collect(Collectors.toList()));
 
 		return ResponseEntity.ok(commons);
 	}
@@ -100,7 +100,7 @@ public class CommonsRest {
 	 */
 	@GetMapping(value = "/licences")
 	public ResponseEntity<List<QualificationDto>> getLicences() {
-		List<QualificationDto> licences = qualificationService.findAll()
+		List<QualificationDto> licences = qualificationService.findAllByStatus(Status.ACTIVE)
 				.stream()
 				.map(TransformQualification::toDtoPublic)
 				.collect(Collectors.toList());
@@ -113,7 +113,7 @@ public class CommonsRest {
 	 */
 	@GetMapping(value = "/languages")
 	public ResponseEntity<List<LanguageDto>> getLanguages() {
-		List<LanguageDto> languages = languageService.findAll()
+		List<LanguageDto> languages = languageService.findAllByStatus(Status.ACTIVE)
 				.stream()
 				.map(TransformLanguage::toDtoPublic)
 				.collect(Collectors.toList());
@@ -126,7 +126,7 @@ public class CommonsRest {
 	 */
 	@GetMapping(value = "/area-groups")
 	public ResponseEntity<List<AreaGroupDto>> getAreaGroups() {
-		List<AreaGroupDto> areaGroups = areaGroupService.findAll()
+		List<AreaGroupDto> areaGroups = areaGroupService.findAllByStatus(Status.ACTIVE)
 				.stream()
 				.map(TransformAreaGroup::toDtoPublic)
 				.collect(Collectors.toList());
@@ -158,7 +158,7 @@ public class CommonsRest {
 	 */
 	@GetMapping(value = "/tags")
 	public ResponseEntity<List<TagDto>> getTags() {
-		List<TagDto> tags = tagService.findAll()
+		List<TagDto> tags = tagService.findAllByStatus(Status.ACTIVE)
 				.stream()
 				.map(TransformTag::toDto)
 				.collect(Collectors.toList());
