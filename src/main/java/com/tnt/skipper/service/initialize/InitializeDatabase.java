@@ -103,8 +103,6 @@ public class InitializeDatabase {
 			//
 			// SAILBOAT
 			//
-			// INTERNATIONAL
-			TransformQualification.get(1L, "International Certificate of Competence (ΙCC)", "INT", QualificationType.LICENCE),
 			// UK
 			TransformQualification.get(2L, "RYA/MCA Yachtmaster™ Ocean certificate of competence", "UK", QualificationType.LICENCE),
 			TransformQualification.get(3L, "RYA/MCA Yachtmaster™ Offshore certificate of competence", "UK", QualificationType.LICENCE),
