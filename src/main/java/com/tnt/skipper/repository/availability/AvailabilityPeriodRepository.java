@@ -1,6 +1,6 @@
 package com.tnt.skipper.repository.availability;
 
-import com.tnt.skipper.model.availability.AvailabilityItem;
+import com.tnt.skipper.model.availability.AvailabilityPeriod;
 import com.tnt.skipper.repository.AbstractRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -15,7 +15,7 @@ import java.util.List;
  *
  */
 @Repository
-public interface AvailabilityItemRepository extends AbstractRepository<AvailabilityItem> {
+public interface AvailabilityPeriodRepository extends AbstractRepository<AvailabilityPeriod> {
 
 	@Modifying
 	@Query(value = "DELETE FROM #{#entityName} WHERE id IN :ids")

@@ -3,13 +3,14 @@ package com.tnt.skipper.transform;
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.dto.business.profile.*;
 import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
-import com.tnt.skipper.service.book.BookFactory;
-import com.tnt.skipper.service.book.BookService;
+import com.tnt.skipper.service.book.BookingServiceFactory;
+import com.tnt.skipper.service.book.BookingService;
 import com.tnt.skipper.transform.general.TransformTag;
 import com.tnt.skipper.utils.ListUtils;
 import org.springframework.util.StringUtils;
@@ -28,6 +29,12 @@ public class TransformProfile {
 	 */
 	private TransformProfile() {}
 
+    public static Account get(Long id) {
+        return Account.builder()
+                .id(id)
+                .build();
+    }
+
 	public static Account getNew(User user) {
 		var account = new Account();
 		account.setStatus(Status.DRAFT);
@@ -37,20 +44,25 @@ public class TransformProfile {
 
 	public static ProfileTeaserDto toAccountTeaser(Account ent, List<LocalDate> days) {
 		var user = ent.getUsers().iterator().next();
-		BookService bookSkipperService = BookFactory.get(Product.SKIPPER);
+		BookingService bookSkipperService = BookingServiceFactory.get(Product.SKIPPER);
+
+        var userImage = user.getUserDetails().getPhotos()
+                .stream()
+                .findFirst()
+                .map(TransformFile::toDto)
+                .orElse(null);
+
+        var periods = Optional.ofNullable(ent.getAvailability())
+                .map(Availability::getAvailabilityPeriods)
+                .orElse(null);
 
 		return ProfileTeaserDto.builder()
 				.id(ent.getId())
 				.name(user.getName())
 				.types(new ArrayList<>(ent.getTypes()))
-				.userPhoto(user.getUserDetails().getPhotos()
-						.stream()
-						.findFirst()
-						.map(TransformFile::toDto)
-						.orElse(null)
-				)
+				.userPhoto(userImage)
 				.insertedAt(ent.getInsertedAt())
-				.offer(bookSkipperService.calculate(ent.getAvailabilityConfig().getAvailabilities(), days))
+				.offer(bookSkipperService.calculate(periods, days))
 				.build();
 	}
 
@@ -99,7 +111,7 @@ public class TransformProfile {
 				.bio(ent.getBio())
 				.types(List.copyOf(ent.getTypes()))
 				.languages(List.copyOf(ent.getLanguages()))
-				.requireApproval(ent.getAvailabilityConfig().getRequireApproval())
+				.requireApproval(ent.getAvailability().getRequireApproval())
 				.areaGroups(
 					ent.getAreaGroups()
 						.stream()
@@ -259,8 +271,8 @@ public class TransformProfile {
 		if ( ent == null ) return null;
 		ProfileDto dto = TransformProfile.toDtoMin(ent);
 		dto.setLicenceTypes(new ArrayList<>(ent.getLicenceTypes()));
-		if ( ent.getAvailabilityConfig() != null ) {
-			dto.setRequireApproval(ent.getAvailabilityConfig().getRequireApproval());
+		if ( ent.getAvailability() != null ) {
+			dto.setRequireApproval(ent.getAvailability().getRequireApproval());
 		}
 		if ( !ListUtils.isEmpty(ent.getQualifications()) ) {
 			dto.setQualifications(
@@ -381,7 +393,7 @@ public class TransformProfile {
 						.map(TransformFile::toDto)
 						.orElse(null)
 				)
-				.requireApproval(skipper.getAvailabilityConfig().getRequireApproval())
+				.requireApproval(skipper.getAvailability().getRequireApproval())
 				.offer(offer)
 				.build();
 	}

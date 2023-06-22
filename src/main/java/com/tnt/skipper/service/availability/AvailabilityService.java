@@ -1,17 +1,19 @@
 package com.tnt.skipper.service.availability;
 
 import com.tnt.skipper.model.availability.Availability;
-import com.tnt.skipper.model.availability.AvailabilityItem;
-import com.tnt.skipper.repository.availability.AvailabilityItemRepository;
+import com.tnt.skipper.model.availability.AvailabilityDate;
+import com.tnt.skipper.model.availability.AvailabilityPeriod;
+import com.tnt.skipper.repository.availability.AvailabilityDateRepository;
+import com.tnt.skipper.repository.availability.AvailabilityPeriodRepository;
 import com.tnt.skipper.repository.availability.AvailabilityRepository;
 import com.tnt.skipper.service.AbstractService;
-import com.tnt.skipper.specifications.availability.AvailabilityItemSpec;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 /**
  *
@@ -22,39 +24,54 @@ import java.util.List;
 public class AvailabilityService extends AbstractService<Availability, AvailabilityRepository> {
 	public static final String SPRING_KEY = "com.tnt.skipper.service.availability.AvailabilityService";
 
-	private AvailabilityItemRepository availabilityItemRepository;
+    private final AvailabilityDateRepository availabilityDateRepository;
+    private final AvailabilityPeriodRepository availabilityPeriodRepository;
+
 
 	/**
-	 * Constructor
-	 *
-	 * @param repo
-	 */
+     * Constructor
+     *
+     * @param repo AvailabilityRepository
+     * @param availabilityDateRepository AvailabilityDateRepository
+     * @param availabilityPeriodRepository AvailabilityPeriodRepository
+     */
 	@Autowired
-	public AvailabilityService(AvailabilityRepository repo, AvailabilityItemRepository availabilityItemRepository) {
+	public AvailabilityService(
+            AvailabilityRepository repo,
+            AvailabilityDateRepository availabilityDateRepository,
+            AvailabilityPeriodRepository availabilityPeriodRepository
+    ) {
 		super(repo);
-		this.availabilityItemRepository = availabilityItemRepository;
-	}
+        this.availabilityDateRepository = availabilityDateRepository;
+        this.availabilityPeriodRepository = availabilityPeriodRepository;
+    }
 
-	/**
-	 * Get availability items for account between dates from and to
-	 *
-	 * @param account
-	 * @param from
-	 * @param to
-	 * @return
-	 */
-	public List<AvailabilityItem> getItemsForAccountBetweenDates(Long account, LocalDate from, LocalDate to) {
-		Specification<AvailabilityItem> specs = Specification
-				.where(AvailabilityItemSpec.account(account))
-				.and(AvailabilityItemSpec.inDates(from, to));
-		return availabilityItemRepository.findAll(specs);
-	}
+    public List<AvailabilityPeriod> savePeriods(List<AvailabilityPeriod> periods) {
+        return availabilityPeriodRepository.saveAll(periods);
+    }
 
-	public void deleteByIdIn(List<Long> ids) {
-		getRepo().deleteAllByIdIn(ids);
-	}
+    public Optional<Availability> findByAccountId(Long accountId) {
+        return getRepo().findByAccountId(accountId);
+    }
 
-	public void deleteItemsByIdIn(List<Long> ids) {
-		availabilityItemRepository.deleteAllByIdIn(ids);
-	}
+    public List<AvailabilityPeriod> findAllPeriods(@Nullable Specification<AvailabilityPeriod> specification) {
+        return availabilityPeriodRepository.findAll(specification);
+    }
+
+    public List<AvailabilityDate> findAllDates(@Nullable Specification<AvailabilityDate> specification) {
+        return availabilityDateRepository.findAll(specification);
+    }
+
+    public void deletePeriods(List<Long> ids) {
+        deleteDatesByPeriods(ids);
+        availabilityPeriodRepository.deleteAllByIdIn(ids);
+    }
+
+    public void deleteDates(List<Long> dates) {
+        availabilityDateRepository.deleteAllByIdIn(dates);
+    }
+
+    public void deleteDatesByPeriods(List<Long> periodIds) {
+        availabilityDateRepository.deleteAllByAvailabilityPeriodIdIn(periodIds);
+    }
 }

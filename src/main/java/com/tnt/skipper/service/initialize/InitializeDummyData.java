@@ -5,13 +5,13 @@ import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.model.account.Phone;
 import com.tnt.skipper.model.account.assoc.ProfileQualificationAssoc;
 import com.tnt.skipper.model.availability.Availability;
-import com.tnt.skipper.model.availability.AvailabilityConfig;
+import com.tnt.skipper.model.availability.AvailabilityPeriod;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.service.account.AccountService;
-import com.tnt.skipper.service.availability.AvailabilityConfigService;
+import com.tnt.skipper.service.availability.AvailabilityService;
 import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
@@ -25,13 +25,9 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.LongStream;
-import java.util.stream.StreamSupport;
 
 @Service
 @DependsOn({ "initializeDatabase" })
@@ -43,7 +39,7 @@ public class InitializeDummyData {
 	private final UserService userService;
 	private final AccountService accountService;
 	private final UserDetailsService userDetailsService;
-	private final AvailabilityConfigService availabilityConfigService;
+	private final AvailabilityService availabilityService;
 
 	/**
 	 *
@@ -51,7 +47,7 @@ public class InitializeDummyData {
 	 * @param userService UserService
 	 * @param accountService AccountService
 	 * @param userDetailsService UserDetailsService
-	 * @param availabilityConfigService AvailabilityConfigService
+	 * @param availabilityService AvailabilityService
 	 */
 	@Autowired
 	public InitializeDummyData(
@@ -59,13 +55,13 @@ public class InitializeDummyData {
 			UserService userService,
 			AccountService accountService,
 			UserDetailsService userDetailsService,
-			AvailabilityConfigService availabilityConfigService
+			AvailabilityService availabilityService
 	) {
 		this.roleService = roleService;
 		this.userService = userService;
 		this.accountService = accountService;
 		this.userDetailsService = userDetailsService;
-		this.availabilityConfigService = availabilityConfigService;
+		this.availabilityService = availabilityService;
 
 		this.initializeDummySkippers();
 	}
@@ -98,18 +94,18 @@ public class InitializeDummyData {
 		// Create 20 UserDetails
 		List<UserDetails> userDetails = LongStream.range(0, 20)
 				.mapToObj(i -> TransformUserDetails.get("Thanos_" + i, "Tourikas"))
-				.collect(Collectors.toList());
+				.toList();
 
 		// Save userDetails and create a User for each
-		List<User> users = StreamSupport.stream(userDetailsService.save(userDetails).spliterator(), false)
+		List<User> users = userDetailsService.save(userDetails).stream()
 				.map(userDetail -> {
 					var email = "thanos.tourik+business_" + userDetail.getId() + "@gmail.com";
 					return TransformUser.get(new HashSet<>(Arrays.asList(userRole, businessRole)), email, password, userDetail);
 				})
-				.collect(Collectors.toList());
+				.toList();
 
 		// Save users and create a skipper account for each
-		List<Account> accounts = StreamSupport.stream(userService.save(users).spliterator(), false)
+		List<Account> accounts = userService.save(users).stream()
 				.map(user -> {
 					var account = new Account();
 					account.setStatus(Status.ACTIVE);
@@ -125,33 +121,33 @@ public class InitializeDummyData {
 					account.setTags(new HashSet<>(Arrays.asList(party, relax, adventure)));
 					return account;
 				})
-				.collect(Collectors.toList());
+				.toList();
 
 		// Save accounts and setup availabilities for each one
-		List<AvailabilityConfig> availabilityConfigs = StreamSupport.stream(accountService.save(accounts).spliterator(), false)
+		List<Availability> availabilities = accountService.save(accounts).stream()
 				.map(account -> {
-					var availabilityConfig = new AvailabilityConfig();
-					availabilityConfig.setAccount(account);
-					availabilityConfig.setMinDays(2);
-					availabilityConfig.setMaxDays(7);
-					availabilityConfig.setRequireApproval(true);
-					availabilityConfig.setAvailabilities(getAvailabilities(availabilityConfig));
-					return availabilityConfig;
+					var availability = new Availability();
+					availability.setAccount(account);
+					availability.setMinDays(2);
+					availability.setMaxDays(7);
+					availability.setRequireApproval(true);
+					availability.setAvailabilityPeriods(getAvailabilities(availability));
+					return availability;
 				})
-				.collect(Collectors.toList());
-		availabilityConfigService.save(availabilityConfigs);
+				.toList();
+		availabilityService.save(availabilities);
 	}
 
-	private List<Availability> getAvailabilities(AvailabilityConfig config) {
-		var availability = new Availability();
-		availability.setEurocents(57800L);
-		availability.setAvailabilityConfig(config);
-		availability.setItems(
-			LocalDate.now()
-				.datesUntil(LocalDate.now().plusDays(30))
-				.map(day -> TransformAvailabilityItem.get(day, availability))
-				.collect(Collectors.toList())
-		);
-		return Collections.singletonList(availability);
+	private Set<AvailabilityPeriod> getAvailabilities(Availability config) {
+		var availability = new AvailabilityPeriod();
+		availability.setAmount(57800L);
+		availability.setAvailability(config);
+        availability.setDates(
+            LocalDate.now()
+                .datesUntil(LocalDate.now().plusDays(30))
+                .map(date -> TransformAvailabilityDate.fromDto(availability, date))
+                .collect(Collectors.toSet())
+        );
+		return Collections.singleton(availability);
 	}
 }

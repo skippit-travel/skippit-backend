@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.tnt.skipper.model.account.assoc.ProfileQualificationAssoc;
 import com.tnt.skipper.model.area.AreaGroup;
-import com.tnt.skipper.model.availability.AvailabilityConfig;
+import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.general.Tag;
@@ -49,7 +49,7 @@ public class Account extends BaseModel {
 	@Embedded
 	private Phone phone = new Phone();
 
-	@ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
+	@ManyToMany(fetch = FetchType.LAZY)
 	@JoinTable(
 			name = "skp_user_account_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
@@ -77,13 +77,13 @@ public class Account extends BaseModel {
 	@EqualsAndHashCode.Exclude
 	private Set<ProfileQualificationAssoc> qualifications = new HashSet<>();
 
-	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
+	@OneToMany(fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")
 	@ToString.Exclude
 	@EqualsAndHashCode.Exclude
 	private Set<SkippitFile> files = new HashSet<>();
 
-	@ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
+	@ManyToMany(fetch = FetchType.LAZY)
 	@JoinTable(
 			name = "skp_account_language_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
@@ -93,7 +93,7 @@ public class Account extends BaseModel {
 	@EqualsAndHashCode.Exclude
 	private Set<Language> languages = new HashSet<>();
 
-	@ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
+	@ManyToMany(fetch = FetchType.LAZY)
 	@JoinTable(
 			name = "skp_account_area_group_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
@@ -103,7 +103,7 @@ public class Account extends BaseModel {
 	@EqualsAndHashCode.Exclude
 	private Set<AreaGroup> areaGroups = new HashSet<>();
 
-	@ManyToMany(cascade = CascadeType.DETACH)
+	@ManyToMany
 	@JoinTable(
 			name = "skp_account_tag_assoc",
 			joinColumns = @JoinColumn(name = "account_fk", referencedColumnName = "id"),
@@ -113,11 +113,11 @@ public class Account extends BaseModel {
 	@EqualsAndHashCode.Exclude
 	private Set<Tag> tags = new HashSet<>();
 
-	@OneToOne(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "account")
-	@Where(clause = "status = 'ACTIVE'")
 	@ToString.Exclude
 	@EqualsAndHashCode.Exclude
-	private AvailabilityConfig availabilityConfig;
+    @OneToOne(mappedBy = "account")
+    @Where(clause = "status = 'AVAILABLE'")
+	private Availability availability;
 
 	@JsonProperty
 	@JsonInclude

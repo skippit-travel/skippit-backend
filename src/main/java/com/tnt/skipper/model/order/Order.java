@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
 
@@ -20,6 +21,7 @@ import java.time.LocalDate;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@SuperBuilder(toBuilder = true)
 @Entity
 @Table(name = "skp_order",
     indexes = {
@@ -44,8 +46,10 @@ public class Order extends BaseModel {
 	@Column(name = "date_to")
 	private LocalDate to;
 
-	@Column(name = "eurocents")
 	private Long eurocents;
+    private Long commission;
+    private Long vat;
+    private Long total;
 
 	@ManyToOne
 	@JoinColumn(name = "user_fk")

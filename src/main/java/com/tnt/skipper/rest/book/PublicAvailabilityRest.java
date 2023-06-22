@@ -1,11 +1,13 @@
 package com.tnt.skipper.rest.book;
 
-import com.tnt.skipper.dto.availability.AvailabilityItemDto;
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.availability.AvailabilityDate;
+import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.service.account.AccountService;
-import com.tnt.skipper.service.book.BookFacade;
-import com.tnt.skipper.transform.TransformAvailabilityItem;
+import com.tnt.skipper.service.availability.ProductAvailabilityFactory;
+import com.tnt.skipper.service.book.SkipperBookingFacade;
+import com.tnt.skipper.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -15,7 +17,6 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  *
@@ -26,19 +27,22 @@ import java.util.stream.Collectors;
 @RequestMapping(value = "${skippit.rest.api-url}/availability")
 public class PublicAvailabilityRest {
 
-    private final BookFacade bookFacade;
     private final AccountService accountService;
+    private final SkipperBookingFacade skipperBookingFacade;
 
     /**
      * Constructor
      *
-     * @param bookFacade BookFacade
-     * @param accountService AccountService
+     * @param accountService       AccountService
+     * @param skipperBookingFacade SkipperBookingFacade
      */
     @Autowired
-    public PublicAvailabilityRest(BookFacade bookFacade, AccountService accountService) {
-        this.bookFacade = bookFacade;
+    public PublicAvailabilityRest(
+            AccountService accountService,
+            SkipperBookingFacade skipperBookingFacade
+    ) {
         this.accountService = accountService;
+        this.skipperBookingFacade = skipperBookingFacade;
     }
 
     /**
@@ -48,24 +52,22 @@ public class PublicAvailabilityRest {
      * @return The response
      */
     @GetMapping(params = {"account"})
-    public ResponseEntity<Object> get(@RequestParam("account") Long id) {
+    public ResponseEntity<List<LocalDate>> get(@RequestParam("account") Long id) {
 
-        Account account = accountService.findOne(id);
+        Account account = accountService.getActiveById(id);
         if (account == null) {
             return ResponseEntity
                     .ok()
                     .build();
         }
 
-        List<AvailabilityItemDto> availabilityItems = account
-                .getAvailabilityConfig()
-                .getAvailabilities()
+        List<LocalDate> availabilityDates = ProductAvailabilityFactory.get(Product.CREW)
+                .fetchAvailability(account.getId())
                 .stream()
-                .flatMap(availability -> availability.getItems().stream())
-                .map(TransformAvailabilityItem::toDto)
+                .map(AvailabilityDate::getDate)
                 .toList();
 
-        return ResponseEntity.ok(availabilityItems);
+        return ResponseEntity.ok(availabilityDates);
     }
 
     /**
@@ -86,7 +88,8 @@ public class PublicAvailabilityRest {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate to
     ) {
-        OfferDto offer = bookFacade.getOffer(id, from, to);
+        List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
+        OfferDto offer = skipperBookingFacade.getOffer(id, dates);
         Map<String, Object> response = new HashMap<>();
         response.put("offer", offer);
         return ResponseEntity.ok(response);

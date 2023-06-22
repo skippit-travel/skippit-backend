@@ -1,10 +1,10 @@
 package com.tnt.skipper.rest.business.booking;
 
-import com.tnt.skipper.security.model.AuthUser;
-import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.dto.order.OrderDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.security.model.AuthUser;
+import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.service.order.OrderService;
 import com.tnt.skipper.transform.TransformOrder;
@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  *
@@ -59,7 +58,7 @@ public class BookingRest {
 
 		List<OrderDto> orderDtos = orders.stream()
 				.map(TransformOrder::toDto)
-				.collect(Collectors.toList());
+				.toList();
 
 		return ResponseEntity.ok(orderDtos);
 	}

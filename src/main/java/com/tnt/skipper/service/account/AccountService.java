@@ -42,29 +42,29 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	private final Logger logger = LoggerFactory.getLogger(AccountService.class);
 
 	private final AccountRepository businessAccountRepo;
-	private final UserAccountAssocRepository userAccountAssocRepo;
 	private final AccountAssocsService accountAssocsService;
+	private final UserAccountAssocRepository userAccountAssocRepo;
 
 
 	/**
 	 * Constructor
 	 *
 	 * @param repo BusinessAccountRepository
-	 * @param businessAccountRepo BusinessAccountRepository
-	 * @param userAccountAssocRepo UserBusinessAccountAssocRepository
-	 * @param accountAssocsService BusinessAccountAssocsService
+	 * @param businessAccountRepo AccountRepository
+	 * @param accountAssocsService AccountAssocsService
+	 * @param userAccountAssocRepo UserAccountAssocRepository
 	 */
 	@Autowired
 	public AccountService(
 			AccountRepository repo,
 			AccountRepository businessAccountRepo,
-			UserAccountAssocRepository userAccountAssocRepo,
-			AccountAssocsService accountAssocsService
+			AccountAssocsService accountAssocsService,
+			UserAccountAssocRepository userAccountAssocRepo
 	) {
 		super(repo);
 		this.businessAccountRepo = businessAccountRepo;
-		this.userAccountAssocRepo = userAccountAssocRepo;
 		this.accountAssocsService = accountAssocsService;
+		this.userAccountAssocRepo = userAccountAssocRepo;
 	}
 
 	/**
@@ -83,7 +83,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 
 		Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), Sort.by(orders));
 
-		List<LocalDate> days = DateUtils.getDaysRangeExclusive(searchFilters.getFrom(), searchFilters.getTo());
+		List<LocalDate> days = DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo());
 		Specification<Account> specs = Specification.where(BaseModelSpecs.isActive());
 		if ( !ListUtils.isEmpty(searchFilters.getTypes()) ) {
 			specs = specs.and(SearchAccountSpecs.hasTypes(searchFilters.getTypes()));
@@ -99,7 +99,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 		}
 		if ( !days.isEmpty() ) {
 			specs = specs
-					.and(SearchAccountSpecs.daysRange(days.size()))
+					.and(SearchAccountSpecs.validateMinMaxDays(days.size()))
 					.and(SearchAccountSpecs.available(days));
 		}
 
@@ -123,7 +123,7 @@ public class AccountService extends AbstractService<Account, AccountRepository> 
 	 * @param days Days to check availability
 	 * @return The business account
 	 */
-	public Account getActiveOverviewById(Long id, List<LocalDate> days) {
+	public Account getAvailableAccountForDates(Long id, List<LocalDate> days) {
 
 		Specification<Account> specs = Specification
 				.where(BaseModelSpecs.<Account>isActive())

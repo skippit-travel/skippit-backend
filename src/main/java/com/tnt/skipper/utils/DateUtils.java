@@ -23,7 +23,7 @@ public class DateUtils {
      * @param stop The next day of last day of the range
      * @return List of days
      */
-    public static List<LocalDate> getDaysRangeExclusive(LocalDate start, LocalDate stop) {
+    public static List<LocalDate> getDaysRangeStartInclusiveStopExclusive(LocalDate start, LocalDate stop) {
         if ( start == null || stop == null ) return new ArrayList<>();
         List<LocalDate> localDates = new ArrayList<>();
         LocalDate localDate = start;

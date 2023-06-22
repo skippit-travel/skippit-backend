@@ -1,29 +1,24 @@
 package com.tnt.skipper.rest.book.payments;
 
-import com.tnt.skipper.security.model.AuthUser;
-import com.tnt.skipper.security.utils.CurrentUser;
-import com.tnt.skipper.dto.business.profile.SkipperOverviewDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
+import com.tnt.skipper.dto.book.CreateSkipperBookingDto;
 import com.tnt.skipper.dto.book.OfferDto;
-import com.tnt.skipper.dto.order.OrderDto;
+import com.tnt.skipper.dto.business.profile.SkipperOverviewDto;
 import com.tnt.skipper.model.account.Account;
-import com.tnt.skipper.model.availability.Availability;
-import com.tnt.skipper.model.availability.AvailabilityItem;
 import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
-import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.security.model.AuthUser;
+import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.service.account.AccountService;
-import com.tnt.skipper.service.availability.AvailabilityService;
-import com.tnt.skipper.service.book.BookFacade;
+import com.tnt.skipper.service.book.SkipperBookingFacade;
 import com.tnt.skipper.service.order.OrderService;
 import com.tnt.skipper.transform.TransformProfile;
-import com.tnt.skipper.transform.TransformOrder;
-import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -38,30 +33,26 @@ import java.util.List;
 @RequestMapping(value = "${skippit.rest.api-url}/payments/book")
 public class PaymentsBookRest {
 
-	private final BookFacade bookFacade;
+	private final SkipperBookingFacade skipperBookingFacade;
 	private final OrderService orderService;
 	private final AccountService accountService;
-	private final AvailabilityService availabilityService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param bookFacade BookFacade
+	 * @param skipperBookingFacade BookFacade
 	 * @param orderService OrderService
 	 * @param accountService BusinessAccountService
-	 * @param availabilityService AvailabilityService
 	 */
 	@Autowired
 	public PaymentsBookRest(
-			BookFacade bookFacade,
+			SkipperBookingFacade skipperBookingFacade,
 			OrderService orderService,
-			AccountService accountService,
-			AvailabilityService availabilityService
+			AccountService accountService
 	) {
-		this.bookFacade = bookFacade;
+		this.skipperBookingFacade = skipperBookingFacade;
 		this.orderService = orderService;
 		this.accountService = accountService;
-		this.availabilityService = availabilityService;
 	}
 
 	/**
@@ -82,13 +73,12 @@ public class PaymentsBookRest {
 			LocalDate to
 	) {
 
-		List<LocalDate> days = DateUtils.getDaysRangeExclusive(from, to);
-		Account businessAccount = accountService.getActiveOverviewById(account, days);
+		List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
+		Account businessAccount = accountService.getAvailableAccountForDates(account, dates);
 		if ( businessAccount == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
 
-		OfferDto offer = bookFacade.getOffer(account, from, to);
+		OfferDto offer = skipperBookingFacade.getOffer(account, dates);
 		SkipperOverviewDto skipperOverview = TransformProfile.toSkipperOverview(businessAccount, offer);
-
 		return ResponseEntity.ok(skipperOverview);
 	}
 
@@ -99,26 +89,19 @@ public class PaymentsBookRest {
 	 * @return The response
 	 */
 	@PostMapping
-	public ResponseEntity<Object> create(@CurrentUser AuthUser authUser, @RequestBody OrderDto dto) {
+	public ResponseEntity<Object> create(@CurrentUser AuthUser authUser, @RequestBody @Validated CreateSkipperBookingDto dto) {
 
-		List<AvailabilityItem> availabilities = availabilityService.getItemsForAccountBetweenDates(dto.getAccount().getId(), dto.getFrom(), dto.getTo());
-		Long eurocents = availabilities
-				.stream()
-				.map(AvailabilityItem::getAvailability)
-				.map(Availability::getEurocents)
-				.reduce(0L, Long::sum);
+        List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(dto.getFrom(), dto.getTo());
+        Account businessAccount = accountService.getAvailableAccountForDates(dto.getAccount(), dates);
+        if ( businessAccount == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
 
-		// Transform dto to entity
-		User user = TransformUser.authToUser(authUser);
-		Order order = TransformOrder.fromDto(dto);
-		order.setBookStatus(BookStatus.PAYMENT_PENDING);
-		order.setUser(user);
-		order.setEurocents(eurocents);
+        Order order = skipperBookingFacade.createBooking(authUser, dto.getAccount(), dates);
+        if (order == null) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .build();
+        }
 
-		// Save payments
-		order = orderService.save(order);
-
-		// Send the response
 		BaseModelDto response = new BaseModelDto(order.getId());
 		return ResponseEntity
 				.status(HttpStatus.CREATED)

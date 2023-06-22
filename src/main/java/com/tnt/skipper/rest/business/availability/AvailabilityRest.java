@@ -1,27 +1,29 @@
 package com.tnt.skipper.rest.business.availability;
 
-import com.tnt.skipper.security.model.AuthUser;
-import com.tnt.skipper.security.utils.CurrentUser;
-import com.tnt.skipper.dto.availability.AvailabilityConfigDto;
+import com.tnt.skipper.dto.availability.AvailabilityDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.availability.Availability;
-import com.tnt.skipper.model.availability.AvailabilityConfig;
+import com.tnt.skipper.model.availability.AvailabilityDate;
+import com.tnt.skipper.model.availability.AvailabilityPeriod;
 import com.tnt.skipper.model.base.BaseModel;
+import com.tnt.skipper.security.model.AuthUser;
+import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.service.account.AccountService;
-import com.tnt.skipper.service.availability.AvailabilityConfigService;
 import com.tnt.skipper.service.availability.AvailabilityService;
-import com.tnt.skipper.transform.TransformAvailabilityConfig;
+import com.tnt.skipper.transform.TransformAvailability;
+import com.tnt.skipper.transform.TransformAvailabilityDate;
+import com.tnt.skipper.transform.TransformAvailabilityPeriod;
 import com.tnt.skipper.utils.ListUtils;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 /**
  *
@@ -32,26 +34,22 @@ import java.util.stream.Collectors;
 @RequestMapping(value = "${skippit.rest.api-url}/availabilities")
 public class AvailabilityRest {
 
-	private final AvailabilityService availabilityService;
 	private final AccountService accountService;
-	private final AvailabilityConfigService availabilityConfigService;
+	private final AvailabilityService availabilityService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param availabilityService AvailabilityService
 	 * @param accountService BusinessAccountService
-	 * @param availabilityConfigService AvailabilityConfigService
+	 * @param availabilityService AvailabilityService
 	 */
 	@Autowired
 	public AvailabilityRest(
-			AvailabilityService availabilityService,
 			AccountService accountService,
-			AvailabilityConfigService availabilityConfigService
+			AvailabilityService availabilityService
 	) {
-		this.availabilityService = availabilityService;
 		this.accountService = accountService;
-		this.availabilityConfigService = availabilityConfigService;
+		this.availabilityService = availabilityService;
 	}
 
 	/**
@@ -67,10 +65,10 @@ public class AvailabilityRest {
 		if ( account == null ) {
 			return ResponseEntity.ok("");
 		}
-		AvailabilityConfig availabilityConfig = account.getAvailabilityConfig();
+		Availability availability = account.getAvailability();
 
 		// Send the response
-		return ResponseEntity.ok(TransformAvailabilityConfig.toDto(availabilityConfig));
+		return ResponseEntity.ok(TransformAvailability.toDto(availability));
 
 	}
 
@@ -85,10 +83,10 @@ public class AvailabilityRest {
 
 		// Find the availabilities for user's account by id
 		Account account = accountService.findOne(accountId);
-		AvailabilityConfig availabilityConfig = account.getAvailabilityConfig();
+		Availability availability = account.getAvailability();
 
 		// Send the response
-		return ResponseEntity.ok(TransformAvailabilityConfig.toDto(availabilityConfig));
+		return ResponseEntity.ok(TransformAvailability.toDto(availability));
 	}
 
 	/**
@@ -98,61 +96,65 @@ public class AvailabilityRest {
 	 * @return The response
 	 */
 	@PostMapping
-	public ResponseEntity<Object> post(@CurrentUser AuthUser user, @RequestBody @Valid AvailabilityConfigDto dto) {
+	public ResponseEntity<Object> post(@CurrentUser AuthUser user, @RequestBody @Valid AvailabilityDto dto) {
 
 		Account account = accountService.findByUser(user.getId());
+        Availability availability = availabilityService.findByAccountId(account.getId())
+                .orElseGet(() -> availabilityService.save(TransformAvailability.get(account)));
 
-		if ( dto.getId() != null ) {
+        List<Long> periodIds = dto.getAvailabilityPeriods()
+                .stream()
+                .map(BaseModelDto::getId)
+                .toList();
 
-			AvailabilityConfig config = availabilityConfigService.findOne(dto.getId());
-			List<Availability> availabilities = config.getAvailabilities();
+        List<LocalDate> datesFromDto = dto.getAvailabilityPeriods()
+                .stream()
+                .flatMap(period -> period.getDates().stream())
+                .toList();
 
-			List<Long> availabilitiesToSave = dto.getAvailabilities()
-					.stream()
-					.map(BaseModelDto::getId)
-                    .toList();
+        List<Long> periodsToDelete = availability.getAvailabilityPeriods()
+                .stream()
+                .map(BaseModel::getId)
+                .filter(Predicate.not(periodIds::contains))
+                .toList();
 
-			List<Long> itemsToSave = dto.getAvailabilities()
-					.stream()
-					.flatMap(a -> a.getItems().stream())
-					.map(BaseModelDto::getId)
-                    .toList();
+        List<Long> datesToDelete = availability.getAvailabilityPeriods()
+                .stream()
+                .flatMap(period -> period.getAvailabilityDates().stream())
+                .filter(date -> !datesFromDto.contains(date.getDate()))
+                .map(AvailabilityDate::getId)
+                .toList();
 
-			List<Long> availabilitiesToDelete = availabilities
-					.stream()
-					.map(BaseModel::getId)
-					.filter(Predicate.not(availabilitiesToSave::contains))
-					.collect(Collectors.toList());
+        // Delete old dates
+        if ( !ListUtils.isEmpty(datesToDelete) ) {
+            availabilityService.deleteDates(datesToDelete);
+        }
 
-			List<Long> itemsToDelete = availabilities
-					.stream()
-					.flatMap(a -> a.getItems().stream())
-					.map(BaseModel::getId)
-					.filter(Predicate.not(itemsToSave::contains))
-					.collect(Collectors.toList());
-
-			// Delete old availabilities and availability items
-			if ( !ListUtils.isEmpty(itemsToDelete) ) {
-				availabilityService.deleteItemsByIdIn(itemsToDelete);
-			}
-			if ( !ListUtils.isEmpty(availabilitiesToDelete) ) {
-				availabilityService.deleteByIdIn(availabilitiesToDelete);
-			}
-		}
+        // Delete old availabilities
+        if ( !ListUtils.isEmpty(periodsToDelete) ) {
+            availabilityService.deletePeriods(periodsToDelete);
+        }
 
 		// Save new availabilities
-		AvailabilityConfig availabilityConfig = TransformAvailabilityConfig.fromDto(account, dto);
-		availabilityConfig = availabilityConfigService.save(availabilityConfig);
+		TransformAvailability.copyFromDto(availability, dto);
+        var availabilityNew = availabilityService.save(availability);
 
-		// Setup response
-		List<BaseModelDto> response = availabilityConfig.getAvailabilities()
-				.stream()
-				.map(BaseModel::getId)
-				.map(BaseModelDto::new)
-				.collect(Collectors.toList());
+        // Save availability periods
+        List<AvailabilityPeriod> periods = dto.getAvailabilityPeriods()
+                .stream()
+                .map(period -> TransformAvailabilityPeriod.fromDto(availabilityNew, period))
+                .toList();
+        availabilityService.savePeriods(periods);
 
-		// Send the response
-		return ResponseEntity.ok(response);
+//        // Save availability dates
+//        List<AvailabilityDate> dates = periods.stream()
+//                .flatMap(period -> period.getDates().stream()
+//                    .map(date -> TransformAvailabilityDate.fromDto(period, date))
+//                )
+//                .toList();
+//        availabilityService.saveDates(dates);
+
+		return ResponseEntity.ok().build();
 	}
 
 	/**

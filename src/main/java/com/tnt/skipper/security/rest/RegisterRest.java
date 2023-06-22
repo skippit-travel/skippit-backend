@@ -1,7 +1,6 @@
 package com.tnt.skipper.security.rest;
 
 import com.tnt.skipper.dto.auth.RegisterDto;
-import com.tnt.skipper.model.role.Role;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.security.model.AuthenticationError;
 import com.tnt.skipper.security.model.AuthenticationResponse;
@@ -80,12 +79,6 @@ public class RegisterRest {
         User user = registerService.createNativeUser(dto);
         logger.info("Create native user: {}, with id: {}", user.getCredentials().getEmail(), user.getId());
 
-        // Create business account in case of Business role
-        if (user.getRoles().stream().anyMatch(role -> Role.BUSINESS.equals(role.getCode()))) {
-            var account = registerService.createAccountForUser(user.getId());
-            logger.info("Create account: {}, for user user: {}", account.getId(), user.getId());
-        }
-
         // Send confirmation email
         try {
             emailFacade.sendRegister(user.getCredentials().getEmail(), user.getUserDetails().getFirstName(), user.getConfirmationToken());
@@ -96,7 +89,7 @@ public class RegisterRest {
             e.printStackTrace();
         }
 
-        // Log user after registration
+        // Log user in after registration
         logger.info("User: {} logged in after registration", user.getCredentials().getEmail());
         ResponseEntity<AuthenticationResponse> res = authenticationService.nativeWebLogin(user, response);
         return ResponseEntity

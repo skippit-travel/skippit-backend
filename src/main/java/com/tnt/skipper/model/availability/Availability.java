@@ -1,12 +1,15 @@
 package com.tnt.skipper.model.availability;
 
+import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.base.BaseModel;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.Where;
+import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * @author TnT
@@ -15,11 +18,12 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@SuperBuilder(toBuilder = true)
 @Entity
 @Table(name = "skp_availability",
     indexes = {
         @Index(columnList = "id", name = "availability_id_idx"),
-        @Index(columnList = "availability_config_fk", name = "availability_availability_config_fk_idx")
+        @Index(columnList = "account_fk", name = "availability_account_fk_idx")
     })
 public class Availability extends BaseModel {
 
@@ -28,22 +32,29 @@ public class Availability extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column(name = "date_from")
-	private LocalDate from;
+	@Column(name = "min_days")
+	private Integer minDays;
 
-	@Column(name = "date_to")
-	private LocalDate to;
+	@Column(name = "max_days")
+	private Integer maxDays;
 
-	@Column(name = "eurocents")
-	private Long eurocents;
+	@Column(name = "require_approval")
+	private Boolean requireApproval = Boolean.FALSE;
 
-	@ManyToOne
-	@JoinColumn(name = "availability_config_fk")
-	private AvailabilityConfig availabilityConfig;
+	@OneToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "account_fk")
+	@ToString.Exclude
+	@EqualsAndHashCode.Exclude
+	private Account account;
 
 	@OneToMany(cascade = { CascadeType.ALL }, fetch = FetchType.LAZY, mappedBy = "availability")
-	@Where(clause = "status = 'AVAILABLE' AND date::date >= CURRENT_DATE")
-	@OrderBy(value = "date ASC")
-    @ToString.Exclude
-    private List<AvailabilityItem> items;
+	private Set<AvailabilityPeriod> availabilityPeriods = new HashSet<>();
+
+	public List<AvailabilityPeriod> getAvailabilityPeriods() {
+		return availabilityPeriods
+                .stream()
+                // Sort availability periods in ascending order, by each period's min date
+                .sorted(Comparator.comparing(AvailabilityPeriod::getMinDate, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+	}
 }

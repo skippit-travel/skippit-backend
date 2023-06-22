@@ -1,11 +1,11 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.availability.AvailabilityDto;
+import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.availability.Availability;
-import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.Status;
 
-import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.stream.Collectors;
 
 /**
@@ -20,22 +20,55 @@ public class TransformAvailability {
 	 */
 	private TransformAvailability() {}
 
+    public static Availability get(Account account) {
+        return Availability.builder()
+                .status(Status.AVAILABLE)
+                .account(account)
+                .availabilityPeriods(new HashSet<>())
+                .build();
+    }
+
 	/**
 	 * Transform AvailabilityDto to Availability
 	 *
-	 * @param config AvailabilityConfig
-	 * @param dto The dto to be transformed
+	 * @param account Profile listing account
+	 * @param dto AvailabilityDto
 	 * @return The transformed entity
 	 */
-	public static Availability fromDto(AvailabilityConfig config, AvailabilityDto dto) {
+	public static Availability fromDto(Account account, AvailabilityDto dto) {
 		Availability ent = new Availability();
 		ent.setId(dto.getId());
 		ent.setStatus(Status.AVAILABLE);
-		ent.setEurocents(dto.getEurocents());
-		ent.setAvailabilityConfig(config);
-		ent.setItems(dto.getItems().stream().map(item -> TransformAvailabilityItem.fromDto(ent, item)).collect(Collectors.toList()));
+		ent.setMinDays(dto.getMinDays());
+		ent.setMaxDays(dto.getMaxDays());
+		ent.setRequireApproval(dto.getRequireApproval());
+		ent.setAccount(account);
+		ent.setAvailabilityPeriods(
+            dto.getAvailabilityPeriods()
+                .stream()
+                .map(av -> TransformAvailabilityPeriod.fromDto(ent, av))
+                .collect(Collectors.toSet())
+        );
 		return ent;
 	}
+
+    /**
+     * Copy AvailabilityDto to Availability
+     *
+     * @param availability Availability
+     * @param dto AvailabilityDto
+     */
+    public static void copyFromDto(Availability availability, AvailabilityDto dto) {
+        availability.setMinDays(dto.getMinDays());
+        availability.setMaxDays(dto.getMaxDays());
+        availability.setRequireApproval(dto.getRequireApproval());
+        availability.setAvailabilityPeriods(
+            dto.getAvailabilityPeriods()
+                .stream()
+                .map(av -> TransformAvailabilityPeriod.fromDto(availability, av))
+                .collect(Collectors.toSet())
+        );
+    }
 
 	/**
 	 * Transform Availability to AvailabilityDto
@@ -44,16 +77,18 @@ public class TransformAvailability {
 	 * @return The transformed DTO
 	 */
 	public static AvailabilityDto toDto(Availability ent) {
-		AvailabilityDto dto = new AvailabilityDto(
-				ent.getEurocents(),
-				ent.getItems()
-						.stream()
-						// Do not return items with a date in the past
-						.filter(item -> !item.getDate().isBefore(LocalDate.now()))
-						.map(TransformAvailabilityItem::toDto)
-						.collect(Collectors.toList())
-		);
+		if ( ent == null ) return null;
+		AvailabilityDto dto = new AvailabilityDto();
 		dto.setId(ent.getId());
+		dto.setMinDays(ent.getMinDays());
+		dto.setMaxDays(ent.getMaxDays());
+		dto.setRequireApproval(ent.getRequireApproval());
+		dto.setAvailabilityPeriods(
+            ent.getAvailabilityPeriods()
+                .stream()
+                .map(TransformAvailabilityPeriod::toDto)
+                .toList()
+		);
 		return dto;
 	}
 }

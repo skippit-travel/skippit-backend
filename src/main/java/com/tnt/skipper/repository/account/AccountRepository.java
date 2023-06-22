@@ -8,9 +8,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDate;
-import java.util.List;
-
 /**
  *
  * @author TnT
@@ -24,16 +21,6 @@ public interface AccountRepository extends AbstractRepository<Account> {
 	@Modifying
 	@Query("UPDATE #{#entityName} set status = :status WHERE id = :id")
 	void updateStatus(@Param("id") Long id, @Param("status") Status status);
-
-	@Query(
-		"SELECT SUM(av.eurocents) " +
-		"FROM AvailabilityItem item " +
-		"INNER JOIN Availability av ON av.id = item.availability.id " +
-		"INNER JOIN AvailabilityConfig conf ON conf.id = av.availabilityConfig.id " +
-		"WHERE conf.account.id = :id " +
-		"AND item.date IN :days"
-	)
-	Long getBookAccountPrice(@Param("id") Long id, @Param("days") List<LocalDate> days);
 
 //	@Query(
 //		value =

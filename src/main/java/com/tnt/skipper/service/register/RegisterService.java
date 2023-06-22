@@ -2,14 +2,12 @@ package com.tnt.skipper.service.register;
 
 import com.tnt.skipper.dto.auth.RegisterDto;
 import com.tnt.skipper.model.account.Account;
-import com.tnt.skipper.model.availability.AvailabilityConfig;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.role.Role;
 import com.tnt.skipper.model.user.AuthProvider;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.service.account.AccountService;
-import com.tnt.skipper.service.availability.AvailabilityConfigService;
 import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
@@ -22,7 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.util.*;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * @author TnT
@@ -37,7 +38,6 @@ public class RegisterService {
     private final AccountService accountService;
     private final PasswordEncoder passwordEncoder;
     private final UserDetailsService userDetailsService;
-    private final AvailabilityConfigService availabilityConfigService;
 
     /**
      * Constructor
@@ -47,22 +47,19 @@ public class RegisterService {
      * @param accountService AccountService
      * @param passwordEncoder PasswordEncoder
      * @param userDetailsService UserDetailsService
-     * @param availabilityConfigService AvailabilityConfigService
      */
     public RegisterService(
             RoleService roleService,
             UserService userService,
             AccountService accountService,
             PasswordEncoder passwordEncoder,
-            UserDetailsService userDetailsService,
-            AvailabilityConfigService availabilityConfigService
+            UserDetailsService userDetailsService
     ) {
         this.roleService = roleService;
         this.userService = userService;
         this.accountService = accountService;
         this.passwordEncoder = passwordEncoder;
         this.userDetailsService = userDetailsService;
-        this.availabilityConfigService = availabilityConfigService;
     }
 
     /**
@@ -145,16 +142,10 @@ public class RegisterService {
         var user = userService.findOne(userId);
         var businessRole = roleService.findOneByCode(Role.BUSINESS);
         user.getRoles().add(businessRole);
-        userService.save(user);
+        user = userService.save(user);
 
         // Create the new Business account for user
         Account account = TransformProfile.getNew(user);
-        account = accountService.save(account);
-
-        AvailabilityConfig config = new AvailabilityConfig();
-        config.setAccount(account);
-        availabilityConfigService.save(config);
-
-        return account;
+        return accountService.save(account);
     }
 }

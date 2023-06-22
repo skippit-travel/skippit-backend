@@ -31,7 +31,10 @@ public class OrderDto extends BaseModelDto {
 	private ProfileDto account;
 
 	@NotNull
-	private Long eurocents;
+    private Long eurocents;
+    private Long commission;
+    private Long vat;
+    private Long total;
 
 	@NotNull
 	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
