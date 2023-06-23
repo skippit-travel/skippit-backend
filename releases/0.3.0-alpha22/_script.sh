@@ -5,3 +5,4 @@ PGPASSWORD=postgres
 export PGPASSWORD=postgres
 
 psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < reset-availability.sql
+psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < alter-table-order.sql
