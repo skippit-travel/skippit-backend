@@ -4,16 +4,12 @@ import com.tnt.skipper.dto.availability.AvailabilityDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.availability.Availability;
-import com.tnt.skipper.model.availability.AvailabilityDate;
-import com.tnt.skipper.model.availability.AvailabilityPeriod;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.service.account.AccountService;
 import com.tnt.skipper.service.availability.AvailabilityService;
 import com.tnt.skipper.transform.TransformAvailability;
-import com.tnt.skipper.transform.TransformAvailabilityDate;
-import com.tnt.skipper.transform.TransformAvailabilityPeriod;
 import com.tnt.skipper.utils.ListUtils;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +17,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -107,52 +102,21 @@ public class AvailabilityRest {
                 .map(BaseModelDto::getId)
                 .toList();
 
-        List<LocalDate> datesFromDto = dto.getAvailabilityPeriods()
-                .stream()
-                .flatMap(period -> period.getDates().stream())
-                .toList();
-
         List<Long> periodsToDelete = availability.getAvailabilityPeriods()
                 .stream()
                 .map(BaseModel::getId)
                 .filter(Predicate.not(periodIds::contains))
                 .toList();
 
-        List<Long> datesToDelete = availability.getAvailabilityPeriods()
-                .stream()
-                .flatMap(period -> period.getAvailabilityDates().stream())
-                .filter(date -> !datesFromDto.contains(date.getDate()))
-                .map(AvailabilityDate::getId)
-                .toList();
-
-        // Delete old dates
-        if ( !ListUtils.isEmpty(datesToDelete) ) {
-            availabilityService.deleteDates(datesToDelete);
-        }
-
-        // Delete old availabilities
+        // Delete old periods and dates
         if ( !ListUtils.isEmpty(periodsToDelete) ) {
             availabilityService.deletePeriods(periodsToDelete);
         }
 
 		// Save new availabilities
+        // Handles saving all availability, periods and dates
 		TransformAvailability.copyFromDto(availability, dto);
-        var availabilityNew = availabilityService.save(availability);
-
-        // Save availability periods
-        List<AvailabilityPeriod> periods = dto.getAvailabilityPeriods()
-                .stream()
-                .map(period -> TransformAvailabilityPeriod.fromDto(availabilityNew, period))
-                .toList();
-        availabilityService.savePeriods(periods);
-
-//        // Save availability dates
-//        List<AvailabilityDate> dates = periods.stream()
-//                .flatMap(period -> period.getDates().stream()
-//                    .map(date -> TransformAvailabilityDate.fromDto(period, date))
-//                )
-//                .toList();
-//        availabilityService.saveDates(dates);
+        availabilityService.save(availability);
 
 		return ResponseEntity.ok().build();
 	}

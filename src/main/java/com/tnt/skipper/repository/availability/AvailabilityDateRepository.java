@@ -19,5 +19,8 @@ public interface AvailabilityDateRepository extends AbstractGenericRepository<Av
     @Modifying
     @Query(value = "DELETE FROM #{#entityName} WHERE id IN :ids")
     void deleteAllByIdIn(@Param("ids") List<Long> ids);
-    void deleteAllByAvailabilityPeriodIdIn(List<Long> periodIds);
+
+    @Modifying
+    @Query(value = "DELETE FROM #{#entityName} WHERE availabilityPeriod.id IN :periodIds")
+    void deleteAllByAvailabilityPeriodIdIn(@Param("periodIds") List<Long> periodIds);
 }
