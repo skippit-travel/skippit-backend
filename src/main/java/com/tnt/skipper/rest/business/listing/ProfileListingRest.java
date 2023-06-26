@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Valid;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * @author TnT
@@ -66,13 +65,8 @@ public class ProfileListingRest {
 			@RequestBody ProfileCreateDto dto
 	) {
 		logger.info("Save profile, user id: {}", authUser.getId());
-		var profile = profileListingFacade.saveDraft(authUser.getId(), dto);
-		if (profile == null) {
-			return ResponseEntity
-					.status(HttpStatus.FORBIDDEN)
-					.body("");
-		}
-		return ResponseEntity.ok(HttpStatus.OK);
+		profileListingFacade.saveDraft(authUser.getId(), dto);
+		return ResponseEntity.ok().build();
 	}
 
 	/**
@@ -95,7 +89,7 @@ public class ProfileListingRest {
 				violations
 					.stream()
 					.map(violation -> errorService.getError(violation.getMessageTemplate()))
-					.collect(Collectors.toList())
+					.toList()
 			);
 
 			return ResponseEntity

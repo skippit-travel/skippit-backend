@@ -145,4 +145,17 @@ public class Account extends BaseModel {
 				.map(User::getName)
 				.orElse(null);
 	}
+
+    public Account copy() {
+        return this.toBuilder()
+                .users(this.getUsers())
+                .types(this.getTypes())
+                .licenceTypes(this.getLicenceTypes())
+                .qualifications(this.getQualifications())
+                .files(this.getFiles())
+                .languages(this.getLanguages())
+                .areaGroups(this.getAreaGroups())
+                .tags(this.getTags())
+                .build();
+    }
 }

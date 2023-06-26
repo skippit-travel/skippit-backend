@@ -334,7 +334,7 @@ public class TransformProfile {
 	 * @param ent Entity to which to copy
 	 */
 	public static Account copyFromDto(ProfileCreateDto dto, Account ent) {
-		var account = ent.toBuilder().build();
+		var account = ent.copy();
 		account.setPhone(TransformPhone.update(dto.getPhone(), ent.getPhone()));
 		if (StringUtils.hasText(dto.getBio())) account.setBio(dto.getBio());
 		if (dto.getBirthday() != null) account.setBirthday(dto.getBirthday());

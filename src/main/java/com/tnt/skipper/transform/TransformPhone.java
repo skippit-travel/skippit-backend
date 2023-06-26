@@ -56,13 +56,13 @@ public class TransformPhone {
 	public static Phone update(PhoneDto dto, Phone ent) {
 		Phone.PhoneBuilder builder = ent != null ? ent.toBuilder() : Phone.builder();
 		if ( dto != null ) {
-			if ( !StringUtils.isEmpty(dto.getDialCode()) ) {
+			if ( !StringUtils.hasText(dto.getDialCode()) ) {
 				builder = builder.dialCode(StringUtils.trimAllWhitespace(dto.getDialCode()));
 			}
-			if ( !StringUtils.isEmpty(dto.getRawValue()) ) {
+			if ( !StringUtils.hasText(dto.getRawValue()) ) {
 				builder = builder.rawValue(StringUtils.trimAllWhitespace(dto.getRawValue()));
 			}
-			if ( !StringUtils.isEmpty(dto.getValue()) ) {
+			if ( !StringUtils.hasText(dto.getValue()) ) {
 				builder = builder.value(StringUtils.trimAllWhitespace(dto.getValue()));
 			}
 		}
