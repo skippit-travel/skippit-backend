@@ -15,3 +15,11 @@ services:
       POSTGRES_DB: $POSTGRES_DB
       POSTGRES_USER: $POSTGRES_USER
       POSTGRES_PASSWORD: $POSTGRES_PASSWORD
+
+#  fake-smtp:
+#    image: gessnerfl/fake-smtp-server:latest
+#    container_name: skippit-fake-smtp
+#    ports:
+#      - '8025:9025'
+#      - '8080:9080'
+#      - '8081:9091'
