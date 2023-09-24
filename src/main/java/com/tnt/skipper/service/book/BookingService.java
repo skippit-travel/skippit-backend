@@ -15,7 +15,6 @@ import java.util.List;
  */
 public interface BookingService {
 	List<Product> getTypes();
-	List<AvailabilityPeriod> check(Long account, List<LocalDate> days);
 	OfferDto calculate(List<AvailabilityPeriod> availabilities, List<LocalDate> days);
     Order createBooking(User user, CreateBookingParams bookingParams);
 }

@@ -7,6 +7,8 @@ import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.security.model.AuthUser;
+import com.tnt.skipper.service.availability.ProductAvailabilityFactory;
+import com.tnt.skipper.service.availability.ProductAvailabilityService;
 import com.tnt.skipper.service.order.OrderService;
 import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.utils.ListUtils;
@@ -33,11 +35,6 @@ public class SkipperBookingFacade {
         this.orderService = orderService;
     }
 
-    public List<AvailabilityPeriod> fetchAvailability(Long account, List<LocalDate> dates) {
-        BookingService bookSkipperService = BookingServiceFactory.get(Product.SKIPPER);
-        return bookSkipperService.check(account, dates);
-    }
-
     /**
      *
      * @param account Account for which to check availability
@@ -45,8 +42,9 @@ public class SkipperBookingFacade {
      * @return The eurocents for {@param account} in {@param from} {@param to}
      */
     public OfferDto getOffer(Long account, List<LocalDate> dates) {
+        ProductAvailabilityService availabilityService = ProductAvailabilityFactory.get(Product.SKIPPER);
         BookingService bookSkipperService = BookingServiceFactory.get(Product.SKIPPER);
-        List<AvailabilityPeriod> availabilities = bookSkipperService.check(account, dates);
+        List<AvailabilityPeriod> availabilities = availabilityService.check(account, dates);
         if ( ListUtils.isEmpty(availabilities) ) return null;
         return bookSkipperService.calculate(availabilities, dates);
     }
@@ -61,8 +59,10 @@ public class SkipperBookingFacade {
      */
     public Order createBooking(AuthUser authUser, Long account, List<LocalDate> dates) {
         User user = TransformUser.authToUser(authUser);
+        ProductAvailabilityService availabilityService = ProductAvailabilityFactory.get(Product.SKIPPER);
         BookingService bookSkipperService = BookingServiceFactory.get(Product.SKIPPER);
-        List<AvailabilityPeriod> availabilities = bookSkipperService.check(account, dates);
+
+        List<AvailabilityPeriod> availabilities = availabilityService.check(account, dates);
 
         CreateSkipperBookingParams params = CreateSkipperBookingParams.builder()
                 .account(account)
