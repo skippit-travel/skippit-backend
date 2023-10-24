@@ -3,7 +3,7 @@ package com.tnt.skipper.service.initialize;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.account.AccountType;
 import com.tnt.skipper.model.account.Phone;
-import com.tnt.skipper.model.account.assoc.ProfileQualificationAssoc;
+import com.tnt.skipper.model.account.assoc.AccountQualificationAssoc;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityPeriod;
 import com.tnt.skipper.model.base.Status;
@@ -72,7 +72,7 @@ public class InitializeDummyData {
 		var userRole = roleService.findOne(3L);
 
 		// Setup Qualification
-		var qualification = new ProfileQualificationAssoc();
+		var qualification = new AccountQualificationAssoc();
 		// TODO: fix this
 //		qualification.setLicence(TransformLicence.get(1L, null, null));
 

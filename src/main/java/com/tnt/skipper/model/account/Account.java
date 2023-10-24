@@ -2,7 +2,7 @@ package com.tnt.skipper.model.account;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.tnt.skipper.model.account.assoc.ProfileQualificationAssoc;
+import com.tnt.skipper.model.account.assoc.AccountQualificationAssoc;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.base.BaseModel;
@@ -71,11 +71,11 @@ public class Account extends BaseModel {
 	@Enumerated(EnumType.STRING)
 	private Set<LicenceType> licenceTypes = new HashSet<>();
 
-	@OneToMany(targetEntity = ProfileQualificationAssoc.class, cascade = CascadeType.ALL)
+	@OneToMany(targetEntity = AccountQualificationAssoc.class, cascade = CascadeType.ALL)
 	@JoinColumn(name = "account_fk", referencedColumnName = "id")
 	@ToString.Exclude
 	@EqualsAndHashCode.Exclude
-	private Set<ProfileQualificationAssoc> qualifications = new HashSet<>();
+	private Set<AccountQualificationAssoc> qualifications = new HashSet<>();
 
 	@OneToMany(fetch = FetchType.LAZY, mappedBy = "account")
 	@Where(clause = "status = 'ACTIVE'")

@@ -17,11 +17,11 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "skp_profile_qualification_assoc", indexes = {
-		@Index(columnList = "id", name = "profile_qualification_assoc_id_idx"),
-		@Index(columnList = "qualification_fk", name = "profile_qualification_assoc_qualification_fk_idx")
+@Table(name = "skp_account_qualification_assoc", indexes = {
+		@Index(columnList = "id", name = "account_qualification_assoc_id_idx"),
+		@Index(columnList = "qualification_fk", name = "account_qualification_assoc_qualification_fk_idx")
 })
-public class ProfileQualificationAssoc implements Serializable {
+public class AccountQualificationAssoc implements Serializable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)

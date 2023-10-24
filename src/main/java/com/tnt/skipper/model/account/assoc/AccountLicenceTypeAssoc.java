@@ -17,10 +17,10 @@ import java.io.Serializable;
 @RequiredArgsConstructor
 @ToString(exclude = {"account", "type"})
 @Entity
-@Table(name = "skp_licence_type_assoc", indexes = {
-		@Index(columnList = "account_fk", name = "licence_type_assoc_account_fk_idx")
+@Table(name = "skp_account_licence_type_assoc", indexes = {
+		@Index(columnList = "account_fk", name = "account_licence_type_assoc_account_fk_idx")
 })
-public class LicenceTypeAssoc {
+public class AccountLicenceTypeAssoc {
 
 	@EmbeddedId
 	private ID id;

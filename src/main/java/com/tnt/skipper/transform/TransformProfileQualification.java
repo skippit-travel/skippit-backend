@@ -1,7 +1,7 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.business.profile.ProfileQualificationDto;
-import com.tnt.skipper.model.account.assoc.ProfileQualificationAssoc;
+import com.tnt.skipper.model.account.assoc.AccountQualificationAssoc;
 
 /**
  * @author TnT
@@ -19,7 +19,7 @@ public class TransformProfileQualification {
 	 * @param ent Qualification to be transformed
 	 * @return Transformed QualificationDto
 	 */
-	public static ProfileQualificationDto toDto(ProfileQualificationAssoc ent) {
+	public static ProfileQualificationDto toDto(AccountQualificationAssoc ent) {
 		if ( ent == null ) return null;
 		return ProfileQualificationDto.builder()
 				.id(ent.getId())
@@ -34,9 +34,9 @@ public class TransformProfileQualification {
 	 * @param dto QualificationDto to be transformed
 	 * @return Transformed Qualification
 	 */
-	public static ProfileQualificationAssoc fromDto(ProfileQualificationDto dto) {
+	public static AccountQualificationAssoc fromDto(ProfileQualificationDto dto) {
 		if ( dto == null ) return null;
-		ProfileQualificationAssoc ent = new ProfileQualificationAssoc();
+		AccountQualificationAssoc ent = new AccountQualificationAssoc();
 		ent.setId(dto.getId());
 		ent.setQualification(TransformQualification.fromDtoAdmin(dto.getQualification()));
 		ent.setOther(dto.getOther());
