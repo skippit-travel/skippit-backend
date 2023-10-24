@@ -12,7 +12,7 @@ server:
 spring:
   datasource:
     driver-class-name: org.postgresql.Driver
-    url: jdbc:postgresql://localhost:5432/skippit
+    url: jdbc:postgresql://host.docker.internal:5432/skippit
     username: skippit
     password: 'Nya1wSL7h$YXUymac%'
   jpa:
