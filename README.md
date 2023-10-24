@@ -21,5 +21,11 @@ docker run \
 Production
 
 ```bash
-docker run --name skippit-back-production -d --publish 8080:8080 -v /web-pub/production/uploads:/uploads --add-host=host.docker.internal:host-gateway -e SPRING_PROFILES_ACTIVE=prod skippit/back:latest
+docker run \
+  --name skippit-back-production -d \
+  --publish 8080:8080 \
+  -v /web-pub/production/uploads:/uploads \
+  --add-host=host.docker.internal:host-gateway \
+  -e SPRING_PROFILES_ACTIVE=prod \
+  skippit/back:latest
 ```
