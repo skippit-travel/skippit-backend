@@ -1,7 +1,7 @@
 version: '3.8'
 services:
   back:
-    image: skippit/back
+    image: skippit/back:0.3.0-alpha23
     container_name: skippit-back
     build:
       dockerfile: ./Dockerfile
