@@ -1,6 +1,6 @@
 logging:
   file:
-    name: /web-pub/staging/logs/skippit.log
+    name: /web-pub/logs/skippit.log
   level:
     org:
       springframework:
@@ -89,8 +89,8 @@ skippit:
         link-callback: https://stg.skippitravel.com/auth/link/google
   paths:
     upload:
-      docs: /web-pub/staging/uploads/docs
-      images: /web-pub/staging/uploads/images
+      docs: /web-pub/uploads/docs
+      images: /web-pub/uploads/images
   email:
     noreply: Skippit <noreply@skippitravel.com>
   rest:
