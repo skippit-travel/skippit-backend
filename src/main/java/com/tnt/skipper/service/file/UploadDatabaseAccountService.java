@@ -1,6 +1,5 @@
 package com.tnt.skipper.service.file;
 
-import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.model.account.Account;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.file.UploadType;
@@ -37,18 +36,18 @@ public class UploadDatabaseAccountService implements UploadDatabaseService {
 	public List<UploadType> getUploadTypes() {
 		return Arrays.asList(
 				UploadType.CV,
-				UploadType.LICENCE,
-				UploadType.ACCOUNT
+				UploadType.QUALIFICATION,
+				UploadType.GALLERY
 		);
 	}
 
 	@Override
 	public SkippitFile writeToDatabase(
-			AuthUser authUser,
+			Long userId,
 			UploadType uploadType,
 			MultipartFile file
 	) {
-		Account account = accountService.findByUser(authUser.getId());
+		Account account = accountService.findByUser(userId);
 
 		// Create database entry
 		SkippitFile skippitFile = TransformFile.get(file, uploadType);

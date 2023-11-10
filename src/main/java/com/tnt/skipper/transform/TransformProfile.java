@@ -145,15 +145,9 @@ public class TransformProfile {
 						.map(TransformFile::toDto)
 						.orElse(null)
 				)
-				.licencePhotos(ent.getFiles()
-						.stream()
-						.filter(file -> UploadType.LICENCE.equals(file.getUploadType()))
-						.map(TransformFile::toDto)
-                        .toList()
-				)
 				.galleryPhotos(ent.getFiles()
 						.stream()
-						.filter(file -> UploadType.ACCOUNT.equals(file.getUploadType()))
+						.filter(file -> UploadType.GALLERY.equals(file.getUploadType()))
 						.map(TransformFile::toDto)
                         .toList()
 				)
@@ -164,6 +158,22 @@ public class TransformProfile {
 		if ( ent == null ) return null;
 		var dto = new ProfileCreateDto();
         dto.setId(ent.getId());
+        dto.setFirstName(
+            ent.getUsers()
+                .stream()
+                .findFirst()
+                .map(User::getUserDetails)
+                .map(UserDetails::getFirstName)
+                .orElse(null)
+        );
+        dto.setLastName(
+            ent.getUsers()
+                .stream()
+                .findFirst()
+                .map(User::getUserDetails)
+                .map(UserDetails::getLastName)
+                .orElse(null)
+        );
 		dto.setBio(ent.getBio());
 		dto.setPhone(TransformPhone.toDto(ent.getPhone()));
 		dto.setBirthday(ent.getBirthday());
@@ -196,15 +206,9 @@ public class TransformProfile {
 					.map(TransformFile::toDto)
 					.orElse(null)
 			);
-			dto.setLicencePhotos(ent.getFiles()
-					.stream()
-					.filter(file -> UploadType.LICENCE.equals(file.getUploadType()))
-					.map(TransformFile::toDto)
-                    .toList()
-			);
 			dto.setGalleryPhotos(ent.getFiles()
 					.stream()
-					.filter(file -> UploadType.ACCOUNT.equals(file.getUploadType()))
+					.filter(file -> UploadType.GALLERY.equals(file.getUploadType()))
 					.map(TransformFile::toDto)
                     .toList()
 			);
@@ -301,15 +305,9 @@ public class TransformProfile {
 					.map(TransformFile::toDto)
 					.orElse(null)
 			);
-			dto.setLicencePhotos(ent.getFiles()
-					.stream()
-					.filter(file -> UploadType.LICENCE.equals(file.getUploadType()))
-					.map(TransformFile::toDto)
-                    .toList()
-			);
 			dto.setGalleryPhotos(ent.getFiles()
 					.stream()
-					.filter(file -> UploadType.ACCOUNT.equals(file.getUploadType()))
+					.filter(file -> UploadType.GALLERY.equals(file.getUploadType()))
 					.map(TransformFile::toDto)
                     .toList()
 			);
@@ -342,14 +340,25 @@ public class TransformProfile {
 		if (!ListUtils.isEmpty(dto.getTypes())) account.setTypes(new HashSet<>(dto.getTypes()));
 		if (!ListUtils.isEmpty(dto.getLanguages())) account.setLanguages(new HashSet<>(dto.getLanguages()));
 
+        // We only do the delete action here,
+        // since adding new qualifications is being done with rest endpoint ProfileListingRest.addQualification
 		if ( !ListUtils.isEmpty(dto.getQualifications()) ) {
-			account.setQualifications(
-				dto.getQualifications()
-					.stream()
-					.map(TransformProfileQualification::fromDto)
-					.collect(Collectors.toSet())
-			);
+
+            List<Long> qualificationIds = dto.getQualifications()
+                    .stream()
+                    .map(ProfileQualificationDto::getId)
+                    .toList();
+
+            account.setQualifications(
+                account.getQualifications()
+                    .stream()
+                    .filter(assoc -> qualificationIds.contains(assoc.getId()))
+                    .collect(Collectors.toSet())
+            );
 		}
+        else {
+            account.setQualifications(Collections.emptySet());
+        }
 
 		if ( !ListUtils.isEmpty(dto.getAreaGroups()) ) {
 			account.setAreaGroups(

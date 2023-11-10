@@ -32,7 +32,7 @@ public class SkippitFileService extends AbstractService<SkippitFile, SkippitFile
 	}
 
 	public void deleteForOwner(Long id, Long user) {
-		getRepo().deleteByIdAndAndUserDetailsId(id, user);
-		getRepo().deleteByIdAndAndAccountUsersId(id, user);
+		getRepo().deleteByIdAndUserDetailsId(id, user);
+		getRepo().deleteByIdAndAccountUsersId(id, user);
 	}
 }

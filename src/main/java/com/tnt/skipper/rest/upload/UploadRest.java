@@ -102,7 +102,7 @@ public class UploadRest {
 					.body(errorService.getError("media.content.type.not.allowed"));
 		}
 
-		SkippitFile skippitFile = uploadFacade.upload(user, uploadType, file, mediaMeta);
+		SkippitFile skippitFile = uploadFacade.upload(user.getId(), uploadType, file, mediaMeta);
 		return ResponseEntity
 				.status(HttpStatus.CREATED)
 				.body(TransformFile.toDto(skippitFile));

@@ -45,6 +45,5 @@ public class ProfileEditDto {
 	private List<AreaGroupDto> areaGroups;
 
 	private List<TagDto> tags;
-	private List<FileDto> licencePhotos;
 	private List<FileDto> galleryPhotos;
 }

@@ -15,6 +15,13 @@ public class TransformQualification {
 	 */
 	private TransformQualification() {}
 
+    public static Qualification get(Long id) {
+        if (id == null) return null;
+        Qualification ent = new Qualification();
+        ent.setId(id);
+        return ent;
+    }
+
 	public static Qualification get(Long id, String title, String country, QualificationType type) {
 		Qualification ent = new Qualification();
 		ent.setStatus(Status.ACTIVE);

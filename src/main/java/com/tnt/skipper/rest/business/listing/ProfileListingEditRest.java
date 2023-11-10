@@ -3,7 +3,7 @@ package com.tnt.skipper.rest.business.listing;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.dto.business.profile.ProfileEditDto;
-import com.tnt.skipper.service.listing.ProfileListingFacade;
+import com.tnt.skipper.service.listing.CrewListingFacade;
 import com.tnt.skipper.validation.account.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,15 +24,15 @@ import java.io.Serializable;
 public class ProfileListingEditRest {
 	private final Logger logger = LoggerFactory.getLogger(ProfileListingEditRest.class);
 
-	private final ProfileListingFacade profileListingFacade;
+	private final CrewListingFacade crewListingFacade;
 
 	/**
 	 * Constructor
 	 *
-	 * @param profileListingFacade ProfileListingFacade
+	 * @param crewListingFacade ProfileListingFacade
 	 */
-	public ProfileListingEditRest(ProfileListingFacade profileListingFacade) {
-		this.profileListingFacade = profileListingFacade;
+	public ProfileListingEditRest(CrewListingFacade crewListingFacade) {
+		this.crewListingFacade = crewListingFacade;
 	}
 
 	@PutMapping("/bio")
@@ -41,7 +41,7 @@ public class ProfileListingEditRest {
 			@RequestBody @Validated(AccountEditBioValidation.class) ProfileEditDto dto
 	) {
 		logger.info("Edit profile bio, user id: {}", authUser.getId());
-		profileListingFacade.editBio(authUser.getId(), dto.getBio());
+		crewListingFacade.editBio(authUser.getId(), dto.getBio());
 		return ResponseEntity.ok("");
 	}
 
@@ -51,7 +51,7 @@ public class ProfileListingEditRest {
 			@RequestBody @Validated(AccountEditLanguagesValidation.class) ProfileEditDto dto
 	) {
 		logger.info("Edit profile languages, user id: {}", authUser.getId());
-		profileListingFacade.editLanguages(authUser.getId(), dto.getLanguages());
+		crewListingFacade.editLanguages(authUser.getId(), dto.getLanguages());
 		return ResponseEntity.ok("");
 	}
 
@@ -61,7 +61,7 @@ public class ProfileListingEditRest {
 			@RequestBody @Validated(AccountEditAreasValidation.class) ProfileEditDto dto
 	) {
 		logger.info("Edit profile working areas, user id: {}", authUser.getId());
-		profileListingFacade.editAreas(authUser.getId(), dto.getAreaGroups());
+		crewListingFacade.editAreas(authUser.getId(), dto.getAreaGroups());
 		return ResponseEntity.ok("");
 	}
 
@@ -71,7 +71,7 @@ public class ProfileListingEditRest {
 			@RequestBody @Validated(AccountEditTagsValidation.class) ProfileEditDto dto
 	) {
 		logger.info("Edit profile tags, user id: {}", authUser.getId());
-		profileListingFacade.editTags(authUser.getId(), dto.getTags());
+		crewListingFacade.editTags(authUser.getId(), dto.getTags());
 		return ResponseEntity.ok("");
 	}
 
@@ -81,7 +81,7 @@ public class ProfileListingEditRest {
 			@RequestBody @Validated(AccountEditPhoneValidation.class) ProfileEditDto dto
 	) {
 		logger.info("Edit profile phone, user id: {}", authUser.getId());
-		profileListingFacade.editPhone(authUser.getId(), dto.getPhone());
+		crewListingFacade.editPhone(authUser.getId(), dto.getPhone());
 		return ResponseEntity.ok("");
 	}
 
@@ -91,7 +91,7 @@ public class ProfileListingEditRest {
 			@RequestBody @Validated(AccountEditBirthdateValidation.class) ProfileEditDto dto
 	) {
 		logger.info("Edit profile birthdate, user id: {}", authUser.getId());
-		profileListingFacade.editBirth(authUser.getId(), dto.getBirthday());
+		crewListingFacade.editBirth(authUser.getId(), dto.getBirthday());
 		return ResponseEntity.ok("");
 	}
 }

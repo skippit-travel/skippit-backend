@@ -34,7 +34,6 @@ public class ProfileDto extends BaseModelDto {
 	private List<AreaGroupDto> areaGroups;
 	private List<TagDto> tags;
 	private FileDto cv;
-	private List<FileDto> licencePhotos;
 	private List<FileDto> galleryPhotos;
 	private Boolean requireApproval;
 	private UserDto user;

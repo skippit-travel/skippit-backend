@@ -1,18 +1,18 @@
 package com.tnt.skipper.rest.settings.personal;
 
-import com.tnt.skipper.security.model.AuthUser;
-import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.dto.SettingsDto;
 import com.tnt.skipper.dto.auth.ChangePasswordDto;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.model.user.UserDetails;
+import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.model.AuthenticationError;
 import com.tnt.skipper.security.model.AuthenticationResponse;
 import com.tnt.skipper.security.service.AuthenticationService;
-import com.tnt.skipper.service.user.UserDetailsService;
+import com.tnt.skipper.security.utils.CurrentUser;
+import com.tnt.skipper.service.user.UserFacade;
 import com.tnt.skipper.service.user.UserService;
 import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.validation.settings.PasswordChangeValidationGroup;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,7 +20,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import jakarta.servlet.http.HttpServletResponse;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Arrays;
@@ -34,31 +33,31 @@ import java.util.Arrays;
 @RequestMapping(value = "${skippit.rest.api-url}/settings/personal")
 public class SettingsRest {
 
+    private final UserFacade userFacade;
 	private final UserService userService;
-	private final AuthenticationService authenticationService;
 	private final PasswordEncoder passwordEncoder;
-	private final UserDetailsService userDetailsService;
+	private final AuthenticationService authenticationService;
 
 	/**
 	 * Constructor
 	 *
+     * @param userFacade UserFacade
 	 * @param userService UserService
-	 * @param authenticationService LoginService
 	 * @param passwordEncoder PasswordEncoder
-	 * @param userDetailsService UserDetailsService
+	 * @param authenticationService LoginService
 	 */
 	@Autowired
 	public SettingsRest(
+            UserFacade userFacade,
 			UserService userService,
-			AuthenticationService authenticationService,
 			PasswordEncoder passwordEncoder,
-			UserDetailsService userDetailsService
+			AuthenticationService authenticationService
 	) {
 		super();
+        this.userFacade = userFacade;
 		this.userService = userService;
-		this.authenticationService = authenticationService;
 		this.passwordEncoder = passwordEncoder;
-		this.userDetailsService = userDetailsService;
+		this.authenticationService = authenticationService;
 	}
 
 	/**
@@ -82,14 +81,7 @@ public class SettingsRest {
 	 */
 	@PutMapping("/name")
 	public ResponseEntity<AuthenticationResponse> name(@CurrentUser AuthUser user, @RequestBody SettingsDto dto, HttpServletResponse response) {
-		User userDb = userService.findOne(user.getId());
-		UserDetails userDetails = userDb.getUserDetails();
-		userDetails.setFirstName(dto.getFirstName());
-		userDetails.setLastName(dto.getLastName());
-		userDetails = userDetailsService.save(userDetails);
-
-		userDb.setUserDetails(userDetails);
-
+        userFacade.updateName(user.getId(), dto.getFirstName(), dto.getLastName());
         return authenticationService.generateJWTResponse(response, user, Arrays.asList("token", "idtoken"));
 	}
 

@@ -25,6 +25,7 @@ public class TransformProfileQualification {
 				.id(ent.getId())
 				.qualification(TransformQualification.toDtoPublic(ent.getQualification()))
 				.other(ent.getOther())
+                .photo(ent.getPhoto() != null ? TransformFile.toDto(ent.getPhoto()) : null)
 				.build();
 	}
 

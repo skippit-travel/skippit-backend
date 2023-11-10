@@ -1,11 +1,11 @@
 package com.tnt.skipper.service.payments;
 
-import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.dto.payments.PayoutOptionDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.payments.PayoutOption;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.payments.PayoutOptionRepository;
+import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.transform.TransformPayoutOption;
 import com.tnt.skipper.transform.TransformUser;
@@ -15,7 +15,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 /**

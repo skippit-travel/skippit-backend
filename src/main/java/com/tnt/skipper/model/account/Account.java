@@ -71,8 +71,7 @@ public class Account extends BaseModel {
 	@Enumerated(EnumType.STRING)
 	private Set<LicenceType> licenceTypes = new HashSet<>();
 
-	@OneToMany(targetEntity = AccountQualificationAssoc.class, cascade = CascadeType.ALL)
-	@JoinColumn(name = "account_fk", referencedColumnName = "id")
+	@OneToMany(mappedBy = "account", cascade = CascadeType.ALL, orphanRemoval = true)
 	@ToString.Exclude
 	@EqualsAndHashCode.Exclude
 	private Set<AccountQualificationAssoc> qualifications = new HashSet<>();

@@ -1,6 +1,7 @@
 package com.tnt.skipper.dto.business.profile;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.tnt.skipper.dto.file.FileDto;
 import com.tnt.skipper.dto.qualification.QualificationDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -25,4 +26,5 @@ public class ProfileQualificationDto implements Serializable {
 	protected Long id;
 	private QualificationDto qualification;
 	private String other;
+    private FileDto photo;
 }

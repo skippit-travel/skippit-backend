@@ -32,19 +32,19 @@ public class UploadFacade {
 	/**
 	 * Upload images/docs
 	 *
-	 * @param authUser Logged in user
+	 * @param userId Logged in user id
 	 * @param uploadType In what type of content does the upload refers to
 	 * @param multipartFile Multipart file to be uploaded
 	 * @return List of uploaded FileDtos
 	 * @throws IOException May throw IO exception
 	 */
-	public SkippitFile upload(AuthUser authUser, UploadType uploadType, MultipartFile multipartFile, MediaMetadata meta)
+	public SkippitFile upload(Long userId, UploadType uploadType, MultipartFile multipartFile, MediaMetadata meta)
 			throws IOException
 	{
 		// Save the file in Database
 		SkippitFile skippitFile = UploadDatabaseFactory
 				.get(uploadType)
-				.writeToDatabase(authUser, uploadType, multipartFile);
+				.writeToDatabase(userId, uploadType, multipartFile);
 
 		// Create files in file system
 		UploadFilesystemFactory
@@ -53,6 +53,15 @@ public class UploadFacade {
 
 		return skippitFile;
 	}
+
+    /**
+     * Delete file by id
+     *
+     * @param id The id of the file to be deleted
+     */
+    public void delete(Long id) {
+        skippitFileService.delete(id);
+    }
 
 	/**
 	 * Delete file by id

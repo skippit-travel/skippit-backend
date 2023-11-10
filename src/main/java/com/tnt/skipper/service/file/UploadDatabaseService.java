@@ -1,6 +1,5 @@
 package com.tnt.skipper.service.file;
 
-import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.file.UploadType;
 import org.springframework.web.multipart.MultipartFile;
@@ -12,5 +11,5 @@ import java.util.List;
  */
 interface UploadDatabaseService {
 	List<UploadType> getUploadTypes();
-	SkippitFile writeToDatabase(AuthUser authUser, UploadType uploadType, MultipartFile file);
+	SkippitFile writeToDatabase(Long userId, UploadType uploadType, MultipartFile file);
 }

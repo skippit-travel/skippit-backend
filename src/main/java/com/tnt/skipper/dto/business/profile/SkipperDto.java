@@ -31,7 +31,6 @@ public class SkipperDto extends BaseModelDto {
 	private List<TagDto> tags;
 	private FileDto cv;
 	private FileDto userPhoto;
-	private List<FileDto> licencePhotos;
 	private List<FileDto> galleryPhotos;
 	private Boolean requireApproval;
 }

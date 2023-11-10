@@ -11,6 +11,6 @@ import org.springframework.stereotype.Repository;
 public interface SkippitFileRepository extends AbstractRepository<SkippitFile> {
 	SkippitFile findOneByFilename(String filename);
 	void deleteByUserDetailsId(Long id);
-	void deleteByIdAndAndUserDetailsId(Long id, Long user);
-	void deleteByIdAndAndAccountUsersId(Long id, Long user);
+	void deleteByIdAndUserDetailsId(Long id, Long user);
+	void deleteByIdAndAccountUsersId(Long id, Long user);
 }
