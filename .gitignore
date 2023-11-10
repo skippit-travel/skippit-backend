@@ -2,6 +2,7 @@ application-local.yml
 application-local.properties
 application-local.properties.bak
 /target/
+/docker_images
 # !.mvn/wrapper/maven-wrapper.jar
 
 ### STS ###
