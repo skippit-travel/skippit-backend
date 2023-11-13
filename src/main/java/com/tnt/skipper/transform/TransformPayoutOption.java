@@ -1,9 +1,9 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.payments.PayoutOptionDto;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.payments.PayoutOption;
 import com.tnt.skipper.model.user.User;
-import org.springframework.util.StringUtils;
 
 /**
  *
@@ -43,10 +43,11 @@ public class TransformPayoutOption {
 	public static PayoutOption fromDto(PayoutOptionDto dto, User user) {
 		return PayoutOption.builder()
 				.type(dto.getType())
-				.holderName(StringUtils.trimWhitespace(dto.getHolderName()))
-				.bankName(StringUtils.trimWhitespace(dto.getBankName()))
-				.swift(StringUtils.trimWhitespace(dto.getSwift()))
-				.iban(StringUtils.trimWhitespace(dto.getIban()))
+                .status(Status.ACTIVE)
+				.holderName(dto.getHolderName().strip())
+				.bankName(dto.getBankName().strip())
+				.swift(dto.getSwift().strip())
+				.iban(dto.getIban().strip())
 				.user(user)
 				.build();
 	}

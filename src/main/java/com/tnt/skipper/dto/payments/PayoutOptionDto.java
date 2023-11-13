@@ -2,6 +2,9 @@ package com.tnt.skipper.dto.payments;
 
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.model.payments.PayoutType;
+import com.tnt.skipper.validation.iban.IbanValidation;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -19,9 +22,20 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder(toBuilder = true)
 @EqualsAndHashCode(callSuper = true)
 public class PayoutOptionDto extends BaseModelDto {
+
+    @NotNull
 	private PayoutType type;
+
+    @NotEmpty
 	private String holderName;
+
+    @NotEmpty
 	private String bankName;
+
+    @NotEmpty
 	private String swift;
+
+    @NotEmpty
+    @IbanValidation
 	private String iban;
 }

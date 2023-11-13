@@ -8,6 +8,7 @@ import com.tnt.skipper.transform.TransformPayoutOption;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.Serializable;
@@ -35,13 +36,13 @@ public class PayoutOptionRest {
 		List<PayoutOptionDto> dtos = payoutOptionService.findAllByUserId(user.getId())
 				.stream()
 				.map(TransformPayoutOption::toDto)
-				.collect(Collectors.toList());
+                .toList();
 
 		return ResponseEntity.ok(dtos);
 	}
 
 	@PostMapping
-	public ResponseEntity<PayoutOptionDto> post(@CurrentUser AuthUser user, @RequestBody PayoutOptionDto dto) {
+	public ResponseEntity<PayoutOptionDto> post(@CurrentUser AuthUser user, @RequestBody @Validated PayoutOptionDto dto) {
 		PayoutOptionDto payout = payoutOptionService.createPayout(user, dto);
 		return ResponseEntity
 				.status(HttpStatus.CREATED)

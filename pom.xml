@@ -153,6 +153,15 @@
             <version>${scribejava-apis.version}</version>
         </dependency>
 
+        <!-- Apache Commons -->
+        <!-- Used to create the IbanValidationImpl -->
+        <!-- https://mvnrepository.com/artifact/commons-validator/commons-validator -->
+        <dependency>
+            <groupId>commons-validator</groupId>
+            <artifactId>commons-validator</artifactId>
+            <version>1.7</version>
+        </dependency>
+
         <!-- Test Dependencies -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -46,7 +46,7 @@ public class PayoutOptionService extends AbstractService<PayoutOption, PayoutOpt
 	 */
 	public List<PayoutOption> findAllByUserId(Long id) {
 		return StreamSupport.stream(getRepo().findAllByUserIdAndStatus(id, Status.ACTIVE).spliterator(), false)
-				.collect(Collectors.toList());
+                .toList();
 	}
 
 	/**
