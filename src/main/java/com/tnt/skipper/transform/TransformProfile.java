@@ -111,7 +111,7 @@ public class TransformProfile {
 				.bio(ent.getBio())
 				.types(List.copyOf(ent.getTypes()))
 				.languages(List.copyOf(ent.getLanguages()))
-				.requireApproval(ent.getAvailability().getRequireApproval())
+				.requireApproval(ent.getAvailability() != null ? ent.getAvailability().getRequireApproval() : null)
 				.areaGroups(
 					ent.getAreaGroups()
 						.stream()
@@ -153,6 +153,21 @@ public class TransformProfile {
 				)
 				.build();
 	}
+
+    public static CrewListingTeaserDto toListingTeaserDto(Account ent) {
+        return CrewListingTeaserDto.builder()
+            .id(ent.getId())
+            .status(ent.getStatus())
+            .userPhoto(
+                ent.getUsers().stream()
+                    .map(User::getUserDetails)
+                    .flatMap(userDetails -> userDetails.getPhotos().stream())
+                    .findFirst()
+                    .map(TransformFile::toDto)
+                    .orElse(null)
+            )
+            .build();
+    }
 
 	public static ProfileCreateDto toCreateDto(Account ent) {
 		if ( ent == null ) return null;

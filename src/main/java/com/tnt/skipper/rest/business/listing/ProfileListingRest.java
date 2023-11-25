@@ -1,5 +1,6 @@
 package com.tnt.skipper.rest.business.listing;
 
+import com.tnt.skipper.dto.business.profile.CrewListingTeaserDto;
 import com.tnt.skipper.dto.business.profile.ProfileCreateDto;
 import com.tnt.skipper.dto.business.profile.ProfileQualificationDto;
 import com.tnt.skipper.dto.validation.ValidationErrorDto;
@@ -58,6 +59,18 @@ public class ProfileListingRest {
 		ProfileCreateDto dto = crewListingFacade.get(user.getId());
 		return ResponseEntity.ok(dto);
 	}
+
+    /**
+     * Get a crew listing teaser
+     *
+     * @param user AuthUser
+     * @return CrewListingTeaserDto
+     */
+    @GetMapping("/teaser")
+    public ResponseEntity<CrewListingTeaserDto> getTeaser(@CurrentUser AuthUser user) {
+        CrewListingTeaserDto dto = crewListingFacade.getTeaser(user.getId());
+        return ResponseEntity.ok(dto);
+    }
 
 	/**
 	 * Save profile draft

@@ -2,6 +2,7 @@ package com.tnt.skipper.service.listing;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tnt.skipper.dto.area.AreaGroupDto;
+import com.tnt.skipper.dto.business.profile.CrewListingTeaserDto;
 import com.tnt.skipper.dto.business.profile.PhoneDto;
 import com.tnt.skipper.dto.business.profile.ProfileCreateDto;
 import com.tnt.skipper.dto.file.MediaMetadata;
@@ -87,6 +88,17 @@ public class CrewListingFacade {
 		Account account = accountService.getByUser(id);
 		return TransformProfile.toCreateDto(account);
 	}
+
+    /**
+     * Get a crew listing teaser
+     *
+     * @param userId User id
+     * @return CrewListingTeaserDto
+     */
+    public CrewListingTeaserDto getTeaser(Long userId) {
+        Account account = accountService.getByUser(userId);
+        return TransformProfile.toListingTeaserDto(account);
+    }
 
 	/**
 	 *
