@@ -5,7 +5,7 @@
 
     <groupId>com.tnt</groupId>
     <artifactId>skippit</artifactId>
-    <version>0.4.0-alpha4</version>
+    <version>0.4.0-alpha5</version>
     <packaging>jar</packaging>
 
     <name>skippit-backend</name>
