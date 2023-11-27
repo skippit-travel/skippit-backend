@@ -10,6 +10,7 @@ import com.tnt.skipper.service.book.SkipperBookingFacade;
 import com.tnt.skipper.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -57,8 +58,8 @@ public class PublicAvailabilityRest {
         Account account = accountService.getActiveById(id);
         if (account == null) {
             return ResponseEntity
-                    .ok()
-                    .build();
+                .status(HttpStatus.NOT_FOUND)
+                .build();
         }
 
         List<LocalDate> availabilityDates = ProductAvailabilityFactory.get(Product.CREW)
