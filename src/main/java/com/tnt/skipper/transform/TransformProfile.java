@@ -194,6 +194,14 @@ public class TransformProfile {
 		dto.setBirthday(ent.getBirthday());
 		dto.setTypes(new ArrayList<>(ent.getTypes()));
 		dto.setLicenceTypes(new ArrayList<>(ent.getLicenceTypes()));
+        dto.setUserPhoto(
+            ent.getUsers().stream()
+                .map(User::getUserDetails)
+                .flatMap(userDetails -> userDetails.getPhotos().stream())
+                .findFirst()
+                .map(TransformFile::toDto)
+                .orElse(null)
+        );
 		if ( !ListUtils.isEmpty(ent.getQualifications()) ) {
 			dto.setQualifications(
 				ent.getQualifications()

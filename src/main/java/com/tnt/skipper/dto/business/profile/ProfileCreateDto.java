@@ -63,5 +63,6 @@ public class ProfileCreateDto extends BaseModelDto {
 
 	private FileDto cv;
 
+    private FileDto userPhoto;
 	private List<FileDto> galleryPhotos;
 }
