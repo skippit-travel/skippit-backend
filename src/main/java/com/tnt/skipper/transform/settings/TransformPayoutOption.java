@@ -1,8 +1,8 @@
-package com.tnt.skipper.transform;
+package com.tnt.skipper.transform.settings;
 
 import com.tnt.skipper.dto.payments.PayoutOptionDto;
 import com.tnt.skipper.model.base.Status;
-import com.tnt.skipper.model.payments.PayoutOption;
+import com.tnt.skipper.model.settings.PayoutOption;
 import com.tnt.skipper.model.user.User;
 
 /**

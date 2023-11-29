@@ -1,7 +1,7 @@
 package com.tnt.skipper.dto.payments;
 
 import com.tnt.skipper.dto.base.BaseModelDto;
-import com.tnt.skipper.model.payments.PayoutType;
+import com.tnt.skipper.model.settings.PayoutType;
 import com.tnt.skipper.validation.iban.IbanValidation;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;

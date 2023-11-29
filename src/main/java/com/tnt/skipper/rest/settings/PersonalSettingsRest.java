@@ -1,4 +1,4 @@
-package com.tnt.skipper.rest.settings.personal;
+package com.tnt.skipper.rest.settings;
 
 import com.tnt.skipper.dto.SettingsDto;
 import com.tnt.skipper.dto.auth.ChangePasswordDto;
@@ -31,7 +31,7 @@ import java.util.Arrays;
  */
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/settings/personal")
-public class SettingsRest {
+public class PersonalSettingsRest {
 
     private final UserFacade userFacade;
 	private final UserService userService;
@@ -47,7 +47,7 @@ public class SettingsRest {
 	 * @param authenticationService LoginService
 	 */
 	@Autowired
-	public SettingsRest(
+	public PersonalSettingsRest(
             UserFacade userFacade,
 			UserService userService,
 			PasswordEncoder passwordEncoder,

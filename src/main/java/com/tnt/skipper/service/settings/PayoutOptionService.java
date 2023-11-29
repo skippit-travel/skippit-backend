@@ -1,13 +1,13 @@
-package com.tnt.skipper.service.payments;
+package com.tnt.skipper.service.settings;
 
 import com.tnt.skipper.dto.payments.PayoutOptionDto;
 import com.tnt.skipper.model.base.Status;
-import com.tnt.skipper.model.payments.PayoutOption;
+import com.tnt.skipper.model.settings.PayoutOption;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.repository.payments.PayoutOptionRepository;
+import com.tnt.skipper.repository.settings.PayoutOptionRepository;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.service.AbstractService;
-import com.tnt.skipper.transform.TransformPayoutOption;
+import com.tnt.skipper.transform.settings.TransformPayoutOption;
 import com.tnt.skipper.transform.TransformUser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,7 +24,7 @@ import java.util.stream.StreamSupport;
  */
 @Service(PayoutOptionService.SPRING_KEY)
 public class PayoutOptionService extends AbstractService<PayoutOption, PayoutOptionRepository> {
-	public static final String SPRING_KEY = "com.tnt.skipper.service.payments.PayoutOptionService";
+	public static final String SPRING_KEY = "com.tnt.skipper.service.settings.PayoutOptionService";
 	private final Logger logger = LoggerFactory.getLogger(PayoutOptionService.class);
 
 	/**

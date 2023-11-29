@@ -1,4 +1,4 @@
-package com.tnt.skipper.model.payments;
+package com.tnt.skipper.model.settings;
 
 /**
  * 

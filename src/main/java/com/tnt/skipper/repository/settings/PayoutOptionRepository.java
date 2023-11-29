@@ -1,7 +1,7 @@
-package com.tnt.skipper.repository.payments;
+package com.tnt.skipper.repository.settings;
 
 import com.tnt.skipper.model.base.Status;
-import com.tnt.skipper.model.payments.PayoutOption;
+import com.tnt.skipper.model.settings.PayoutOption;
 import com.tnt.skipper.repository.AbstractRepository;
 import org.springframework.stereotype.Repository;
 

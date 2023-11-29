@@ -1,10 +1,10 @@
-package com.tnt.skipper.rest.settings.payments;
+package com.tnt.skipper.rest.settings;
 
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.dto.payments.PayoutOptionDto;
-import com.tnt.skipper.service.payments.PayoutOptionService;
-import com.tnt.skipper.transform.TransformPayoutOption;
+import com.tnt.skipper.service.settings.PayoutOptionService;
+import com.tnt.skipper.transform.settings.TransformPayoutOption;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.io.Serializable;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  *
@@ -21,7 +20,7 @@ import java.util.stream.Collectors;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/settings/payments/payouts")
+@RequestMapping(value = "${skippit.rest.api-url}/settings/payouts")
 public class PayoutOptionRest {
 
 	public final PayoutOptionService payoutOptionService;
