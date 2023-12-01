@@ -1,6 +1,6 @@
 package com.tnt.skipper.dto.filters;
 
-import com.tnt.skipper.model.account.AccountType;
+import com.tnt.skipper.model.product.crew.CrewType;
 import com.tnt.skipper.model.qualification.LicenceType;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -25,7 +25,7 @@ public class SearchFilters implements Serializable {
 	private LocalDate to;
 
 	private List<LicenceType> licenceTypes = new ArrayList<>();
-	private List<AccountType> types = new ArrayList<>();
+	private List<CrewType> types = new ArrayList<>();
 	private List<String> languages = new ArrayList<>();
 	private List<String> locations = new ArrayList<>();
 }

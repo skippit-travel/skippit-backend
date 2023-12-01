@@ -24,8 +24,8 @@ public class AvailabilityPeriodSpecification {
         return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("status"), Status.AVAILABLE);
     }
 
-    public static Specification<AvailabilityPeriod> forAccount(Long account) {
-        return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("availability").get("account").get("id"), account);
+    public static Specification<AvailabilityPeriod> forCrew(Long crew) {
+        return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("availability").get("crew").get("id"), crew);
     }
 
     public static Specification<AvailabilityPeriod> validateMinMaxDays(Integer days) {
@@ -76,7 +76,7 @@ public class AvailabilityPeriodSpecification {
                 Root<Order> bookingRoot = bookingSubquery.from(Order.class);
                 bookingSubquery.select(builder.literal(1));
                 bookingSubquery.where(
-                    BookingSpecification.hasBookingForDate(date, root.get("availability").get("account").get("id"))
+                    BookingSpecification.hasBookingForDate(date, root.get("availability").get("crew").get("id"))
                         .toPredicate(bookingRoot, query, builder)
                 );
                 var periodNoBookings = builder.not(builder.exists(bookingSubquery));

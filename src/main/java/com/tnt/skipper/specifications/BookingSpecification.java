@@ -15,9 +15,9 @@ public class BookingSpecification {
      */
     private BookingSpecification() {}
 
-    public static Specification<Order> hasBookingForDate(LocalDate date, Path<Long> accountPath) {
+    public static Specification<Order> hasBookingForDate(LocalDate date, Path<Long> crewPath) {
         return (root, query, builder) -> builder.and(
-            builder.equal(root.get("account").get("id"), accountPath),
+            builder.equal(root.get("crew").get("id"), crewPath),
             builder.equal(root.get("status"), Status.ACTIVE),
             builder.or(
                     builder.equal(root.get("bookStatus"), BookStatus.PAYMENT_PENDING),
@@ -28,9 +28,9 @@ public class BookingSpecification {
         );
     }
 
-    public static Specification<Order> hasBookingForDate(Path<LocalDate> date, Path<Long> accountPath) {
+    public static Specification<Order> hasBookingForDate(Path<LocalDate> date, Path<Long> crewPath) {
         return (root, query, builder) -> builder.and(
-                builder.equal(root.get("account").get("id"), accountPath),
+                builder.equal(root.get("crew").get("id"), crewPath),
                 builder.equal(root.get("status"), Status.ACTIVE),
                 builder.or(
                         builder.equal(root.get("bookStatus"), BookStatus.PAYMENT_PENDING),

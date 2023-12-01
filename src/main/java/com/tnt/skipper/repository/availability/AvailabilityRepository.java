@@ -13,5 +13,5 @@ import java.util.Optional;
  */
 @Repository
 public interface AvailabilityRepository extends AbstractRepository<Availability> {
-    Optional<Availability> findByAccountId(Long accountId);
+    Optional<Availability> findByCrewId(Long crewId);
 }

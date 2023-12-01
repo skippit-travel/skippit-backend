@@ -1,7 +1,7 @@
 package com.tnt.skipper.nausys.util.transform;
 
-import com.tnt.skipper.model.product.Season;
-import com.tnt.skipper.model.product.SeasonLocationAssoc;
+import com.tnt.skipper.model.product.yacht.Season;
+import com.tnt.skipper.model.product.yacht.SeasonLocationAssoc;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestSeason;
 
 public class TransformSeason {

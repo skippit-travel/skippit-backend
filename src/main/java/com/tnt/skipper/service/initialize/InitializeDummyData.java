@@ -1,16 +1,16 @@
 package com.tnt.skipper.service.initialize;
 
-import com.tnt.skipper.model.account.Account;
-import com.tnt.skipper.model.account.AccountType;
-import com.tnt.skipper.model.account.Phone;
-import com.tnt.skipper.model.account.assoc.AccountQualificationAssoc;
+import com.tnt.skipper.model.product.crew.Crew;
+import com.tnt.skipper.model.product.crew.CrewType;
+import com.tnt.skipper.model.product.crew.Phone;
+import com.tnt.skipper.model.product.crew.assoc.CrewQualificationAssoc;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityPeriod;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
-import com.tnt.skipper.service.account.AccountService;
+import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.service.availability.AvailabilityService;
 import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
@@ -37,7 +37,7 @@ public class InitializeDummyData {
 
 	private final RoleService roleService;
 	private final UserService userService;
-	private final AccountService accountService;
+	private final CrewService crewService;
 	private final UserDetailsService userDetailsService;
 	private final AvailabilityService availabilityService;
 
@@ -45,7 +45,7 @@ public class InitializeDummyData {
 	 *
 	 * @param roleService RoleService
 	 * @param userService UserService
-	 * @param accountService AccountService
+	 * @param crewService CrewService
 	 * @param userDetailsService UserDetailsService
 	 * @param availabilityService AvailabilityService
 	 */
@@ -53,13 +53,13 @@ public class InitializeDummyData {
 	public InitializeDummyData(
 			RoleService roleService,
 			UserService userService,
-			AccountService accountService,
+			CrewService crewService,
 			UserDetailsService userDetailsService,
 			AvailabilityService availabilityService
 	) {
 		this.roleService = roleService;
 		this.userService = userService;
-		this.accountService = accountService;
+		this.crewService = crewService;
 		this.userDetailsService = userDetailsService;
 		this.availabilityService = availabilityService;
 
@@ -72,7 +72,7 @@ public class InitializeDummyData {
 		var userRole = roleService.findOne(3L);
 
 		// Setup Qualification
-		var qualification = new AccountQualificationAssoc();
+		var qualification = new CrewQualificationAssoc();
 		// TODO: fix this
 //		qualification.setLicence(TransformLicence.get(1L, null, null));
 
@@ -104,30 +104,30 @@ public class InitializeDummyData {
 				})
 				.toList();
 
-		// Save users and create a skipper account for each
-		List<Account> accounts = userService.save(users).stream()
+		// Save users and create a skipper crew for each
+		List<Crew> crews = userService.save(users).stream()
 				.map(user -> {
-					var account = new Account();
-					account.setStatus(Status.ACTIVE);
-					account.setUsers(Collections.singleton(user));
-					account.setBirthday(LocalDate.now());
-					account.setPhone(Phone.builder().dialCode("30").rawValue("1234567890").value("301234567890").build());
-					account.setBio("Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.");
-					account.setTypes(Collections.singleton(AccountType.SKIPPER));
-					account.setLicenceTypes(new HashSet<>(Arrays.asList(LicenceType.POWERBOAT, LicenceType.SAILBOAT)));
-					account.setQualifications(Collections.singleton(qualification));
-					account.setLanguages(new HashSet<>(Arrays.asList(english, greek)));
-					account.setAreaGroups(new HashSet<>(Arrays.asList(cyclades, ionian, sporades, dodecanese)));
-					account.setTags(new HashSet<>(Arrays.asList(party, relax, adventure)));
-					return account;
+					var crew = new Crew();
+					crew.setStatus(Status.ACTIVE);
+					crew.setUsers(Collections.singleton(user));
+					crew.setBirthday(LocalDate.now());
+					crew.setPhone(Phone.builder().dialCode("30").rawValue("1234567890").value("301234567890").build());
+					crew.setBio("Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.");
+					crew.setTypes(Collections.singleton(CrewType.SKIPPER));
+					crew.setLicenceTypes(new HashSet<>(Arrays.asList(LicenceType.POWERBOAT, LicenceType.SAILBOAT)));
+					crew.setQualifications(Collections.singleton(qualification));
+					crew.setLanguages(new HashSet<>(Arrays.asList(english, greek)));
+					crew.setAreaGroups(new HashSet<>(Arrays.asList(cyclades, ionian, sporades, dodecanese)));
+					crew.setTags(new HashSet<>(Arrays.asList(party, relax, adventure)));
+					return crew;
 				})
 				.toList();
 
-		// Save accounts and setup availabilities for each one
-		List<Availability> availabilities = accountService.save(accounts).stream()
-				.map(account -> {
+		// Save crews and setup availabilities for each one
+		List<Availability> availabilities = crewService.save(crews).stream()
+				.map(crew -> {
 					var availability = new Availability();
-					availability.setAccount(account);
+					availability.setCrew(crew);
 					availability.setMinDays(2);
 					availability.setMaxDays(7);
 					availability.setRequireApproval(true);

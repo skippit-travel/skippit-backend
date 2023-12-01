@@ -1,7 +1,7 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.availability.AvailabilityDto;
-import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.base.Status;
 
@@ -20,10 +20,10 @@ public class TransformAvailability {
 	 */
 	private TransformAvailability() {}
 
-    public static Availability get(Account account) {
+    public static Availability get(Crew crew) {
         return Availability.builder()
                 .status(Status.AVAILABLE)
-                .account(account)
+                .crew(crew)
                 .availabilityPeriods(new HashSet<>())
                 .build();
     }
@@ -31,18 +31,18 @@ public class TransformAvailability {
 	/**
 	 * Transform AvailabilityDto to Availability
 	 *
-	 * @param account Profile listing account
+	 * @param crew Crew listing
 	 * @param dto AvailabilityDto
 	 * @return The transformed entity
 	 */
-	public static Availability fromDto(Account account, AvailabilityDto dto) {
+	public static Availability fromDto(Crew crew, AvailabilityDto dto) {
 		Availability ent = new Availability();
 		ent.setId(dto.getId());
 		ent.setStatus(Status.AVAILABLE);
 		ent.setMinDays(dto.getMinDays());
 		ent.setMaxDays(dto.getMaxDays());
 		ent.setRequireApproval(dto.getRequireApproval());
-		ent.setAccount(account);
+		ent.setCrew(crew);
 		ent.setAvailabilityPeriods(
             dto.getAvailabilityPeriods()
                 .stream()

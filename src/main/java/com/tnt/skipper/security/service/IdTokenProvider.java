@@ -2,8 +2,8 @@ package com.tnt.skipper.security.service;
 
 import com.tnt.skipper.security.model.jwt.IdToken;
 import com.tnt.skipper.security.utils.TransformIdToken;
-import com.tnt.skipper.model.account.assoc.UserAccountAssoc;
-import com.tnt.skipper.repository.account.assoc.UserAccountAssocRepository;
+import com.tnt.skipper.model.product.crew.assoc.UserCrewAssoc;
+import com.tnt.skipper.repository.product.crew.assoc.UserCrewAssocRepository;
 import com.tnt.skipper.repository.user.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -11,18 +11,18 @@ import org.springframework.stereotype.Service;
 @Service
 public class IdTokenProvider {
     private final UserRepository userRepository;
-    private final UserAccountAssocRepository userAccountAssocRepository;
+    private final UserCrewAssocRepository userCrewAssocRepository;
 
     /**
      * Constructor
      *
      * @param userRepository UserRepository
-     * @param userAccountAssocRepository UserAccountAssocRepository
+     * @param userCrewAssocRepository UserCrewAssocRepository
      */
     @Autowired
-    public IdTokenProvider(UserRepository userRepository, UserAccountAssocRepository userAccountAssocRepository) {
+    public IdTokenProvider(UserRepository userRepository, UserCrewAssocRepository userCrewAssocRepository) {
         this.userRepository = userRepository;
-        this.userAccountAssocRepository = userAccountAssocRepository;
+        this.userCrewAssocRepository = userCrewAssocRepository;
     }
 
     /**
@@ -35,7 +35,7 @@ public class IdTokenProvider {
         return userRepository.findById(userId)
                 .map(TransformIdToken::toIdToken)
                 .map(idToken -> {
-                    UserAccountAssoc assoc = userAccountAssocRepository.findByUserId(userId);
+                    UserCrewAssoc assoc = userCrewAssocRepository.findByUserId(userId);
                     idToken.setAccountComplete(assoc != null);
                     return idToken;
                 })

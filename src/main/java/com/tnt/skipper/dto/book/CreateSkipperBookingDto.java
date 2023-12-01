@@ -12,7 +12,7 @@ import java.time.LocalDate;
 public class CreateSkipperBookingDto {
 
     @NotNull
-    private Long account;
+    private Long crew;
 
     @NotNull
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)

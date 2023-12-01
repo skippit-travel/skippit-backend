@@ -17,7 +17,7 @@ import java.util.List;
  */
 @Repository
 public interface OrderRepository extends AbstractRepository<Order> {
-    List<Order> findAllByAccountId(Long account);
+    List<Order> findAllByCrewId(Long crewId);
 
     @Modifying
     @Query("UPDATE #{#entityName} set bookStatus = :status WHERE id = :id ")

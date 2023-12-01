@@ -1,6 +1,6 @@
 package com.tnt.skipper.model.newsletter;
 
-import com.tnt.skipper.model.account.AccountType;
+import com.tnt.skipper.model.product.crew.CrewType;
 import com.tnt.skipper.model.base.BaseModel;
 import com.vladmihalcea.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
@@ -40,9 +40,9 @@ public class Newsletter extends BaseModel {
 	private String email;
 
     @Type(JsonType.class)
-	@Column(name = "account_types", columnDefinition = "jsonb")
+	@Column(name = "crew_types", columnDefinition = "jsonb")
 	@Basic(fetch = FetchType.LAZY)
-	private List<AccountType> accountTypes;
+	private List<CrewType> crewTypes;
 
 	@Column(name = "unsubscribe_token")
 	private String unsubscribeToken;

@@ -4,7 +4,7 @@ import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.dto.language.LanguageDto;
 import com.tnt.skipper.dto.qualification.QualificationDto;
-import com.tnt.skipper.model.account.AccountType;
+import com.tnt.skipper.model.product.crew.CrewType;
 import lombok.Data;
 
 import java.util.List;
@@ -14,7 +14,7 @@ import java.util.List;
  */
 @Data
 public class CommonsDto {
-	private List<AccountType> businessAccountTypes;
+	private List<CrewType> crewTypes;
 	private List<QualificationDto> qualifications;
 	private List<LanguageDto> languages;
 	private List<AreaGroupDto> areaGroups;

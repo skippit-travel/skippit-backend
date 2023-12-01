@@ -2,6 +2,7 @@ package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.order.OrderDto;
 import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.transform.product.crew.TransformCrew;
 
 /**
  *
@@ -10,23 +11,16 @@ import com.tnt.skipper.model.order.Order;
  */
 public class TransformOrder {
 
-	/**
-	 *
-	 * @param dto
-	 * @return
-	 */
-	public static Order fromDto(OrderDto dto) {
-		Order ent = new Order();
-		ent.setFrom(dto.getFrom());
-		ent.setTo(dto.getTo());
-		ent.setAccount(TransformProfile.fromDto(dto.getAccount()));
-		return ent;
-	}
+    /**
+     * Private constructor to hide the public implicit one
+     */
+    private TransformOrder() {}
 
 	/**
-	 *
-	 * @param ent
-	 * @return
+	 * Transform Order to OrderDto
+     *
+	 * @param ent Order
+	 * @return OrderDto
 	 */
 	public static OrderDto toDto(Order ent) {
 		OrderDto dto = new OrderDto();
@@ -40,7 +34,7 @@ public class TransformOrder {
         dto.setTotal(ent.getTotal());
 		dto.setBookStatus(ent.getBookStatus());
 		dto.setUser(TransformUser.toDto(ent.getUser()));
-		dto.setAccount(TransformProfile.toDto(ent.getAccount()));
+		dto.setCrew(TransformCrew.toDtoMin(ent.getCrew()));
 		return dto;
 	}
 }

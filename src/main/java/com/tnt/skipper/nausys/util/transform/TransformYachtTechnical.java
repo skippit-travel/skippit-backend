@@ -3,8 +3,8 @@ package com.tnt.skipper.nausys.util.transform;
 import com.tnt.skipper.dto.product.yacht.SailTypeDto;
 import com.tnt.skipper.dto.product.yacht.SteeringTypeDto;
 import com.tnt.skipper.model.base.Status;
-import com.tnt.skipper.model.product.SailType;
-import com.tnt.skipper.model.product.SteeringType;
+import com.tnt.skipper.model.product.yacht.SailType;
+import com.tnt.skipper.model.product.yacht.SteeringType;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestSailType;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestSteeringType;
 

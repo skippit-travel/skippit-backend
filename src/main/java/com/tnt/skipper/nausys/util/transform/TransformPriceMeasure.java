@@ -1,6 +1,6 @@
 package com.tnt.skipper.nausys.util.transform;
 
-import com.tnt.skipper.model.product.PriceMeasure;
+import com.tnt.skipper.model.product.yacht.PriceMeasure;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestPriceMeasure;
 
 public class TransformPriceMeasure {

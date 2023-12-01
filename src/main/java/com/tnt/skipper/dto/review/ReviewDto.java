@@ -1,13 +1,14 @@
 package com.tnt.skipper.dto.review;
 
 import com.tnt.skipper.dto.UserDto;
-import com.tnt.skipper.dto.business.profile.ProfileDto;
-import lombok.Data;
-
+import com.tnt.skipper.dto.product.crew.CrewDto;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+
+import java.io.Serial;
 import java.io.Serializable;
 
 /**
@@ -17,10 +18,11 @@ import java.io.Serializable;
  */
 @Data
 public class ReviewDto implements Serializable {
-	private static final long serialVersionUID = 1L;
+	@Serial
+    private static final long serialVersionUID = 1L;
 
 	private Long id;
-	private ProfileDto account;
+	private CrewDto crew;
 
 	@NotNull(message = "validation.error.rating.null")
 	@Min(value = 1, message = "validation.error.rating.less-than-min")

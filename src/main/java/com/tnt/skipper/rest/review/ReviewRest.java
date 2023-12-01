@@ -16,7 +16,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  *
@@ -44,16 +43,16 @@ public class ReviewRest {
 	}
 
 	/**
-	 * Get reviews for account
-	 * @param account Account id
+	 * Get reviews for crew
+	 * @param crew Crew id
 	 * @return The response
 	 */
 	@GetMapping
-	public ResponseEntity<Object> get(@RequestParam("account") Long account) {
-		List<Review> reviews = reviewService.getReviewsByAccount(account);
+	public ResponseEntity<Object> get(@RequestParam("crew") Long crew) {
+		List<Review> reviews = reviewService.getReviewsByCrew(crew);
 		List<ReviewDto> reviewDtos = reviews.stream()
 				.map(Review::toDto)
-				.collect(Collectors.toList());
+				.toList();
 		return ResponseEntity.ok(reviewDtos);
 	}
 
@@ -66,16 +65,16 @@ public class ReviewRest {
 	 */
 	@PostMapping
 	public ResponseEntity<Object> post(@CurrentUser AuthUser authUser, @RequestBody ReviewDto dto) {
-		if ( dto.getAccount() == null || dto.getAccount().getId() == null ) {
-			logger.info("Account id not provided");
-			ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorMsgService.getError("error.account.id.not-provided"));
+		if ( dto.getCrew() == null || dto.getCrew().getId() == null ) {
+			logger.info("Crew id not provided");
+			ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorMsgService.getError("error.crew.id.not-provided"));
 		}
 
 		// Create the Review
 		User user = TransformUser.authToUser(authUser);
 		Long reviewId = reviewService.createReview(user, dto);
 		if ( reviewId == null ) {
-			logger.info("Could not find account with id: {}", dto.getAccount().getId());
+			logger.info("Could not find crew with id: {}", dto.getCrew().getId());
 			ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorMsgService.getError("error.not-found"));
 		}
 		return ResponseEntity.status(HttpStatus.CREATED).body(reviewId);

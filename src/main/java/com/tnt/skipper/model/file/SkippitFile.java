@@ -1,6 +1,6 @@
 package com.tnt.skipper.model.file;
 
-import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.user.UserDetails;
 import jakarta.persistence.*;
@@ -21,7 +21,7 @@ import java.util.Map;
 @Table(name = "skp_file", indexes = {
 	@Index(columnList = "id", name = "file_id_idx"),
 	@Index(columnList = "user_details_fk", name = "file_user_details_fk_idx"),
-	@Index(columnList = "account_fk", name = "file_account_fk_idx"),
+	@Index(columnList = "crew_fk", name = "file_crew_fk_idx"),
 })
 public class SkippitFile extends BaseModel {
 
@@ -62,8 +62,8 @@ public class SkippitFile extends BaseModel {
 	private UserDetails userDetails;
 
 	@ManyToOne
-	@JoinColumn(name = "account_fk")
-	private Account account;
+	@JoinColumn(name = "crew_fk")
+	private Crew crew;
 
 	public static List<ContentType> getImagesTypes() {
 		return Arrays.asList(

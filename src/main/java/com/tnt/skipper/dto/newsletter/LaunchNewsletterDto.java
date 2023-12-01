@@ -1,6 +1,6 @@
 package com.tnt.skipper.dto.newsletter;
 
-import com.tnt.skipper.model.account.AccountType;
+import com.tnt.skipper.model.product.crew.CrewType;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -22,5 +22,5 @@ public class LaunchNewsletterDto {
 	private String email;
 
 	@NotEmpty
-	private List<AccountType> accountTypes;
+	private List<CrewType> crewTypes;
 }

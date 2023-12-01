@@ -4,7 +4,7 @@ import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.service.account.AccountService;
+import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.service.user.UserService;
 import com.tnt.skipper.transform.TransformUser;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 /**
@@ -28,18 +27,18 @@ import java.util.stream.StreamSupport;
 public class UserRest {
 
     private final UserService userService;
-    private final AccountService accountService;
+    private final CrewService crewService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param userService UserService
-	 * @param accountService BusinessAccountService
+	 * @param crewService CrewService
 	 */
 	@Autowired
-	public UserRest(UserService userService, AccountService accountService) {
+	public UserRest(UserService userService, CrewService crewService) {
     	this.userService = userService;
-    	this.accountService = accountService;
+    	this.crewService = crewService;
 	}
 
 	/**
@@ -51,7 +50,7 @@ public class UserRest {
         Iterable<User> users = userService.findAll();
 		List<UserDto> userDtos = StreamSupport.stream(users.spliterator(), false)
 				.map(TransformUser::toDto)
-				.collect(Collectors.toList());
+                .toList();
         return ResponseEntity.ok(userDtos);
     }
 
@@ -63,8 +62,8 @@ public class UserRest {
 	@DeleteMapping
     public ResponseEntity<Object> delete(@CurrentUser AuthUser user) {
 
-		// Delete account with associations and user
-		accountService.deleteAccount(user.getId());
+		// Delete crew with associations and user
+		crewService.deleteCrew(user.getId());
     	userService.delete(user.getId());
 
     	// Send the response

@@ -1,7 +1,7 @@
 package com.tnt.skipper.dto.newsletter;
 
 import com.tnt.skipper.dto.base.BaseModelDto;
-import com.tnt.skipper.model.account.AccountType;
+import com.tnt.skipper.model.product.crew.CrewType;
 import com.tnt.skipper.model.newsletter.NewsletterType;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -23,5 +23,5 @@ public class NewsletterDto extends BaseModelDto {
 	private NewsletterType type;
 	private String email;
 	private String unsubscribeToken;
-	private List<AccountType> accountTypes;
+	private List<CrewType> crewTypes;
 }

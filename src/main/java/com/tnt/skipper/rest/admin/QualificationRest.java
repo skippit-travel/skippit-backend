@@ -8,7 +8,7 @@ import com.tnt.skipper.dto.validation.ValidationErrorDto;
 import com.tnt.skipper.model.qualification.Qualification;
 import com.tnt.skipper.service.message.ErrorService;
 import com.tnt.skipper.service.qualification.QualificationService;
-import com.tnt.skipper.transform.TransformQualification;
+import com.tnt.skipper.transform.product.crew.TransformQualification;
 import com.tnt.skipper.utils.ListUtils;
 import com.tnt.skipper.utils.RestUtils;
 import org.slf4j.Logger;

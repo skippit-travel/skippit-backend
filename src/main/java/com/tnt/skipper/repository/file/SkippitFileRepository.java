@@ -12,5 +12,5 @@ public interface SkippitFileRepository extends AbstractRepository<SkippitFile> {
 	SkippitFile findOneByFilename(String filename);
 	void deleteByUserDetailsId(Long id);
 	void deleteByIdAndUserDetailsId(Long id, Long user);
-	void deleteByIdAndAccountUsersId(Long id, Long user);
+	void deleteByIdAndCrewUsersId(Long id, Long user);
 }

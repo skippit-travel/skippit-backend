@@ -1,7 +1,7 @@
 package com.tnt.skipper.nausys.util.transform;
 
 import com.tnt.skipper.dto.product.yacht.ServiceDto;
-import com.tnt.skipper.model.product.ExtraService;
+import com.tnt.skipper.model.product.yacht.ExtraService;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestService;
 
 public class TransformService {

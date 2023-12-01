@@ -1,11 +1,11 @@
 package com.tnt.skipper.rest.admin;
 
+import com.tnt.skipper.dto.product.crew.CrewListingDto;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
-import com.tnt.skipper.dto.business.profile.ProfileDto;
 import com.tnt.skipper.model.base.Status;
-import com.tnt.skipper.service.account.AccountService;
-import com.tnt.skipper.transform.TransformProfile;
+import com.tnt.skipper.service.product.crew.CrewService;
+import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.utils.RestUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,20 +21,20 @@ import java.util.stream.Collectors;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/admin/profiles")
+@RequestMapping(value = "${skippit.rest.api-url}/admin/crew")
 public class ProfileRest {
 	private final Logger logger = LoggerFactory.getLogger(ProfileRest.class);
 
-	private final AccountService accountService;
+	private final CrewService crewService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param accountService AccountService
+	 * @param crewService CrewService
 	 */
 	@Autowired
-	public ProfileRest(AccountService accountService) {
-		this.accountService = accountService;
+	public ProfileRest(CrewService crewService) {
+		this.crewService = crewService;
 	}
 
 	/**
@@ -45,7 +45,7 @@ public class ProfileRest {
 	 */
 	@GetMapping
 	public ResponseEntity<Object> get(@CurrentUser AuthUser user) {
-		logger.info("Admin: Fetching all profiles");
+		logger.info("Admin: Fetching all crew");
 
 		if ( !RestUtils.isAdmin(user) ) {
 			return ResponseEntity
@@ -53,9 +53,9 @@ public class ProfileRest {
 					.body("");
 		}
 
-		List<ProfileDto> profiles = accountService.findAll()
+		List<CrewListingDto> profiles = crewService.findAll()
 				.stream()
-				.map(TransformProfile::toDtoMin)
+				.map(TransformCrew::toListingDtoMin)
 				.collect(Collectors.toList());
 
 		return ResponseEntity.ok(profiles);
@@ -77,9 +77,9 @@ public class ProfileRest {
 					.body("");
 		}
 
-		var profile = accountService.findOne(id);
+		var profile = crewService.findOne(id);
 		profile.setStatus(status);
-		profile = accountService.save(profile);
-		return ResponseEntity.ok(TransformProfile.toDtoMin(profile));
+		profile = crewService.save(profile);
+		return ResponseEntity.ok(TransformCrew.toListingDtoMin(profile));
 	}
 }

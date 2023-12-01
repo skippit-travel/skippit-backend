@@ -50,8 +50,8 @@ public class AvailabilityService extends AbstractService<Availability, Availabil
         return availabilityPeriodRepository.saveAll(periods);
     }
 
-    public Optional<Availability> findByAccountId(Long accountId) {
-        return getRepo().findByAccountId(accountId);
+    public Optional<Availability> findByCrewId(Long crewId) {
+        return getRepo().findByCrewId(crewId);
     }
 
     public List<AvailabilityPeriod> findAllPeriods(@Nullable Specification<AvailabilityPeriod> specification) {

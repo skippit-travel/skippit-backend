@@ -41,21 +41,21 @@ public class CrewAvailabilityService implements ProductAvailabilityService {
     }
 
     /**
-     * Fetch all available AvailabilityPeriod for account for dates.
+     * Fetch all available AvailabilityPeriod for crew for dates.
      * That means:
      * 1. Status is 'AVAILABLE'
-     * 2. Validates that number of dates is between min and max allowed for specific account
+     * 2. Validates that number of dates is between min and max allowed for specific crew
      * 3. Only fetch periods that has available dates
      *
-     * @param account Account to check availability for
+     * @param crew Crew to check availability for
      * @param days Days to check for availability
      * @return The found Availability items
      */
     @Override
-    public List<AvailabilityPeriod> check(Long account, List<LocalDate> days) {
+    public List<AvailabilityPeriod> check(Long crew, List<LocalDate> days) {
 
         Specification<AvailabilityPeriod> specs = Specification.where(AvailabilityPeriodSpecification.isAvailable())
-                .and(AvailabilityPeriodSpecification.forAccount(account))
+                .and(AvailabilityPeriodSpecification.forCrew(crew))
                 .and(AvailabilityPeriodSpecification.validateMinMaxDays(days.size()))
                 .and(AvailabilityPeriodSpecification.available(days));
 

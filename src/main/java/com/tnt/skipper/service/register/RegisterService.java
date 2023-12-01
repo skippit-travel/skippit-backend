@@ -1,17 +1,17 @@
 package com.tnt.skipper.service.register;
 
 import com.tnt.skipper.dto.auth.RegisterDto;
-import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.role.Role;
 import com.tnt.skipper.model.user.AuthProvider;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
-import com.tnt.skipper.service.account.AccountService;
+import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
-import com.tnt.skipper.transform.TransformProfile;
+import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.utils.AuthUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -35,7 +35,7 @@ public class RegisterService {
 
     private final RoleService roleService;
     private final UserService userService;
-    private final AccountService accountService;
+    private final CrewService crewService;
     private final PasswordEncoder passwordEncoder;
     private final UserDetailsService userDetailsService;
 
@@ -44,20 +44,20 @@ public class RegisterService {
      *
      * @param roleService RoleService
      * @param userService UserService
-     * @param accountService AccountService
+     * @param crewService CrewService
      * @param passwordEncoder PasswordEncoder
      * @param userDetailsService UserDetailsService
      */
     public RegisterService(
             RoleService roleService,
             UserService userService,
-            AccountService accountService,
+            CrewService crewService,
             PasswordEncoder passwordEncoder,
             UserDetailsService userDetailsService
     ) {
         this.roleService = roleService;
         this.userService = userService;
-        this.accountService = accountService;
+        this.crewService = crewService;
         this.passwordEncoder = passwordEncoder;
         this.userDetailsService = userDetailsService;
     }
@@ -84,7 +84,7 @@ public class RegisterService {
         User user = new User();
         user.setRoles(new HashSet<>(roles));
         user.setUserDetails(userDetails);
-        user.setStatus(Status.PENDING); // Make status PENDING until user confirms their account
+        user.setStatus(Status.PENDING); // Make status PENDING until user confirms their email
         user.setLastLogin(ZonedDateTime.now());
         user.getCredentials().setEmail(dto.getEmail().toLowerCase());
         user.getCredentials().setPassword(passwordEncoder.encode(dto.getPassword()));
@@ -137,15 +137,15 @@ public class RegisterService {
      * @param userId User to create business profile for
      * @return Newly created business profile
      */
-    public Account createAccountForUser(Long userId) {
+    public Crew createCrewForUser(Long userId) {
         // Add new role Business to user
         var user = userService.findOne(userId);
         var businessRole = roleService.findOneByCode(Role.BUSINESS);
         user.getRoles().add(businessRole);
         user = userService.save(user);
 
-        // Create the new Business account for user
-        Account account = TransformProfile.getNew(user);
-        return accountService.save(account);
+        // Create the new Business crew for user
+        Crew crew = TransformCrew.getNew(user);
+        return crewService.save(crew);
     }
 }

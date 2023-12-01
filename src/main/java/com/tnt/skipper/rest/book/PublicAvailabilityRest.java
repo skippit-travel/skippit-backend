@@ -1,12 +1,12 @@
 package com.tnt.skipper.rest.book;
 
 import com.tnt.skipper.dto.book.OfferDto;
-import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.model.general.Product;
-import com.tnt.skipper.service.account.AccountService;
+import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.service.availability.ProductAvailabilityFactory;
-import com.tnt.skipper.service.book.SkipperBookingFacade;
+import com.tnt.skipper.service.book.CrewBookingFacade;
 import com.tnt.skipper.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -28,42 +28,42 @@ import java.util.Map;
 @RequestMapping(value = "${skippit.rest.api-url}/availability")
 public class PublicAvailabilityRest {
 
-    private final AccountService accountService;
-    private final SkipperBookingFacade skipperBookingFacade;
+    private final CrewService crewService;
+    private final CrewBookingFacade crewBookingFacade;
 
     /**
      * Constructor
      *
-     * @param accountService       AccountService
-     * @param skipperBookingFacade SkipperBookingFacade
+     * @param crewService       CrewService
+     * @param crewBookingFacade SkipperBookingFacade
      */
     @Autowired
     public PublicAvailabilityRest(
-            AccountService accountService,
-            SkipperBookingFacade skipperBookingFacade
+            CrewService crewService,
+            CrewBookingFacade crewBookingFacade
     ) {
-        this.accountService = accountService;
-        this.skipperBookingFacade = skipperBookingFacade;
+        this.crewService = crewService;
+        this.crewBookingFacade = crewBookingFacade;
     }
 
     /**
-     * Get availabilities by account
+     * Get availabilities by crew
      *
-     * @param id The account id
+     * @param id The crew id
      * @return The response
      */
-    @GetMapping(params = {"account"})
-    public ResponseEntity<List<LocalDate>> get(@RequestParam("account") Long id) {
+    @GetMapping(params = {"crew"})
+    public ResponseEntity<List<LocalDate>> get(@RequestParam("crew") Long id) {
 
-        Account account = accountService.getActiveById(id);
-        if (account == null) {
+        Crew crew = crewService.getActiveById(id);
+        if (crew == null) {
             return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .build();
         }
 
         List<LocalDate> availabilityDates = ProductAvailabilityFactory.get(Product.CREW)
-                .fetchAvailability(account.getId())
+                .fetchAvailability(crew.getId())
                 .stream()
                 .map(AvailabilityDate::getDate)
                 .toList();
@@ -72,9 +72,9 @@ public class PublicAvailabilityRest {
     }
 
     /**
-     * Check availability and get offer for account in date range
+     * Check availability and get offer for crew in date range
      *
-     * @param id The account id to get offer for
+     * @param id The crew id to get offer for
      * @param from Starting date
      * @param to Ending date
      * @return The available offer
@@ -90,7 +90,7 @@ public class PublicAvailabilityRest {
             LocalDate to
     ) {
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
-        OfferDto offer = skipperBookingFacade.getOffer(id, dates);
+        OfferDto offer = crewBookingFacade.getOffer(id, dates);
         Map<String, Object> response = new HashMap<>();
         response.put("offer", offer);
         return ResponseEntity.ok(response);

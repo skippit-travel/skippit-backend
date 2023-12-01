@@ -1,6 +1,6 @@
 package com.tnt.skipper.model.availability;
 
-import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.base.BaseModel;
 import jakarta.persistence.*;
 import lombok.*;
@@ -23,7 +23,7 @@ import java.util.Set;
 @Table(name = "skp_availability",
     indexes = {
         @Index(columnList = "id", name = "availability_id_idx"),
-        @Index(columnList = "account_fk", name = "availability_account_fk_idx")
+        @Index(columnList = "crew_fk", name = "availability_crew_fk_idx")
     })
 public class Availability extends BaseModel {
 
@@ -42,10 +42,10 @@ public class Availability extends BaseModel {
 	private Boolean requireApproval = Boolean.FALSE;
 
 	@OneToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "account_fk")
+	@JoinColumn(name = "crew_fk")
 	@ToString.Exclude
 	@EqualsAndHashCode.Exclude
-	private Account account;
+	private Crew crew;
 
 	@OneToMany(cascade = { CascadeType.ALL }, fetch = FetchType.LAZY, mappedBy = "availability")
 	private Set<AvailabilityPeriod> availabilityPeriods = new HashSet<>();

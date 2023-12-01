@@ -12,16 +12,16 @@ public class AvailabilityDateSpecification {
      */
     private AvailabilityDateSpecification() {}
 
-    public static Specification<AvailabilityDate> available(Long account) {
+    public static Specification<AvailabilityDate> available(Long crew) {
         return (root, query, builder) -> {
             var bookingSubquery = query.subquery(Integer.class);
             var bookingRoot = bookingSubquery.from(Order.class);
             bookingSubquery.where(
-                BookingSpecification.hasBookingForDate(root.get("date"), root.get("availabilityPeriod").get("availability").get("account").get("id"))
+                BookingSpecification.hasBookingForDate(root.get("date"), root.get("availabilityPeriod").get("availability").get("crew").get("id"))
                     .toPredicate(bookingRoot, query, builder)
             );
             return builder.and(
-                    builder.equal(root.get("availabilityPeriod").get("availability").get("account").get("id"), account),
+                    builder.equal(root.get("availabilityPeriod").get("availability").get("crew").get("id"), crew),
                     builder.not(builder.exists(bookingSubquery))
             );
         };

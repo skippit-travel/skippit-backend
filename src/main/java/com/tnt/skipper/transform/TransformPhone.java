@@ -1,7 +1,7 @@
 package com.tnt.skipper.transform;
 
-import com.tnt.skipper.dto.business.profile.PhoneDto;
-import com.tnt.skipper.model.account.Phone;
+import com.tnt.skipper.dto.product.crew.PhoneDto;
+import com.tnt.skipper.model.product.crew.Phone;
 import org.springframework.util.StringUtils;
 
 /**

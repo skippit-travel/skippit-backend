@@ -1,6 +1,6 @@
 package com.tnt.skipper.model.order;
 
-import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.user.User;
 import jakarta.persistence.*;
@@ -27,7 +27,7 @@ import java.time.LocalDate;
     indexes = {
         @Index(columnList = "id", name = "order_id_idx"),
         @Index(columnList = "user_fk", name = "order_user_fk_idx"),
-        @Index(columnList = "account_fk", name = "order_account_fk_idx")
+        @Index(columnList = "crew_fk", name = "order_crew_fk_idx")
     })
 public class Order extends BaseModel {
 
@@ -56,8 +56,8 @@ public class Order extends BaseModel {
 	private User user;
 
 	@ManyToOne
-	@JoinColumn(name = "account_fk")
-	private Account account;
+	@JoinColumn(name = "crew_fk")
+	private Crew crew;
 
 	@Column(name = "braintree_id")
 	private String braintreeId;

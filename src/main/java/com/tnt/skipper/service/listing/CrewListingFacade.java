@@ -2,29 +2,32 @@ package com.tnt.skipper.service.listing;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tnt.skipper.dto.area.AreaGroupDto;
-import com.tnt.skipper.dto.business.profile.CrewListingTeaserDto;
-import com.tnt.skipper.dto.business.profile.PhoneDto;
-import com.tnt.skipper.dto.business.profile.ProfileCreateDto;
+import com.tnt.skipper.dto.product.crew.CrewListingDto;
+import com.tnt.skipper.dto.product.crew.CrewListingTeaserDto;
+import com.tnt.skipper.dto.product.crew.PhoneDto;
 import com.tnt.skipper.dto.file.MediaMetadata;
 import com.tnt.skipper.dto.general.TagDto;
-import com.tnt.skipper.model.account.Account;
-import com.tnt.skipper.model.account.assoc.AccountQualificationAssoc;
+import com.tnt.skipper.model.product.crew.Crew;
+import com.tnt.skipper.model.product.crew.assoc.CrewQualificationAssoc;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.model.language.Language;
-import com.tnt.skipper.repository.account.assoc.UserAccountAssocRepository;
-import com.tnt.skipper.service.account.AccountService;
+import com.tnt.skipper.repository.product.crew.assoc.UserCrewAssocRepository;
+import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.service.file.UploadFacade;
 import com.tnt.skipper.service.register.RegisterService;
 import com.tnt.skipper.service.user.UserFacade;
 import com.tnt.skipper.transform.TransformAreaGroup;
 import com.tnt.skipper.transform.TransformPhone;
-import com.tnt.skipper.transform.TransformProfile;
-import com.tnt.skipper.transform.TransformQualification;
+import com.tnt.skipper.transform.product.crew.TransformCrew;
+import com.tnt.skipper.transform.product.crew.TransformQualification;
 import com.tnt.skipper.transform.general.TransformTag;
 import com.tnt.skipper.utils.ListUtils;
-import com.tnt.skipper.validation.account.*;
+import com.tnt.skipper.validation.product.crew.CrewCreateLicenceValidation;
+import com.tnt.skipper.validation.product.crew.CrewCreatePersonalValidation;
+import com.tnt.skipper.validation.product.crew.CrewCreateProfileValidation;
+import com.tnt.skipper.validation.product.crew.CrewCreateTypeValidation;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
@@ -49,44 +52,44 @@ public class CrewListingFacade {
 	private final Validator validator;
     private final UserFacade userFacade;
     private final UploadFacade uploadFacade;
-	private final AccountService accountService;
+	private final CrewService crewService;
 	private final RegisterService registerService;
-	private final UserAccountAssocRepository userAccountAssocRepository;
+	private final UserCrewAssocRepository userCrewAssocRepository;
 
 	/**
 	 * Constructor
 	 *
 	 * @param validator Validator
+	 * @param crewService CrewService
      * @param uploadFacade UploadFacade
-	 * @param accountService BusinessAccountService
-	 * @param registerService registerService
-	 * @param userAccountAssocRepository UserAccountAssocRepository
+	 * @param registerService RegisterService
+	 * @param userCrewAssocRepository UserCrewAssocRepository
 	 */
 	@Autowired
 	public CrewListingFacade(
 			Validator validator,
             UserFacade userFacade,
+			CrewService crewService,
             UploadFacade uploadFacade,
-			AccountService accountService,
 			RegisterService registerService,
-			UserAccountAssocRepository userAccountAssocRepository
+			UserCrewAssocRepository userCrewAssocRepository
 	) {
 		this.validator = validator;
         this.userFacade = userFacade;
+		this.crewService = crewService;
         this.uploadFacade = uploadFacade;
-		this.accountService = accountService;
 		this.registerService = registerService;
-		this.userAccountAssocRepository = userAccountAssocRepository;
+		this.userCrewAssocRepository = userCrewAssocRepository;
 	}
 
 	/**
 	 *
-	 * @param id The id of account to get
-	 * @return The AccountDto fetched
+	 * @param userId The id of crew to get
+	 * @return The CrewListingDto fetched
 	 */
-	public ProfileCreateDto get(Long id) {
-		Account account = accountService.getByUser(id);
-		return TransformProfile.toCreateDto(account);
+	public CrewListingDto get(Long userId) {
+		Crew crew = crewService.findByUser(userId);
+		return TransformCrew.toListingDto(crew);
 	}
 
     /**
@@ -96,37 +99,37 @@ public class CrewListingFacade {
      * @return CrewListingTeaserDto
      */
     public CrewListingTeaserDto getTeaser(Long userId) {
-        Account account = accountService.getByUser(userId);
-        return TransformProfile.toListingTeaserDto(account);
+        Crew crew = crewService.findByUser(userId);
+        return TransformCrew.toListingTeaserDto(crew);
     }
 
 	/**
 	 *
 	 * @param userId Logged in user
-	 * @param dto Business profile values to save
-	 * @return The updated business profile
+	 * @param dto Crew values to save
+	 * @return The updated crew
 	 */
-	public Account saveDraft(Long userId, ProfileCreateDto dto) {
+	public Crew saveDraft(Long userId, CrewListingDto dto) {
 
-		// Get the account from database
-		var userAccountAssoc = userAccountAssocRepository.findByUserId(userId);
-		Account accountOld = userAccountAssoc != null
-				? userAccountAssoc.getAccount()
-				: registerService.createAccountForUser(userId);
+		// Get the crew from database
+		var userCrewAssoc = userCrewAssocRepository.findByUserId(userId);
+		Crew crewOld = userCrewAssoc != null
+				? userCrewAssoc.getCrew()
+				: registerService.createCrewForUser(userId);
 
-		if (!Status.DRAFT.equals(accountOld.getStatus())) {
+		if (!Status.DRAFT.equals(crewOld.getStatus())) {
 			return null;
 		}
 
         // Update name
         userFacade.updateName(userId, dto.getFirstName(), dto.getLastName());
 
-		// Copy values from dto to account
-		var account = TransformProfile.copyFromDto(dto, accountOld);
-		account = accountService.save(account);
-		logger.info("Update account with id: {}", account.getId());
+		// Copy values from dto to crew
+		var crew = TransformCrew.copyFromDto(dto, crewOld);
+		crew = crewService.save(crew);
+		logger.info("Update crew with id: {}", crew.getId());
 
-		return account;
+		return crew;
 	}
 
 	/**
@@ -135,25 +138,25 @@ public class CrewListingFacade {
 	 * @param dto Business profile values to save
 	 * @return The updated business profile
 	 */
-	public Set<ConstraintViolation<ProfileCreateDto>> submitForReview(Long userId, ProfileCreateDto dto) {
+	public Set<ConstraintViolation<CrewListingDto>> submitForReview(Long userId, CrewListingDto dto) {
 
-		Account account = saveDraft(userId, dto);
-		Set<ConstraintViolation<ProfileCreateDto>> errors = validator.validate(dto,
-                CrewListingTypeValidation.class,
-                CrewListingPersonalValidation.class,
-                CrewListingProfileValidation.class,
-                CrewListingLicenceValidation.class
+		Crew crew = saveDraft(userId, dto);
+		Set<ConstraintViolation<CrewListingDto>> errors = validator.validate(dto,
+                CrewCreateTypeValidation.class,
+                CrewCreatePersonalValidation.class,
+                CrewCreateProfileValidation.class,
+                CrewCreateLicenceValidation.class
 		);
 
 		if (ListUtils.isEmpty(errors)) {
-			account.setStatus(Status.PENDING);
-			accountService.save(account);
+			crew.setStatus(Status.PENDING);
+			crewService.save(crew);
 		}
 
 		return errors;
 	}
 
-    public Set<AccountQualificationAssoc> addQualification(
+    public Set<CrewQualificationAssoc> addQualification(
             Long userId,
             MultipartFile file,
             String meta,
@@ -161,13 +164,13 @@ public class CrewListingFacade {
             String other
     ) throws IOException {
 
-        // Get the account from database
-        var userAccountAssoc = userAccountAssocRepository.findByUserId(userId);
-        Account accountOld = userAccountAssoc != null
-                ? userAccountAssoc.getAccount()
-                : registerService.createAccountForUser(userId);
+        // Get the crew from database
+        var userCrewAssoc = userCrewAssocRepository.findByUserId(userId);
+        Crew crewOld = userCrewAssoc != null
+                ? userCrewAssoc.getCrew()
+                : registerService.createCrewForUser(userId);
 
-        if (!Status.DRAFT.equals(accountOld.getStatus())) {
+        if (!Status.DRAFT.equals(crewOld.getStatus())) {
             return Collections.emptySet();
         }
 
@@ -177,55 +180,55 @@ public class CrewListingFacade {
         // Upload the qualification photo
         SkippitFile skippitFile = uploadFacade.upload(userId, UploadType.QUALIFICATION, file, mediaMeta);
 
-        // Associate photo with account
-        accountOld.getQualifications()
+        // Associate photo with crew
+        crewOld.getQualifications()
             .add(
-                AccountQualificationAssoc.builder()
-                    .account(accountOld)
+                CrewQualificationAssoc.builder()
+                    .crew(crewOld)
                     .qualification(TransformQualification.get(qualification))
                     .other(other)
                     .photo(skippitFile)
                     .build()
             );
-        accountOld = accountService.save(accountOld);
+        crewOld = crewService.save(crewOld);
 
-        return accountOld.getQualifications();
+        return crewOld.getQualifications();
     }
 
     public void deleteQualification(Long userId, Long id) {
 
-        // Get the account from database
-        var userAccountAssoc = userAccountAssocRepository.findByUserId(userId);
-        if (userAccountAssoc == null) return;
+        // Get the crew from database
+        var userCrewAssoc = userCrewAssocRepository.findByUserId(userId);
+        if (userCrewAssoc == null) return;
 
-        Account account = userAccountAssoc.getAccount();
-        if (!Status.DRAFT.equals(account.getStatus())) return;
+        Crew crew = userCrewAssoc.getCrew();
+        if (!Status.DRAFT.equals(crew.getStatus())) return;
 
-        account.setQualifications(
-            account.getQualifications()
+        crew.setQualifications(
+            crew.getQualifications()
                 .stream()
                 .filter(qualification -> !qualification.getId().equals(id))
                 .collect(Collectors.toSet())
         );
-        accountService.save(account);
+        crewService.save(crew);
     }
 
 	/**
-	 * Edit account bio
+	 * Edit crew bio
 	 *
 	 * @param user User id
 	 * @param bio New bio
 	 */
 	public void editBio(Long user, String bio) {
-		var userAccountAssoc = userAccountAssocRepository.findByUserId(user);
-		var account = userAccountAssoc.getAccount();
+		var userCrewAssoc = userCrewAssocRepository.findByUserId(user);
+		var crew = userCrewAssoc.getCrew();
 
-		account.setBio(
+		crew.setBio(
             Optional.ofNullable(bio)
                 .map(String::trim)
                 .orElse(null)
         );
-		accountService.save(account);
+		crewService.save(crew);
 	}
 
 	/**
@@ -235,11 +238,11 @@ public class CrewListingFacade {
 	 * @param languages List of languages
 	 */
 	public void editLanguages(Long user, List<Language> languages) {
-		var userAccountAssoc = userAccountAssocRepository.findByUserId(user);
-		var account = userAccountAssoc.getAccount();
+		var userCrewAssoc = userCrewAssocRepository.findByUserId(user);
+		var crew = userCrewAssoc.getCrew();
 
-		account.setLanguages(new HashSet<>(languages));
-		accountService.save(account);
+		crew.setLanguages(new HashSet<>(languages));
+		crewService.save(crew);
 	}
 
 	/**
@@ -249,16 +252,16 @@ public class CrewListingFacade {
 	 * @param areas List of area groups
 	 */
 	public void editAreas(Long user, List<AreaGroupDto> areas) {
-		var userAccountAssoc = userAccountAssocRepository.findByUserId(user);
-		var account = userAccountAssoc.getAccount();
+		var userCrewAssoc = userCrewAssocRepository.findByUserId(user);
+		var crew = userCrewAssoc.getCrew();
 
-		account.setAreaGroups(
+		crew.setAreaGroups(
 			areas
 				.stream()
 				.map(ag -> TransformAreaGroup.fromDto(ag, true))
 				.collect(Collectors.toSet())
 		);
-		accountService.save(account);
+		crewService.save(crew);
 	}
 
 	/**
@@ -268,16 +271,16 @@ public class CrewListingFacade {
 	 * @param tags List of tags
 	 */
 	public void editTags(Long user, List<TagDto> tags) {
-		var userAccountAssoc = userAccountAssocRepository.findByUserId(user);
-		var account = userAccountAssoc.getAccount();
+		var userCrewAssoc = userCrewAssocRepository.findByUserId(user);
+		var crew = userCrewAssoc.getCrew();
 
-		account.setTags(
+		crew.setTags(
 				tags
 				.stream()
 				.map(TransformTag::fromDto)
 				.collect(Collectors.toSet())
 		);
-		accountService.save(account);
+		crewService.save(crew);
 	}
 
 	/**
@@ -287,11 +290,11 @@ public class CrewListingFacade {
 	 * @param phone The new Phone
 	 */
 	public void editPhone(Long user, PhoneDto phone) {
-		var userAccountAssoc = userAccountAssocRepository.findByUserId(user);
-		var account = userAccountAssoc.getAccount();
+		var userCrewAssoc = userCrewAssocRepository.findByUserId(user);
+		var crew = userCrewAssoc.getCrew();
 
-		account.setPhone(TransformPhone.fromDto(phone));
-		accountService.save(account);
+		crew.setPhone(TransformPhone.fromDto(phone));
+		crewService.save(crew);
 	}
 
 	/**
@@ -301,10 +304,10 @@ public class CrewListingFacade {
 	 * @param birth The new Date of birth
 	 */
 	public void editBirth(Long user, LocalDate birth) {
-		var userAccountAssoc = userAccountAssocRepository.findByUserId(user);
-		var account = userAccountAssoc.getAccount();
+		var userCrewAssoc = userCrewAssocRepository.findByUserId(user);
+		var crew = userCrewAssoc.getCrew();
 
-		account.setBirthday(birth);
-		accountService.save(account);
+		crew.setBirthday(birth);
+		crewService.save(crew);
 	}
 }

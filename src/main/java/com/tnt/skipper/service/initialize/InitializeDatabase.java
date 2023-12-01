@@ -19,6 +19,7 @@ import com.tnt.skipper.transform.*;
 import com.tnt.skipper.transform.email.TransformEmailTemplate;
 import com.tnt.skipper.transform.email.TransformEmailTranslation;
 import com.tnt.skipper.transform.general.TransformTag;
+import com.tnt.skipper.transform.product.crew.TransformQualification;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;

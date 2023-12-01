@@ -1,6 +1,6 @@
 package com.tnt.skipper.dto.product.yacht;
 
-import com.tnt.skipper.model.product.OptionType;
+import com.tnt.skipper.model.product.yacht.OptionType;
 import lombok.Builder;
 import lombok.Data;
 

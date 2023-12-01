@@ -1,9 +1,9 @@
 package com.tnt.skipper.rest.product;
 
 import com.tnt.skipper.dto.product.yacht.YachtDto;
-import com.tnt.skipper.model.product.Yacht;
+import com.tnt.skipper.model.product.yacht.Yacht;
 import com.tnt.skipper.nausys.util.transform.TransformYacht;
-import com.tnt.skipper.service.product.YachtService;
+import com.tnt.skipper.service.product.yacht.YachtService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/yachts")
+@RequestMapping(value = "${skippit.rest.api-url}/product/yachts")
 public class YachtRest {
 
     private final YachtService yachtService;

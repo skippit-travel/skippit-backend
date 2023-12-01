@@ -1,0 +1,99 @@
+package com.tnt.skipper.service.book;
+
+import com.tnt.skipper.dto.book.CreateBookingParams;
+import com.tnt.skipper.dto.book.CreateCrewBookingParams;
+import com.tnt.skipper.dto.book.OfferDto;
+import com.tnt.skipper.model.availability.AvailabilityPeriod;
+import com.tnt.skipper.model.base.Status;
+import com.tnt.skipper.model.general.Product;
+import com.tnt.skipper.model.order.BookStatus;
+import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.model.user.User;
+import com.tnt.skipper.service.availability.AvailabilityService;
+import com.tnt.skipper.transform.product.crew.TransformCrew;
+import com.tnt.skipper.utils.ListUtils;
+import com.tnt.skipper.utils.PricingUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * @author TnT
+ */
+@Service(CrewBookingService.SPRING_KEY)
+public class CrewBookingService implements BookingService {
+    public static final String SPRING_KEY = "com.tnt.skipper.service.book.CrewBookingService";
+
+    private final AvailabilityService availabilityService;
+
+    /**
+     * Constructor
+     *
+     * @param availabilityService AvailabilityService
+     */
+    @Autowired
+    public CrewBookingService(AvailabilityService availabilityService) {
+        this.availabilityService = availabilityService;
+    }
+
+    @Override
+    public List<Product> getTypes() {
+        return Collections.singletonList(Product.SKIPPER);
+    }
+
+    /**
+     *
+     * @param availabilities List of availabilities to calculate cost for
+     * @param days List of days
+     * @return Calculated cost
+     */
+    @Override
+    public OfferDto calculate(List<AvailabilityPeriod> availabilities, List<LocalDate> days) {
+        if (ListUtils.isEmpty(availabilities) || ListUtils.isEmpty(days)) return null;
+
+        long eurocents = PricingUtils.calculatePriceForDates(days, availabilities);
+        long commission = PricingUtils.calculateCommission(eurocents);
+        long vat = PricingUtils.calculateVat(eurocents + commission);
+        long total = eurocents + commission + vat;
+
+        return OfferDto.builder()
+                .eurocents(eurocents)
+                .commission(commission)
+                .vat(vat)
+                .total(total)
+                .build();
+    }
+
+    @Override
+    public Order createBooking(User user, CreateBookingParams bookingParams) {
+        CreateCrewBookingParams params = (CreateCrewBookingParams) bookingParams;
+        if (
+                params.getCrew() == null ||
+                ListUtils.isEmpty(params.getAvailabilities()) ||
+                ListUtils.isEmpty(params.getDates())
+        )
+            return null;
+
+        long eurocents = PricingUtils.calculatePriceForDates(params.getDates(), params.getAvailabilities());
+        long commission = PricingUtils.calculateCommission(eurocents);
+        long vat = PricingUtils.calculateVat(eurocents + commission);
+        long total = eurocents + commission + vat;
+
+        return Order.builder()
+                .status(Status.ACTIVE)
+                .bookStatus(BookStatus.PAYMENT_PENDING)
+                .user(user)
+                .crew(TransformCrew.get(params.getCrew()))
+                .from(params.getDates().stream().min(Comparator.naturalOrder()).orElse(null))
+                .to(params.getDates().stream().max(Comparator.naturalOrder()).orElse(null))
+                .eurocents(eurocents)
+                .commission(commission)
+                .vat(vat)
+                .total(total)
+                .build();
+    }
+}

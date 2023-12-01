@@ -6,7 +6,7 @@ import com.tnt.skipper.dto.commons.CommonsDto;
 import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.dto.language.LanguageDto;
 import com.tnt.skipper.dto.qualification.QualificationDto;
-import com.tnt.skipper.model.account.AccountType;
+import com.tnt.skipper.model.product.crew.CrewType;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.service.area.AreaGroupService;
 import com.tnt.skipper.service.area.AreaService;
@@ -16,7 +16,7 @@ import com.tnt.skipper.service.qualification.QualificationService;
 import com.tnt.skipper.transform.TransformArea;
 import com.tnt.skipper.transform.TransformAreaGroup;
 import com.tnt.skipper.transform.TransformLanguage;
-import com.tnt.skipper.transform.TransformQualification;
+import com.tnt.skipper.transform.product.crew.TransformQualification;
 import com.tnt.skipper.transform.general.TransformTag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,7 +26,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  *
@@ -72,25 +71,25 @@ public class CommonsRest {
 	@GetMapping
 	public ResponseEntity<CommonsDto> get() {
 		CommonsDto commons = new CommonsDto();
-		commons.setBusinessAccountTypes(Arrays.asList(AccountType.SKIPPER, AccountType.DECKHAND, AccountType.HOSTESS));
-		commons.setQualifications(qualificationService.findAllByStatus(Status.ACTIVE).stream().map(TransformQualification::toDtoPublic).collect(Collectors.toList()));
-		commons.setLanguages(languageService.findAllByStatus(Status.ACTIVE).stream().map(TransformLanguage::toDtoPublic).collect(Collectors.toList()));
-		commons.setAreaGroups(areaGroupService.findAllByStatus(Status.ACTIVE).stream().map(TransformAreaGroup::toDtoPublic).collect(Collectors.toList()));
-		commons.setTags(tagService.findAllByStatus(Status.ACTIVE).stream().map(TransformTag::toDto).collect(Collectors.toList()));
+		commons.setCrewTypes(Arrays.asList(CrewType.SKIPPER, CrewType.DECKHAND, CrewType.HOSTESS));
+		commons.setQualifications(qualificationService.findAllByStatus(Status.ACTIVE).stream().map(TransformQualification::toDtoPublic).toList());
+		commons.setLanguages(languageService.findAllByStatus(Status.ACTIVE).stream().map(TransformLanguage::toDtoPublic).toList());
+		commons.setAreaGroups(areaGroupService.findAllByStatus(Status.ACTIVE).stream().map(TransformAreaGroup::toDtoPublic).toList());
+		commons.setTags(tagService.findAllByStatus(Status.ACTIVE).stream().map(TransformTag::toDto).toList());
 
 		return ResponseEntity.ok(commons);
 	}
 
 	/**
 	 *
-	 * @return All account types
+	 * @return All crew types
 	 */
-	@GetMapping(value = "/business-account-types")
-	public ResponseEntity<List<AccountType>> getBusinessAccountTypes() {
+	@GetMapping(value = "/crew-types")
+	public ResponseEntity<List<CrewType>> getCrewTypes() {
 		return ResponseEntity.ok(Arrays.asList(
-				AccountType.SKIPPER,
-				AccountType.DECKHAND,
-				AccountType.HOSTESS)
+				CrewType.SKIPPER,
+				CrewType.DECKHAND,
+				CrewType.HOSTESS)
 		);
 	}
 
@@ -103,7 +102,7 @@ public class CommonsRest {
 		List<QualificationDto> licences = qualificationService.findAllByStatus(Status.ACTIVE)
 				.stream()
 				.map(TransformQualification::toDtoPublic)
-				.collect(Collectors.toList());
+				.toList();
 		return ResponseEntity.ok(licences);
 	}
 
@@ -116,7 +115,7 @@ public class CommonsRest {
 		List<LanguageDto> languages = languageService.findAllByStatus(Status.ACTIVE)
 				.stream()
 				.map(TransformLanguage::toDtoPublic)
-				.collect(Collectors.toList());
+				.toList();
 		return ResponseEntity.ok(languages);
 	}
 
@@ -129,7 +128,7 @@ public class CommonsRest {
 		List<AreaGroupDto> areaGroups = areaGroupService.findAllByStatus(Status.ACTIVE)
 				.stream()
 				.map(TransformAreaGroup::toDtoPublic)
-				.collect(Collectors.toList());
+				.toList();
 
 		return ResponseEntity.ok(areaGroups);
 	}
@@ -147,7 +146,7 @@ public class CommonsRest {
 					return a1.getCode().compareTo(a2.getCode());
 				})
 				.map(TransformArea::toDtoPublic)
-				.collect(Collectors.toList());
+				.toList();
 
 		return ResponseEntity.ok(areas);
 	}
@@ -161,7 +160,7 @@ public class CommonsRest {
 		List<TagDto> tags = tagService.findAllByStatus(Status.ACTIVE)
 				.stream()
 				.map(TransformTag::toDto)
-				.collect(Collectors.toList());
+				.toList();
 
 		return ResponseEntity.ok(tags);
 	}

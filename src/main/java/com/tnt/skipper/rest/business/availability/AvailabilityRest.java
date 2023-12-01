@@ -2,12 +2,12 @@ package com.tnt.skipper.rest.business.availability;
 
 import com.tnt.skipper.dto.availability.AvailabilityDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
-import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
-import com.tnt.skipper.service.account.AccountService;
+import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.service.availability.AvailabilityService;
 import com.tnt.skipper.transform.TransformAvailability;
 import com.tnt.skipper.utils.ListUtils;
@@ -29,21 +29,21 @@ import java.util.function.Predicate;
 @RequestMapping(value = "${skippit.rest.api-url}/availabilities")
 public class AvailabilityRest {
 
-	private final AccountService accountService;
+	private final CrewService crewService;
 	private final AvailabilityService availabilityService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param accountService BusinessAccountService
+	 * @param crewService CrewService
 	 * @param availabilityService AvailabilityService
 	 */
 	@Autowired
 	public AvailabilityRest(
-			AccountService accountService,
+			CrewService crewService,
 			AvailabilityService availabilityService
 	) {
-		this.accountService = accountService;
+		this.crewService = crewService;
 		this.availabilityService = availabilityService;
 	}
 
@@ -55,12 +55,12 @@ public class AvailabilityRest {
 	@GetMapping
 	public ResponseEntity<Object> get(@CurrentUser AuthUser user) {
 
-		// Find the availabilities for user's account
-		Account account = accountService.findByUser(user.getId());
-		if ( account == null ) {
+		// Find the availabilities for crew
+		Crew crew = crewService.findByUser(user.getId());
+		if ( crew == null ) {
 			return ResponseEntity.ok("");
 		}
-		Availability availability = account.getAvailability();
+		Availability availability = crew.getAvailability();
 
 		// Send the response
 		return ResponseEntity.ok(TransformAvailability.toDto(availability));
@@ -68,17 +68,17 @@ public class AvailabilityRest {
 	}
 
 	/**
-	 * Get availabilities by account
+	 * Get availabilities by crew
 	 *
-	 * @param accountId The account id
+	 * @param crewId The crew id
 	 * @return The response
 	 */
-	@GetMapping(params = {"accountId"})
-	public ResponseEntity<Object> get(@RequestParam Long accountId) {
+	@GetMapping(params = {"crewId"})
+	public ResponseEntity<Object> get(@RequestParam Long crewId) {
 
-		// Find the availabilities for user's account by id
-		Account account = accountService.findOne(accountId);
-		Availability availability = account.getAvailability();
+		// Find the availabilities for crew by id
+		Crew crew = crewService.findOne(crewId);
+		Availability availability = crew.getAvailability();
 
 		// Send the response
 		return ResponseEntity.ok(TransformAvailability.toDto(availability));
@@ -86,16 +86,16 @@ public class AvailabilityRest {
 
 	/**
 	 *
-	 * @param user The logged in user
+	 * @param user The logged-in user
 	 * @param dto Availability to be saved
 	 * @return The response
 	 */
 	@PostMapping
 	public ResponseEntity<Object> post(@CurrentUser AuthUser user, @RequestBody @Valid AvailabilityDto dto) {
 
-		Account account = accountService.findByUser(user.getId());
-        Availability availability = availabilityService.findByAccountId(account.getId())
-                .orElseGet(() -> availabilityService.save(TransformAvailability.get(account)));
+		Crew crew = crewService.findByUser(user.getId());
+        Availability availability = availabilityService.findByCrewId(crew.getId())
+                .orElseGet(() -> availabilityService.save(TransformAvailability.get(crew)));
 
         List<Long> periodIds = dto.getAvailabilityPeriods()
                 .stream()

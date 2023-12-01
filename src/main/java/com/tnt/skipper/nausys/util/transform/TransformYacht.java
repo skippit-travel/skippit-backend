@@ -5,8 +5,7 @@ import com.tnt.skipper.dto.product.yacht.YachtOptionDto;
 import com.tnt.skipper.dto.product.yacht.YachtPriceDto;
 import com.tnt.skipper.dto.product.yacht.YachtTeaserDto;
 import com.tnt.skipper.model.base.Status;
-import com.tnt.skipper.model.product.*;
-import com.tnt.skipper.model.product.yacht.YachtCheckInPeriods;
+import com.tnt.skipper.model.product.yacht.*;
 import com.tnt.skipper.nausys.dto.*;
 import com.tnt.skipper.transform.TransformFile;
 

@@ -3,16 +3,16 @@ package com.tnt.skipper.rest.book.payments;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.book.CreateSkipperBookingDto;
 import com.tnt.skipper.dto.book.OfferDto;
-import com.tnt.skipper.dto.business.profile.SkipperOverviewDto;
-import com.tnt.skipper.model.account.Account;
+import com.tnt.skipper.dto.product.crew.CrewOverviewDto;
+import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
-import com.tnt.skipper.service.account.AccountService;
-import com.tnt.skipper.service.book.SkipperBookingFacade;
+import com.tnt.skipper.service.product.crew.CrewService;
+import com.tnt.skipper.service.book.CrewBookingFacade;
 import com.tnt.skipper.service.order.OrderService;
-import com.tnt.skipper.transform.TransformProfile;
+import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -33,38 +33,38 @@ import java.util.List;
 @RequestMapping(value = "${skippit.rest.api-url}/payments/book")
 public class PaymentsBookRest {
 
-	private final SkipperBookingFacade skipperBookingFacade;
+	private final CrewService crewService;
 	private final OrderService orderService;
-	private final AccountService accountService;
+	private final CrewBookingFacade crewBookingFacade;
 
 	/**
 	 * Constructor
 	 *
-	 * @param skipperBookingFacade BookFacade
+	 * @param crewService CrewService
 	 * @param orderService OrderService
-	 * @param accountService BusinessAccountService
+	 * @param crewBookingFacade CrewBookingFacade
 	 */
 	@Autowired
 	public PaymentsBookRest(
-			SkipperBookingFacade skipperBookingFacade,
+			CrewService crewService,
 			OrderService orderService,
-			AccountService accountService
+			CrewBookingFacade crewBookingFacade
 	) {
-		this.skipperBookingFacade = skipperBookingFacade;
+		this.crewService = crewService;
 		this.orderService = orderService;
-		this.accountService = accountService;
+		this.crewBookingFacade = crewBookingFacade;
 	}
 
 	/**
 	 *
-	 * @param account Account to get
+	 * @param crewId Crew to get
 	 * @param from Date from
 	 * @param to Date to
 	 * @return The response
 	 */
 	@GetMapping
 	public ResponseEntity<Object> overview(
-			@RequestParam("account") Long account,
+			@RequestParam("crew") Long crewId,
 			@RequestParam("from")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
 			LocalDate from,
@@ -74,11 +74,11 @@ public class PaymentsBookRest {
 	) {
 
 		List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
-		Account businessAccount = accountService.getAvailableAccountForDates(account, dates);
-		if ( businessAccount == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
+		Crew crew = crewService.getAvailableCrewForDates(crewId, dates);
+		if ( crew == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
 
-		OfferDto offer = skipperBookingFacade.getOffer(account, dates);
-		SkipperOverviewDto skipperOverview = TransformProfile.toSkipperOverview(businessAccount, offer);
+		OfferDto offer = crewBookingFacade.getOffer(crewId, dates);
+		CrewOverviewDto skipperOverview = TransformCrew.toCrewOverview(crew, offer);
 		return ResponseEntity.ok(skipperOverview);
 	}
 
@@ -92,10 +92,10 @@ public class PaymentsBookRest {
 	public ResponseEntity<Object> create(@CurrentUser AuthUser authUser, @RequestBody @Validated CreateSkipperBookingDto dto) {
 
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(dto.getFrom(), dto.getTo());
-        Account businessAccount = accountService.getAvailableAccountForDates(dto.getAccount(), dates);
-        if ( businessAccount == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
+        Crew crew = crewService.getAvailableCrewForDates(dto.getCrew(), dates);
+        if ( crew == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
 
-        Order order = skipperBookingFacade.createBooking(authUser, dto.getAccount(), dates);
+        Order order = crewBookingFacade.createBooking(authUser, dto.getCrew(), dates);
         if (order == null) {
             return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)

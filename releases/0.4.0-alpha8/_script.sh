@@ -5,3 +5,4 @@ PGPASSWORD=postgres
 export PGPASSWORD=postgres
 
 psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < create-table-company-details.sql
+psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < rename-crew-tables.sql

@@ -1,6 +1,6 @@
 package com.tnt.skipper.nausys.util.transform;
 
-import com.tnt.skipper.model.product.Translation;
+import com.tnt.skipper.model.product.yacht.Translation;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestInternationalText;
 
 public class TransformTranslation {

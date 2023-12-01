@@ -21,7 +21,7 @@ public class OrderService extends AbstractService<Order, OrderRepository> {
 	/**
 	 * Constructor
 	 *
-	 * @param repo
+	 * @param repo OrderRepository
 	 */
 	@Autowired
 	public OrderService(OrderRepository repo) {
@@ -30,11 +30,11 @@ public class OrderService extends AbstractService<Order, OrderRepository> {
 
 	/**
 	 *
-	 * @param account
-	 * @return
+	 * @param crewId Long
+	 * @return List<Order>
 	 */
-	public List<Order> findForAccount(Long account) {
-		return getRepo().findAllByAccountId(account);
+	public List<Order> findForCrew(Long crewId) {
+		return getRepo().findAllByCrewId(crewId);
 	}
 
 	public void updateBookStatus(Long id, BookStatus status) {

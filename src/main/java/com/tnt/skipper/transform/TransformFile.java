@@ -5,7 +5,7 @@ import com.tnt.skipper.dto.file.ImageDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.file.UploadType;
-import com.tnt.skipper.model.product.YachtImage;
+import com.tnt.skipper.model.product.yacht.YachtImage;
 import com.tnt.skipper.nausys.dto.NAUSYS_RestYachtPicture;
 import org.springframework.web.multipart.MultipartFile;
 

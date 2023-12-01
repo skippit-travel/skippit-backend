@@ -23,14 +23,14 @@ public class TransformNewsletter {
 				.type(entity.getType())
 				.email(entity.getEmail())
 				.unsubscribeToken(entity.getUnsubscribeToken())
-				.accountTypes(entity.getAccountTypes())
+				.crewTypes(entity.getCrewTypes())
 				.build();
 	}
 
 	public static Newsletter fromDto(LaunchNewsletterDto dto) {
 		Newsletter entity = new Newsletter();
 		entity.setEmail(dto.getEmail());
-		entity.setAccountTypes(dto.getAccountTypes());
+		entity.setCrewTypes(dto.getCrewTypes());
 		entity.setUnsubscribeToken(UUID.randomUUID().toString());
 		return entity;
 	}
