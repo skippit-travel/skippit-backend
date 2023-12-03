@@ -23,7 +23,7 @@ ALTER TABLE skp_newsletter RENAME COLUMN account_types TO crew_types;
 
 ALTER SEQUENCE skp_account_seq RENAME TO skp_crew_seq;
 ALTER SEQUENCE skp_account_qualification_assoc_seq RENAME TO skp_crew_qualification_assoc_seq;
-DROP SEQUENCE skp_profile_qualification_assoc_seq;
+DROP SEQUENCE IF EXISTS skp_profile_qualification_assoc_seq;
 
 ALTER TABLE skp_crew
     DROP CONSTRAINT skp_account_pkey CASCADE,
