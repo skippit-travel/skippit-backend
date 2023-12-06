@@ -5,11 +5,13 @@ import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.file.FileDto;
 import com.tnt.skipper.dto.general.TagDto;
-import com.tnt.skipper.model.product.crew.CrewType;
 import com.tnt.skipper.model.language.Language;
+import com.tnt.skipper.model.product.crew.CrewStep;
+import com.tnt.skipper.model.product.crew.CrewType;
 import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.validation.age.IsAdult;
 import com.tnt.skipper.validation.product.crew.*;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -34,45 +36,53 @@ import java.util.List;
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class CrewListingDto extends BaseModelDto {
 
+    @NotNull(message = "step.null", groups = { CrewCreateStep1Validation.class, CrewCreateStep2Validation.class, CrewCreateStep3Validation.class })
+    private CrewStep step;
+
     @NotEmpty(message = "types.null", groups = { CrewCreateTypeValidation.class, CrewEditTypeValidation.class })
     private List<CrewType> types;
 
     private String email;
     private String name;
 
-    @Size(min = 2, message = "firstName.min", groups = CrewCreatePersonalValidation.class)
-    @NotEmpty(message = "firstName.null", groups = CrewCreatePersonalValidation.class)
+    @Size(min = 2, message = "listing.crew.STEP_1.firstName.min", groups = CrewCreateStep1Validation.class)
+    @NotEmpty(message = "listing.crew.STEP_1.firstName.null", groups = CrewCreateStep1Validation.class)
     private String firstName;
 
-    @Size(min = 2, message = "lastName.min", groups = CrewCreatePersonalValidation.class)
-    @NotEmpty(message = "lastName.null", groups = CrewCreatePersonalValidation.class)
+    @Size(min = 2, message = "listing.crew.STEP_1.lastName.min", groups = CrewCreateStep1Validation.class)
+    @NotEmpty(message = "listing.crew.STEP_1.lastName.null", groups = CrewCreateStep1Validation.class)
     private String lastName;
 
-    @Length(max = 1500, message = "bio.max", groups = { CrewCreateProfileValidation.class, CrewEditProfileValidation.class, CrewEditBioValidation.class })
-	@NotEmpty(message = "bio.null", groups = { CrewCreateProfileValidation.class, CrewEditProfileValidation.class, CrewEditBioValidation.class })
+    @Length(max = 1500, message = "listing.crew.STEP_2.bio.max", groups = { CrewCreateStep2Validation.class, CrewEditBioValidation.class })
+	@NotEmpty(message = "listing.crew.STEP_2.bio.null", groups = { CrewCreateStep2Validation.class, CrewEditBioValidation.class })
 	private String bio;
 
-	@NotNull(message = "phone.null", groups = { CrewCreatePersonalValidation.class, CrewEditPersonalValidation.class, CrewEditPhoneValidation.class })
+    @Valid
+	@NotNull(message = "listing.crew.STEP_1.phone.null", groups = { CrewCreateStep1Validation.class, CrewEditPhoneValidation.class })
 	private PhoneDto phone = new PhoneDto();
 
-	@IsAdult(message = "birthday.adult", groups = { CrewCreatePersonalValidation.class, CrewEditPersonalValidation.class, CrewEditBirthdateValidation.class })
+	@IsAdult(message = "listing.crew.STEP_1.not.adult", groups = { CrewCreateStep1Validation.class, CrewEditBirthdateValidation.class })
 	private LocalDate birthday;
 
-	@NotEmpty(message = "validation.error.licenceTypes.null", groups = { CrewCreateLicenceValidation.class, CrewEditLicenceValidation.class })
+	@NotEmpty(message = "listing.crew.STEP_3.licenceTypes.null", groups = { CrewCreateStep3Validation.class })
 	private List<LicenceType> licenceTypes;
 
-	@NotEmpty(message = "validation.error.qualifications.null", groups = { CrewCreateLicenceValidation.class, CrewEditLicenceValidation.class })
+	@NotEmpty(message = "listing.crew.STEP_3.qualifications.null", groups = { CrewCreateStep3Validation.class })
 	private List<CrewQualificationDto> qualifications;
 
-	@NotEmpty(message = "languages.null", groups = { CrewCreatePersonalValidation.class, CrewEditPersonalValidation.class, CrewEditLanguagesValidation.class })
+	@NotEmpty(message = "listing.crew.STEP_1.languages.null", groups = { CrewCreateStep1Validation.class, CrewEditLanguagesValidation.class })
 	private List<Language> languages;
 
-	@NotEmpty(message = "areaGroups.null", groups = { CrewCreateProfileValidation.class, CrewEditProfileValidation.class, CrewEditAreasValidation.class })
+	@NotEmpty(message = "listing.crew.STEP_2.areaGroups.null", groups = { CrewCreateStep2Validation.class, CrewEditAreasValidation.class })
 	private List<AreaGroupDto> areaGroups;
 
 	private FileDto cv;
     private List<TagDto> tags;
+
+    @NotNull(message = "listing.crew.STEP_2.userPhoto.null", groups = { CrewCreateStep2Validation.class })
     private FileDto userPhoto;
+
+    @NotEmpty(message = "listing.crew.STEP_2.galleryPhotos.null", groups = { CrewCreateStep2Validation.class })
 	private List<FileDto> galleryPhotos;
     private Boolean requireApproval;
 }

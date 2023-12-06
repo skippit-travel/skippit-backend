@@ -1,7 +1,7 @@
 package com.tnt.skipper.dto.product.crew;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.tnt.skipper.validation.product.crew.CrewCreatePersonalValidation;
+import com.tnt.skipper.validation.product.crew.CrewCreateStep1Validation;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -20,6 +20,6 @@ public class PhoneDto implements Serializable {
 	private String dialCode;
 	private String rawValue;
 
-	@NotEmpty(message = "validation.error.phone.value.null", groups = CrewCreatePersonalValidation.class)
+	@NotEmpty(message = "listing.crew.STEP_1.phone.null", groups = CrewCreateStep1Validation.class)
 	private String value;
 }

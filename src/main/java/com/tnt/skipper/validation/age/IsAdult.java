@@ -14,7 +14,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = IsAdultImpl.class)
 public @interface IsAdult {
-	String message() default "validation.error.not.adult";
+	String message() default "not.adult";
 	Class<?>[] groups() default {};
 	Class<? extends Payload>[] payload() default {};
 }

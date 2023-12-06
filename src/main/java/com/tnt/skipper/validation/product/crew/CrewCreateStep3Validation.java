@@ -1,4 +1,4 @@
 package com.tnt.skipper.validation.product.crew;
 
-public interface CrewCreateProfileValidation {
+public interface CrewCreateStep3Validation {
 }

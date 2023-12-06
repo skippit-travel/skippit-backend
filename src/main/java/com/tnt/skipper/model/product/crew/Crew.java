@@ -41,6 +41,10 @@ public class Crew extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "step")
+    private CrewStep step;
+
 	@Column(name = "bio", columnDefinition="TEXT")
 	private String bio;
 

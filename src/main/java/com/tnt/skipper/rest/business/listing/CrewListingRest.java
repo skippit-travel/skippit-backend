@@ -1,15 +1,19 @@
 package com.tnt.skipper.rest.business.listing;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.tnt.skipper.dto.product.crew.CrewListingDto;
 import com.tnt.skipper.dto.product.crew.CrewListingTeaserDto;
 import com.tnt.skipper.dto.product.crew.CrewQualificationDto;
 import com.tnt.skipper.dto.validation.ValidationErrorDto;
+import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.product.crew.assoc.CrewQualificationAssoc;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
-import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.service.listing.CrewListingFacade;
 import com.tnt.skipper.service.message.ErrorService;
+import com.tnt.skipper.service.product.crew.CrewService;
+import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.transform.product.crew.TransformCrewQualification;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Valid;
@@ -58,9 +62,16 @@ public class CrewListingRest {
 	 * @return The response
 	 */
 	@GetMapping
-	public ResponseEntity<CrewListingDto> get(@CurrentUser AuthUser user) {
-        CrewListingDto dto = crewListingFacade.get(user.getId());
-		return ResponseEntity.ok(dto);
+	public ResponseEntity<ObjectNode> get(@CurrentUser AuthUser user) {
+        Crew crew = crewListingFacade.get(user.getId());
+        CrewListingDto values = TransformCrew.toListingDto(crew);
+        ObjectNode errors = crewListingFacade.validate(values);
+		return ResponseEntity.ok(
+            new ObjectMapper()
+                .createObjectNode()
+                .putPOJO("values", values)
+                .putPOJO("errors", errors)
+        );
 	}
 
     /**
@@ -88,8 +99,14 @@ public class CrewListingRest {
 			@RequestBody CrewListingDto dto
 	) {
 		logger.info("Save profile, user id: {}", authUser.getId());
-		crewListingFacade.saveDraft(authUser.getId(), dto);
-		return ResponseEntity.ok().build();
+		Crew crew = crewListingFacade.saveDraft(authUser.getId(), dto);
+        CrewListingDto values = TransformCrew.toListingDto(crew);
+        ObjectNode errors = crewListingFacade.validate(values);
+        return ResponseEntity.ok(
+            new ObjectMapper()
+                .createObjectNode()
+                .putPOJO("errors", errors)
+        );
 	}
 
 	/**
@@ -100,26 +117,20 @@ public class CrewListingRest {
 	 * @return The update basics response
 	 */
 	@PostMapping
-	public ResponseEntity<Object> submitForReview(
+	public ResponseEntity<ObjectNode> submitForReview(
 			@CurrentUser AuthUser authUser,
 			@RequestBody @Valid CrewListingDto dto
 	) {
 		logger.info("Save profile, user id: {}", authUser.getId());
-		Set<ConstraintViolation<CrewListingDto>> violations = crewListingFacade.submitForReview(authUser.getId(), dto);
-		if (!violations.isEmpty()) {
-			var allErrorsDto = new ValidationErrorDto();
-			allErrorsDto.addAll(
-				violations
-					.stream()
-					.map(violation -> errorService.getError(violation.getMessageTemplate()))
-					.toList()
-			);
-
+        ObjectNode errors = crewListingFacade.submitForReview(authUser.getId(), dto);
+		if (!errors.isEmpty()) {
 			return ResponseEntity
 					.status(HttpStatus.NOT_ACCEPTABLE)
-					.body(allErrorsDto);
+					.body(errors);
 		}
-		return ResponseEntity.ok(HttpStatus.OK);
+		return ResponseEntity
+                .ok()
+                .build();
 	}
 
     /**

@@ -1,34 +1,34 @@
 package com.tnt.skipper.service.listing;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.tnt.skipper.dto.area.AreaGroupDto;
+import com.tnt.skipper.dto.file.MediaMetadata;
+import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.dto.product.crew.CrewListingDto;
 import com.tnt.skipper.dto.product.crew.CrewListingTeaserDto;
 import com.tnt.skipper.dto.product.crew.PhoneDto;
-import com.tnt.skipper.dto.file.MediaMetadata;
-import com.tnt.skipper.dto.general.TagDto;
-import com.tnt.skipper.model.product.crew.Crew;
-import com.tnt.skipper.model.product.crew.assoc.CrewQualificationAssoc;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.model.language.Language;
+import com.tnt.skipper.model.product.crew.Crew;
+import com.tnt.skipper.model.product.crew.CrewStep;
+import com.tnt.skipper.model.product.crew.assoc.CrewQualificationAssoc;
 import com.tnt.skipper.repository.product.crew.assoc.UserCrewAssocRepository;
-import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.service.file.UploadFacade;
+import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.service.register.RegisterService;
 import com.tnt.skipper.service.user.UserFacade;
 import com.tnt.skipper.transform.TransformAreaGroup;
 import com.tnt.skipper.transform.TransformPhone;
+import com.tnt.skipper.transform.general.TransformTag;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.transform.product.crew.TransformQualification;
-import com.tnt.skipper.transform.general.TransformTag;
-import com.tnt.skipper.utils.ListUtils;
-import com.tnt.skipper.validation.product.crew.CrewCreateLicenceValidation;
-import com.tnt.skipper.validation.product.crew.CrewCreatePersonalValidation;
-import com.tnt.skipper.validation.product.crew.CrewCreateProfileValidation;
+import com.tnt.skipper.validation.product.crew.CrewCreateStep1Validation;
+import com.tnt.skipper.validation.product.crew.CrewCreateStep2Validation;
+import com.tnt.skipper.validation.product.crew.CrewCreateStep3Validation;
 import com.tnt.skipper.validation.product.crew.CrewCreateTypeValidation;
-import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -87,9 +87,8 @@ public class CrewListingFacade {
 	 * @param userId The id of crew to get
 	 * @return The CrewListingDto fetched
 	 */
-	public CrewListingDto get(Long userId) {
-		Crew crew = crewService.findByUser(userId);
-		return TransformCrew.toListingDto(crew);
+	public Crew get(Long userId) {
+		return crewService.findByUser(userId);
 	}
 
     /**
@@ -101,6 +100,48 @@ public class CrewListingFacade {
     public CrewListingTeaserDto getTeaser(Long userId) {
         Crew crew = crewService.findByUser(userId);
         return TransformCrew.toListingTeaserDto(crew);
+    }
+
+    public ObjectNode validate(CrewListingDto dto) {
+        if (dto == null) return null;
+
+        ObjectMapper mapper = new ObjectMapper();
+        var types = mapper.createObjectNode();
+        var step1 = mapper.createObjectNode();
+        var step2 = mapper.createObjectNode();
+        var step3 = mapper.createObjectNode();
+
+        if (CrewStep.STEP_1.equals(dto.getStep())) {
+            validator.validate(dto, CrewCreateTypeValidation.class)
+                .forEach(violation -> types.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
+            validator.validate(dto, CrewCreateStep1Validation.class)
+                .forEach(violation -> step1.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
+        }
+        else if (CrewStep.STEP_2.equals(dto.getStep())) {
+            validator.validate(dto, CrewCreateTypeValidation.class)
+                .forEach(violation -> types.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
+            validator.validate(dto, CrewCreateStep1Validation.class)
+                .forEach(violation -> step1.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
+            validator.validate(dto, CrewCreateStep2Validation.class)
+                .forEach(violation -> step2.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
+        }
+        else if (CrewStep.STEP_3.equals(dto.getStep())) {
+            validator.validate(dto, CrewCreateTypeValidation.class)
+                .forEach(violation -> types.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
+            validator.validate(dto, CrewCreateStep1Validation.class)
+                .forEach(violation -> step1.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
+            validator.validate(dto, CrewCreateStep2Validation.class)
+                .forEach(violation -> step2.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
+            validator.validate(dto, CrewCreateStep3Validation.class)
+                .forEach(violation -> step3.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
+        }
+
+        var errors = mapper.createObjectNode();
+        if (!types.isEmpty()) errors.putPOJO("types", types);
+        if (!step1.isEmpty()) errors.putPOJO(CrewStep.STEP_1.toString(), step1);
+        if (!step2.isEmpty()) errors.putPOJO(CrewStep.STEP_2.toString(), step2);
+        if (!step3.isEmpty()) errors.putPOJO(CrewStep.STEP_3.toString(), step3);
+        return errors;
     }
 
 	/**
@@ -138,21 +179,13 @@ public class CrewListingFacade {
 	 * @param dto Business profile values to save
 	 * @return The updated business profile
 	 */
-	public Set<ConstraintViolation<CrewListingDto>> submitForReview(Long userId, CrewListingDto dto) {
-
+	public ObjectNode submitForReview(Long userId, CrewListingDto dto) {
 		Crew crew = saveDraft(userId, dto);
-		Set<ConstraintViolation<CrewListingDto>> errors = validator.validate(dto,
-                CrewCreateTypeValidation.class,
-                CrewCreatePersonalValidation.class,
-                CrewCreateProfileValidation.class,
-                CrewCreateLicenceValidation.class
-		);
-
-		if (ListUtils.isEmpty(errors)) {
+        ObjectNode errors = validate(dto);
+		if (errors.isEmpty()) {
 			crew.setStatus(Status.PENDING);
 			crewService.save(crew);
 		}
-
 		return errors;
 	}
 

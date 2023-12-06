@@ -7,6 +7,7 @@ import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.model.general.Product;
+import com.tnt.skipper.model.product.crew.CrewStep;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.service.book.BookingServiceFactory;
@@ -41,6 +42,7 @@ public class TransformCrew {
 	public static Crew getNew(User user) {
 		var crew = new Crew();
 		crew.setStatus(Status.DRAFT);
+        crew.setStep(CrewStep.STEP_0);
 		crew.setUsers(new HashSet<>(Collections.singleton(user)));
 		return crew;
 	}
@@ -66,6 +68,7 @@ public class TransformCrew {
     public static CrewListingDto toListingDtoMin(Crew ent) {
         CrewListingDto dto = CrewListingDto.builder()
                 .id(ent.getId())
+                .step(ent.getStep())
                 .status(ent.getStatus())
                 .types(new ArrayList<>(ent.getTypes()))
                 .bio(ent.getBio())
@@ -87,6 +90,7 @@ public class TransformCrew {
         var dto = new CrewListingDto();
         dto.setId(ent.getId());
         dto.setStatus(ent.getStatus());
+        dto.setStep(ent.getStep());
         dto.setFirstName(
                 ent.getUsers()
                         .stream()
@@ -179,9 +183,11 @@ public class TransformCrew {
      */
     public static Crew copyFromDto(CrewListingDto dto, Crew ent) {
         var crew = ent.copy();
-        crew.setPhone(TransformPhone.update(dto.getPhone(), ent.getPhone()));
+        // Only allow step change if the new step is after to the current one
+        if (dto.getStep() != null && dto.getStep().getOrder() > ent.getStep().getOrder()) crew.setStep(dto.getStep());
         if (StringUtils.hasText(dto.getBio())) crew.setBio(dto.getBio());
         if (dto.getBirthday() != null) crew.setBirthday(dto.getBirthday());
+        if (dto.getPhone() != null) crew.setPhone(TransformPhone.update(dto.getPhone(), ent.getPhone()));
         if (!ListUtils.isEmpty(dto.getLicenceTypes())) crew.setLicenceTypes(new HashSet<>(dto.getLicenceTypes()));
         if (!ListUtils.isEmpty(dto.getTypes())) crew.setTypes(new HashSet<>(dto.getTypes()));
         if (!ListUtils.isEmpty(dto.getLanguages())) crew.setLanguages(new HashSet<>(dto.getLanguages()));
@@ -191,15 +197,15 @@ public class TransformCrew {
         if ( !ListUtils.isEmpty(dto.getQualifications()) ) {
 
             List<Long> qualificationIds = dto.getQualifications()
-                    .stream()
-                    .map(CrewQualificationDto::getId)
-                    .toList();
+                .stream()
+                .map(CrewQualificationDto::getId)
+                .toList();
 
             crew.setQualifications(
-                    crew.getQualifications()
-                            .stream()
-                            .filter(assoc -> qualificationIds.contains(assoc.getId()))
-                            .collect(Collectors.toSet())
+                crew.getQualifications()
+                    .stream()
+                    .filter(assoc -> qualificationIds.contains(assoc.getId()))
+                    .collect(Collectors.toSet())
             );
         }
         else {
@@ -208,19 +214,19 @@ public class TransformCrew {
 
         if ( !ListUtils.isEmpty(dto.getAreaGroups()) ) {
             crew.setAreaGroups(
-                    dto.getAreaGroups()
-                            .stream()
-                            .map(ag -> TransformAreaGroup.fromDto(ag, true))
-                            .collect(Collectors.toSet())
+                dto.getAreaGroups()
+                    .stream()
+                    .map(ag -> TransformAreaGroup.fromDto(ag, true))
+                    .collect(Collectors.toSet())
             );
         }
 
         if ( !ListUtils.isEmpty(dto.getTags()) ) {
             crew.setTags(
-                    dto.getTags()
-                            .stream()
-                            .map(TransformTag::fromDto)
-                            .collect(Collectors.toSet())
+                dto.getTags()
+                    .stream()
+                    .map(TransformTag::fromDto)
+                    .collect(Collectors.toSet())
             );
         }
 

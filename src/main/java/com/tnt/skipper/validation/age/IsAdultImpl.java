@@ -14,22 +14,9 @@ class IsAdultImpl implements ConstraintValidator<IsAdult, LocalDate> {
 
     @Override
     public boolean isValid(LocalDate birth, ConstraintValidatorContext context) {
-
-        if (birth == null) {
-            context
-                    .buildConstraintViolationWithTemplate("validation.error.birthday.null")
-                    .addConstraintViolation();
-            return false;
-        }
-
+        if (birth == null) return false;
         var now = LocalDate.now();
         var maxBirth = now.minusYears(18);
-        if (!maxBirth.isAfter(birth)) {
-            context
-                    .buildConstraintViolationWithTemplate("validation.error.not.adult")
-                    .addConstraintViolation();
-            return false;
-        }
-        return true;
+        return maxBirth.isAfter(birth);
     }
 }
