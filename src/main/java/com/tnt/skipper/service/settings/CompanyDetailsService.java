@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -36,14 +37,27 @@ public class CompanyDetailsService extends AbstractService<CompanyDetails, Compa
 		super(repo);
 	}
 
+    /**
+     * Get company by id and user id
+     * @param companyId Long
+     * @param userId Long
+     * @return Optional<CompanyDetails>
+     */
+    public Optional<CompanyDetails> findOneByIdAndUserId(Long companyId, Long userId) {
+        return getRepo().findOneByIdAndUserId(companyId, userId);
+    }
+
 	/**
 	 * Get company details for user
 	 *
-	 * @param id User id to fetch company details
+	 * @param userId User id to fetch company details
 	 * @return The found company details
 	 */
-	public Optional<CompanyDetails> findAllByUserId(Long id) {
-		return getRepo().findOneByUserIdAndStatus(id, Status.ACTIVE);
+	public List<CompanyDetails> getAllForUser(Long userId, Status status) {
+        if (status != null) {
+            return getRepo().findAllByUserIdAndStatus(userId, status);
+        }
+        return getRepo().findAllByUserId(userId);
 	}
 
 	/**
@@ -56,16 +70,8 @@ public class CompanyDetailsService extends AbstractService<CompanyDetails, Compa
 	public CompanyDetailsDto createUpdate(AuthUser authUser, CompanyDetailsDto dto) {
 		User user = TransformUser.authToUser(authUser);
         CompanyDetails company = TransformCompanyDetails.fromDto(dto, user);
+        company.setStatus(Status.ACTIVE);
         company = getRepo().save(company);
 		return TransformCompanyDetails.toDto(company);
 	}
-
-    /**
-     * Delete company details by user id
-     *
-     * @param userId Long
-     */
-    public void deleteByUser(Long userId) {
-        getRepo().deleteByUserId(userId);
-    }
 }

@@ -10,6 +10,7 @@ import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.general.Tag;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.qualification.LicenceType;
+import com.tnt.skipper.model.settings.CompanyDetails;
 import com.tnt.skipper.model.user.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -116,6 +117,10 @@ public class Crew extends BaseModel {
 	@ToString.Exclude
 	@EqualsAndHashCode.Exclude
 	private Set<Tag> tags = new HashSet<>();
+
+    @JoinColumn(name = "company_fk")
+    @ManyToOne(fetch = FetchType.LAZY)
+    private CompanyDetails company;
 
 	@ToString.Exclude
 	@EqualsAndHashCode.Exclude

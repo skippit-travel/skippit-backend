@@ -7,7 +7,7 @@ import com.tnt.skipper.dto.validation.ErrorDto;
 import com.tnt.skipper.model.area.Area;
 import com.tnt.skipper.service.area.AreaService;
 import com.tnt.skipper.service.message.ErrorService;
-import com.tnt.skipper.transform.TransformArea;
+import com.tnt.skipper.transform.area.TransformArea;
 import com.tnt.skipper.utils.ListUtils;
 import com.tnt.skipper.utils.RestUtils;
 import org.slf4j.Logger;

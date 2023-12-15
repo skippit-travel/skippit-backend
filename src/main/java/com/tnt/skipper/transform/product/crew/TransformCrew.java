@@ -8,14 +8,16 @@ import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.file.UploadType;
 import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.model.product.crew.CrewStep;
+import com.tnt.skipper.model.settings.CompanyDetails;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.service.book.BookingServiceFactory;
 import com.tnt.skipper.service.book.BookingService;
-import com.tnt.skipper.transform.TransformAreaGroup;
+import com.tnt.skipper.transform.area.TransformAreaGroup;
 import com.tnt.skipper.transform.TransformFile;
 import com.tnt.skipper.transform.TransformPhone;
 import com.tnt.skipper.transform.general.TransformTag;
+import com.tnt.skipper.transform.settings.TransformCompanyDetails;
 import com.tnt.skipper.utils.ListUtils;
 import org.springframework.util.StringUtils;
 
@@ -167,6 +169,9 @@ public class TransformCrew {
                             .toList()
             );
         }
+        if ( ent.getCompany() != null ) {
+            dto.setCompany(TransformCompanyDetails.toDto(ent.getCompany()));
+        }
         if ( ent.getAvailability() != null ) {
             dto.setRequireApproval(ent.getAvailability().getRequireApproval());
         }
@@ -181,7 +186,7 @@ public class TransformCrew {
      * @param dto Dto from which to copy
      * @param ent Entity to which to copy
      */
-    public static Crew copyFromDto(CrewListingDto dto, Crew ent) {
+    public static Crew copyFromDto(CrewListingDto dto, Crew ent, CompanyDetails company) {
         var crew = ent.copy();
         // Only allow step change if the new step is after to the current one
         if (dto.getStep() != null && dto.getStep().getOrder() > ent.getStep().getOrder()) crew.setStep(dto.getStep());
@@ -229,6 +234,8 @@ public class TransformCrew {
                     .collect(Collectors.toSet())
             );
         }
+
+        crew.setCompany(company);
 
         return crew;
     }

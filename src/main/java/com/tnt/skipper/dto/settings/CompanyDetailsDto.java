@@ -1,7 +1,14 @@
 package com.tnt.skipper.dto.settings;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.tnt.skipper.dto.area.CountryDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
+import com.tnt.skipper.dto.file.FileDto;
+import com.tnt.skipper.dto.product.crew.PhoneDto;
+import com.tnt.skipper.validation.product.crew.CrewCreateStep4Validation;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -18,14 +25,48 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @SuperBuilder(toBuilder = true)
 @EqualsAndHashCode(callSuper = true)
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class CompanyDetailsDto extends BaseModelDto {
 
-    @NotEmpty(message = "name.empty")
-    private String name;
+    @NotEmpty(message = "null", groups = { CrewCreateStep4Validation.class })
+    private String registeredName;
 
-    @NotEmpty(message = "address.empty")
+    @NotEmpty(message = "null", groups = { CrewCreateStep4Validation.class })
+    private String brandName;
+
+    @NotNull(message = "null", groups = { CrewCreateStep4Validation.class })
+    private CountryDto country;
+
+    private String state;
+
+    @NotEmpty(message = "null", groups = { CrewCreateStep4Validation.class })
+    private String city;
+
+    @NotEmpty(message = "null", groups = { CrewCreateStep4Validation.class })
+    private String zip;
+
+    @NotEmpty(message = "null", groups = { CrewCreateStep4Validation.class })
     private String address;
 
-    @NotEmpty(message = "vat.empty")
-    private String vat;
+    private String address2;
+
+    @Valid
+    @NotNull(message = "null", groups = { CrewCreateStep4Validation.class })
+    private PhoneDto phone;
+
+    @NotEmpty(message = "null", groups = { CrewCreateStep4Validation.class })
+    private String email;
+
+    @NotEmpty(message = "null", groups = { CrewCreateStep4Validation.class })
+    private String vatCode;
+
+    @NotEmpty(message = "null", groups = { CrewCreateStep4Validation.class })
+    private String vatNumber;
+
+    @NotEmpty(message = "null", groups = { CrewCreateStep4Validation.class })
+    private String directorName;
+
+    private String website;
+
+    private FileDto logo;
 }

@@ -12,7 +12,7 @@ import java.util.List;
 @NoArgsConstructor(force = true)
 @AllArgsConstructor
 @Entity
-@Table(name = "skp_yacht_season", indexes = {
+@Table(name = "nss_yacht_season", indexes = {
         @Index(columnList = "yacht_fk,season_fk,charter_base_fk,location_fk", name = "yacht_season_idx"),
         @Index(columnList = "yacht_fk", name = "yacht_season_yacht_fk_idx"),
         @Index(columnList = "season_fk", name = "yacht_season_season_fk_idx"),

@@ -16,6 +16,8 @@ import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
 import com.tnt.skipper.transform.*;
+import com.tnt.skipper.transform.area.TransformArea;
+import com.tnt.skipper.transform.area.TransformAreaGroup;
 import com.tnt.skipper.transform.email.TransformEmailTemplate;
 import com.tnt.skipper.transform.email.TransformEmailTranslation;
 import com.tnt.skipper.transform.general.TransformTag;

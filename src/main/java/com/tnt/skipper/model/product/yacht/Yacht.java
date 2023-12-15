@@ -18,7 +18,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "skp_yacht", indexes = {
+@Table(name = "nss_yacht", indexes = {
 //        @Index(columnList = "id", name = "yacht_id_idx"),
         @Index(columnList = "nausys_id", name = "yacht_nausys_id_idx"),
         @Index(columnList = "company_fk", name = "yacht_company_fk_idx"),
@@ -97,7 +97,7 @@ public class Yacht extends BaseModel {
 
     @ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
     @JoinTable(
-            name = "skp_yacht_equipment_assoc",
+            name = "nss_yacht_equipment_assoc",
             joinColumns = @JoinColumn(name = "yacht_fk", referencedColumnName = "nausys_id"),
             inverseJoinColumns = @JoinColumn(name = "equipment_fk", referencedColumnName = "nausys_id")
     )

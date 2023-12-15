@@ -14,7 +14,7 @@ import java.io.Serializable;
 @AllArgsConstructor
 @Builder(toBuilder = true)
 @Entity
-@Table(name = "skp_extra_service", indexes = {
+@Table(name = "nss_extra_service", indexes = {
     @Index(columnList = "nausys_id", name = "extra_service_nausys_id_idx"),
 })
 public class ExtraService implements Serializable {

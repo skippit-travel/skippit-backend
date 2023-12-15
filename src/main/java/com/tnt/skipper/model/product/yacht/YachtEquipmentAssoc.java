@@ -14,7 +14,7 @@ import lombok.*;
 @NoArgsConstructor(force = true)
 @AllArgsConstructor
 @Entity
-@Table(name = "skp_yacht_equipment_assoc", indexes = {
+@Table(name = "nss_yacht_equipment_assoc", indexes = {
 //        @Index(columnList = "yacht_fk,equipment_fk", name = "yacht_equipment_assoc_idx"),
         @Index(columnList = "nausys_id", name = "yacht_equipment_assoc_nausys_id_idx"),
         @Index(columnList = "yacht_fk", name = "yacht_equipment_assoc_yacht_fk_idx"),

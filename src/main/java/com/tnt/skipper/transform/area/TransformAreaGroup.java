@@ -1,4 +1,4 @@
-package com.tnt.skipper.transform;
+package com.tnt.skipper.transform.area;
 
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.model.area.AreaGroup;

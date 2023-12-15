@@ -2,6 +2,7 @@ package com.tnt.skipper.rest.commons;
 
 import com.tnt.skipper.dto.area.AreaDto;
 import com.tnt.skipper.dto.area.AreaGroupDto;
+import com.tnt.skipper.dto.area.CountryDto;
 import com.tnt.skipper.dto.commons.CommonsDto;
 import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.dto.language.LanguageDto;
@@ -10,12 +11,14 @@ import com.tnt.skipper.model.product.crew.CrewType;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.service.area.AreaGroupService;
 import com.tnt.skipper.service.area.AreaService;
+import com.tnt.skipper.service.area.CountryService;
 import com.tnt.skipper.service.general.TagService;
 import com.tnt.skipper.service.language.LanguageService;
 import com.tnt.skipper.service.qualification.QualificationService;
-import com.tnt.skipper.transform.TransformArea;
-import com.tnt.skipper.transform.TransformAreaGroup;
+import com.tnt.skipper.transform.area.TransformArea;
+import com.tnt.skipper.transform.area.TransformAreaGroup;
 import com.tnt.skipper.transform.TransformLanguage;
+import com.tnt.skipper.transform.area.TransformCountry;
 import com.tnt.skipper.transform.product.crew.TransformQualification;
 import com.tnt.skipper.transform.general.TransformTag;
 import org.springframework.http.ResponseEntity;
@@ -38,6 +41,7 @@ public class CommonsRest {
 
 	private final TagService tagService;
 	private final AreaService areaService;
+    private final CountryService countryService;
 	private final LanguageService languageService;
 	private final AreaGroupService areaGroupService;
 	private final QualificationService qualificationService;
@@ -46,6 +50,8 @@ public class CommonsRest {
 	 * Constructor
 	 *
 	 * @param tagService TagService
+     * @param areaService AreaService
+     * @param countryService CountryService
 	 * @param languageService LanguageService
 	 * @param areaGroupService AreaGroupService
 	 * @param qualificationService QualificationService
@@ -53,12 +59,14 @@ public class CommonsRest {
 	public CommonsRest(
 			TagService tagService,
 			AreaService areaService,
+            CountryService countryService,
 			LanguageService languageService,
 			AreaGroupService areaGroupService,
 			QualificationService qualificationService
 	) {
 		this.tagService = tagService;
 		this.areaService = areaService;
+        this.countryService = countryService;
 		this.languageService = languageService;
 		this.areaGroupService = areaGroupService;
 		this.qualificationService = qualificationService;
@@ -73,6 +81,7 @@ public class CommonsRest {
 		CommonsDto commons = new CommonsDto();
 		commons.setCrewTypes(Arrays.asList(CrewType.SKIPPER, CrewType.DECKHAND, CrewType.HOSTESS));
 		commons.setQualifications(qualificationService.findAllByStatus(Status.ACTIVE).stream().map(TransformQualification::toDtoPublic).toList());
+        commons.setCountries(countryService.findAllByStatus(Status.ACTIVE).stream().map(TransformCountry::toDto).toList());
 		commons.setLanguages(languageService.findAllByStatus(Status.ACTIVE).stream().map(TransformLanguage::toDtoPublic).toList());
 		commons.setAreaGroups(areaGroupService.findAllByStatus(Status.ACTIVE).stream().map(TransformAreaGroup::toDtoPublic).toList());
 		commons.setTags(tagService.findAllByStatus(Status.ACTIVE).stream().map(TransformTag::toDto).toList());
@@ -105,6 +114,19 @@ public class CommonsRest {
 				.toList();
 		return ResponseEntity.ok(licences);
 	}
+
+    /**
+     *
+     * @return All countries
+     */
+    @GetMapping(value = "/countries")
+    public ResponseEntity<List<CountryDto>> getCountries() {
+        List<CountryDto> countries = countryService.findAllByStatus(Status.ACTIVE)
+                .stream()
+                .map(TransformCountry::toDto)
+                .toList();
+        return ResponseEntity.ok(countries);
+    }
 
 	/**
 	 *

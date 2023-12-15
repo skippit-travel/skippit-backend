@@ -16,6 +16,7 @@ import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
 import com.tnt.skipper.transform.*;
+import com.tnt.skipper.transform.area.TransformAreaGroup;
 import com.tnt.skipper.transform.general.TransformTag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

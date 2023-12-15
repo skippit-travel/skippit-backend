@@ -17,7 +17,7 @@ import org.hibernate.annotations.Type;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "skp_equipment", indexes = {
+@Table(name = "nss_equipment", indexes = {
 //        @Index(columnList = "id", name = "equipment_id_idx"),
         @Index(columnList = "nausys_id", name = "equipment_nausysId_idx")
 })

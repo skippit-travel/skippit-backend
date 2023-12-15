@@ -140,9 +140,16 @@ public class RegisterService {
     public Crew createCrewForUser(Long userId) {
         // Add new role Business to user
         var user = userService.findOne(userId);
-        var businessRole = roleService.findOneByCode(Role.BUSINESS);
-        user.getRoles().add(businessRole);
-        user = userService.save(user);
+        if (
+            user.getRoles()
+                .stream()
+                .map(Role::getCode)
+                .noneMatch(Role.BUSINESS::equals)
+        ) {
+            var businessRole = roleService.findOneByCode(Role.BUSINESS);
+            user.getRoles().add(businessRole);
+            user = userService.save(user);
+        }
 
         // Create the new Business crew for user
         Crew crew = TransformCrew.getNew(user);

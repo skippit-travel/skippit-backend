@@ -14,7 +14,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "skp_charter_company", indexes = {
+@Table(name = "nss_charter_company", indexes = {
 //        @Index(columnList = "id", name = "yacht_id_idx"),
         @Index(columnList = "nausys_id", name = "charter_company_nausys_id_idx"),
         @Index(columnList = "country_fk", name = "charter_company_country_fk_idx")

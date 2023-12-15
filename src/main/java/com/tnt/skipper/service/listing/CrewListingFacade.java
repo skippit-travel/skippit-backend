@@ -15,20 +15,20 @@ import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.product.crew.CrewStep;
 import com.tnt.skipper.model.product.crew.assoc.CrewQualificationAssoc;
+import com.tnt.skipper.model.settings.CompanyDetails;
 import com.tnt.skipper.repository.product.crew.assoc.UserCrewAssocRepository;
 import com.tnt.skipper.service.file.UploadFacade;
 import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.service.register.RegisterService;
+import com.tnt.skipper.service.settings.CompanyDetailsService;
 import com.tnt.skipper.service.user.UserFacade;
-import com.tnt.skipper.transform.TransformAreaGroup;
+import com.tnt.skipper.transform.area.TransformAreaGroup;
 import com.tnt.skipper.transform.TransformPhone;
 import com.tnt.skipper.transform.general.TransformTag;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.transform.product.crew.TransformQualification;
-import com.tnt.skipper.validation.product.crew.CrewCreateStep1Validation;
-import com.tnt.skipper.validation.product.crew.CrewCreateStep2Validation;
-import com.tnt.skipper.validation.product.crew.CrewCreateStep3Validation;
-import com.tnt.skipper.validation.product.crew.CrewCreateTypeValidation;
+import com.tnt.skipper.transform.settings.TransformCompanyDetails;
+import com.tnt.skipper.validation.product.crew.*;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,6 +54,7 @@ public class CrewListingFacade {
     private final UploadFacade uploadFacade;
 	private final CrewService crewService;
 	private final RegisterService registerService;
+    private final CompanyDetailsService companyDetailsService;
 	private final UserCrewAssocRepository userCrewAssocRepository;
 
 	/**
@@ -63,6 +64,7 @@ public class CrewListingFacade {
 	 * @param crewService CrewService
      * @param uploadFacade UploadFacade
 	 * @param registerService RegisterService
+     * @param companyDetailsService CompanyDetailsService
 	 * @param userCrewAssocRepository UserCrewAssocRepository
 	 */
 	@Autowired
@@ -72,6 +74,7 @@ public class CrewListingFacade {
 			CrewService crewService,
             UploadFacade uploadFacade,
 			RegisterService registerService,
+            CompanyDetailsService companyDetailsService,
 			UserCrewAssocRepository userCrewAssocRepository
 	) {
 		this.validator = validator;
@@ -79,6 +82,7 @@ public class CrewListingFacade {
 		this.crewService = crewService;
         this.uploadFacade = uploadFacade;
 		this.registerService = registerService;
+        this.companyDetailsService = companyDetailsService;
 		this.userCrewAssocRepository = userCrewAssocRepository;
 	}
 
@@ -88,7 +92,9 @@ public class CrewListingFacade {
 	 * @return The CrewListingDto fetched
 	 */
 	public Crew get(Long userId) {
-		return crewService.findByUser(userId);
+        return Optional
+                .ofNullable(crewService.findByUser(userId))
+                .orElse(TransformCrew.getNew(userFacade.getUser(userId)));
 	}
 
     /**
@@ -110,30 +116,39 @@ public class CrewListingFacade {
         var step1 = mapper.createObjectNode();
         var step2 = mapper.createObjectNode();
         var step3 = mapper.createObjectNode();
+        var step4 = mapper.createObjectNode();
 
-        if (CrewStep.STEP_1.equals(dto.getStep())) {
+        if (
+                CrewStep.STEP_1.equals(dto.getStep()) ||
+                CrewStep.STEP_2.equals(dto.getStep()) ||
+                CrewStep.STEP_3.equals(dto.getStep()) ||
+                CrewStep.STEP_4.equals(dto.getStep())
+        ) {
             validator.validate(dto, CrewCreateTypeValidation.class)
                 .forEach(violation -> types.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
             validator.validate(dto, CrewCreateStep1Validation.class)
                 .forEach(violation -> step1.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
         }
-        else if (CrewStep.STEP_2.equals(dto.getStep())) {
-            validator.validate(dto, CrewCreateTypeValidation.class)
-                .forEach(violation -> types.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
-            validator.validate(dto, CrewCreateStep1Validation.class)
-                .forEach(violation -> step1.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
+        if (
+                CrewStep.STEP_2.equals(dto.getStep()) ||
+                CrewStep.STEP_3.equals(dto.getStep()) ||
+                CrewStep.STEP_4.equals(dto.getStep())
+        ) {
             validator.validate(dto, CrewCreateStep2Validation.class)
                 .forEach(violation -> step2.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
         }
-        else if (CrewStep.STEP_3.equals(dto.getStep())) {
-            validator.validate(dto, CrewCreateTypeValidation.class)
-                .forEach(violation -> types.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
-            validator.validate(dto, CrewCreateStep1Validation.class)
-                .forEach(violation -> step1.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
-            validator.validate(dto, CrewCreateStep2Validation.class)
-                .forEach(violation -> step2.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
+        if (
+                CrewStep.STEP_3.equals(dto.getStep()) ||
+                CrewStep.STEP_4.equals(dto.getStep())
+        ) {
             validator.validate(dto, CrewCreateStep3Validation.class)
                 .forEach(violation -> step3.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
+        }
+        if (
+                CrewStep.STEP_4.equals(dto.getStep())
+        ) {
+            validator.validate(dto, CrewCreateStep4Validation.class)
+                    .forEach(violation -> step4.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
         }
 
         var errors = mapper.createObjectNode();
@@ -141,6 +156,7 @@ public class CrewListingFacade {
         if (!step1.isEmpty()) errors.putPOJO(CrewStep.STEP_1.toString(), step1);
         if (!step2.isEmpty()) errors.putPOJO(CrewStep.STEP_2.toString(), step2);
         if (!step3.isEmpty()) errors.putPOJO(CrewStep.STEP_3.toString(), step3);
+        if (!step4.isEmpty()) errors.putPOJO(CrewStep.STEP_4.toString(), step4);
         return errors;
     }
 
@@ -165,8 +181,26 @@ public class CrewListingFacade {
         // Update name
         userFacade.updateName(userId, dto.getFirstName(), dto.getLastName());
 
+        // Save company details
+        CompanyDetails company = null;
+        if (dto.getCompany() != null) {
+            CompanyDetails companyFromDB = dto.getCompany().getId() != null
+                    ? companyDetailsService.findOne(dto.getCompany().getId())
+                    : null;
+
+            if (companyFromDB == null || Status.DRAFT.equals(companyFromDB.getStatus())) {
+                // If company status is DRAFT, save company details here
+                company = TransformCompanyDetails.fromDto(dto.getCompany(), crewOld.getUsers().stream().findFirst().orElse(null));
+                company = companyDetailsService.save(company);
+            }
+            else if (Status.ACTIVE.equals(companyFromDB.getStatus())) {
+                // If company status is ACTIVE, only connect with the already existing company
+                company = TransformCompanyDetails.get(dto.getCompany().getId());
+            }
+        }
+
 		// Copy values from dto to crew
-		var crew = TransformCrew.copyFromDto(dto, crewOld);
+		var crew = TransformCrew.copyFromDto(dto, crewOld, company);
 		crew = crewService.save(crew);
 		logger.info("Update crew with id: {}", crew.getId());
 
@@ -243,6 +277,13 @@ public class CrewListingFacade {
                 .filter(qualification -> !qualification.getId().equals(id))
                 .collect(Collectors.toSet())
         );
+        crewService.save(crew);
+    }
+
+    public void addCompany(Long crewId, CompanyDetails company) {
+        Crew crew = crewService.findOne(crewId);
+        crew.setStep(CrewStep.STEP_4);
+        crew.setCompany(company);
         crewService.save(crew);
     }
 

@@ -5,6 +5,7 @@ import com.tnt.skipper.model.settings.CompanyDetails;
 import com.tnt.skipper.repository.AbstractRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -14,6 +15,7 @@ import java.util.Optional;
  */
 @Repository
 public interface CompanyDetailsRepository extends AbstractRepository<CompanyDetails> {
-    Optional<CompanyDetails> findOneByUserIdAndStatus(Long id, Status status);
-    void deleteByUserId(Long userId);
+    Optional<CompanyDetails> findOneByIdAndUserId(Long companyId, Long userId);
+    List<CompanyDetails> findAllByUserId(Long userId);
+    List<CompanyDetails> findAllByUserIdAndStatus(Long userId, Status status);
 }

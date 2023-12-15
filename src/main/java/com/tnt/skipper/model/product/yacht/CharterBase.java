@@ -16,7 +16,7 @@ import java.time.LocalTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "skp_charter_base", indexes = {
+@Table(name = "nss_charter_base", indexes = {
 //        @Index(columnList = "id", name = "yacht_id_idx"),
         @Index(columnList = "nausys_id", name = "charter_base_nausys_id_idx"),
         @Index(columnList = "location_fk", name = "charter_base_company_fk_idx"),

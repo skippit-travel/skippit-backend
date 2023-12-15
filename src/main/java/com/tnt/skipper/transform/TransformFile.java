@@ -21,6 +21,13 @@ public class TransformFile {
      */
     private TransformFile() {}
 
+    public static SkippitFile get(Long id) {
+        return SkippitFile
+                .builder()
+                .id(id)
+                .build();
+    }
+
     public static SkippitFile get(MultipartFile multipartFile, UploadType uploadType) {
         // Original content type
         SkippitFile.ContentType originalContentType = SkippitFile.ContentType.get(multipartFile.getContentType());

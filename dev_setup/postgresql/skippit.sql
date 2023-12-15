@@ -3,7 +3,7 @@
 --
 
 -- Dumped from database version 12.15
--- Dumped by pg_dump version 12.15
+-- Dumped by pg_dump version 16.1 (Ubuntu 16.1-1.pgdg22.04+1)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -16,9 +16,395 @@ SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
 
+--
+-- Name: public; Type: SCHEMA; Schema: -; Owner: -
+--
+
+-- *not* creating schema, since initdb creates it
+
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
+
+--
+-- Name: nss_charter_base; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_charter_base (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    base_manager_id bigint,
+    check_in_time timestamp(6) without time zone,
+    check_out_time timestamp(6) without time zone,
+    disabled boolean,
+    domain_id bigint,
+    latitude real,
+    longitude real,
+    secondary_base boolean,
+    company_fk bigint,
+    location_fk bigint
+);
+
+
+--
+-- Name: nss_charter_company; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_charter_company (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    address character varying(255),
+    city character varying(255),
+    company_name character varying(255),
+    email character varying(255),
+    fax character varying(255),
+    mobile character varying(255),
+    name character varying(255),
+    pac boolean,
+    phone character varying(255),
+    vatcode character varying(255),
+    web character varying(255),
+    zip character varying(255),
+    country_fk bigint
+);
+
+
+--
+-- Name: nss_country; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_country (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    code character varying(255),
+    code2 character varying(255),
+    name jsonb
+);
+
+
+--
+-- Name: nss_equipment; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_equipment (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    name jsonb,
+    equipment_category_fk bigint
+);
+
+
+--
+-- Name: nss_equipment_category; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_equipment_category (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    name jsonb
+);
+
+
+--
+-- Name: nss_extra_service; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_extra_service (
+    nausys_id bigint NOT NULL,
+    name jsonb
+);
+
+
+--
+-- Name: nss_location; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_location (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    latitude real,
+    longitude real,
+    name jsonb,
+    region_fk bigint
+);
+
+
+--
+-- Name: nss_price_measure; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_price_measure (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    name jsonb
+);
+
+
+--
+-- Name: nss_region; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_region (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    name jsonb,
+    country_fk bigint
+);
+
+
+--
+-- Name: nss_sail_type; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_sail_type (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    name jsonb
+);
+
+
+--
+-- Name: nss_season; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_season (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    default_season boolean,
+    date_from timestamp(6) without time zone,
+    season character varying(255),
+    date_to timestamp(6) without time zone,
+    company_fk bigint
+);
+
+
+--
+-- Name: nss_season_location_assoc; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_season_location_assoc (
+    location_fk bigint NOT NULL,
+    season_fk bigint NOT NULL
+);
+
+
+--
+-- Name: nss_steering_type; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_steering_type (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    name jsonb
+);
+
+
+--
+-- Name: nss_yacht; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_yacht (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    berths integer,
+    cabins integer,
+    check_in_periods jsonb,
+    draught real,
+    engine_power real,
+    fuel_tank integer,
+    genoa_type_id bigint,
+    images jsonb,
+    main_image character varying(255),
+    max_persons integer,
+    name character varying(255),
+    water_tank integer,
+    wc integer,
+    base_fk bigint,
+    company_fk bigint,
+    location_fk bigint,
+    model_fk bigint,
+    sail_type_fk bigint,
+    steering_type_fk bigint
+);
+
+
+--
+-- Name: nss_yacht_additional_equipment_price; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_yacht_additional_equipment_price (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    amount character varying(255),
+    amount_is_percentage boolean,
+    calculation_type character varying(255),
+    comment bytea,
+    condition bytea,
+    currency character varying(255),
+    max_duration integer,
+    min_duration integer,
+    minimum_price character varying(255),
+    percentage_calculation_type character varying(255),
+    quantity integer,
+    valid_for_bases jsonb,
+    equipment_fk bigint,
+    price_measure_fk bigint,
+    charter_base_fk bigint,
+    location_fk bigint,
+    season_fk bigint,
+    yacht_fk bigint
+);
+
+
+--
+-- Name: nss_yacht_builder; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_yacht_builder (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    name character varying(255)
+);
+
+
+--
+-- Name: nss_yacht_category; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_yacht_category (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    name character varying(255)
+);
+
+
+--
+-- Name: nss_yacht_equipment_assoc; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_yacht_equipment_assoc (
+    nausys_id bigint NOT NULL,
+    quantity integer,
+    equipment_fk bigint,
+    yacht_fk bigint
+);
+
+
+--
+-- Name: nss_yacht_model; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_yacht_model (
+    nausys_id bigint NOT NULL,
+    inserted_at timestamp(6) without time zone,
+    status character varying(255),
+    updated_at timestamp(6) without time zone,
+    beam real,
+    cabins integer,
+    displacement integer,
+    draught real,
+    fuel_tank integer,
+    length real,
+    name character varying(255),
+    water_tank integer,
+    wc integer,
+    builder_fk bigint,
+    category_fk bigint
+);
+
+
+--
+-- Name: nss_yacht_price; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_yacht_price (
+    nausys_id bigint NOT NULL,
+    currency character varying(255),
+    date_from timestamp(6) without time zone,
+    date_to timestamp(6) without time zone,
+    location_ids jsonb,
+    price real,
+    type character varying(255),
+    charter_base_fk bigint,
+    location_fk bigint,
+    season_fk bigint,
+    yacht_fk bigint
+);
+
+
+--
+-- Name: nss_yacht_season; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_yacht_season (
+    charter_base_fk bigint NOT NULL,
+    location_fk bigint NOT NULL,
+    season_fk bigint NOT NULL,
+    yacht_fk bigint NOT NULL
+);
+
+
+--
+-- Name: nss_yacht_service_price; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.nss_yacht_service_price (
+    nausys_id bigint NOT NULL,
+    amount character varying(255),
+    amount_is_percentage boolean,
+    calculation_type character varying(255),
+    currency character varying(255),
+    description bytea,
+    max_duration integer,
+    min_duration integer,
+    minimum_price character varying(255),
+    obligatory boolean,
+    on_request_only boolean,
+    percentage_calculation_type character varying(255),
+    valid_for_bases jsonb,
+    valied_max_pax character varying(255),
+    valied_min_pax character varying(255),
+    valied_period_from timestamp(6) without time zone,
+    valied_period_to timestamp(6) without time zone,
+    price_measure_fk bigint,
+    service_fk bigint,
+    charter_base_fk bigint,
+    location_fk bigint,
+    season_fk bigint,
+    yacht_fk bigint
+);
+
 
 --
 -- Name: skp_area; Type: TABLE; Schema: public; Owner: -
@@ -152,53 +538,6 @@ CREATE SEQUENCE public.skp_availability_seq
 
 
 --
--- Name: skp_charter_base; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.skp_charter_base (
-    nausys_id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    base_manager_id bigint,
-    check_in_time timestamp(6) without time zone,
-    check_out_time timestamp(6) without time zone,
-    disabled boolean,
-    domain_id bigint,
-    latitude real,
-    longitude real,
-    secondary_base boolean,
-    company_fk bigint,
-    location_fk bigint
-);
-
-
---
--- Name: skp_charter_company; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.skp_charter_company (
-    nausys_id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    address character varying(255),
-    city character varying(255),
-    company_name character varying(255),
-    email character varying(255),
-    fax character varying(255),
-    mobile character varying(255),
-    name character varying(255),
-    pac boolean,
-    phone character varying(255),
-    vatcode character varying(255),
-    web character varying(255),
-    zip character varying(255),
-    country_fk bigint
-);
-
-
---
 -- Name: skp_company_details; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -208,8 +547,22 @@ CREATE TABLE public.skp_company_details (
     status character varying(255),
     updated_at timestamp(6) without time zone,
     address character varying(255),
-    name character varying(255),
-    vat character varying(255),
+    address2 character varying(255),
+    brand_name character varying(255),
+    city character varying(255),
+    director_name character varying(255),
+    email character varying(255),
+    phone_dial_code character varying(255),
+    phone_raw_value character varying(255),
+    phone_value character varying(255),
+    registered_name character varying(255),
+    state character varying(255),
+    vat_code character varying(255),
+    vat_number character varying(255),
+    website character varying(255),
+    zip character varying(255),
+    country_fk bigint,
+    logo_fk bigint,
     user_fk bigint
 );
 
@@ -231,13 +584,12 @@ CREATE SEQUENCE public.skp_company_details_seq
 --
 
 CREATE TABLE public.skp_country (
-    nausys_id bigint NOT NULL,
+    id bigint NOT NULL,
     inserted_at timestamp(6) without time zone,
     status character varying(255),
     updated_at timestamp(6) without time zone,
-    code character varying(255),
-    code2 character varying(255),
-    name jsonb
+    iso character varying(255),
+    name character varying(255)
 );
 
 
@@ -254,7 +606,8 @@ CREATE TABLE public.skp_crew (
     birthday timestamp without time zone,
     phone_dial_code character varying(255),
     phone_raw_value character varying(255),
-    phone_value character varying(255)
+    phone_value character varying(255),
+    company_fk bigint
 );
 
 
@@ -284,7 +637,7 @@ CREATE TABLE public.skp_crew_language_assoc (
 
 CREATE TABLE public.skp_crew_licence_type_assoc (
     crew_fk bigint NOT NULL,
-    type character varying(255)
+    type character varying(255) NOT NULL
 );
 
 
@@ -412,43 +765,6 @@ CREATE SEQUENCE public.skp_email_translation_seq
 
 
 --
--- Name: skp_equipment; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.skp_equipment (
-    nausys_id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    name jsonb,
-    equipment_category_fk bigint
-);
-
-
---
--- Name: skp_equipment_category; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.skp_equipment_category (
-    nausys_id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    name jsonb
-);
-
-
---
--- Name: skp_extra_service; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.skp_extra_service (
-    nausys_id bigint NOT NULL,
-    name jsonb
-);
-
-
---
 -- Name: skp_file; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -538,22 +854,6 @@ CREATE SEQUENCE public.skp_licence_seq
 CREATE TABLE public.skp_licence_type_assoc (
     account_fk bigint NOT NULL,
     type character varying(255) NOT NULL
-);
-
-
---
--- Name: skp_location; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.skp_location (
-    nausys_id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    latitude real,
-    longitude real,
-    name jsonb,
-    region_fk bigint
 );
 
 
@@ -686,19 +986,6 @@ CREATE SEQUENCE public.skp_permission_seq
 
 
 --
--- Name: skp_price_measure; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.skp_price_measure (
-    nausys_id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    name jsonb
-);
-
-
---
 -- Name: skp_qualification; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -746,20 +1033,6 @@ CREATE SEQUENCE public.skp_refresh_token_seq
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
---
--- Name: skp_region; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.skp_region (
-    nausys_id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    name jsonb,
-    country_fk bigint
-);
 
 
 --
@@ -823,59 +1096,6 @@ CREATE SEQUENCE public.skp_role_seq
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
---
--- Name: skp_sail_type; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.skp_sail_type (
-    nausys_id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    name jsonb
-);
-
-
---
--- Name: skp_season; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.skp_season (
-    nausys_id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    default_season boolean,
-    date_from timestamp(6) without time zone,
-    season character varying(255),
-    date_to timestamp(6) without time zone,
-    company_fk bigint
-);
-
-
---
--- Name: skp_season_location_assoc; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.skp_season_location_assoc (
-    location_fk bigint NOT NULL,
-    season_fk bigint NOT NULL
-);
-
-
---
--- Name: skp_steering_type; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.skp_steering_type (
-    nausys_id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    name jsonb
-);
 
 
 --
@@ -988,187 +1208,179 @@ CREATE SEQUENCE public.skp_user_seq
 
 
 --
--- Name: skp_yacht; Type: TABLE; Schema: public; Owner: -
+-- Data for Name: nss_charter_base; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-CREATE TABLE public.skp_yacht (
-    nausys_id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    berths integer,
-    cabins integer,
-    check_in_periods jsonb,
-    draught real,
-    engine_power real,
-    fuel_tank integer,
-    genoa_type_id bigint,
-    images jsonb,
-    main_image character varying(255),
-    max_persons integer,
-    name character varying(255),
-    water_tank integer,
-    wc integer,
-    base_fk bigint,
-    company_fk bigint,
-    location_fk bigint,
-    model_fk bigint,
-    sail_type_fk bigint,
-    steering_type_fk bigint
-);
+COPY public.nss_charter_base (nausys_id, inserted_at, status, updated_at, base_manager_id, check_in_time, check_out_time, disabled, domain_id, latitude, longitude, secondary_base, company_fk, location_fk) FROM stdin;
+\.
 
 
 --
--- Name: skp_yacht_additional_equipment_price; Type: TABLE; Schema: public; Owner: -
+-- Data for Name: nss_charter_company; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-CREATE TABLE public.skp_yacht_additional_equipment_price (
-    nausys_id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    amount character varying(255),
-    amount_is_percentage boolean,
-    calculation_type character varying(255),
-    comment bytea,
-    condition bytea,
-    currency character varying(255),
-    max_duration integer,
-    min_duration integer,
-    minimum_price character varying(255),
-    percentage_calculation_type character varying(255),
-    quantity integer,
-    valid_for_bases jsonb,
-    equipment_fk bigint,
-    price_measure_fk bigint,
-    charter_base_fk bigint,
-    location_fk bigint,
-    season_fk bigint,
-    yacht_fk bigint
-);
+COPY public.nss_charter_company (nausys_id, inserted_at, status, updated_at, address, city, company_name, email, fax, mobile, name, pac, phone, vatcode, web, zip, country_fk) FROM stdin;
+\.
 
 
 --
--- Name: skp_yacht_builder; Type: TABLE; Schema: public; Owner: -
+-- Data for Name: nss_country; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-CREATE TABLE public.skp_yacht_builder (
-    nausys_id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    name character varying(255)
-);
+COPY public.nss_country (nausys_id, inserted_at, status, updated_at, code, code2, name) FROM stdin;
+\.
 
 
 --
--- Name: skp_yacht_category; Type: TABLE; Schema: public; Owner: -
+-- Data for Name: nss_equipment; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-CREATE TABLE public.skp_yacht_category (
-    nausys_id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    name character varying(255)
-);
+COPY public.nss_equipment (nausys_id, inserted_at, status, updated_at, name, equipment_category_fk) FROM stdin;
+\.
 
 
 --
--- Name: skp_yacht_equipment_assoc; Type: TABLE; Schema: public; Owner: -
+-- Data for Name: nss_equipment_category; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-CREATE TABLE public.skp_yacht_equipment_assoc (
-    nausys_id bigint NOT NULL,
-    quantity integer,
-    equipment_fk bigint,
-    yacht_fk bigint
-);
+COPY public.nss_equipment_category (nausys_id, inserted_at, status, updated_at, name) FROM stdin;
+\.
 
 
 --
--- Name: skp_yacht_model; Type: TABLE; Schema: public; Owner: -
+-- Data for Name: nss_extra_service; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-CREATE TABLE public.skp_yacht_model (
-    nausys_id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    beam real,
-    cabins integer,
-    displacement integer,
-    draught real,
-    fuel_tank integer,
-    length real,
-    name character varying(255),
-    water_tank integer,
-    wc integer,
-    builder_fk bigint,
-    category_fk bigint
-);
+COPY public.nss_extra_service (nausys_id, name) FROM stdin;
+\.
 
 
 --
--- Name: skp_yacht_price; Type: TABLE; Schema: public; Owner: -
+-- Data for Name: nss_location; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-CREATE TABLE public.skp_yacht_price (
-    nausys_id bigint NOT NULL,
-    currency character varying(255),
-    date_from timestamp(6) without time zone,
-    date_to timestamp(6) without time zone,
-    location_ids jsonb,
-    price real,
-    type character varying(255),
-    charter_base_fk bigint,
-    location_fk bigint,
-    season_fk bigint,
-    yacht_fk bigint
-);
+COPY public.nss_location (nausys_id, inserted_at, status, updated_at, latitude, longitude, name, region_fk) FROM stdin;
+\.
 
 
 --
--- Name: skp_yacht_season; Type: TABLE; Schema: public; Owner: -
+-- Data for Name: nss_price_measure; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-CREATE TABLE public.skp_yacht_season (
-    charter_base_fk bigint NOT NULL,
-    location_fk bigint NOT NULL,
-    season_fk bigint NOT NULL,
-    yacht_fk bigint NOT NULL
-);
+COPY public.nss_price_measure (nausys_id, inserted_at, status, updated_at, name) FROM stdin;
+\.
 
 
 --
--- Name: skp_yacht_service_price; Type: TABLE; Schema: public; Owner: -
+-- Data for Name: nss_region; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-CREATE TABLE public.skp_yacht_service_price (
-    nausys_id bigint NOT NULL,
-    amount character varying(255),
-    amount_is_percentage boolean,
-    calculation_type character varying(255),
-    currency character varying(255),
-    description bytea,
-    max_duration integer,
-    min_duration integer,
-    minimum_price character varying(255),
-    obligatory boolean,
-    on_request_only boolean,
-    percentage_calculation_type character varying(255),
-    valid_for_bases jsonb,
-    valied_max_pax character varying(255),
-    valied_min_pax character varying(255),
-    valied_period_from timestamp(6) without time zone,
-    valied_period_to timestamp(6) without time zone,
-    price_measure_fk bigint,
-    service_fk bigint,
-    charter_base_fk bigint,
-    location_fk bigint,
-    season_fk bigint,
-    yacht_fk bigint
-);
+COPY public.nss_region (nausys_id, inserted_at, status, updated_at, name, country_fk) FROM stdin;
+\.
+
+
+--
+-- Data for Name: nss_sail_type; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.nss_sail_type (nausys_id, inserted_at, status, updated_at, name) FROM stdin;
+\.
+
+
+--
+-- Data for Name: nss_season; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.nss_season (nausys_id, inserted_at, status, updated_at, default_season, date_from, season, date_to, company_fk) FROM stdin;
+\.
+
+
+--
+-- Data for Name: nss_season_location_assoc; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.nss_season_location_assoc (location_fk, season_fk) FROM stdin;
+\.
+
+
+--
+-- Data for Name: nss_steering_type; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.nss_steering_type (nausys_id, inserted_at, status, updated_at, name) FROM stdin;
+\.
+
+
+--
+-- Data for Name: nss_yacht; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.nss_yacht (nausys_id, inserted_at, status, updated_at, berths, cabins, check_in_periods, draught, engine_power, fuel_tank, genoa_type_id, images, main_image, max_persons, name, water_tank, wc, base_fk, company_fk, location_fk, model_fk, sail_type_fk, steering_type_fk) FROM stdin;
+\.
+
+
+--
+-- Data for Name: nss_yacht_additional_equipment_price; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.nss_yacht_additional_equipment_price (nausys_id, inserted_at, status, updated_at, amount, amount_is_percentage, calculation_type, comment, condition, currency, max_duration, min_duration, minimum_price, percentage_calculation_type, quantity, valid_for_bases, equipment_fk, price_measure_fk, charter_base_fk, location_fk, season_fk, yacht_fk) FROM stdin;
+\.
+
+
+--
+-- Data for Name: nss_yacht_builder; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.nss_yacht_builder (nausys_id, inserted_at, status, updated_at, name) FROM stdin;
+\.
+
+
+--
+-- Data for Name: nss_yacht_category; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.nss_yacht_category (nausys_id, inserted_at, status, updated_at, name) FROM stdin;
+\.
+
+
+--
+-- Data for Name: nss_yacht_equipment_assoc; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.nss_yacht_equipment_assoc (nausys_id, quantity, equipment_fk, yacht_fk) FROM stdin;
+\.
+
+
+--
+-- Data for Name: nss_yacht_model; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.nss_yacht_model (nausys_id, inserted_at, status, updated_at, beam, cabins, displacement, draught, fuel_tank, length, name, water_tank, wc, builder_fk, category_fk) FROM stdin;
+\.
+
+
+--
+-- Data for Name: nss_yacht_price; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.nss_yacht_price (nausys_id, currency, date_from, date_to, location_ids, price, type, charter_base_fk, location_fk, season_fk, yacht_fk) FROM stdin;
+\.
+
+
+--
+-- Data for Name: nss_yacht_season; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.nss_yacht_season (charter_base_fk, location_fk, season_fk, yacht_fk) FROM stdin;
+\.
+
+
+--
+-- Data for Name: nss_yacht_service_price; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.nss_yacht_service_price (nausys_id, amount, amount_is_percentage, calculation_type, currency, description, max_duration, min_duration, minimum_price, obligatory, on_request_only, percentage_calculation_type, valid_for_bases, valied_max_pax, valied_min_pax, valied_period_from, valied_period_to, price_measure_fk, service_fk, charter_base_fk, location_fk, season_fk, yacht_fk) FROM stdin;
+\.
 
 
 --
@@ -1335,26 +1547,10 @@ COPY public.skp_availability_period (id, inserted_at, status, updated_at, amount
 
 
 --
--- Data for Name: skp_charter_base; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_charter_base (nausys_id, inserted_at, status, updated_at, base_manager_id, check_in_time, check_out_time, disabled, domain_id, latitude, longitude, secondary_base, company_fk, location_fk) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_charter_company; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_charter_company (nausys_id, inserted_at, status, updated_at, address, city, company_name, email, fax, mobile, name, pac, phone, vatcode, web, zip, country_fk) FROM stdin;
-\.
-
-
---
 -- Data for Name: skp_company_details; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.skp_company_details (id, inserted_at, status, updated_at, address, name, vat, user_fk) FROM stdin;
+COPY public.skp_company_details (id, inserted_at, status, updated_at, address, address2, brand_name, city, director_name, email, phone_dial_code, phone_raw_value, phone_value, registered_name, state, vat_code, vat_number, website, zip, country_fk, logo_fk, user_fk) FROM stdin;
 \.
 
 
@@ -1362,7 +1558,7 @@ COPY public.skp_company_details (id, inserted_at, status, updated_at, address, n
 -- Data for Name: skp_country; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.skp_country (nausys_id, inserted_at, status, updated_at, code, code2, name) FROM stdin;
+COPY public.skp_country (id, inserted_at, status, updated_at, iso, name) FROM stdin;
 \.
 
 
@@ -1370,8 +1566,8 @@ COPY public.skp_country (nausys_id, inserted_at, status, updated_at, code, code2
 -- Data for Name: skp_crew; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.skp_crew (id, inserted_at, status, updated_at, bio, birthday, phone_dial_code, phone_raw_value, phone_value) FROM stdin;
-1	2021-10-04 19:39:01.43	DRAFT	2021-10-04 20:08:07.721	Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.	\N	+30	\N	\N
+COPY public.skp_crew (id, inserted_at, status, updated_at, bio, birthday, phone_dial_code, phone_raw_value, phone_value, company_fk) FROM stdin;
+1	2021-10-04 19:39:01.43	DRAFT	2021-10-04 20:08:07.721	Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.	\N	+30	\N	\N	\N
 \.
 
 
@@ -1459,30 +1655,6 @@ COPY public.skp_email_translation (id, inserted_at, status, updated_at, body, lo
 
 
 --
--- Data for Name: skp_equipment; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_equipment (nausys_id, inserted_at, status, updated_at, name, equipment_category_fk) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_equipment_category; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_equipment_category (nausys_id, inserted_at, status, updated_at, name) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_extra_service; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_extra_service (nausys_id, name) FROM stdin;
-\.
-
-
---
 -- Data for Name: skp_file; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -1518,14 +1690,6 @@ COPY public.skp_licence_type_assoc (account_fk, type) FROM stdin;
 
 
 --
--- Data for Name: skp_location; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_location (nausys_id, inserted_at, status, updated_at, latitude, longitude, name, region_fk) FROM stdin;
-\.
-
-
---
 -- Data for Name: skp_nausys_sync; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -1554,14 +1718,6 @@ COPY public.skp_order (id, inserted_at, status, updated_at, book_status, braintr
 --
 
 COPY public.skp_payout_option (id, inserted_at, status, updated_at, bank_name, holder_name, iban, swift, type, user_fk) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_price_measure; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_price_measure (nausys_id, inserted_at, status, updated_at, name) FROM stdin;
 \.
 
 
@@ -1605,14 +1761,6 @@ COPY public.skp_refresh_token (token, expiration, user_fk) FROM stdin;
 
 
 --
--- Data for Name: skp_region; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_region (nausys_id, inserted_at, status, updated_at, name, country_fk) FROM stdin;
-\.
-
-
---
 -- Data for Name: skp_review; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -1639,38 +1787,6 @@ COPY public.skp_role_permission_assoc (role_fk, permission) FROM stdin;
 1	ADMIN_AUTHORITY
 2	BUSINESS_AUTHORITY
 3	USER_AUTHORITY
-\.
-
-
---
--- Data for Name: skp_sail_type; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_sail_type (nausys_id, inserted_at, status, updated_at, name) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_season; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_season (nausys_id, inserted_at, status, updated_at, default_season, date_from, season, date_to, company_fk) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_season_location_assoc; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_season_location_assoc (location_fk, season_fk) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_steering_type; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_steering_type (nausys_id, inserted_at, status, updated_at, name) FROM stdin;
 \.
 
 
@@ -1725,78 +1841,6 @@ COPY public.skp_user_role_assoc (role_fk, user_fk) FROM stdin;
 1	1
 2	2
 3	3
-\.
-
-
---
--- Data for Name: skp_yacht; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_yacht (nausys_id, inserted_at, status, updated_at, berths, cabins, check_in_periods, draught, engine_power, fuel_tank, genoa_type_id, images, main_image, max_persons, name, water_tank, wc, base_fk, company_fk, location_fk, model_fk, sail_type_fk, steering_type_fk) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_yacht_additional_equipment_price; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_yacht_additional_equipment_price (nausys_id, inserted_at, status, updated_at, amount, amount_is_percentage, calculation_type, comment, condition, currency, max_duration, min_duration, minimum_price, percentage_calculation_type, quantity, valid_for_bases, equipment_fk, price_measure_fk, charter_base_fk, location_fk, season_fk, yacht_fk) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_yacht_builder; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_yacht_builder (nausys_id, inserted_at, status, updated_at, name) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_yacht_category; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_yacht_category (nausys_id, inserted_at, status, updated_at, name) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_yacht_equipment_assoc; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_yacht_equipment_assoc (nausys_id, quantity, equipment_fk, yacht_fk) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_yacht_model; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_yacht_model (nausys_id, inserted_at, status, updated_at, beam, cabins, displacement, draught, fuel_tank, length, name, water_tank, wc, builder_fk, category_fk) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_yacht_price; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_yacht_price (nausys_id, currency, date_from, date_to, location_ids, price, type, charter_base_fk, location_fk, season_fk, yacht_fk) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_yacht_season; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_yacht_season (charter_base_fk, location_fk, season_fk, yacht_fk) FROM stdin;
-\.
-
-
---
--- Data for Name: skp_yacht_service_price; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_yacht_service_price (nausys_id, amount, amount_is_percentage, calculation_type, currency, description, max_duration, min_duration, minimum_price, obligatory, on_request_only, percentage_calculation_type, valid_for_bases, valied_max_pax, valied_min_pax, valied_period_from, valied_period_to, price_measure_fk, service_fk, charter_base_fk, location_fk, season_fk, yacht_fk) FROM stdin;
 \.
 
 
@@ -1976,6 +2020,182 @@ SELECT pg_catalog.setval('public.skp_user_seq', 3, true);
 
 
 --
+-- Name: nss_charter_base nss_charter_base_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_charter_base
+    ADD CONSTRAINT nss_charter_base_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_charter_company nss_charter_company_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_charter_company
+    ADD CONSTRAINT nss_charter_company_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_country nss_country_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_country
+    ADD CONSTRAINT nss_country_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_equipment_category nss_equipment_category_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_equipment_category
+    ADD CONSTRAINT nss_equipment_category_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_equipment nss_equipment_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_equipment
+    ADD CONSTRAINT nss_equipment_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_extra_service nss_extra_service_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_extra_service
+    ADD CONSTRAINT nss_extra_service_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_location nss_location_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_location
+    ADD CONSTRAINT nss_location_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_price_measure nss_price_measure_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_price_measure
+    ADD CONSTRAINT nss_price_measure_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_region nss_region_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_region
+    ADD CONSTRAINT nss_region_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_sail_type nss_sail_type_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_sail_type
+    ADD CONSTRAINT nss_sail_type_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_season_location_assoc nss_season_location_assoc_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_season_location_assoc
+    ADD CONSTRAINT nss_season_location_assoc_pkey PRIMARY KEY (location_fk, season_fk);
+
+
+--
+-- Name: nss_season nss_season_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_season
+    ADD CONSTRAINT nss_season_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_steering_type nss_steering_type_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_steering_type
+    ADD CONSTRAINT nss_steering_type_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_yacht_additional_equipment_price nss_yacht_additional_equipment_price_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_yacht_additional_equipment_price
+    ADD CONSTRAINT nss_yacht_additional_equipment_price_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_yacht_builder nss_yacht_builder_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_yacht_builder
+    ADD CONSTRAINT nss_yacht_builder_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_yacht_category nss_yacht_category_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_yacht_category
+    ADD CONSTRAINT nss_yacht_category_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_yacht_equipment_assoc nss_yacht_equipment_assoc_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_yacht_equipment_assoc
+    ADD CONSTRAINT nss_yacht_equipment_assoc_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_yacht_model nss_yacht_model_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_yacht_model
+    ADD CONSTRAINT nss_yacht_model_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_yacht nss_yacht_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_yacht
+    ADD CONSTRAINT nss_yacht_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_yacht_price nss_yacht_price_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_yacht_price
+    ADD CONSTRAINT nss_yacht_price_pkey PRIMARY KEY (nausys_id);
+
+
+--
+-- Name: nss_yacht_season nss_yacht_season_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_yacht_season
+    ADD CONSTRAINT nss_yacht_season_pkey PRIMARY KEY (charter_base_fk, location_fk, season_fk, yacht_fk);
+
+
+--
+-- Name: nss_yacht_service_price nss_yacht_service_price_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_yacht_service_price
+    ADD CONSTRAINT nss_yacht_service_price_pkey PRIMARY KEY (nausys_id);
+
+
+--
 -- Name: skp_area_group skp_area_group_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2016,22 +2236,6 @@ ALTER TABLE ONLY public.skp_availability
 
 
 --
--- Name: skp_charter_base skp_charter_base_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_charter_base
-    ADD CONSTRAINT skp_charter_base_pkey PRIMARY KEY (nausys_id);
-
-
---
--- Name: skp_charter_company skp_charter_company_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_charter_company
-    ADD CONSTRAINT skp_charter_company_pkey PRIMARY KEY (nausys_id);
-
-
---
 -- Name: skp_company_details skp_company_details_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2044,7 +2248,7 @@ ALTER TABLE ONLY public.skp_company_details
 --
 
 ALTER TABLE ONLY public.skp_country
-    ADD CONSTRAINT skp_country_pkey PRIMARY KEY (nausys_id);
+    ADD CONSTRAINT skp_country_pkey PRIMARY KEY (id);
 
 
 --
@@ -2068,7 +2272,7 @@ ALTER TABLE ONLY public.skp_crew_language_assoc
 --
 
 ALTER TABLE ONLY public.skp_crew_licence_type_assoc
-    ADD CONSTRAINT skp_crew_licence_type_assoc_pkey PRIMARY KEY (crew_fk);
+    ADD CONSTRAINT skp_crew_licence_type_assoc_pkey PRIMARY KEY (crew_fk, type);
 
 
 --
@@ -2128,30 +2332,6 @@ ALTER TABLE ONLY public.skp_email_translation
 
 
 --
--- Name: skp_equipment_category skp_equipment_category_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_equipment_category
-    ADD CONSTRAINT skp_equipment_category_pkey PRIMARY KEY (nausys_id);
-
-
---
--- Name: skp_equipment skp_equipment_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_equipment
-    ADD CONSTRAINT skp_equipment_pkey PRIMARY KEY (nausys_id);
-
-
---
--- Name: skp_extra_service skp_extra_service_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_extra_service
-    ADD CONSTRAINT skp_extra_service_pkey PRIMARY KEY (nausys_id);
-
-
---
 -- Name: skp_file skp_file_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2181,14 +2361,6 @@ ALTER TABLE ONLY public.skp_language
 
 ALTER TABLE ONLY public.skp_licence_type_assoc
     ADD CONSTRAINT skp_licence_type_assoc_pkey PRIMARY KEY (account_fk, type);
-
-
---
--- Name: skp_location skp_location_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_location
-    ADD CONSTRAINT skp_location_pkey PRIMARY KEY (nausys_id);
 
 
 --
@@ -2232,14 +2404,6 @@ ALTER TABLE ONLY public.skp_payout_option
 
 
 --
--- Name: skp_price_measure skp_price_measure_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_price_measure
-    ADD CONSTRAINT skp_price_measure_pkey PRIMARY KEY (nausys_id);
-
-
---
 -- Name: skp_qualification skp_qualification_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2253,14 +2417,6 @@ ALTER TABLE ONLY public.skp_qualification
 
 ALTER TABLE ONLY public.skp_refresh_token
     ADD CONSTRAINT skp_refresh_token_pkey PRIMARY KEY (token);
-
-
---
--- Name: skp_region skp_region_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_region
-    ADD CONSTRAINT skp_region_pkey PRIMARY KEY (nausys_id);
 
 
 --
@@ -2285,38 +2441,6 @@ ALTER TABLE ONLY public.skp_role_permission_assoc
 
 ALTER TABLE ONLY public.skp_role
     ADD CONSTRAINT skp_role_pkey PRIMARY KEY (id);
-
-
---
--- Name: skp_sail_type skp_sail_type_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_sail_type
-    ADD CONSTRAINT skp_sail_type_pkey PRIMARY KEY (nausys_id);
-
-
---
--- Name: skp_season_location_assoc skp_season_location_assoc_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_season_location_assoc
-    ADD CONSTRAINT skp_season_location_assoc_pkey PRIMARY KEY (location_fk, season_fk);
-
-
---
--- Name: skp_season skp_season_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_season
-    ADD CONSTRAINT skp_season_pkey PRIMARY KEY (nausys_id);
-
-
---
--- Name: skp_steering_type skp_steering_type_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_steering_type
-    ADD CONSTRAINT skp_steering_type_pkey PRIMARY KEY (nausys_id);
 
 
 --
@@ -2357,78 +2481,6 @@ ALTER TABLE ONLY public.skp_user
 
 ALTER TABLE ONLY public.skp_user_role_assoc
     ADD CONSTRAINT skp_user_role_assoc_pkey PRIMARY KEY (user_fk, role_fk);
-
-
---
--- Name: skp_yacht_additional_equipment_price skp_yacht_additional_equipment_price_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_yacht_additional_equipment_price
-    ADD CONSTRAINT skp_yacht_additional_equipment_price_pkey PRIMARY KEY (nausys_id);
-
-
---
--- Name: skp_yacht_builder skp_yacht_builder_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_yacht_builder
-    ADD CONSTRAINT skp_yacht_builder_pkey PRIMARY KEY (nausys_id);
-
-
---
--- Name: skp_yacht_category skp_yacht_category_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_yacht_category
-    ADD CONSTRAINT skp_yacht_category_pkey PRIMARY KEY (nausys_id);
-
-
---
--- Name: skp_yacht_equipment_assoc skp_yacht_equipment_assoc_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_yacht_equipment_assoc
-    ADD CONSTRAINT skp_yacht_equipment_assoc_pkey PRIMARY KEY (nausys_id);
-
-
---
--- Name: skp_yacht_model skp_yacht_model_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_yacht_model
-    ADD CONSTRAINT skp_yacht_model_pkey PRIMARY KEY (nausys_id);
-
-
---
--- Name: skp_yacht skp_yacht_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_yacht
-    ADD CONSTRAINT skp_yacht_pkey PRIMARY KEY (nausys_id);
-
-
---
--- Name: skp_yacht_price skp_yacht_price_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_yacht_price
-    ADD CONSTRAINT skp_yacht_price_pkey PRIMARY KEY (nausys_id);
-
-
---
--- Name: skp_yacht_season skp_yacht_season_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_yacht_season
-    ADD CONSTRAINT skp_yacht_season_pkey PRIMARY KEY (charter_base_fk, location_fk, season_fk, yacht_fk);
-
-
---
--- Name: skp_yacht_service_price skp_yacht_service_price_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_yacht_service_price
-    ADD CONSTRAINT skp_yacht_service_price_pkey PRIMARY KEY (nausys_id);
 
 
 --
@@ -2514,28 +2566,35 @@ CREATE INDEX availability_period_id_idx ON public.skp_availability_period USING 
 -- Name: charter_base_company_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX charter_base_company_fk_idx ON public.skp_charter_base USING btree (location_fk, company_fk);
+CREATE INDEX charter_base_company_fk_idx ON public.nss_charter_base USING btree (location_fk, company_fk);
 
 
 --
 -- Name: charter_base_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX charter_base_nausys_id_idx ON public.skp_charter_base USING btree (nausys_id);
+CREATE INDEX charter_base_nausys_id_idx ON public.nss_charter_base USING btree (nausys_id);
 
 
 --
 -- Name: charter_company_country_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX charter_company_country_fk_idx ON public.skp_charter_company USING btree (country_fk);
+CREATE INDEX charter_company_country_fk_idx ON public.nss_charter_company USING btree (country_fk);
 
 
 --
 -- Name: charter_company_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX charter_company_nausys_id_idx ON public.skp_charter_company USING btree (nausys_id);
+CREATE INDEX charter_company_nausys_id_idx ON public.nss_charter_company USING btree (nausys_id);
+
+
+--
+-- Name: company_details_country_fk_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX company_details_country_fk_idx ON public.skp_company_details USING btree (country_fk);
 
 
 --
@@ -2546,10 +2605,31 @@ CREATE INDEX company_details_id_idx ON public.skp_company_details USING btree (i
 
 
 --
+-- Name: company_details_logo_fk_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX company_details_logo_fk_idx ON public.skp_company_details USING btree (logo_fk);
+
+
+--
+-- Name: company_details_user_fk_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX company_details_user_fk_idx ON public.skp_company_details USING btree (user_fk);
+
+
+--
+-- Name: country_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX country_id_idx ON public.skp_country USING btree (id);
+
+
+--
 -- Name: country_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX country_nausys_id_idx ON public.skp_country USING btree (nausys_id);
+CREATE INDEX country_nausys_id_idx ON public.nss_country USING btree (nausys_id);
 
 
 --
@@ -2710,21 +2790,21 @@ CREATE INDEX email_translation_id_idx ON public.skp_email_translation USING btre
 -- Name: equipment_category_nausysid_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX equipment_category_nausysid_idx ON public.skp_equipment_category USING btree (nausys_id);
+CREATE INDEX equipment_category_nausysid_idx ON public.nss_equipment_category USING btree (nausys_id);
 
 
 --
 -- Name: equipment_nausysid_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX equipment_nausysid_idx ON public.skp_equipment USING btree (nausys_id);
+CREATE INDEX equipment_nausysid_idx ON public.nss_equipment USING btree (nausys_id);
 
 
 --
 -- Name: extra_service_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX extra_service_nausys_id_idx ON public.skp_extra_service USING btree (nausys_id);
+CREATE INDEX extra_service_nausys_id_idx ON public.nss_extra_service USING btree (nausys_id);
 
 
 --
@@ -2780,14 +2860,14 @@ CREATE INDEX language_id_idx ON public.skp_language USING btree (id);
 -- Name: location_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX location_nausys_id_idx ON public.skp_location USING btree (nausys_id);
+CREATE INDEX location_nausys_id_idx ON public.nss_location USING btree (nausys_id);
 
 
 --
 -- Name: location_region_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX location_region_fk_idx ON public.skp_location USING btree (region_fk);
+CREATE INDEX location_region_fk_idx ON public.nss_location USING btree (region_fk);
 
 
 --
@@ -2829,7 +2909,7 @@ CREATE INDEX payout_option_id_idx ON public.skp_payout_option USING btree (id);
 -- Name: price_measure_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX price_measure_nausys_id_idx ON public.skp_price_measure USING btree (nausys_id);
+CREATE INDEX price_measure_nausys_id_idx ON public.nss_price_measure USING btree (nausys_id);
 
 
 --
@@ -2857,14 +2937,14 @@ CREATE INDEX refresh_token_user_fk_idx ON public.skp_refresh_token USING btree (
 -- Name: region_country_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX region_country_fk_idx ON public.skp_region USING btree (country_fk);
+CREATE INDEX region_country_fk_idx ON public.nss_region USING btree (country_fk);
 
 
 --
 -- Name: region_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX region_nausys_id_idx ON public.skp_region USING btree (nausys_id);
+CREATE INDEX region_nausys_id_idx ON public.nss_region USING btree (nausys_id);
 
 
 --
@@ -2906,42 +2986,42 @@ CREATE INDEX role_permission_assoc_role_fk_idx ON public.skp_role_permission_ass
 -- Name: sail_type_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX sail_type_nausys_id_idx ON public.skp_sail_type USING btree (nausys_id);
+CREATE INDEX sail_type_nausys_id_idx ON public.nss_sail_type USING btree (nausys_id);
 
 
 --
 -- Name: season_company_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX season_company_fk_idx ON public.skp_season USING btree (company_fk);
+CREATE INDEX season_company_fk_idx ON public.nss_season USING btree (company_fk);
 
 
 --
 -- Name: season_location_assoc_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX season_location_assoc_idx ON public.skp_season_location_assoc USING btree (season_fk, location_fk);
+CREATE INDEX season_location_assoc_idx ON public.nss_season_location_assoc USING btree (season_fk, location_fk);
 
 
 --
 -- Name: season_location_assoc_location_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX season_location_assoc_location_fk_idx ON public.skp_season_location_assoc USING btree (location_fk);
+CREATE INDEX season_location_assoc_location_fk_idx ON public.nss_season_location_assoc USING btree (location_fk);
 
 
 --
 -- Name: season_location_assoc_season_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX season_location_assoc_season_fk_idx ON public.skp_season_location_assoc USING btree (season_fk);
+CREATE INDEX season_location_assoc_season_fk_idx ON public.nss_season_location_assoc USING btree (season_fk);
 
 
 --
 -- Name: season_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX season_nausys_id_idx ON public.skp_season USING btree (nausys_id);
+CREATE INDEX season_nausys_id_idx ON public.nss_season USING btree (nausys_id);
 
 
 --
@@ -2955,7 +3035,7 @@ CREATE INDEX skp_newsletter_id_idx ON public.skp_newsletter USING btree (id);
 -- Name: steering_type_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX steering_type_nausys_id_idx ON public.skp_steering_type USING btree (nausys_id);
+CREATE INDEX steering_type_nausys_id_idx ON public.nss_steering_type USING btree (nausys_id);
 
 
 --
@@ -3032,196 +3112,196 @@ CREATE INDEX user_role_assoc_user_fk_idx ON public.skp_user_role_assoc USING btr
 -- Name: yacht_additional_equipment_price_equipment_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_additional_equipment_price_equipment_fk_idx ON public.skp_yacht_additional_equipment_price USING btree (equipment_fk);
+CREATE INDEX yacht_additional_equipment_price_equipment_fk_idx ON public.nss_yacht_additional_equipment_price USING btree (equipment_fk);
 
 
 --
 -- Name: yacht_additional_equipment_price_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_additional_equipment_price_nausys_id_idx ON public.skp_yacht_additional_equipment_price USING btree (nausys_id);
+CREATE INDEX yacht_additional_equipment_price_nausys_id_idx ON public.nss_yacht_additional_equipment_price USING btree (nausys_id);
 
 
 --
 -- Name: yacht_additional_equipment_price_price_measure_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_additional_equipment_price_price_measure_fk_idx ON public.skp_yacht_additional_equipment_price USING btree (price_measure_fk);
+CREATE INDEX yacht_additional_equipment_price_price_measure_fk_idx ON public.nss_yacht_additional_equipment_price USING btree (price_measure_fk);
 
 
 --
 -- Name: yacht_additional_equipment_price_yacht_season_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_additional_equipment_price_yacht_season_idx ON public.skp_yacht_additional_equipment_price USING btree (yacht_fk, season_fk, charter_base_fk, location_fk);
+CREATE INDEX yacht_additional_equipment_price_yacht_season_idx ON public.nss_yacht_additional_equipment_price USING btree (yacht_fk, season_fk, charter_base_fk, location_fk);
 
 
 --
 -- Name: yacht_base_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_base_fk_idx ON public.skp_yacht USING btree (base_fk);
+CREATE INDEX yacht_base_fk_idx ON public.nss_yacht USING btree (base_fk);
 
 
 --
 -- Name: yacht_builder_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_builder_nausys_id_idx ON public.skp_yacht_builder USING btree (nausys_id);
+CREATE INDEX yacht_builder_nausys_id_idx ON public.nss_yacht_builder USING btree (nausys_id);
 
 
 --
 -- Name: yacht_category_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_category_nausys_id_idx ON public.skp_yacht_category USING btree (nausys_id);
+CREATE INDEX yacht_category_nausys_id_idx ON public.nss_yacht_category USING btree (nausys_id);
 
 
 --
 -- Name: yacht_company_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_company_fk_idx ON public.skp_yacht USING btree (company_fk);
+CREATE INDEX yacht_company_fk_idx ON public.nss_yacht USING btree (company_fk);
 
 
 --
 -- Name: yacht_equipment_assoc_equipment_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_equipment_assoc_equipment_fk_idx ON public.skp_yacht_equipment_assoc USING btree (equipment_fk);
+CREATE INDEX yacht_equipment_assoc_equipment_fk_idx ON public.nss_yacht_equipment_assoc USING btree (equipment_fk);
 
 
 --
 -- Name: yacht_equipment_assoc_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_equipment_assoc_nausys_id_idx ON public.skp_yacht_equipment_assoc USING btree (nausys_id);
+CREATE INDEX yacht_equipment_assoc_nausys_id_idx ON public.nss_yacht_equipment_assoc USING btree (nausys_id);
 
 
 --
 -- Name: yacht_equipment_assoc_yacht_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_equipment_assoc_yacht_fk_idx ON public.skp_yacht_equipment_assoc USING btree (yacht_fk);
+CREATE INDEX yacht_equipment_assoc_yacht_fk_idx ON public.nss_yacht_equipment_assoc USING btree (yacht_fk);
 
 
 --
 -- Name: yacht_location_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_location_fk_idx ON public.skp_yacht USING btree (location_fk);
+CREATE INDEX yacht_location_fk_idx ON public.nss_yacht USING btree (location_fk);
 
 
 --
 -- Name: yacht_model_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_model_fk_idx ON public.skp_yacht USING btree (model_fk);
+CREATE INDEX yacht_model_fk_idx ON public.nss_yacht USING btree (model_fk);
 
 
 --
 -- Name: yacht_model_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_model_nausys_id_idx ON public.skp_yacht_model USING btree (nausys_id);
+CREATE INDEX yacht_model_nausys_id_idx ON public.nss_yacht_model USING btree (nausys_id);
 
 
 --
 -- Name: yacht_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_nausys_id_idx ON public.skp_yacht USING btree (nausys_id);
+CREATE INDEX yacht_nausys_id_idx ON public.nss_yacht USING btree (nausys_id);
 
 
 --
 -- Name: yacht_price_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_price_nausys_id_idx ON public.skp_yacht_price USING btree (nausys_id);
+CREATE INDEX yacht_price_nausys_id_idx ON public.nss_yacht_price USING btree (nausys_id);
 
 
 --
 -- Name: yacht_price_yacht_season_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_price_yacht_season_idx ON public.skp_yacht_price USING btree (yacht_fk, season_fk, charter_base_fk, location_fk);
+CREATE INDEX yacht_price_yacht_season_idx ON public.nss_yacht_price USING btree (yacht_fk, season_fk, charter_base_fk, location_fk);
 
 
 --
 -- Name: yacht_sail_type_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_sail_type_fk_idx ON public.skp_yacht USING btree (sail_type_fk);
+CREATE INDEX yacht_sail_type_fk_idx ON public.nss_yacht USING btree (sail_type_fk);
 
 
 --
 -- Name: yacht_season_charter_base_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_season_charter_base_fk_idx ON public.skp_yacht_season USING btree (charter_base_fk);
+CREATE INDEX yacht_season_charter_base_fk_idx ON public.nss_yacht_season USING btree (charter_base_fk);
 
 
 --
 -- Name: yacht_season_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_season_idx ON public.skp_yacht_season USING btree (yacht_fk, season_fk, charter_base_fk, location_fk);
+CREATE INDEX yacht_season_idx ON public.nss_yacht_season USING btree (yacht_fk, season_fk, charter_base_fk, location_fk);
 
 
 --
 -- Name: yacht_season_location_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_season_location_fk_idx ON public.skp_yacht_season USING btree (location_fk);
+CREATE INDEX yacht_season_location_fk_idx ON public.nss_yacht_season USING btree (location_fk);
 
 
 --
 -- Name: yacht_season_season_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_season_season_fk_idx ON public.skp_yacht_season USING btree (season_fk);
+CREATE INDEX yacht_season_season_fk_idx ON public.nss_yacht_season USING btree (season_fk);
 
 
 --
 -- Name: yacht_season_yacht_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_season_yacht_fk_idx ON public.skp_yacht_season USING btree (yacht_fk);
+CREATE INDEX yacht_season_yacht_fk_idx ON public.nss_yacht_season USING btree (yacht_fk);
 
 
 --
 -- Name: yacht_service_price_nausys_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_service_price_nausys_id_idx ON public.skp_yacht_service_price USING btree (nausys_id);
+CREATE INDEX yacht_service_price_nausys_id_idx ON public.nss_yacht_service_price USING btree (nausys_id);
 
 
 --
 -- Name: yacht_service_price_price_measure_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_service_price_price_measure_fk_idx ON public.skp_yacht_service_price USING btree (price_measure_fk);
+CREATE INDEX yacht_service_price_price_measure_fk_idx ON public.nss_yacht_service_price USING btree (price_measure_fk);
 
 
 --
 -- Name: yacht_service_price_service_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_service_price_service_fk_idx ON public.skp_yacht_service_price USING btree (service_fk);
+CREATE INDEX yacht_service_price_service_fk_idx ON public.nss_yacht_service_price USING btree (service_fk);
 
 
 --
 -- Name: yacht_service_price_yacht_season_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_service_price_yacht_season_idx ON public.skp_yacht_service_price USING btree (yacht_fk, season_fk, charter_base_fk, location_fk);
+CREATE INDEX yacht_service_price_yacht_season_idx ON public.nss_yacht_service_price USING btree (yacht_fk, season_fk, charter_base_fk, location_fk);
 
 
 --
 -- Name: yacht_steering_type_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX yacht_steering_type_fk_idx ON public.skp_yacht USING btree (steering_type_fk);
+CREATE INDEX yacht_steering_type_fk_idx ON public.nss_yacht USING btree (steering_type_fk);
 
 
 --
@@ -3233,35 +3313,43 @@ ALTER TABLE ONLY public.skp_crew_language_assoc
 
 
 --
--- Name: skp_yacht fk2j8c4x10f1817fldet00o60c0; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: skp_company_details fk1rj8wjdj7y5wnui2d8wrdd3v9; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht
-    ADD CONSTRAINT fk2j8c4x10f1817fldet00o60c0 FOREIGN KEY (sail_type_fk) REFERENCES public.skp_sail_type(nausys_id);
-
-
---
--- Name: skp_yacht_service_price fk2oivdllomonslv0rtlx85orye; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_yacht_service_price
-    ADD CONSTRAINT fk2oivdllomonslv0rtlx85orye FOREIGN KEY (charter_base_fk, location_fk, season_fk, yacht_fk) REFERENCES public.skp_yacht_season(charter_base_fk, location_fk, season_fk, yacht_fk);
+ALTER TABLE ONLY public.skp_company_details
+    ADD CONSTRAINT fk1rj8wjdj7y5wnui2d8wrdd3v9 FOREIGN KEY (user_fk) REFERENCES public.skp_user(id);
 
 
 --
--- Name: skp_charter_base fk2rycm2epf1re64vjk7cf2syvk; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht fk2j8c4x10f1817fldet00o60c0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_charter_base
-    ADD CONSTRAINT fk2rycm2epf1re64vjk7cf2syvk FOREIGN KEY (company_fk) REFERENCES public.skp_charter_company(nausys_id);
+ALTER TABLE ONLY public.nss_yacht
+    ADD CONSTRAINT fk2j8c4x10f1817fldet00o60c0 FOREIGN KEY (sail_type_fk) REFERENCES public.nss_sail_type(nausys_id);
 
 
 --
--- Name: skp_yacht_additional_equipment_price fk3avnp8uni9nysxtfhymi60s54; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht_service_price fk2oivdllomonslv0rtlx85orye; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht_additional_equipment_price
-    ADD CONSTRAINT fk3avnp8uni9nysxtfhymi60s54 FOREIGN KEY (charter_base_fk, location_fk, season_fk, yacht_fk) REFERENCES public.skp_yacht_season(charter_base_fk, location_fk, season_fk, yacht_fk);
+ALTER TABLE ONLY public.nss_yacht_service_price
+    ADD CONSTRAINT fk2oivdllomonslv0rtlx85orye FOREIGN KEY (charter_base_fk, location_fk, season_fk, yacht_fk) REFERENCES public.nss_yacht_season(charter_base_fk, location_fk, season_fk, yacht_fk);
+
+
+--
+-- Name: nss_charter_base fk2rycm2epf1re64vjk7cf2syvk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_charter_base
+    ADD CONSTRAINT fk2rycm2epf1re64vjk7cf2syvk FOREIGN KEY (company_fk) REFERENCES public.nss_charter_company(nausys_id);
+
+
+--
+-- Name: nss_yacht_additional_equipment_price fk3avnp8uni9nysxtfhymi60s54; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_yacht_additional_equipment_price
+    ADD CONSTRAINT fk3avnp8uni9nysxtfhymi60s54 FOREIGN KEY (charter_base_fk, location_fk, season_fk, yacht_fk) REFERENCES public.nss_yacht_season(charter_base_fk, location_fk, season_fk, yacht_fk);
 
 
 --
@@ -3273,35 +3361,51 @@ ALTER TABLE ONLY public.skp_availability_period
 
 
 --
--- Name: skp_yacht_price fk3jodkje3972aow8hrk7ynefsb; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht_price fk3jodkje3972aow8hrk7ynefsb; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht_price
-    ADD CONSTRAINT fk3jodkje3972aow8hrk7ynefsb FOREIGN KEY (charter_base_fk, location_fk, season_fk, yacht_fk) REFERENCES public.skp_yacht_season(charter_base_fk, location_fk, season_fk, yacht_fk);
-
-
---
--- Name: skp_yacht fk4fpmerkyp96rxoahvqeaftcfu; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_yacht
-    ADD CONSTRAINT fk4fpmerkyp96rxoahvqeaftcfu FOREIGN KEY (company_fk) REFERENCES public.skp_charter_company(nausys_id);
+ALTER TABLE ONLY public.nss_yacht_price
+    ADD CONSTRAINT fk3jodkje3972aow8hrk7ynefsb FOREIGN KEY (charter_base_fk, location_fk, season_fk, yacht_fk) REFERENCES public.nss_yacht_season(charter_base_fk, location_fk, season_fk, yacht_fk);
 
 
 --
--- Name: skp_charter_company fk4h37cipgm52ylh3w0gbabm8id; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: skp_crew fk3rkt2f8x0d94ovt6cdxog9a37; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_charter_company
-    ADD CONSTRAINT fk4h37cipgm52ylh3w0gbabm8id FOREIGN KEY (country_fk) REFERENCES public.skp_country(nausys_id);
+ALTER TABLE ONLY public.skp_crew
+    ADD CONSTRAINT fk3rkt2f8x0d94ovt6cdxog9a37 FOREIGN KEY (company_fk) REFERENCES public.skp_company_details(id);
 
 
 --
--- Name: skp_charter_base fk4oedqt9c9w1bd4m0tglxur3pl; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: skp_company_details fk43apyffw2puem5te2jxnbbsxl; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_charter_base
-    ADD CONSTRAINT fk4oedqt9c9w1bd4m0tglxur3pl FOREIGN KEY (location_fk) REFERENCES public.skp_location(nausys_id);
+ALTER TABLE ONLY public.skp_company_details
+    ADD CONSTRAINT fk43apyffw2puem5te2jxnbbsxl FOREIGN KEY (country_fk) REFERENCES public.skp_country(id);
+
+
+--
+-- Name: nss_yacht fk4fpmerkyp96rxoahvqeaftcfu; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_yacht
+    ADD CONSTRAINT fk4fpmerkyp96rxoahvqeaftcfu FOREIGN KEY (company_fk) REFERENCES public.nss_charter_company(nausys_id);
+
+
+--
+-- Name: nss_charter_company fk4h37cipgm52ylh3w0gbabm8id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_charter_company
+    ADD CONSTRAINT fk4h37cipgm52ylh3w0gbabm8id FOREIGN KEY (country_fk) REFERENCES public.nss_country(nausys_id);
+
+
+--
+-- Name: nss_charter_base fk4oedqt9c9w1bd4m0tglxur3pl; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_charter_base
+    ADD CONSTRAINT fk4oedqt9c9w1bd4m0tglxur3pl FOREIGN KEY (location_fk) REFERENCES public.nss_location(nausys_id);
 
 
 --
@@ -3313,19 +3417,27 @@ ALTER TABLE ONLY public.skp_crew_tag_assoc
 
 
 --
--- Name: skp_season fk68edh1h3eulfm7hmjmj2udvdb; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: skp_company_details fk5wh4m8a2paq1dho8iufpw1fec; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_season
-    ADD CONSTRAINT fk68edh1h3eulfm7hmjmj2udvdb FOREIGN KEY (company_fk) REFERENCES public.skp_charter_company(nausys_id);
+ALTER TABLE ONLY public.skp_company_details
+    ADD CONSTRAINT fk5wh4m8a2paq1dho8iufpw1fec FOREIGN KEY (logo_fk) REFERENCES public.skp_file(id);
 
 
 --
--- Name: skp_yacht_additional_equipment_price fk6f1jlplekevdlge1yjrbnxdyw; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_season fk68edh1h3eulfm7hmjmj2udvdb; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht_additional_equipment_price
-    ADD CONSTRAINT fk6f1jlplekevdlge1yjrbnxdyw FOREIGN KEY (equipment_fk) REFERENCES public.skp_equipment(nausys_id);
+ALTER TABLE ONLY public.nss_season
+    ADD CONSTRAINT fk68edh1h3eulfm7hmjmj2udvdb FOREIGN KEY (company_fk) REFERENCES public.nss_charter_company(nausys_id);
+
+
+--
+-- Name: nss_yacht_additional_equipment_price fk6f1jlplekevdlge1yjrbnxdyw; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_yacht_additional_equipment_price
+    ADD CONSTRAINT fk6f1jlplekevdlge1yjrbnxdyw FOREIGN KEY (equipment_fk) REFERENCES public.nss_equipment(nausys_id);
 
 
 --
@@ -3369,27 +3481,27 @@ ALTER TABLE ONLY public.skp_crew_area_group_assoc
 
 
 --
--- Name: skp_yacht_equipment_assoc fk87mqgv75w3bfp0je2dyywou52; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht_equipment_assoc fk87mqgv75w3bfp0je2dyywou52; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht_equipment_assoc
-    ADD CONSTRAINT fk87mqgv75w3bfp0je2dyywou52 FOREIGN KEY (yacht_fk) REFERENCES public.skp_yacht(nausys_id);
-
-
---
--- Name: skp_equipment fk8em7uea2hqqhurjm1dopulh05; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_equipment
-    ADD CONSTRAINT fk8em7uea2hqqhurjm1dopulh05 FOREIGN KEY (equipment_category_fk) REFERENCES public.skp_equipment_category(nausys_id);
+ALTER TABLE ONLY public.nss_yacht_equipment_assoc
+    ADD CONSTRAINT fk87mqgv75w3bfp0je2dyywou52 FOREIGN KEY (yacht_fk) REFERENCES public.nss_yacht(nausys_id);
 
 
 --
--- Name: skp_yacht_season fk8m4jhgxi565teaqve781u5fqp; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_equipment fk8em7uea2hqqhurjm1dopulh05; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht_season
-    ADD CONSTRAINT fk8m4jhgxi565teaqve781u5fqp FOREIGN KEY (yacht_fk) REFERENCES public.skp_yacht(nausys_id);
+ALTER TABLE ONLY public.nss_equipment
+    ADD CONSTRAINT fk8em7uea2hqqhurjm1dopulh05 FOREIGN KEY (equipment_category_fk) REFERENCES public.nss_equipment_category(nausys_id);
+
+
+--
+-- Name: nss_yacht_season fk8m4jhgxi565teaqve781u5fqp; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_yacht_season
+    ADD CONSTRAINT fk8m4jhgxi565teaqve781u5fqp FOREIGN KEY (yacht_fk) REFERENCES public.nss_yacht(nausys_id);
 
 
 --
@@ -3401,11 +3513,11 @@ ALTER TABLE ONLY public.skp_file_user_assoc
 
 
 --
--- Name: skp_yacht_season fk8nvqotlicb3t5nt9iy8mhjheg; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht_season fk8nvqotlicb3t5nt9iy8mhjheg; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht_season
-    ADD CONSTRAINT fk8nvqotlicb3t5nt9iy8mhjheg FOREIGN KEY (season_fk) REFERENCES public.skp_season(nausys_id);
+ALTER TABLE ONLY public.nss_yacht_season
+    ADD CONSTRAINT fk8nvqotlicb3t5nt9iy8mhjheg FOREIGN KEY (season_fk) REFERENCES public.nss_season(nausys_id);
 
 
 --
@@ -3417,11 +3529,11 @@ ALTER TABLE ONLY public.skp_crew_review_assoc
 
 
 --
--- Name: skp_season_location_assoc fk9mw3xgkcldcsfn64ojds4w8u0; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_season_location_assoc fk9mw3xgkcldcsfn64ojds4w8u0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_season_location_assoc
-    ADD CONSTRAINT fk9mw3xgkcldcsfn64ojds4w8u0 FOREIGN KEY (season_fk) REFERENCES public.skp_season(nausys_id);
+ALTER TABLE ONLY public.nss_season_location_assoc
+    ADD CONSTRAINT fk9mw3xgkcldcsfn64ojds4w8u0 FOREIGN KEY (season_fk) REFERENCES public.nss_season(nausys_id);
 
 
 --
@@ -3433,19 +3545,19 @@ ALTER TABLE ONLY public.skp_review
 
 
 --
--- Name: skp_yacht_equipment_assoc fkaeofmqj03vosy5x0gcqxj2bnh; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht_equipment_assoc fkaeofmqj03vosy5x0gcqxj2bnh; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht_equipment_assoc
-    ADD CONSTRAINT fkaeofmqj03vosy5x0gcqxj2bnh FOREIGN KEY (equipment_fk) REFERENCES public.skp_equipment(nausys_id);
+ALTER TABLE ONLY public.nss_yacht_equipment_assoc
+    ADD CONSTRAINT fkaeofmqj03vosy5x0gcqxj2bnh FOREIGN KEY (equipment_fk) REFERENCES public.nss_equipment(nausys_id);
 
 
 --
--- Name: skp_yacht fkc8syrbso7j2knc7oncf0km9ry; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht fkc8syrbso7j2knc7oncf0km9ry; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht
-    ADD CONSTRAINT fkc8syrbso7j2knc7oncf0km9ry FOREIGN KEY (location_fk) REFERENCES public.skp_location(nausys_id);
+ALTER TABLE ONLY public.nss_yacht
+    ADD CONSTRAINT fkc8syrbso7j2knc7oncf0km9ry FOREIGN KEY (location_fk) REFERENCES public.nss_location(nausys_id);
 
 
 --
@@ -3489,11 +3601,11 @@ ALTER TABLE ONLY public.skp_payout_option
 
 
 --
--- Name: skp_yacht fkdtwuclhptl3xmbxpm7jcdq5ef; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht fkdtwuclhptl3xmbxpm7jcdq5ef; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht
-    ADD CONSTRAINT fkdtwuclhptl3xmbxpm7jcdq5ef FOREIGN KEY (model_fk) REFERENCES public.skp_yacht_model(nausys_id);
+ALTER TABLE ONLY public.nss_yacht
+    ADD CONSTRAINT fkdtwuclhptl3xmbxpm7jcdq5ef FOREIGN KEY (model_fk) REFERENCES public.nss_yacht_model(nausys_id);
 
 
 --
@@ -3505,11 +3617,11 @@ ALTER TABLE ONLY public.skp_crew_language_assoc
 
 
 --
--- Name: skp_location fkecl55bmossqw7rmqm04heg0s0; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_location fkecl55bmossqw7rmqm04heg0s0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_location
-    ADD CONSTRAINT fkecl55bmossqw7rmqm04heg0s0 FOREIGN KEY (region_fk) REFERENCES public.skp_region(nausys_id);
+ALTER TABLE ONLY public.nss_location
+    ADD CONSTRAINT fkecl55bmossqw7rmqm04heg0s0 FOREIGN KEY (region_fk) REFERENCES public.nss_region(nausys_id);
 
 
 --
@@ -3521,11 +3633,11 @@ ALTER TABLE ONLY public.skp_file_user_assoc
 
 
 --
--- Name: skp_yacht fkf4ibv446h4wnxr8i4r39gl0kg; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht fkf4ibv446h4wnxr8i4r39gl0kg; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht
-    ADD CONSTRAINT fkf4ibv446h4wnxr8i4r39gl0kg FOREIGN KEY (steering_type_fk) REFERENCES public.skp_steering_type(nausys_id);
+ALTER TABLE ONLY public.nss_yacht
+    ADD CONSTRAINT fkf4ibv446h4wnxr8i4r39gl0kg FOREIGN KEY (steering_type_fk) REFERENCES public.nss_steering_type(nausys_id);
 
 
 --
@@ -3545,27 +3657,27 @@ ALTER TABLE ONLY public.skp_order
 
 
 --
--- Name: skp_yacht_service_price fkgb3fs72jrquadc8g807k6kml; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht_service_price fkgb3fs72jrquadc8g807k6kml; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht_service_price
-    ADD CONSTRAINT fkgb3fs72jrquadc8g807k6kml FOREIGN KEY (service_fk) REFERENCES public.skp_extra_service(nausys_id);
-
-
---
--- Name: skp_yacht_season fkgcieumfi9svek60i3svfyx5br; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_yacht_season
-    ADD CONSTRAINT fkgcieumfi9svek60i3svfyx5br FOREIGN KEY (location_fk) REFERENCES public.skp_location(nausys_id);
+ALTER TABLE ONLY public.nss_yacht_service_price
+    ADD CONSTRAINT fkgb3fs72jrquadc8g807k6kml FOREIGN KEY (service_fk) REFERENCES public.nss_extra_service(nausys_id);
 
 
 --
--- Name: skp_region fkh4ybt9ui2w9wi6qaqolrvf87f; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht_season fkgcieumfi9svek60i3svfyx5br; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_region
-    ADD CONSTRAINT fkh4ybt9ui2w9wi6qaqolrvf87f FOREIGN KEY (country_fk) REFERENCES public.skp_country(nausys_id);
+ALTER TABLE ONLY public.nss_yacht_season
+    ADD CONSTRAINT fkgcieumfi9svek60i3svfyx5br FOREIGN KEY (location_fk) REFERENCES public.nss_location(nausys_id);
+
+
+--
+-- Name: nss_region fkh4ybt9ui2w9wi6qaqolrvf87f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_region
+    ADD CONSTRAINT fkh4ybt9ui2w9wi6qaqolrvf87f FOREIGN KEY (country_fk) REFERENCES public.nss_country(nausys_id);
 
 
 --
@@ -3609,27 +3721,27 @@ ALTER TABLE ONLY public.skp_user_role_assoc
 
 
 --
--- Name: skp_yacht fkmbbqj0b9uoj5r3r66hbn903u5; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht fkmbbqj0b9uoj5r3r66hbn903u5; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht
-    ADD CONSTRAINT fkmbbqj0b9uoj5r3r66hbn903u5 FOREIGN KEY (base_fk) REFERENCES public.skp_charter_base(nausys_id);
-
-
---
--- Name: skp_yacht_service_price fkmqwm4sm8w5gscx8ask0s1o731; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_yacht_service_price
-    ADD CONSTRAINT fkmqwm4sm8w5gscx8ask0s1o731 FOREIGN KEY (price_measure_fk) REFERENCES public.skp_price_measure(nausys_id);
+ALTER TABLE ONLY public.nss_yacht
+    ADD CONSTRAINT fkmbbqj0b9uoj5r3r66hbn903u5 FOREIGN KEY (base_fk) REFERENCES public.nss_charter_base(nausys_id);
 
 
 --
--- Name: skp_yacht_season fkn38tai7dwwcem7u34u5tga2rv; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht_service_price fkmqwm4sm8w5gscx8ask0s1o731; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht_season
-    ADD CONSTRAINT fkn38tai7dwwcem7u34u5tga2rv FOREIGN KEY (charter_base_fk) REFERENCES public.skp_charter_base(nausys_id);
+ALTER TABLE ONLY public.nss_yacht_service_price
+    ADD CONSTRAINT fkmqwm4sm8w5gscx8ask0s1o731 FOREIGN KEY (price_measure_fk) REFERENCES public.nss_price_measure(nausys_id);
+
+
+--
+-- Name: nss_yacht_season fkn38tai7dwwcem7u34u5tga2rv; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.nss_yacht_season
+    ADD CONSTRAINT fkn38tai7dwwcem7u34u5tga2rv FOREIGN KEY (charter_base_fk) REFERENCES public.nss_charter_base(nausys_id);
 
 
 --
@@ -3641,19 +3753,19 @@ ALTER TABLE ONLY public.skp_area
 
 
 --
--- Name: skp_season_location_assoc fknqsan749sa5tfo4fxkf3ly5oe; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_season_location_assoc fknqsan749sa5tfo4fxkf3ly5oe; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_season_location_assoc
-    ADD CONSTRAINT fknqsan749sa5tfo4fxkf3ly5oe FOREIGN KEY (location_fk) REFERENCES public.skp_location(nausys_id);
+ALTER TABLE ONLY public.nss_season_location_assoc
+    ADD CONSTRAINT fknqsan749sa5tfo4fxkf3ly5oe FOREIGN KEY (location_fk) REFERENCES public.nss_location(nausys_id);
 
 
 --
--- Name: skp_yacht_model fkoeodqjq9ryxc4lgr3bdnb2rk8; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht_model fkoeodqjq9ryxc4lgr3bdnb2rk8; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht_model
-    ADD CONSTRAINT fkoeodqjq9ryxc4lgr3bdnb2rk8 FOREIGN KEY (category_fk) REFERENCES public.skp_yacht_category(nausys_id);
+ALTER TABLE ONLY public.nss_yacht_model
+    ADD CONSTRAINT fkoeodqjq9ryxc4lgr3bdnb2rk8 FOREIGN KEY (category_fk) REFERENCES public.nss_yacht_category(nausys_id);
 
 
 --
@@ -3673,11 +3785,11 @@ ALTER TABLE ONLY public.skp_refresh_token
 
 
 --
--- Name: skp_yacht_additional_equipment_price fkovwiy0r5lm0ebx0o0ak40v8cg; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht_additional_equipment_price fkovwiy0r5lm0ebx0o0ak40v8cg; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht_additional_equipment_price
-    ADD CONSTRAINT fkovwiy0r5lm0ebx0o0ak40v8cg FOREIGN KEY (price_measure_fk) REFERENCES public.skp_price_measure(nausys_id);
+ALTER TABLE ONLY public.nss_yacht_additional_equipment_price
+    ADD CONSTRAINT fkovwiy0r5lm0ebx0o0ak40v8cg FOREIGN KEY (price_measure_fk) REFERENCES public.nss_price_measure(nausys_id);
 
 
 --
@@ -3721,19 +3833,11 @@ ALTER TABLE ONLY public.skp_file
 
 
 --
--- Name: skp_yacht_model fkty3us62tn8lufqx44ky97hug; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: nss_yacht_model fkty3us62tn8lufqx44ky97hug; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.skp_yacht_model
-    ADD CONSTRAINT fkty3us62tn8lufqx44ky97hug FOREIGN KEY (builder_fk) REFERENCES public.skp_yacht_builder(nausys_id);
-
-
---
--- Name: skp_company_details skp_company_details_user_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_company_details
-    ADD CONSTRAINT skp_company_details_user_fk FOREIGN KEY (user_fk) REFERENCES public.skp_user(id);
+ALTER TABLE ONLY public.nss_yacht_model
+    ADD CONSTRAINT fkty3us62tn8lufqx44ky97hug FOREIGN KEY (builder_fk) REFERENCES public.nss_yacht_builder(nausys_id);
 
 
 --

@@ -17,6 +17,10 @@ public class UserFacade {
         this.userDetailsService = userDetailsService;
     }
 
+    public User getUser(Long id) {
+        return userService.findOne(id);
+    }
+
     public User updateName(Long user, String firstName, String lastName) {
         User userDb = userService.findOne(user);
         UserDetails userDetails = userDb.getUserDetails();

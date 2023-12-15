@@ -7,5 +7,6 @@ public enum UploadType {
     CV,
     USER,
     GALLERY,
+    COMPANY_LOGO,
     QUALIFICATION
 }

@@ -16,7 +16,7 @@ import java.io.Serializable;
 @NoArgsConstructor(force = true)
 @AllArgsConstructor
 @Entity
-@Table(name = "skp_season_location_assoc", indexes = {
+@Table(name = "nss_season_location_assoc", indexes = {
         @Index(columnList = "season_fk,location_fk", name = "season_location_assoc_idx"),
         @Index(columnList = "season_fk", name = "season_location_assoc_season_fk_idx"),
         @Index(columnList = "location_fk", name = "season_location_assoc_location_fk_idx"),

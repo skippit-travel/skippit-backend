@@ -18,7 +18,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "skp_yacht_service_price", indexes = {
+@Table(name = "nss_yacht_service_price", indexes = {
         @Index(columnList = "yacht_fk,season_fk,charter_base_fk,location_fk", name = "yacht_service_price_yacht_season_idx"),
         @Index(columnList = "nausys_id", name = "yacht_service_price_nausys_id_idx"),
         @Index(columnList = "service_fk", name = "yacht_service_price_service_fk_idx"),

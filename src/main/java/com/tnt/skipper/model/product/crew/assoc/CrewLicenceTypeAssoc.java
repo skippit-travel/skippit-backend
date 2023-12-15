@@ -33,7 +33,7 @@ public class CrewLicenceTypeAssoc {
 
 	@NonNull
 	@Enumerated(EnumType.STRING)
-	@Column(name = "type")
+	@Column(name = "type", insertable = false, updatable = false)
 	private LicenceType type;
 
 	@Data
@@ -41,5 +41,8 @@ public class CrewLicenceTypeAssoc {
 	public static class ID implements Serializable {
 		@Column(name = "crew_fk")
 		private Long crewFk;
+
+        @Column(name = "type", insertable = false, updatable = false)
+        private String type;
 	}
 }

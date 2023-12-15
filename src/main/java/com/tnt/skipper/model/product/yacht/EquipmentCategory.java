@@ -19,7 +19,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "skp_equipment_category", indexes = {
+@Table(name = "nss_equipment_category", indexes = {
 //        @Index(columnList = "id", name = "equipment_category_id_idx"),
         @Index(columnList = "nausys_id", name = "equipment_category_nausysId_idx")
 })

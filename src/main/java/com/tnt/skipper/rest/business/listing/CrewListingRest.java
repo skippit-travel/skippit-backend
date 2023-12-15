@@ -5,17 +5,14 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.tnt.skipper.dto.product.crew.CrewListingDto;
 import com.tnt.skipper.dto.product.crew.CrewListingTeaserDto;
 import com.tnt.skipper.dto.product.crew.CrewQualificationDto;
-import com.tnt.skipper.dto.validation.ValidationErrorDto;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.product.crew.assoc.CrewQualificationAssoc;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.service.listing.CrewListingFacade;
-import com.tnt.skipper.service.message.ErrorService;
 import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.transform.product.crew.TransformCrewQualification;
-import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,20 +35,17 @@ import java.util.Set;
 public class CrewListingRest {
 	private final Logger logger = LoggerFactory.getLogger(CrewListingRest.class);
 
-	private final ErrorService errorService;
 	private final CrewService crewService;
 	private final CrewListingFacade crewListingFacade;
 
 	/**
 	 * Constructor
 	 *
-     * @param errorService ErrorService
      * @param crewService CrewService
      * @param crewListingFacade CrewListingFacade
      */
     @Autowired
-	public CrewListingRest(ErrorService errorService, CrewService crewService, CrewListingFacade crewListingFacade) {
-		this.errorService = errorService;
+	public CrewListingRest(CrewService crewService, CrewListingFacade crewListingFacade) {
 		this.crewService = crewService;
 		this.crewListingFacade = crewListingFacade;
 	}
