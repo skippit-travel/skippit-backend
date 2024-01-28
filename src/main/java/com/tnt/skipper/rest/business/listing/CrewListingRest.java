@@ -98,6 +98,7 @@ public class CrewListingRest {
         return ResponseEntity.ok(
             new ObjectMapper()
                 .createObjectNode()
+                .putPOJO("values", values)
                 .putPOJO("errors", errors)
         );
 	}
