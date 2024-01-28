@@ -207,21 +207,50 @@ public class CrewListingFacade {
 		return crew;
 	}
 
-	/**
-	 *
-	 * @param userId Logged in user
-	 * @param dto Business profile values to save
-	 * @return The updated business profile
-	 */
-	public ObjectNode submitForReview(Long userId, CrewListingDto dto) {
-		Crew crew = saveDraft(userId, dto);
-        ObjectNode errors = validate(dto);
-		if (errors.isEmpty()) {
-			crew.setStatus(Status.PENDING);
-			crewService.save(crew);
-		}
-		return errors;
-	}
+    /**
+     *
+     * @param userId Logged in user
+     * @param frontFile Front side identity card
+     * @param frontMeta Front side identity card metadata
+     * @param backFile Back side identity card
+     * @param backMeta Back side identity card metadata
+     * @return ObjectNode
+     * @throws IOException Serialization or file write exception
+     */
+    public ObjectNode submitForReview(
+            Long userId,
+            MultipartFile frontFile,
+            String frontMeta,
+            MultipartFile backFile,
+            String backMeta
+    ) throws IOException {
+        ObjectMapper mapper = new ObjectMapper();
+
+        var userCrewAssoc = userCrewAssocRepository.findByUserId(userId);
+        if (userCrewAssoc == null || !Status.DRAFT.equals(userCrewAssoc.getCrew().getStatus())) {
+            return mapper.createObjectNode()
+                    .put("status", "wrong state of status");
+        }
+
+        CrewListingDto values = TransformCrew.toListingDto(userCrewAssoc.getCrew());
+        ObjectNode errors = validate(values);
+        if (!errors.isEmpty()) return errors;
+
+        MediaMetadata frontMediaMeta = mapper.readValue(frontMeta, MediaMetadata.class);
+        MediaMetadata backMediaMeta = mapper.readValue(backMeta, MediaMetadata.class);
+
+        // Upload the qualification photo
+        SkippitFile frontSkippitFile = uploadFacade.upload(userId, UploadType.IDENTITY_CARD, frontFile, frontMediaMeta);
+        SkippitFile backSkippitFile = uploadFacade.upload(userId, UploadType.IDENTITY_CARD, backFile, backMediaMeta);
+
+        Crew crew = userCrewAssoc.getCrew();
+        crew.setStatus(Status.PENDING);
+        crew.getFiles().add(frontSkippitFile);
+        crew.getFiles().add(backSkippitFile);
+        crewService.save(crew);
+
+        return errors;
+    }
 
     public Set<CrewQualificationAssoc> addQualification(
             Long userId,

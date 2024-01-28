@@ -8,5 +8,6 @@ public enum UploadType {
     USER,
     GALLERY,
     COMPANY_LOGO,
-    QUALIFICATION
+    QUALIFICATION,
+    IDENTITY_CARD
 }

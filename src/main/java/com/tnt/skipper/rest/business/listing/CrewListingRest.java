@@ -13,7 +13,6 @@ import com.tnt.skipper.service.listing.CrewListingFacade;
 import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.transform.product.crew.TransformCrewQualification;
-import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -103,29 +102,40 @@ public class CrewListingRest {
         );
 	}
 
-	/**
-	 * Submit for review
-	 *
-	 * @param authUser Logged in user
-	 * @param dto CrewListingDto
-	 * @return The update basics response
-	 */
-	@PostMapping
-	public ResponseEntity<ObjectNode> submitForReview(
-			@CurrentUser AuthUser authUser,
-			@RequestBody @Valid CrewListingDto dto
-	) {
-		logger.info("Save profile, user id: {}", authUser.getId());
-        ObjectNode errors = crewListingFacade.submitForReview(authUser.getId(), dto);
-		if (!errors.isEmpty()) {
-			return ResponseEntity
-					.status(HttpStatus.NOT_ACCEPTABLE)
-					.body(errors);
-		}
-		return ResponseEntity
+    /**
+     * Submit for review
+     *
+     * @param user Logged in user
+     * @param frontFile Front side identity card
+     * @param frontMeta Front side identity card metadata
+     * @param backFile Back side identity card
+     * @param backMeta Back side identity card metadata
+     * @return ObjectNode
+     */
+    @PostMapping
+    public ResponseEntity<ObjectNode> submitForReview(
+            @CurrentUser AuthUser user,
+            @RequestParam MultipartFile frontFile,
+            @RequestParam(required = false) String frontMeta,
+            @RequestParam MultipartFile backFile,
+            @RequestParam(required = false) String backMeta
+    ) {
+        logger.info("Upload crew ID, user id: {}", user.getId());
+        try {
+            ObjectNode errors = crewListingFacade.submitForReview(user.getId(), frontFile, frontMeta, backFile, backMeta);
+            if (!errors.isEmpty()) {
+                return ResponseEntity
+                        .status(HttpStatus.NOT_ACCEPTABLE)
+                        .body(errors);
+            }
+        }
+        catch (IOException e) {
+            return ResponseEntity.internalServerError().build();
+        }
+        return ResponseEntity
                 .ok()
                 .build();
-	}
+    }
 
     /**
      * Add qualification to crew

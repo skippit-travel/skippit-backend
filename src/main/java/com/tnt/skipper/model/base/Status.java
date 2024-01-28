@@ -7,6 +7,7 @@ package com.tnt.skipper.model.base;
  */
 public enum Status {
     ACTIVE,
+    HIDDEN,
     DISABLED,
     DELETED,
     DRAFT,
