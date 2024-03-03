@@ -257,8 +257,8 @@ public class TransformCrew {
                 .map(TransformFile::toDto)
                 .orElse(null);
 
-        var periods = Optional.ofNullable(ent.getAvailability())
-                .map(Availability::getAvailabilityPeriods)
+        var dates = Optional.ofNullable(ent.getAvailability())
+                .map(Availability::getDates)
                 .orElse(null);
 
 		return CrewTeaserDto.builder()
@@ -267,7 +267,7 @@ public class TransformCrew {
 				.types(new ArrayList<>(ent.getTypes()))
 				.userPhoto(userImage)
 				.insertedAt(ent.getInsertedAt())
-				.offer(bookSkipperService.calculate(periods, days))
+				.offer(bookSkipperService.calculate(dates, days))
 				.build();
 	}
 

@@ -1,24 +1,24 @@
 package com.tnt.skipper.rest.business.availability;
 
+import com.tnt.skipper.dto.availability.AvailabilityDateDto;
 import com.tnt.skipper.dto.availability.AvailabilityDto;
-import com.tnt.skipper.dto.base.BaseModelDto;
-import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.availability.Availability;
-import com.tnt.skipper.model.base.BaseModel;
+import com.tnt.skipper.model.availability.AvailabilityDate;
+import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
-import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.service.availability.AvailabilityService;
+import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.transform.TransformAvailability;
-import com.tnt.skipper.utils.ListUtils;
-import jakarta.validation.Valid;
+import com.tnt.skipper.transform.TransformAvailabilityDate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
-import java.util.function.Predicate;
 
 /**
  *
@@ -53,17 +53,20 @@ public class AvailabilityRest {
 	 * @return The response
 	 */
 	@GetMapping
-	public ResponseEntity<Object> get(@CurrentUser AuthUser user) {
+	public ResponseEntity<AvailabilityDto> get(
+            @CurrentUser AuthUser user,
+            @RequestHeader(value = "Timezone", required = false) String timezone
+    ) {
 
 		// Find the availabilities for crew
 		Crew crew = crewService.findByUser(user.getId());
 		if ( crew == null ) {
-			return ResponseEntity.ok("");
+			return ResponseEntity.ok().build();
 		}
 		Availability availability = crew.getAvailability();
 
 		// Send the response
-		return ResponseEntity.ok(TransformAvailability.toDto(availability));
+		return ResponseEntity.ok(TransformAvailability.toDto(availability, true, timezone));
 
 	}
 
@@ -74,52 +77,72 @@ public class AvailabilityRest {
 	 * @return The response
 	 */
 	@GetMapping(params = {"crewId"})
-	public ResponseEntity<Object> get(@RequestParam Long crewId) {
-
-		// Find the availabilities for crew by id
+	public ResponseEntity<AvailabilityDto> get(
+            @RequestParam Long crewId,
+            @RequestHeader(value = "Timezone", required = false) String timezone
+    ) {
 		Crew crew = crewService.findOne(crewId);
 		Availability availability = crew.getAvailability();
-
-		// Send the response
-		return ResponseEntity.ok(TransformAvailability.toDto(availability));
+		return ResponseEntity.ok(TransformAvailability.toDto(availability, true, timezone));
 	}
 
-	/**
-	 *
-	 * @param user The logged-in user
-	 * @param dto Availability to be saved
-	 * @return The response
-	 */
-	@PostMapping
-	public ResponseEntity<Object> post(@CurrentUser AuthUser user, @RequestBody @Valid AvailabilityDto dto) {
+    /**
+     *
+     * @param user The logged-in user
+     * @param dto Availability options to be saved
+     * @return The response
+     */
+    @PostMapping
+    public ResponseEntity<Object> post(@CurrentUser AuthUser user, @RequestBody AvailabilityDto dto) {
 
-		Crew crew = crewService.findByUser(user.getId());
+        Crew crew = crewService.findByUser(user.getId());
         Availability availability = availabilityService.findByCrewId(crew.getId())
                 .orElseGet(() -> availabilityService.save(TransformAvailability.get(crew)));
 
-        List<Long> periodIds = dto.getAvailabilityPeriods()
-                .stream()
-                .map(BaseModelDto::getId)
-                .toList();
+        TransformAvailability.copyOptionsFromDto(availability, dto);
+        availability = availabilityService.save(availability);
+        return ResponseEntity.ok(TransformAvailability.toDto(availability, false, null));
+    }
 
-        List<Long> periodsToDelete = availability.getAvailabilityPeriods()
-                .stream()
-                .map(BaseModel::getId)
-                .filter(Predicate.not(periodIds::contains))
-                .toList();
+    /**
+     *
+     * @param user AuthUser
+     * @param startDate LocalDate
+     * @param endDate LocalDate
+     * @param amount Integer
+     * @param discount Integer
+     * @return Void
+     */
+    @PostMapping("/dates")
+    public ResponseEntity<List<AvailabilityDateDto>> post(
+            @CurrentUser AuthUser user,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDate startDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDate endDate,
+            @RequestParam Integer amount,
+            @RequestParam(required = false) Integer discount
+    ) {
+        availabilityService.deleteDates(startDate, endDate);
 
-        // Delete old periods and dates
-        if ( !ListUtils.isEmpty(periodsToDelete) ) {
-            availabilityService.deletePeriods(periodsToDelete);
-        }
+        Crew crew = crewService.findByUser(user.getId());
+        Availability availability = availabilityService.findByCrewId(crew.getId())
+                .orElseGet(() -> availabilityService.save(TransformAvailability.get(crew)));
 
-		// Save new availabilities
-        // Handles saving all availability, periods and dates
-		TransformAvailability.copyFromDto(availability, dto);
-        availabilityService.save(availability);
+        List<AvailabilityDate> dates = TransformAvailabilityDate.get(availability, startDate, endDate, amount, discount);
+        availabilityService.saveDates(dates);
 
-		return ResponseEntity.ok().build();
-	}
+        return ResponseEntity.ok(
+            dates.stream()
+                .map(TransformAvailabilityDate::toDto)
+                .toList()
+        );
+    }
+
+    @DeleteMapping
+    public ResponseEntity<Void> delete(@CurrentUser AuthUser user) {
+        Crew crew = crewService.findByUser(user.getId());
+        availabilityService.deleteDatesByCrew(crew.getId());
+        return ResponseEntity.ok().build();
+    }
 
 	/**
 	 *
@@ -128,11 +151,7 @@ public class AvailabilityRest {
 	 */
 	@DeleteMapping(value = "/{id}")
 	public ResponseEntity<Object> delete(@PathVariable Long id) {
-
-		// Delete the availability by id
 		availabilityService.delete(id);
-
-		// Send the response
 		return ResponseEntity.ok(HttpStatus.OK);
 	}
 }

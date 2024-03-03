@@ -1,5 +1,6 @@
 package com.tnt.skipper.service.initialize;
 
+import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.product.crew.CrewType;
 import com.tnt.skipper.model.product.crew.Phone;
@@ -132,23 +133,21 @@ public class InitializeDummyData {
 					availability.setMinDays(2);
 					availability.setMaxDays(7);
 					availability.setRequireApproval(true);
-					availability.setAvailabilityPeriods(getAvailabilities(availability));
+                    availability.setDates(getAvailabilities(availability));
+//					availability.setAvailabilityPeriods(getAvailabilities(availability));
 					return availability;
 				})
 				.toList();
 		availabilityService.save(availabilities);
 	}
 
-	private Set<AvailabilityPeriod> getAvailabilities(Availability config) {
-		var availability = new AvailabilityPeriod();
-		availability.setAmount(57800L);
-		availability.setAvailability(config);
-        availability.setDates(
-            LocalDate.now()
-                .datesUntil(LocalDate.now().plusDays(30))
-                .map(date -> TransformAvailabilityDate.fromDto(availability, date))
-                .collect(Collectors.toSet())
-        );
-		return Collections.singleton(availability);
+	private Set<AvailabilityDate> getAvailabilities(Availability config) {
+        return new HashSet<>(TransformAvailabilityDate.get(
+            config,
+            LocalDate.now(),
+            LocalDate.now().plusDays(30),
+            57800,
+            10
+        ));
 	}
 }

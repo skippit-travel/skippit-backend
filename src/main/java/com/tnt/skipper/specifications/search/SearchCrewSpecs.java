@@ -1,13 +1,13 @@
 package com.tnt.skipper.specifications.search;
 
+import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.product.crew.CrewType;
 import com.tnt.skipper.model.area.Area;
 import com.tnt.skipper.model.area.AreaGroup;
-import com.tnt.skipper.model.availability.AvailabilityPeriod;
 import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.qualification.LicenceType;
-import com.tnt.skipper.specifications.availability.AvailabilityPeriodSpecification;
+import com.tnt.skipper.specifications.availability.AvailabilityDateSpecification;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import org.springframework.data.jpa.domain.Specification;
@@ -78,28 +78,28 @@ public class SearchCrewSpecs {
 	public static Specification<Crew> validateMinMaxDays(Integer days) {
 		return (root, query, criteriaBuilder) -> {
 			query.distinct(true);
-            var periodSubquery = query.subquery(Integer.class);
-            var periodRoot = periodSubquery.from(AvailabilityPeriod.class);
-            periodSubquery.select(criteriaBuilder.literal(1));
-            periodSubquery.where(
-                    criteriaBuilder.equal(periodRoot.get("availability").get("crew").get("id"), root.get("id")),
-                    AvailabilityPeriodSpecification.validateMinMaxDays(days).toPredicate(periodRoot, query, criteriaBuilder)
+            var dateSubquery = query.subquery(Integer.class);
+            var dateRoot = dateSubquery.from(AvailabilityDate.class);
+            dateSubquery.select(criteriaBuilder.literal(1));
+            dateSubquery.where(
+                    criteriaBuilder.equal(dateRoot.get("availability").get("crew").get("id"), root.get("id")),
+                    AvailabilityDateSpecification.validateMinMaxDays(days).toPredicate(dateRoot, query, criteriaBuilder)
             );
-            return criteriaBuilder.exists(periodSubquery);
+            return criteriaBuilder.exists(dateSubquery);
 		};
 	}
 
 	public static Specification<Crew> available(List<LocalDate> days) {
 		return (root, query, builder) -> {
 			query.distinct(true);
-            var periodSubquery = query.subquery(Integer.class);
-            var periodRoot = periodSubquery.from(AvailabilityPeriod.class);
-            periodSubquery.select(builder.literal(1));
-            periodSubquery.where(
-                    builder.equal(periodRoot.get("availability").get("crew").get("id"), root.get("id")),
-                    AvailabilityPeriodSpecification.available(days).toPredicate(periodRoot, query, builder)
+            var dateSubquery = query.subquery(Integer.class);
+            var dateRoot = dateSubquery.from(AvailabilityDate.class);
+            dateSubquery.select(builder.literal(1));
+            dateSubquery.where(
+                    builder.equal(dateRoot.get("availability").get("crew").get("id"), root.get("id")),
+                    AvailabilityDateSpecification.available(days).toPredicate(dateRoot, query, builder)
             );
-            return builder.exists(periodSubquery);
+            return builder.exists(dateSubquery);
 		};
 	}
 }

@@ -1,11 +1,15 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.availability.AvailabilityDto;
-import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.base.Status;
+import com.tnt.skipper.model.product.crew.Crew;
+import org.thymeleaf.util.StringUtils;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashSet;
+import java.util.TimeZone;
 import java.util.stream.Collectors;
 
 /**
@@ -24,7 +28,8 @@ public class TransformAvailability {
         return Availability.builder()
                 .status(Status.AVAILABLE)
                 .crew(crew)
-                .availabilityPeriods(new HashSet<>())
+                .requireApproval(true)
+                .dates(new HashSet<>())
                 .build();
     }
 
@@ -43,13 +48,43 @@ public class TransformAvailability {
 		ent.setMaxDays(dto.getMaxDays());
 		ent.setRequireApproval(dto.getRequireApproval());
 		ent.setCrew(crew);
-		ent.setAvailabilityPeriods(
-            dto.getAvailabilityPeriods()
+        ent.setDates(
+            dto.getDates()
                 .stream()
-                .map(av -> TransformAvailabilityPeriod.fromDto(ent, av))
+                .map(date -> TransformAvailabilityDate.fromDto(ent, date))
                 .collect(Collectors.toSet())
         );
 		return ent;
+	}
+
+	/**
+	 * Transform Availability to AvailabilityDto
+	 *
+	 * @param ent The entity to be transformed
+	 * @return The transformed DTO
+	 */
+	public static AvailabilityDto toDto(Availability ent, boolean includeDates, String timezone) {
+		if ( ent == null ) return null;
+		AvailabilityDto dto = new AvailabilityDto();
+		dto.setId(ent.getId());
+		dto.setMinDays(ent.getMinDays());
+		dto.setMaxDays(ent.getMaxDays());
+		dto.setRequireApproval(ent.getRequireApproval());
+        if (includeDates) {
+            LocalDate now = LocalDate.now(
+                StringUtils.isEmpty(timezone)
+                    ? TimeZone.getDefault().toZoneId()
+                    : ZoneId.of(timezone)
+            );
+            dto.setDates(
+                ent.getDates()
+                    .stream()
+                    .filter(date -> !date.getDate().isBefore(now))
+                    .map(TransformAvailabilityDate::toDto)
+                    .toList()
+            );
+        }
+		return dto;
 	}
 
     /**
@@ -62,33 +97,17 @@ public class TransformAvailability {
         availability.setMinDays(dto.getMinDays());
         availability.setMaxDays(dto.getMaxDays());
         availability.setRequireApproval(dto.getRequireApproval());
-        availability.setAvailabilityPeriods(
-            dto.getAvailabilityPeriods()
-                .stream()
-                .map(av -> TransformAvailabilityPeriod.fromDto(availability, av))
-                .collect(Collectors.toSet())
+        availability.setDates(
+                dto.getDates()
+                        .stream()
+                        .map(TransformAvailabilityDate::fromDto)
+                        .collect(Collectors.toSet())
         );
     }
 
-	/**
-	 * Transform Availability to AvailabilityDto
-	 *
-	 * @param ent The entity to be transformed
-	 * @return The transformed DTO
-	 */
-	public static AvailabilityDto toDto(Availability ent) {
-		if ( ent == null ) return null;
-		AvailabilityDto dto = new AvailabilityDto();
-		dto.setId(ent.getId());
-		dto.setMinDays(ent.getMinDays());
-		dto.setMaxDays(ent.getMaxDays());
-		dto.setRequireApproval(ent.getRequireApproval());
-		dto.setAvailabilityPeriods(
-            ent.getAvailabilityPeriods()
-                .stream()
-                .map(TransformAvailabilityPeriod::toDto)
-                .toList()
-		);
-		return dto;
-	}
+    public static void copyOptionsFromDto(Availability availability, AvailabilityDto dto) {
+        availability.setMinDays(dto.getMinDays());
+        availability.setMaxDays(dto.getMaxDays());
+        availability.setRequireApproval(dto.getRequireApproval());
+    }
 }

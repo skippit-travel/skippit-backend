@@ -2,7 +2,7 @@ package com.tnt.skipper.service.book;
 
 import com.tnt.skipper.dto.book.CreateCrewBookingParams;
 import com.tnt.skipper.dto.book.OfferDto;
-import com.tnt.skipper.model.availability.AvailabilityPeriod;
+import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.model.user.User;
@@ -44,7 +44,7 @@ public class CrewBookingFacade {
     public OfferDto getOffer(Long crew, List<LocalDate> dates) {
         ProductAvailabilityService availabilityService = ProductAvailabilityFactory.get(Product.SKIPPER);
         BookingService bookSkipperService = BookingServiceFactory.get(Product.SKIPPER);
-        List<AvailabilityPeriod> availabilities = availabilityService.check(crew, dates);
+        List<AvailabilityDate> availabilities = availabilityService.check(crew, dates);
         if ( ListUtils.isEmpty(availabilities) ) return null;
         return bookSkipperService.calculate(availabilities, dates);
     }
@@ -62,7 +62,7 @@ public class CrewBookingFacade {
         ProductAvailabilityService availabilityService = ProductAvailabilityFactory.get(Product.SKIPPER);
         BookingService bookSkipperService = BookingServiceFactory.get(Product.SKIPPER);
 
-        List<AvailabilityPeriod> availabilities = availabilityService.check(crew, dates);
+        List<AvailabilityDate> availabilities = availabilityService.check(crew, dates);
 
         CreateCrewBookingParams params = CreateCrewBookingParams.builder()
                 .crew(crew)

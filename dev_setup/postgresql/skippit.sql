@@ -3,7 +3,7 @@
 --
 
 -- Dumped from database version 12.15
--- Dumped by pg_dump version 16.1 (Ubuntu 16.1-1.pgdg22.04+1)
+-- Dumped by pg_dump version 12.15
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -15,13 +15,6 @@ SET check_function_bodies = false;
 SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
-
---
--- Name: public; Type: SCHEMA; Schema: -; Owner: -
---
-
--- *not* creating schema, since initdb creates it
-
 
 SET default_tablespace = '';
 
@@ -482,8 +475,10 @@ CREATE TABLE public.skp_availability (
 
 CREATE TABLE public.skp_availability_date (
     id bigint NOT NULL,
+    amount integer,
     date timestamp(6) without time zone,
-    availability_period_fk bigint
+    discount integer,
+    availability_fk bigint
 );
 
 
@@ -492,32 +487,6 @@ CREATE TABLE public.skp_availability_date (
 --
 
 CREATE SEQUENCE public.skp_availability_date_seq
-    START WITH 1
-    INCREMENT BY 50
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: skp_availability_period; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.skp_availability_period (
-    id bigint NOT NULL,
-    inserted_at timestamp(6) without time zone,
-    status character varying(255),
-    updated_at timestamp(6) without time zone,
-    amount bigint,
-    availability_fk bigint
-);
-
-
---
--- Name: skp_availability_period_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.skp_availability_period_seq
     START WITH 1
     INCREMENT BY 50
     NO MINVALUE
@@ -1525,24 +1494,15 @@ COPY public.skp_availability (id, inserted_at, status, updated_at, max_days, min
 -- Data for Name: skp_availability_date; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.skp_availability_date (id, date, availability_period_fk) FROM stdin;
-2	2023-10-29 00:00:00	2
-3	2023-10-30 00:00:00	2
-4	2023-10-26 00:00:00	2
-5	2023-10-28 00:00:00	2
-6	2023-10-25 00:00:00	2
-7	2023-10-27 00:00:00	2
-8	2023-10-31 00:00:00	2
-9	2023-10-24 00:00:00	2
-\.
-
-
---
--- Data for Name: skp_availability_period; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.skp_availability_period (id, inserted_at, status, updated_at, amount, availability_fk) FROM stdin;
-2	2023-10-24 19:18:47.307	AVAILABLE	2023-10-24 19:18:47.307	3400	2
+COPY public.skp_availability_date (id, amount, date, discount, availability_fk) FROM stdin;
+1	3400	2023-10-29 00:00:00	\N	2
+51	3400	2023-10-30 00:00:00	\N	2
+101	3400	2023-10-26 00:00:00	\N	2
+151	3400	2023-10-28 00:00:00	\N	2
+201	3400	2023-10-25 00:00:00	\N	2
+251	3400	2023-10-27 00:00:00	\N	2
+301	3400	2023-10-31 00:00:00	\N	2
+351	3400	2023-10-24 00:00:00	\N	2
 \.
 
 
@@ -1862,14 +1822,7 @@ SELECT pg_catalog.setval('public.skp_area_seq', 104, true);
 -- Name: skp_availability_date_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.skp_availability_date_seq', 51, true);
-
-
---
--- Name: skp_availability_period_seq; Type: SEQUENCE SET; Schema: public; Owner: -
---
-
-SELECT pg_catalog.setval('public.skp_availability_period_seq', 51, true);
+SELECT pg_catalog.setval('public.skp_availability_date_seq', 351, true);
 
 
 --
@@ -2220,14 +2173,6 @@ ALTER TABLE ONLY public.skp_availability_date
 
 
 --
--- Name: skp_availability_period skp_availability_period_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_availability_period
-    ADD CONSTRAINT skp_availability_period_pkey PRIMARY KEY (id);
-
-
---
 -- Name: skp_availability skp_availability_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2528,10 +2473,10 @@ CREATE INDEX availability_crew_fk_idx ON public.skp_availability USING btree (cr
 
 
 --
--- Name: availability_date_availability_period_fk_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: availability_date_availability_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX availability_date_availability_period_fk_idx ON public.skp_availability_date USING btree (availability_period_fk);
+CREATE INDEX availability_date_availability_fk_idx ON public.skp_availability_date USING btree (availability_fk);
 
 
 --
@@ -2546,20 +2491,6 @@ CREATE INDEX availability_date_idx ON public.skp_availability_date USING btree (
 --
 
 CREATE INDEX availability_id_idx ON public.skp_availability USING btree (id);
-
-
---
--- Name: availability_period_availability_fk_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX availability_period_availability_fk_idx ON public.skp_availability_period USING btree (availability_fk);
-
-
---
--- Name: availability_period_id_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX availability_period_id_idx ON public.skp_availability_period USING btree (id);
 
 
 --
@@ -3353,14 +3284,6 @@ ALTER TABLE ONLY public.nss_yacht_additional_equipment_price
 
 
 --
--- Name: skp_availability_period fk3h7d51v4uev83jwsi9d8p7b4c; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_availability_period
-    ADD CONSTRAINT fk3h7d51v4uev83jwsi9d8p7b4c FOREIGN KEY (availability_fk) REFERENCES public.skp_availability(id);
-
-
---
 -- Name: nss_yacht_price fk3jodkje3972aow8hrk7ynefsb; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3478,6 +3401,14 @@ ALTER TABLE ONLY public.skp_availability
 
 ALTER TABLE ONLY public.skp_crew_area_group_assoc
     ADD CONSTRAINT fk7uyum7no9b78myj6nfp6dj76x FOREIGN KEY (crew_fk) REFERENCES public.skp_crew(id);
+
+
+--
+-- Name: skp_availability_date fk83aogw17f7a2mme2015bp3xkx; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.skp_availability_date
+    ADD CONSTRAINT fk83aogw17f7a2mme2015bp3xkx FOREIGN KEY (availability_fk) REFERENCES public.skp_availability(id);
 
 
 --
@@ -3798,14 +3729,6 @@ ALTER TABLE ONLY public.nss_yacht_additional_equipment_price
 
 ALTER TABLE ONLY public.skp_crew_review_assoc
     ADD CONSTRAINT fkq29n90wrr5ykui6i8e1rgk39p FOREIGN KEY (crew_fk) REFERENCES public.skp_crew(id);
-
-
---
--- Name: skp_availability_date fkqdh5equ2p2xytktmkdjo4uxlw; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.skp_availability_date
-    ADD CONSTRAINT fkqdh5equ2p2xytktmkdjo4uxlw FOREIGN KEY (availability_period_fk) REFERENCES public.skp_availability_period(id);
 
 
 --

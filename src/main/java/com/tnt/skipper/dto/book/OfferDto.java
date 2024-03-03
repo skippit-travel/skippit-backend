@@ -15,10 +15,10 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 public class OfferDto implements Serializable {
-    private Long eurocents;
-    private Long commission;
-    private Long vat;
-    private Long total;
+    private Integer eurocents;
+    private Integer commission;
+    private Integer vat;
+    private Integer total;
 }
 
 

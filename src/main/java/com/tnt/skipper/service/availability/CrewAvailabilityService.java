@@ -1,10 +1,8 @@
 package com.tnt.skipper.service.availability;
 
 import com.tnt.skipper.model.availability.AvailabilityDate;
-import com.tnt.skipper.model.availability.AvailabilityPeriod;
 import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.specifications.availability.AvailabilityDateSpecification;
-import com.tnt.skipper.specifications.availability.AvailabilityPeriodSpecification;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -41,7 +39,7 @@ public class CrewAvailabilityService implements ProductAvailabilityService {
     }
 
     /**
-     * Fetch all available AvailabilityPeriod for crew for dates.
+     * Fetch all available AvailabilityDate for crew for dates.
      * That means:
      * 1. Status is 'AVAILABLE'
      * 2. Validates that number of dates is between min and max allowed for specific crew
@@ -52,13 +50,12 @@ public class CrewAvailabilityService implements ProductAvailabilityService {
      * @return The found Availability items
      */
     @Override
-    public List<AvailabilityPeriod> check(Long crew, List<LocalDate> days) {
+    public List<AvailabilityDate> check(Long crew, List<LocalDate> days) {
 
-        Specification<AvailabilityPeriod> specs = Specification.where(AvailabilityPeriodSpecification.isAvailable())
-                .and(AvailabilityPeriodSpecification.forCrew(crew))
-                .and(AvailabilityPeriodSpecification.validateMinMaxDays(days.size()))
-                .and(AvailabilityPeriodSpecification.available(days));
+        Specification<AvailabilityDate> specs = Specification.where(AvailabilityDateSpecification.forCrew(crew))
+                .and(AvailabilityDateSpecification.validateMinMaxDays(days.size()))
+                .and(AvailabilityDateSpecification.available(days));
 
-        return availabilityService.findAllPeriods(specs);
+        return availabilityService.findAllDates(specs);
     }
 }

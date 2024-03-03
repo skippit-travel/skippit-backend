@@ -15,7 +15,7 @@ import java.time.LocalDate;
     name = "skp_availability_date",
     indexes = {
         @Index(columnList = "id", name = "availability_date_idx"),
-        @Index(columnList = "availability_period_fk", name = "availability_date_availability_period_fk_idx")
+        @Index(columnList = "availability_fk", name = "availability_date_availability_fk_idx"),
     }
 )
 public class AvailabilityDate {
@@ -28,7 +28,13 @@ public class AvailabilityDate {
     @Column(name = "date")
     private LocalDate date;
 
+    @Column(name = "amount")
+    private Integer amount;
+
+    @Column(name = "discount")
+    private Integer discount;
+
     @ManyToOne
-    @JoinColumn(name = "availability_period_fk")
-    private AvailabilityPeriod availabilityPeriod;
+    @JoinColumn(name = "availability_fk")
+    private Availability availability;
 }

@@ -1,7 +1,7 @@
 package com.tnt.skipper.model.availability;
 
-import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.base.BaseModel;
+import com.tnt.skipper.model.product.crew.Crew;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -47,14 +47,14 @@ public class Availability extends BaseModel {
 	@EqualsAndHashCode.Exclude
 	private Crew crew;
 
-	@OneToMany(cascade = { CascadeType.ALL }, fetch = FetchType.LAZY, mappedBy = "availability")
-	private Set<AvailabilityPeriod> availabilityPeriods = new HashSet<>();
+    @OneToMany(cascade = { CascadeType.DETACH }, fetch = FetchType.LAZY, mappedBy = "availability")
+    private Set<AvailabilityDate> dates = new HashSet<>();
 
-	public List<AvailabilityPeriod> getAvailabilityPeriods() {
-		return availabilityPeriods
+    public List<AvailabilityDate> getDates() {
+        return dates
                 .stream()
-                // Sort availability periods in ascending order, by each period's min date
-                .sorted(Comparator.comparing(AvailabilityPeriod::getMinDate, Comparator.nullsLast(Comparator.naturalOrder())))
+                // Sort dates in ascending order, by each period's min date
+                .sorted(Comparator.comparing(AvailabilityDate::getDate, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
-	}
+    }
 }

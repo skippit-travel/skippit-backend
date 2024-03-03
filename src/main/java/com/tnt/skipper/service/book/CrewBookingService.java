@@ -3,6 +3,7 @@ package com.tnt.skipper.service.book;
 import com.tnt.skipper.dto.book.CreateBookingParams;
 import com.tnt.skipper.dto.book.CreateCrewBookingParams;
 import com.tnt.skipper.dto.book.OfferDto;
+import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.model.availability.AvailabilityPeriod;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.general.Product;
@@ -52,13 +53,13 @@ public class CrewBookingService implements BookingService {
      * @return Calculated cost
      */
     @Override
-    public OfferDto calculate(List<AvailabilityPeriod> availabilities, List<LocalDate> days) {
+    public OfferDto calculate(List<AvailabilityDate> availabilities, List<LocalDate> days) {
         if (ListUtils.isEmpty(availabilities) || ListUtils.isEmpty(days)) return null;
 
-        long eurocents = PricingUtils.calculatePriceForDates(days, availabilities);
-        long commission = PricingUtils.calculateCommission(eurocents);
-        long vat = PricingUtils.calculateVat(eurocents + commission);
-        long total = eurocents + commission + vat;
+        Integer eurocents = PricingUtils.calculatePriceForDates(days, availabilities);
+        Integer commission = PricingUtils.calculateCommission(eurocents);
+        Integer vat = PricingUtils.calculateVat(eurocents + commission);
+        Integer total = eurocents + commission + vat;
 
         return OfferDto.builder()
                 .eurocents(eurocents)
@@ -78,10 +79,10 @@ public class CrewBookingService implements BookingService {
         )
             return null;
 
-        long eurocents = PricingUtils.calculatePriceForDates(params.getDates(), params.getAvailabilities());
-        long commission = PricingUtils.calculateCommission(eurocents);
-        long vat = PricingUtils.calculateVat(eurocents + commission);
-        long total = eurocents + commission + vat;
+        Integer eurocents = PricingUtils.calculatePriceForDates(params.getDates(), params.getAvailabilities());
+        Integer commission = PricingUtils.calculateCommission(eurocents);
+        Integer vat = PricingUtils.calculateVat(eurocents + commission);
+        Integer total = eurocents + commission + vat;
 
         return Order.builder()
                 .status(Status.ACTIVE)

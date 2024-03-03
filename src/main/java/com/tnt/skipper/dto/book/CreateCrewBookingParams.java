@@ -1,6 +1,6 @@
 package com.tnt.skipper.dto.book;
 
-import com.tnt.skipper.model.availability.AvailabilityPeriod;
+import com.tnt.skipper.model.availability.AvailabilityDate;
 import lombok.Builder;
 import lombok.Data;
 
@@ -12,5 +12,5 @@ import java.util.List;
 public class CreateCrewBookingParams implements CreateBookingParams {
     private Long crew;
     private List<LocalDate> dates;
-    private List<AvailabilityPeriod> availabilities;
+    private List<AvailabilityDate> availabilities;
 }

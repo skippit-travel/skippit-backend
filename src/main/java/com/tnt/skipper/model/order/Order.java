@@ -46,10 +46,10 @@ public class Order extends BaseModel {
 	@Column(name = "date_to")
 	private LocalDate to;
 
-	private Long eurocents;
-    private Long commission;
-    private Long vat;
-    private Long total;
+	private Integer eurocents;
+    private Integer commission;
+    private Integer vat;
+    private Integer total;
 
 	@ManyToOne
 	@JoinColumn(name = "user_fk")

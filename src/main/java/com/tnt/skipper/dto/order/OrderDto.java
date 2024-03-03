@@ -31,10 +31,10 @@ public class OrderDto extends BaseModelDto {
 	private CrewDto crew;
 
 	@NotNull
-    private Long eurocents;
-    private Long commission;
-    private Long vat;
-    private Long total;
+    private Integer eurocents;
+    private Integer commission;
+    private Integer vat;
+    private Integer total;
 
 	@NotNull
 	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)

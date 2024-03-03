@@ -50,4 +50,10 @@ public class DateUtils {
         }
         return localDates;
     }
+
+    public static List<LocalDate> getDateRangeInclusive(LocalDate startDate, LocalDate endDate) {
+        return startDate
+            .datesUntil(endDate.plusDays(1))
+            .toList();
+    }
 }

@@ -11,17 +11,17 @@ import java.util.stream.Collectors;
 /**
  * @author TnT
  */
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Entity
-@Table(name = "skp_availability_period",
-    indexes = {
-        @Index(columnList = "id", name = "availability_period_id_idx"),
-        @Index(columnList = "availability_fk", name = "availability_period_availability_fk_idx")
-    })
-public class AvailabilityPeriod extends BaseModel {
+//@Getter
+//@Setter
+//@NoArgsConstructor
+//@AllArgsConstructor
+//@Entity
+//@Table(name = "skp_availability_period",
+//    indexes = {
+//        @Index(columnList = "id", name = "availability_period_id_idx"),
+//        @Index(columnList = "availability_fk", name = "availability_period_availability_fk_idx")
+//    })
+public abstract class AvailabilityPeriod extends BaseModel {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
