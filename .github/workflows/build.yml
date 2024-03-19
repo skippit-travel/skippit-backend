@@ -115,7 +115,7 @@ jobs:
             docker rm ${{ env.PRODUCTION_CONTAINER_NAME }} || true
             docker run \
               --name ${{ env.PRODUCTION_CONTAINER_NAME }} -d \
-              --publish 8081:8080 \
+              --publish 8080:8080 \
               --add-host=host.docker.internal:host-gateway \
               -v /web-pub/production/logs:/web-pub/logs \
               -v /web-pub/production/uploads:/web-pub/uploads \
