@@ -24,9 +24,8 @@ env:
   REGISTRY: ghcr.io
   ORGANIZATION: skippit-travel
   IMAGE_NAME: back
-#  IMAGE_TAG: 0.4.1-alpha${{ github.run_number }}
   STAGING_CONTAINER_NAME: skippit-back-staging
-  PRODUCTION_CONTAINER_NAME: skippit-back-staging
+  PRODUCTION_CONTAINER_NAME: skippit-back-production
 
 jobs:
   build:
