@@ -18,7 +18,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  *
@@ -65,7 +64,7 @@ public class LanguageRest {
 		List<LanguageDto> languages = languageService.findAll()
 				.stream()
 				.map(TransformLanguage::toDtoAdmin)
-				.collect(Collectors.toList());
+				.toList();
 		return ResponseEntity.ok(languages);
 	}
 
@@ -90,14 +89,14 @@ public class LanguageRest {
 		if ( !ListUtils.isEmpty(dtos) ) {
 			List<Language> toBeSaved = dtos.stream()
 					.map(TransformLanguage::fromDtoAdmin)
-					.collect(Collectors.toList());
+					.toList();
 			languageService.save(toBeSaved);
 		}
 
 		List<LanguageDto> saved = languageService.findAll()
 				.stream()
 				.map(TransformLanguage::toDtoAdmin)
-				.collect(Collectors.toList());
+				.toList();
 		return ResponseEntity.ok(saved);
 	}
 

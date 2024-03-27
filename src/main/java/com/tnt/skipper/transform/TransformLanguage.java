@@ -47,7 +47,7 @@ public class TransformLanguage {
 		return LanguageDto.builder()
 				.id(entity.getId())
 				.status(entity.getStatus())
-				.insertedAt(entity.getInsertedAt())
+//				.insertedAt(entity.getInsertedAt())
 				.iso(entity.getIso())
 				.code(entity.getCode())
 				.description(entity.getDescription())
