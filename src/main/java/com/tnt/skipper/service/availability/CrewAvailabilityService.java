@@ -54,7 +54,8 @@ public class CrewAvailabilityService implements ProductAvailabilityService {
 
         Specification<AvailabilityDate> specs = Specification.where(AvailabilityDateSpecification.forCrew(crew))
                 .and(AvailabilityDateSpecification.validateMinMaxDays(days.size()))
-                .and(AvailabilityDateSpecification.available(days));
+                .and(AvailabilityDateSpecification.isAvailableForDates(days))
+                .and(AvailabilityDateSpecification.hasNotBookingForDates(days));
 
         return availabilityService.findAllDates(specs);
     }

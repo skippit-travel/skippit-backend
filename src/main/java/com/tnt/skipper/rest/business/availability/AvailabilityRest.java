@@ -121,12 +121,17 @@ public class AvailabilityRest {
             @RequestParam Integer amount,
             @RequestParam(required = false) Integer discount
     ) {
-        availabilityService.deleteDates(startDate, endDate);
 
         Crew crew = crewService.findByUser(user.getId());
+
+        // Delete the dates from startDate to endDate for crew
+        availabilityService.deleteDates(crew.getId(), startDate, endDate);
+
+        // Get the availability data for crew
         Availability availability = availabilityService.findByCrewId(crew.getId())
                 .orElseGet(() -> availabilityService.save(TransformAvailability.get(crew)));
 
+        // Replace the deleted dates with the new ones
         List<AvailabilityDate> dates = TransformAvailabilityDate.get(availability, startDate, endDate, amount, discount);
         availabilityService.saveDates(dates);
 
@@ -138,9 +143,12 @@ public class AvailabilityRest {
     }
 
     @DeleteMapping
-    public ResponseEntity<Void> delete(@CurrentUser AuthUser user) {
+    public ResponseEntity<Void> delete(
+            @CurrentUser AuthUser user,
+            @RequestHeader(value = "Timezone", required = false) String timezone
+    ) {
         Crew crew = crewService.findByUser(user.getId());
-        availabilityService.deleteDatesByCrew(crew.getId());
+        availabilityService.deleteFutureDatesByCrew(crew.getId(), timezone);
         return ResponseEntity.ok().build();
     }
 

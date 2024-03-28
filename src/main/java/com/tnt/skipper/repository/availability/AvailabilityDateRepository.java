@@ -8,7 +8,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
-import java.util.List;
 
 /**
  *
@@ -17,13 +16,20 @@ import java.util.List;
  */
 @Repository
 public interface AvailabilityDateRepository extends AbstractGenericRepository<AvailabilityDate> {
-    @Modifying
-    @Query(value = "DELETE FROM #{#entityName} WHERE id IN :ids")
-    void deleteAllByIdIn(@Param("ids") List<Long> ids);
 
     @Modifying
-    @Query(value = "DELETE FROM #{#entityName} WHERE date >= :startDate AND date <= :endDate")
-    void deleteAllByDateRange(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
+    @Query(value =
+            "DELETE FROM #{#entityName} " +
+            "WHERE id IN (" +
+                    "SELECT e.id FROM #{#entityName} e " +
+                    "JOIN e.availability a " +
+                    "JOIN a.crew c " +
+                    "WHERE c.id = :crewId" +
+            ") " +
+            "AND date >= :startDate " +
+            "AND date <= :endDate"
+    )
+    void deleteAllByDateRange(@Param("crewId") Long crewId, @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 
-    void deleteAllByAvailabilityCrewId(Long id);
+    void deleteAllByAvailabilityCrewIdAndDateGreaterThanEqual(Long id, LocalDate date);
 }

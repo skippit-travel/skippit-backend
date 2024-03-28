@@ -1,18 +1,20 @@
 package com.tnt.skipper.specifications.search;
 
-import com.tnt.skipper.model.availability.AvailabilityDate;
-import com.tnt.skipper.model.product.crew.Crew;
-import com.tnt.skipper.model.product.crew.CrewType;
 import com.tnt.skipper.model.area.Area;
 import com.tnt.skipper.model.area.AreaGroup;
+import com.tnt.skipper.model.availability.Availability;
+import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.model.language.Language;
+import com.tnt.skipper.model.product.crew.Crew;
+import com.tnt.skipper.model.product.crew.CrewType;
 import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.specifications.availability.AvailabilityDateSpecification;
-import jakarta.persistence.criteria.Join;
-import jakarta.persistence.criteria.JoinType;
+import com.tnt.skipper.specifications.availability.AvailabilitySpecification;
+import jakarta.persistence.criteria.*;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -75,31 +77,51 @@ public class SearchCrewSpecs {
 		};
 	}
 
-	public static Specification<Crew> validateMinMaxDays(Integer days) {
-		return (root, query, criteriaBuilder) -> {
-			query.distinct(true);
-            var dateSubquery = query.subquery(Integer.class);
-            var dateRoot = dateSubquery.from(AvailabilityDate.class);
-            dateSubquery.select(criteriaBuilder.literal(1));
-            dateSubquery.where(
-                    criteriaBuilder.equal(dateRoot.get("availability").get("crew").get("id"), root.get("id")),
-                    AvailabilityDateSpecification.validateMinMaxDays(days).toPredicate(dateRoot, query, criteriaBuilder)
-            );
-            return criteriaBuilder.exists(dateSubquery);
-		};
+	public static Specification<Crew> validateMinMaxDays(Integer daysCount) {
+		return (root, query, builder) -> AvailabilitySpecification
+                .validateMinMaxDays(root.get("availability"), daysCount)
+                .toPredicate(query.from(Availability.class), query, builder);
 	}
 
-	public static Specification<Crew> available(List<LocalDate> days) {
-		return (root, query, builder) -> {
-			query.distinct(true);
-            var dateSubquery = query.subquery(Integer.class);
-            var dateRoot = dateSubquery.from(AvailabilityDate.class);
-            dateSubquery.select(builder.literal(1));
-            dateSubquery.where(
+    /**
+     * Find if availability_date exist for each date
+     *
+     * @param days List<LocalDate>
+     * @return Specification<Crew>
+     */
+    public static Specification<Crew> isAvailableForDates(List<LocalDate> days) {
+        return (root, query, builder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            for (LocalDate date : days) {
+                query.distinct(true);
+                var dateSubquery = query.subquery(Integer.class);
+                var dateRoot = dateSubquery.from(AvailabilityDate.class);
+                dateSubquery.select(builder.literal(1));
+                dateSubquery.where(
                     builder.equal(dateRoot.get("availability").get("crew").get("id"), root.get("id")),
-                    AvailabilityDateSpecification.available(days).toPredicate(dateRoot, query, builder)
-            );
-            return builder.exists(dateSubquery);
-		};
-	}
+                    builder.equal(dateRoot.get("date"), date)
+                );
+                predicates.add(builder.exists(dateSubquery));
+            }
+            return builder.and(predicates.toArray(Predicate[]::new));
+        };
+    }
+
+    /**
+     * Find if active bookings exist for each day
+     *
+     * @param days List<LocalDate>
+     * @return Specification<Crew>
+     */
+    public static Specification<Crew> hasNotBookingForDates(List<LocalDate> days) {
+        return (root, query, builder) -> {
+            Path<Long> crewIdPath = root.get("availability").get("crew").get("id");
+            List<Predicate> predicates = new ArrayList<>();
+            for ( LocalDate date : days) {
+                Subquery<Integer> bookingSubquery = AvailabilityDateSpecification.getBookingSubqueryForDate(crewIdPath, query, builder, date);
+                predicates.add(builder.not(builder.exists(bookingSubquery)));
+            }
+            return builder.and(predicates.toArray(Predicate[]::new));
+        };
+    }
 }

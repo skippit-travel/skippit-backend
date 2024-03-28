@@ -9,10 +9,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
+import org.thymeleaf.util.StringUtils;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.TimeZone;
 
 /**
  *
@@ -53,15 +56,16 @@ public class AvailabilityService extends AbstractService<Availability, Availabil
         return availabilityDateRepository.saveAll(dates);
     }
 
-    public void deleteDates(List<Long> dates) {
-        availabilityDateRepository.deleteAllByIdIn(dates);
+    public void deleteDates(Long crewId, LocalDate startDate, LocalDate endDate) {
+        availabilityDateRepository.deleteAllByDateRange(crewId, startDate, endDate);
     }
 
-    public void deleteDates(LocalDate startDate, LocalDate endDate) {
-        availabilityDateRepository.deleteAllByDateRange(startDate, endDate);
-    }
-
-    public void deleteDatesByCrew(Long crewId) {
-        availabilityDateRepository.deleteAllByAvailabilityCrewId(crewId);
+    public void deleteFutureDatesByCrew(Long crewId, String timezone) {
+        LocalDate now = LocalDate.now(
+            StringUtils.isEmpty(timezone)
+                ? TimeZone.getDefault().toZoneId()
+                : ZoneId.of(timezone)
+        );
+        availabilityDateRepository.deleteAllByAvailabilityCrewIdAndDateGreaterThanEqual(crewId, now);
     }
 }

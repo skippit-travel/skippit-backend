@@ -1,14 +1,14 @@
 package com.tnt.skipper.service.product.crew;
 
-import com.tnt.skipper.model.product.crew.Crew;
-import com.tnt.skipper.security.model.AuthUser;
-import com.tnt.skipper.dto.product.crew.CrewTeaserDto;
 import com.tnt.skipper.dto.filters.PageFilters;
 import com.tnt.skipper.dto.filters.SearchFilters;
-import com.tnt.skipper.model.product.crew.assoc.UserCrewAssoc;
+import com.tnt.skipper.dto.product.crew.CrewTeaserDto;
 import com.tnt.skipper.model.base.Status;
+import com.tnt.skipper.model.product.crew.Crew;
+import com.tnt.skipper.model.product.crew.assoc.UserCrewAssoc;
 import com.tnt.skipper.repository.product.crew.CrewRepository;
 import com.tnt.skipper.repository.product.crew.assoc.UserCrewAssocRepository;
+import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.specifications.base.BaseModelSpecs;
 import com.tnt.skipper.specifications.search.SearchCrewSpecs;
@@ -94,7 +94,8 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 		if ( !days.isEmpty() ) {
 			specs = specs
 					.and(SearchCrewSpecs.validateMinMaxDays(days.size()))
-					.and(SearchCrewSpecs.available(days));
+                    .and(SearchCrewSpecs.isAvailableForDates(days))
+                    .and(SearchCrewSpecs.hasNotBookingForDates(days));
 		}
 
 		return getRepo()
@@ -121,8 +122,8 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 
 		Specification<Crew> specs = Specification
 				.where(BaseModelSpecs.<Crew>isActive())
-				.and(BaseModelSpecs.<Crew>withId(crewId))
-				.and(SearchCrewSpecs.available(days));
+				.and(BaseModelSpecs.withId(crewId))
+				.and(SearchCrewSpecs.isAvailableForDates(days));
 		Optional<Crew> crew = getRepo().findOne(specs);
 
 		return crew.orElse(null);
