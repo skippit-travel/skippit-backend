@@ -4,7 +4,6 @@ import com.tnt.skipper.dto.book.CreateBookingParams;
 import com.tnt.skipper.dto.book.CreateCrewBookingParams;
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.model.availability.AvailabilityDate;
-import com.tnt.skipper.model.availability.AvailabilityPeriod;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.model.order.BookStatus;

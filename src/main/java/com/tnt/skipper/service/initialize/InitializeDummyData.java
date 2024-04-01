@@ -1,22 +1,24 @@
 package com.tnt.skipper.service.initialize;
 
+import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityDate;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.product.crew.CrewType;
 import com.tnt.skipper.model.product.crew.Phone;
 import com.tnt.skipper.model.product.crew.assoc.CrewQualificationAssoc;
-import com.tnt.skipper.model.availability.Availability;
-import com.tnt.skipper.model.availability.AvailabilityPeriod;
-import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
-import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.service.availability.AvailabilityService;
+import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.service.role.RoleService;
 import com.tnt.skipper.service.user.UserDetailsService;
 import com.tnt.skipper.service.user.UserService;
-import com.tnt.skipper.transform.*;
+import com.tnt.skipper.transform.TransformAvailabilityDate;
+import com.tnt.skipper.transform.TransformLanguage;
+import com.tnt.skipper.transform.TransformUser;
+import com.tnt.skipper.transform.TransformUserDetails;
 import com.tnt.skipper.transform.area.TransformAreaGroup;
 import com.tnt.skipper.transform.general.TransformTag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +30,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.*;
-import java.util.stream.Collectors;
 import java.util.stream.LongStream;
 
 @Service
@@ -134,7 +135,6 @@ public class InitializeDummyData {
 					availability.setMaxDays(7);
 					availability.setRequireApproval(true);
                     availability.setDates(getAvailabilities(availability));
-//					availability.setAvailabilityPeriods(getAvailabilities(availability));
 					return availability;
 				})
 				.toList();
