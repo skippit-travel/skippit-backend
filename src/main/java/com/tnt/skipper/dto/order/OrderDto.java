@@ -43,4 +43,7 @@ public class OrderDto extends BaseModelDto {
 	@NotNull
 	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
 	private LocalDate to;
+
+    @NotNull
+    private Integer guests;
 }

@@ -28,6 +28,7 @@ public class TransformOrder {
 		dto.setInsertedAt(ent.getInsertedAt());
 		dto.setFrom(ent.getFrom());
 		dto.setTo(ent.getTo());
+        dto.setGuests(ent.getGuests());
         dto.setEurocents(ent.getEurocents());
         dto.setCommission(ent.getCommission());
         dto.setVat(ent.getVat());

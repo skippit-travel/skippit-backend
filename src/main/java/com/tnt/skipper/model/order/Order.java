@@ -46,6 +46,9 @@ public class Order extends BaseModel {
 	@Column(name = "date_to")
 	private LocalDate to;
 
+    @Column(name = "guests")
+    private Integer guests;
+
 	private Integer eurocents;
     private Integer commission;
     private Integer vat;

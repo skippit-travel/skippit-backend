@@ -1,6 +1,9 @@
 package com.tnt.skipper.utils;
 
 import com.tnt.skipper.model.availability.AvailabilityDate;
+import com.tnt.skipper.service.admin.SkippitSettingsService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -8,12 +11,19 @@ import java.util.List;
 /**
  * @author TnT
  */
+@Service(PricingUtils.SPRING_KEY)
 public class PricingUtils {
+    public static final String SPRING_KEY = "com.tnt.skipper.utils.PricingUtils";
+
+    public static SkippitSettingsService skippitSettingsService;
 
 	/**
 	 * Private constructor to hide the public implicit one
 	 */
-	private PricingUtils() {}
+    @Autowired
+	public PricingUtils(SkippitSettingsService skippitSettingsService) {
+        PricingUtils.skippitSettingsService = skippitSettingsService;
+    }
 
     public static Integer calculateDiscount(Integer cost, Integer discount) {
         if (discount == null || discount == 0) return cost;
@@ -21,12 +31,12 @@ public class PricingUtils {
         return cost - discountAmount;
     }
 
-	public static Integer calculateCommission(Integer cost) {
-		return cost * 10 / 100;
-	}
+    public static Integer calculateVat(Integer cost) {
+        return skippitSettingsService.calculateVat(cost);
+    }
 
-	public static Integer calculateVat(Integer cost) {
-		return cost * 24 / 100;
+	public static Integer calculateCommission(Integer cost) {
+		return skippitSettingsService.calculateCommission(cost);
 	}
 
     public static Integer calculatePriceForDates(List<LocalDate> dates, List<AvailabilityDate> availabilities) {
