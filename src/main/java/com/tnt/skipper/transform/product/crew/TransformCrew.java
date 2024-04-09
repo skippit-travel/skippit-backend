@@ -289,6 +289,29 @@ public class TransformCrew {
         return dto;
     }
 
+    /**
+     * Transform Crew to CrewDto with minimal data for a teaser without price
+     *
+     * @param ent Crew
+     * @return CrewDto
+     */
+    public static CrewDto toTeaser(Crew ent) {
+        var user = ent.getUsers().iterator().next();
+        var userImage = user.getUserDetails().getPhotos()
+                .stream()
+                .findFirst()
+                .map(TransformFile::toDto)
+                .orElse(null);
+
+        return CrewDto.builder()
+                .id(ent.getId())
+                .name(user.getName())
+                .types(new ArrayList<>(ent.getTypes()))
+                .userPhoto(userImage)
+                .insertedAt(ent.getInsertedAt())
+                .build();
+    }
+
 	/**
 	 * Transform Crew to CrewDto
 	 *
@@ -361,21 +384,9 @@ public class TransformCrew {
 	 */
 	public static CrewOverviewDto toCrewOverview(Crew crew, OfferDto offer) {
 		return CrewOverviewDto.builder()
-				.id(crew.getId())
-				.name(crew.getName())
-				.userPhoto(
-					crew
-						.getUsers()
-						.stream().findFirst()
-						.map(User::getUserDetails)
-						.map(UserDetails::getPhotos)
-						.orElse(Collections.emptySet())
-						.stream().findFirst()
-						.map(TransformFile::toDto)
-						.orElse(null)
-				)
-				.requireApproval(crew.getAvailability().getRequireApproval())
+                .crew(TransformCrew.toTeaser(crew))
 				.offer(offer)
+				.requireApproval(crew.getAvailability().getRequireApproval())
 				.build();
 	}
 }
