@@ -20,8 +20,8 @@ public class BookingSpecification {
             builder.equal(root.get("crew").get("id"), crewPath),
             builder.equal(root.get("status"), Status.ACTIVE),
             builder.or(
-                    builder.equal(root.get("bookStatus"), BookStatus.PAYMENT_PENDING),
-                    builder.equal(root.get("bookStatus"), BookStatus.PAYMENT_CONFIRMED)
+                    builder.equal(root.get("bookStatus"), BookStatus.APPROVAL_PENDING),
+                    builder.equal(root.get("bookStatus"), BookStatus.APPROVED)
             ),
             builder.lessThanOrEqualTo(root.get("from"), date),
             builder.greaterThanOrEqualTo(root.get("to"), date)
@@ -33,8 +33,8 @@ public class BookingSpecification {
                 builder.equal(root.get("crew").get("id"), crewPath),
                 builder.equal(root.get("status"), Status.ACTIVE),
                 builder.or(
-                        builder.equal(root.get("bookStatus"), BookStatus.PAYMENT_PENDING),
-                        builder.equal(root.get("bookStatus"), BookStatus.PAYMENT_CONFIRMED)
+                        builder.equal(root.get("bookStatus"), BookStatus.APPROVAL_PENDING),
+                        builder.equal(root.get("bookStatus"), BookStatus.APPROVED)
                 ),
                 builder.lessThanOrEqualTo(root.get("from"), date),
                 builder.greaterThanOrEqualTo(root.get("to"), date)

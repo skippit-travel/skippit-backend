@@ -1,17 +1,19 @@
 package com.tnt.skipper.rest.book.payments;
 
-import com.tnt.skipper.dto.base.BaseModelDto;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.tnt.skipper.dto.book.CreateSkipperBookingDto;
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.dto.product.crew.CrewOverviewDto;
-import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
-import com.tnt.skipper.service.product.crew.CrewService;
+import com.tnt.skipper.service.admin.SkippitSettingsService;
 import com.tnt.skipper.service.book.CrewBookingFacade;
 import com.tnt.skipper.service.order.OrderService;
+import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +38,7 @@ public class PaymentsBookRest {
 	private final CrewService crewService;
 	private final OrderService orderService;
 	private final CrewBookingFacade crewBookingFacade;
+    private final SkippitSettingsService skippitSettingsService;
 
 	/**
 	 * Constructor
@@ -43,16 +46,19 @@ public class PaymentsBookRest {
 	 * @param crewService CrewService
 	 * @param orderService OrderService
 	 * @param crewBookingFacade CrewBookingFacade
+     * @param skippitSettingsService SkippitSettingsService
 	 */
 	@Autowired
 	public PaymentsBookRest(
 			CrewService crewService,
 			OrderService orderService,
-			CrewBookingFacade crewBookingFacade
+			CrewBookingFacade crewBookingFacade,
+            SkippitSettingsService skippitSettingsService
 	) {
 		this.crewService = crewService;
 		this.orderService = orderService;
 		this.crewBookingFacade = crewBookingFacade;
+        this.skippitSettingsService = skippitSettingsService;
 	}
 
 	/**
@@ -102,7 +108,11 @@ public class PaymentsBookRest {
                     .build();
         }
 
-		BaseModelDto response = new BaseModelDto(order.getId());
+        ObjectMapper mapper = new ObjectMapper();
+        ObjectNode response = mapper.createObjectNode();
+        response.put("order", order.getId());
+        response.put("skipPayment", skippitSettingsService.settings().getSkipPayment());
+        response.put("requireApproval", crew.getAvailability().getRequireApproval());
 		return ResponseEntity
 				.status(HttpStatus.CREATED)
 				.body(response);
@@ -115,7 +125,7 @@ public class PaymentsBookRest {
 	 */
 	@PutMapping
 	public ResponseEntity<Object> confirm(@RequestBody Long order) {
-		orderService.updateBookStatus(order, BookStatus.PAYMENT_CONFIRMED);
+		orderService.updateBookStatus(order, BookStatus.APPROVED);
 		return ResponseEntity.ok(HttpStatus.OK);
 	}
 }

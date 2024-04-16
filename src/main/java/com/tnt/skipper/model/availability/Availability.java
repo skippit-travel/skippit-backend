@@ -39,7 +39,7 @@ public class Availability extends BaseModel {
 	private Integer maxDays;
 
 	@Column(name = "require_approval")
-	private Boolean requireApproval = Boolean.FALSE;
+	private Boolean requireApproval = Boolean.TRUE;
 
 	@OneToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "crew_fk")

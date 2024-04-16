@@ -1,5 +1,6 @@
 package com.tnt.skipper.dto.book;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
 import lombok.Data;
@@ -21,4 +22,8 @@ public class CreateSkipperBookingDto {
     @NotNull
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate to;
+
+    @NotNull
+    @Min(1)
+    private Integer guests;
 }

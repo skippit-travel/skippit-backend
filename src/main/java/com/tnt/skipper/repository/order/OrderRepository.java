@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  *
@@ -18,6 +19,7 @@ import java.util.List;
 @Repository
 public interface OrderRepository extends AbstractRepository<Order> {
     List<Order> findAllByCrewId(Long crewId);
+    Optional<Order> findOneByIdAndUserId(Long id, Long userId);
 
     @Modifying
     @Query("UPDATE #{#entityName} set bookStatus = :status WHERE id = :id ")

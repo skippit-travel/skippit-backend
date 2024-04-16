@@ -29,4 +29,7 @@ public class SkippitSettings extends BaseModel {
 
     @Column(name = "commission_type")
     private CommissionType commissionType = CommissionType.PERCENTAGE;
+
+    @Column(name = "skip_payment")
+    private Boolean skipPayment = false;
 }

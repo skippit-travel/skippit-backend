@@ -6,8 +6,8 @@ package com.tnt.skipper.model.order;
  *
  */
 public enum BookStatus {
-    PAYMENT_PENDING,
-    PAYMENT_CONFIRMED,
     APPROVAL_PENDING,
+    APPROVED,
+    REJECTED,
     CANCELED
 }

@@ -3,11 +3,13 @@ package com.tnt.skipper.service.book;
 import com.tnt.skipper.dto.book.CreateBookingParams;
 import com.tnt.skipper.dto.book.CreateCrewBookingParams;
 import com.tnt.skipper.dto.book.OfferDto;
+import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.model.order.PaymentStatus;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.availability.AvailabilityService;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
@@ -85,7 +87,8 @@ public class CrewBookingService implements BookingService {
 
         return Order.builder()
                 .status(Status.ACTIVE)
-                .bookStatus(BookStatus.PAYMENT_PENDING)
+                .bookStatus(BookStatus.APPROVAL_PENDING)
+                .paymentStatus(PaymentStatus.PAYMENT_PENDING)
                 .user(user)
                 .crew(TransformCrew.get(params.getCrew()))
                 .from(params.getDates().stream().min(Comparator.naturalOrder()).orElse(null))
@@ -94,6 +97,11 @@ public class CrewBookingService implements BookingService {
                 .commission(commission)
                 .vat(vat)
                 .total(total)
+                .requireApproval(
+                    availabilityService.findByCrewId(params.getCrew())
+                        .map(Availability::getRequireApproval)
+                        .orElse(Boolean.TRUE)
+                )
                 .build();
     }
 }

@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  *
@@ -36,6 +37,10 @@ public class OrderService extends AbstractService<Order, OrderRepository> {
 	public List<Order> findForCrew(Long crewId) {
 		return getRepo().findAllByCrewId(crewId);
 	}
+
+    public Optional<Order> findByIdForUser(Long id, Long userId) {
+        return getRepo().findOneByIdAndUserId(id, userId);
+    }
 
 	public void updateBookStatus(Long id, BookStatus status) {
 		getRepo().updateBookStatus(id, status);

@@ -40,6 +40,10 @@ public class Order extends BaseModel {
 	@Column(name = "book_status")
 	private BookStatus bookStatus;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_status")
+    private PaymentStatus paymentStatus;
+
 	@Column(name = "date_from")
 	private LocalDate from;
 
@@ -64,4 +68,7 @@ public class Order extends BaseModel {
 
 	@Column(name = "braintree_id")
 	private String braintreeId;
+
+    @Column(name = "require_approval")
+    private Boolean requireApproval;
 }

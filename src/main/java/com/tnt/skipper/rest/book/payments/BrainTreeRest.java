@@ -1,8 +1,8 @@
 package com.tnt.skipper.rest.book.payments;
 
 import com.braintreegateway.*;
-import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.model.order.PaymentStatus;
 import com.tnt.skipper.service.order.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -90,7 +90,7 @@ public class BrainTreeRest {
             Order order = orderService.findOne(orderId);
             order.setBraintreeId(braintreeId);
             if ( settle ) {
-                order.setBookStatus(BookStatus.PAYMENT_CONFIRMED);
+                order.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
             }
 //            orderService.updateBookStatus(orderId, BookStatus.PAYMENT_CONFIRMED);
             orderService.save(order);
@@ -109,7 +109,7 @@ public class BrainTreeRest {
         Order order = orderService.findOne(orderId);
         Result<Transaction> result = getGateway().transaction().submitForSettlement(order.getBraintreeId());
         if ( result.isSuccess() ) {
-            order.setBookStatus(BookStatus.PAYMENT_CONFIRMED);
+            order.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
             orderService.save(order);
             return ResponseEntity.ok(HttpStatus.OK);
         }
