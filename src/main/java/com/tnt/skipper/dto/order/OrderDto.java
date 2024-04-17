@@ -5,6 +5,7 @@ import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.dto.product.crew.CrewDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.model.order.BookStatus;
+import com.tnt.skipper.model.order.PaymentStatus;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -25,6 +26,7 @@ public class OrderDto extends BaseModelDto {
 
 	private UserDto user;
 	private BookStatus bookStatus;
+    private PaymentStatus paymentStatus;
 	protected LocalDateTime insertedAt;
 
 	@NotNull

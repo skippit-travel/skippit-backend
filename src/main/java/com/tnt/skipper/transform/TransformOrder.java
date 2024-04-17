@@ -34,7 +34,8 @@ public class TransformOrder {
         dto.setVat(ent.getVat());
         dto.setTotal(ent.getTotal());
 		dto.setBookStatus(ent.getBookStatus());
-		dto.setUser(TransformUser.toDto(ent.getUser()));
+        dto.setPaymentStatus(ent.getPaymentStatus());
+		dto.setUser(TransformUser.toDtoMin(ent.getUser()));
 		dto.setCrew(TransformCrew.toDtoMin(ent.getCrew()));
 		return dto;
 	}

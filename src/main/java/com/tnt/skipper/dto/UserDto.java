@@ -2,12 +2,11 @@ package com.tnt.skipper.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.base.BaseModelDto;
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
-import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -16,10 +15,12 @@ import java.util.List;
  *
  */
 @Data
+@SuperBuilder(toBuilder = true)
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class UserDto extends BaseModelDto {
+    private String name;
 	private String firstName;
 	private String lastName;
 	private String email;
@@ -28,8 +29,8 @@ public class UserDto extends BaseModelDto {
 	/**
 	 * Constructor
 	 *
-	 * @param firstName
-	 * @param lastName
+	 * @param firstName String
+	 * @param lastName String
 	 */
 	public UserDto(String firstName, String lastName) {
 		this.firstName = firstName;

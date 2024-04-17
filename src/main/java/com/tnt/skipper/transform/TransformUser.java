@@ -81,6 +81,20 @@ public class TransformUser {
 		return dto;
 	}
 
+    /**
+     * Transform User to UserDto
+     *
+     * @param user User
+     * @return UserDto
+     */
+    public static UserDto toDtoMin(User user) {
+        if ( user == null ) return null;
+        return UserDto.builder()
+            .id(user.getId())
+            .name(user.getName())
+            .build();
+    }
+
 	/**
 	 * Transform AuthUser to User
 	 *
