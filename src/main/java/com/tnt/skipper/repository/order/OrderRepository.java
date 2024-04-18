@@ -18,7 +18,9 @@ import java.util.Optional;
  */
 @Repository
 public interface OrderRepository extends AbstractRepository<Order> {
+    List<Order> findAllByUserId(Long userId);
     List<Order> findAllByCrewId(Long crewId);
+    Optional<Order> findOneByIdAndCrewId(Long id, Long crewId);
     Optional<Order> findOneByIdAndUserId(Long id, Long userId);
 
     @Modifying

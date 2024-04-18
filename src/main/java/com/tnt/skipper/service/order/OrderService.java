@@ -29,8 +29,18 @@ public class OrderService extends AbstractService<Order, OrderRepository> {
 		super(repo);
 	}
 
+    /**
+     * Find all orders for a user
+     *
+     * @param userId Long
+     * @return List<Order>
+     */
+    public List<Order> findForUser(Long userId) {
+        return getRepo().findAllByUserId(userId);
+    }
+
 	/**
-	 *
+	 * Find all orders for a crew
 	 * @param crewId Long
 	 * @return List<Order>
 	 */
@@ -38,8 +48,26 @@ public class OrderService extends AbstractService<Order, OrderRepository> {
 		return getRepo().findAllByCrewId(crewId);
 	}
 
+    /**
+     * Find an order by id for a user
+     *
+     * @param id Long
+     * @param userId Long
+     * @return ptional<Order>
+     */
     public Optional<Order> findByIdForUser(Long id, Long userId) {
         return getRepo().findOneByIdAndUserId(id, userId);
+    }
+
+    /**
+     * Find an order by id for a crew
+     *
+     * @param id Long
+     * @param crewId Long
+     * @return ptional<Order>
+     */
+    public Optional<Order> findByIdForCrew(Long id, Long crewId) {
+        return getRepo().findOneByIdAndCrewId(id, crewId);
     }
 
 	public void updateBookStatus(Long id, BookStatus status) {

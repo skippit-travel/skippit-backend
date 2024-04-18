@@ -36,7 +36,7 @@ public class TransformOrder {
 		dto.setBookStatus(ent.getBookStatus());
         dto.setPaymentStatus(ent.getPaymentStatus());
 		dto.setUser(TransformUser.toDtoMin(ent.getUser()));
-		dto.setCrew(TransformCrew.toDtoMin(ent.getCrew()));
+		dto.setCrew(TransformCrew.toTeaser(ent.getCrew()));
 		return dto;
 	}
 }

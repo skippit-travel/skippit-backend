@@ -1,5 +1,6 @@
 package com.tnt.skipper.security.model;
 
+import com.tnt.skipper.model.role.PermissionEnum;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -59,4 +60,26 @@ public class AuthUser implements UserDetails {
 	public boolean isEnabled() {
 		return true;
 	}
+
+    /**
+     * Does user have admin ADMIN_AUTHORITY
+     *
+     * @return Is the user admin
+     */
+    public boolean isAdmin() {
+        return authorities
+                .stream()
+                .anyMatch(a -> a.getAuthority().equals(PermissionEnum.ADMIN_AUTHORITY.toString()));
+    }
+
+    /**
+     * Does user have admin BUSINESS_AUTHORITY
+     *
+     * @return Is the user admin
+     */
+    public boolean isBusiness() {
+        return authorities
+                .stream()
+                .anyMatch(a -> a.getAuthority().equals(PermissionEnum.BUSINESS_AUTHORITY.toString()));
+    }
 }
