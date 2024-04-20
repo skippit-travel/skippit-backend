@@ -101,7 +101,7 @@ public class PaymentsBookRest {
         Crew crew = crewService.getAvailableCrewForDates(dto.getCrew(), dates);
         if ( crew == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
 
-        Order order = crewBookingFacade.createBooking(authUser, dto.getCrew(), dates);
+        Order order = crewBookingFacade.createBooking(authUser, dto.getCrew(), dto.getGuests(), dates);
         if (order == null) {
             return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)

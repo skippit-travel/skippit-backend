@@ -11,6 +11,7 @@ import java.util.List;
 @Builder
 public class CreateCrewBookingParams implements CreateBookingParams {
     private Long crew;
+    private Integer guests;
     private List<LocalDate> dates;
     private List<AvailabilityDate> availabilities;
 }

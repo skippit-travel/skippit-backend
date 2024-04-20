@@ -54,10 +54,11 @@ public class CrewBookingFacade {
      *
      * @param authUser Logged in user
      * @param crew Crew to book
+     * @param guests Number of guests
      * @param dates Dates to book
      * @return Order
      */
-    public Order createBooking(AuthUser authUser, Long crew, List<LocalDate> dates) {
+    public Order createBooking(AuthUser authUser, Long crew, Integer guests, List<LocalDate> dates) {
         User user = TransformUser.authToUser(authUser);
         ProductAvailabilityService availabilityService = ProductAvailabilityFactory.get(Product.SKIPPER);
         BookingService bookSkipperService = BookingServiceFactory.get(Product.SKIPPER);
@@ -66,6 +67,7 @@ public class CrewBookingFacade {
 
         CreateCrewBookingParams params = CreateCrewBookingParams.builder()
                 .crew(crew)
+                .guests(guests)
                 .dates(dates)
                 .availabilities(availabilities)
                 .build();

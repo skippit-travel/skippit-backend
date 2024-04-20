@@ -75,6 +75,7 @@ public class CrewBookingService implements BookingService {
         CreateCrewBookingParams params = (CreateCrewBookingParams) bookingParams;
         if (
                 params.getCrew() == null ||
+                params.getGuests() == null || params.getGuests() < 1 ||
                 ListUtils.isEmpty(params.getAvailabilities()) ||
                 ListUtils.isEmpty(params.getDates())
         )
@@ -93,6 +94,7 @@ public class CrewBookingService implements BookingService {
                 .crew(TransformCrew.get(params.getCrew()))
                 .from(params.getDates().stream().min(Comparator.naturalOrder()).orElse(null))
                 .to(params.getDates().stream().max(Comparator.naturalOrder()).orElse(null))
+                .guests(params.getGuests())
                 .eurocents(eurocents)
                 .commission(commission)
                 .vat(vat)
