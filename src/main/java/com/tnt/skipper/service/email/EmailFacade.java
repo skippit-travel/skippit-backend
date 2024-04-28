@@ -110,4 +110,32 @@ public class EmailFacade {
         Map<String, Object> params = new HashMap<>();
         emailService.send(noreply, email, template, params);
     }
+
+    public void sendBookingRequestUser(String email) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_REQUEST_USER);
+
+        Map<String, Object> params = new HashMap<>();
+        emailService.send(noreply, email, template, params);
+    }
+
+    public void sendBookingRequestBusiness(String email) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_REQUEST_BUSINESS);
+
+        Map<String, Object> params = new HashMap<>();
+        emailService.send(noreply, email, template, params);
+    }
+
+    public void sendBookingRequestApprove(String email) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_REQUEST_APPROVE);
+
+        Map<String, Object> params = new HashMap<>();
+        emailService.send(noreply, email, template, params);
+    }
+
+    public void sendBookingRequestReject(String email) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_REQUEST_REJECT);
+
+        Map<String, Object> params = new HashMap<>();
+        emailService.send(noreply, email, template, params);
+    }
 }

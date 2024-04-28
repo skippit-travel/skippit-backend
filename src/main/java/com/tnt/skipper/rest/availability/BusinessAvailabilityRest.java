@@ -1,4 +1,4 @@
-package com.tnt.skipper.rest.business.availability;
+package com.tnt.skipper.rest.availability;
 
 import com.tnt.skipper.dto.availability.AvailabilityDateDto;
 import com.tnt.skipper.dto.availability.AvailabilityDto;
@@ -26,8 +26,8 @@ import java.util.List;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/availabilities")
-public class AvailabilityRest {
+@RequestMapping(value = "${skippit.rest.api-url}/business/availability")
+public class BusinessAvailabilityRest {
 
 	private final CrewService crewService;
 	private final AvailabilityService availabilityService;
@@ -39,7 +39,7 @@ public class AvailabilityRest {
 	 * @param availabilityService AvailabilityService
 	 */
 	@Autowired
-	public AvailabilityRest(
+	public BusinessAvailabilityRest(
 			CrewService crewService,
 			AvailabilityService availabilityService
 	) {

@@ -1,4 +1,4 @@
-package com.tnt.skipper.rest.book;
+package com.tnt.skipper.rest.availability;
 
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.model.product.crew.Crew;
@@ -26,7 +26,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/availability")
-public class PublicAvailabilityRest {
+public class AvailabilityRest {
 
     private final CrewService crewService;
     private final CrewBookingFacade crewBookingFacade;
@@ -38,7 +38,7 @@ public class PublicAvailabilityRest {
      * @param crewBookingFacade SkipperBookingFacade
      */
     @Autowired
-    public PublicAvailabilityRest(
+    public AvailabilityRest(
             CrewService crewService,
             CrewBookingFacade crewBookingFacade
     ) {

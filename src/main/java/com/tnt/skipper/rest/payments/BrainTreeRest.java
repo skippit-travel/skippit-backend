@@ -1,4 +1,4 @@
-package com.tnt.skipper.rest.book.payments;
+package com.tnt.skipper.rest.payments;
 
 import com.braintreegateway.*;
 import com.tnt.skipper.model.order.Order;

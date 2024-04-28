@@ -20,6 +20,7 @@ import org.hibernate.annotations.Where;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -141,6 +142,17 @@ public class Crew extends BaseModel {
 	public LocalDateTime getUpdatedAt() {
 		return super.getUpdatedAt();
 	}
+
+    /**
+     * Get the user
+     *
+     * @return User
+     */
+    public Optional<User> getUser() {
+        return users
+                .stream()
+                .findFirst();
+    }
 
 	/**
 	 * Find connected user's name
