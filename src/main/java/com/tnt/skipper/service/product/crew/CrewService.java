@@ -15,6 +15,7 @@ import com.tnt.skipper.specifications.search.SearchCrewSpecs;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.utils.DateUtils;
 import com.tnt.skipper.utils.ListUtils;
+import com.tnt.skipper.utils.RepositoryUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -70,12 +71,7 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 	 */
 	public Page<CrewTeaserDto> search(SearchFilters searchFilters, PageFilters pageFilters, @Nullable String[] sort) {
 
-		List<Sort.Order> orders = Arrays.stream(Optional.ofNullable(sort).orElse(new String[] {}))
-				.map(_sort -> _sort.split(":"))
-				.map(_sort -> new Sort.Order(Sort.Direction.valueOf(_sort[1]), _sort[0]))
-                .toList();
-
-		Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), Sort.by(orders));
+		Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
 
 		List<LocalDate> days = DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo());
 		Specification<Crew> specs = Specification.where(BaseModelSpecs.isActive());

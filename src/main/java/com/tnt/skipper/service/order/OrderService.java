@@ -1,10 +1,21 @@
 package com.tnt.skipper.service.order;
 
+import com.tnt.skipper.dto.filters.PageFilters;
+import com.tnt.skipper.dto.order.OrderDto;
 import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.repository.order.OrderRepository;
 import com.tnt.skipper.service.AbstractService;
+import com.tnt.skipper.specifications.BookingsSpecs;
+import com.tnt.skipper.transform.TransformOrder;
+import com.tnt.skipper.utils.RepositoryUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -44,8 +55,23 @@ public class OrderService extends AbstractService<Order, OrderRepository> {
 	 * @param crewId Long
 	 * @return List<Order>
 	 */
-	public List<Order> findForCrew(Long crewId) {
-		return getRepo().findAllByCrewId(crewId);
+	public Page<OrderDto> findForCrew(Long crewId, PageFilters pageFilters, String quickFilter, @Nullable String[] sort) {
+
+        Specification<Order> specs = Specification.where(BookingsSpecs.forCrew(crewId));
+        if ("pending".equals(quickFilter)) {
+            specs = specs.and(BookingsSpecs.pendingApproval());
+        }
+        else if ("current".equals(quickFilter)) {
+            specs = specs.and(BookingsSpecs.current());
+        }
+        else if ("upcoming".equals(quickFilter)) {
+            specs = specs.and(BookingsSpecs.upcoming());
+        }
+
+        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
+        return getRepo()
+                .findAll(specs, pageable)
+                .map(TransformOrder::toDto);
 	}
 
     /**

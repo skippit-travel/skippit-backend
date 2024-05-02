@@ -1,5 +1,6 @@
 package com.tnt.skipper.rest.bookings;
 
+import com.tnt.skipper.dto.filters.PageFilters;
 import com.tnt.skipper.dto.order.OrderDto;
 import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.model.product.crew.Crew;
@@ -8,14 +9,13 @@ import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.service.order.OrderService;
 import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.transform.TransformOrder;
+import com.tnt.skipper.utils.RestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -51,12 +51,17 @@ public class BusinessBookingsRest {
 	 * @return The response
 	 */
 	@GetMapping
-	public ResponseEntity<List<OrderDto>> get(@CurrentUser AuthUser user) {
-		Crew crew = crewService.findByUser(user.getId());
-		List<OrderDto> orders = orderService.findForCrew(crew.getId())
-            .stream()
-            .map(TransformOrder::toDto)
-            .toList();
+	public ResponseEntity<Page<OrderDto>> get(
+            @CurrentUser AuthUser user,
+            PageFilters pageFilters,
+            String quickFilter,
+            @RequestParam(defaultValue = "insertedAt:DESC") String[] sort
+    ) {
+        if (!RestUtils.isBusiness(user)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        Crew crew = crewService.findByUser(user.getId());
+		Page<OrderDto> orders = orderService.findForCrew(crew.getId(), pageFilters, quickFilter, sort);
 		return ResponseEntity.ok(orders);
 	}
 
