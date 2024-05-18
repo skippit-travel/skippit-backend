@@ -5,7 +5,7 @@
 
     <groupId>com.tnt</groupId>
     <artifactId>skippit</artifactId>
-    <version>0.6.0-alpha12</version>
+    <version>0.6.0-alpha20</version>
     <packaging>jar</packaging>
 
     <name>skippit-backend</name>
@@ -73,6 +73,10 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-quartz</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-websocket</artifactId>
         </dependency>
 
         <!-- JWT dependencies -->

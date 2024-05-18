@@ -2,6 +2,7 @@ services:
   postgresql:
     image: skippit/postgres
     container_name: skippit-postgres
+    env_file: .env.local
     build:
       context: ./postgresql
       args:
@@ -18,6 +19,7 @@ services:
   nginx:
     image: skippit/nginx
     container_name: skippit-nginx
+    env_file: .env.local
     build:
       context: ./nginx
     volumes:

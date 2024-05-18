@@ -104,6 +104,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/availability/**").permitAll()
 
+                .requestMatchers("/chat/**").permitAll()
+
                 .anyRequest().authenticated()
             )
             .apply(securityConfigurerAdapter());

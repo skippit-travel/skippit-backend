@@ -1,5 +1,6 @@
 package com.tnt.skipper.model.order;
 
+import com.tnt.skipper.feature.messaging.Conversation;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.user.User;
@@ -71,4 +72,8 @@ public class Order extends BaseModel {
 
     @Column(name = "require_approval")
     private Boolean requireApproval;
+
+    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JoinColumn(name = "conversation_fk", referencedColumnName = "id")
+    private Conversation conversation;
 }

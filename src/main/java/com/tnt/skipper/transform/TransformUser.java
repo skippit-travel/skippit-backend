@@ -95,6 +95,21 @@ public class TransformUser {
             .build();
     }
 
+    public static UserDto toDtoTeaser(User user) {
+        if ( user == null ) return null;
+        return UserDto.builder()
+            .id(user.getId())
+            .name(user.getName())
+            .photo(TransformFile.toDto(
+                user.getUserDetails()
+                    .getPhotos()
+                    .stream()
+                    .findFirst()
+                    .orElse(null)
+            ))
+            .build();
+    }
+
 	/**
 	 * Transform AuthUser to User
 	 *

@@ -107,6 +107,9 @@ skippit:
   nausys:
     scheduler:
       enabled: false
+  messaging:
+    websocket:
+      allowed-origins: 'https://stg.skippitravel.com,https://stg.skippitravel.gr'
 
 braintree:
   merchant-id: 23q4gcy4x4kht53t

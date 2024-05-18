@@ -6,11 +6,9 @@ import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.model.user.User;
-import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.service.availability.ProductAvailabilityFactory;
 import com.tnt.skipper.service.availability.ProductAvailabilityService;
 import com.tnt.skipper.service.order.OrderService;
-import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.utils.ListUtils;
 import org.springframework.stereotype.Service;
 
@@ -52,14 +50,13 @@ public class CrewBookingFacade {
     /**
      * Create and save a new booking
      *
-     * @param authUser Logged in user
+     * @param user Client user
      * @param crew Crew to book
      * @param guests Number of guests
      * @param dates Dates to book
      * @return Order
      */
-    public Order createBooking(AuthUser authUser, Long crew, Integer guests, List<LocalDate> dates) {
-        User user = TransformUser.authToUser(authUser);
+    public Order createBooking(User user, Long crew, Integer guests, List<LocalDate> dates) {
         ProductAvailabilityService availabilityService = ProductAvailabilityFactory.get(Product.SKIPPER);
         BookingService bookSkipperService = BookingServiceFactory.get(Product.SKIPPER);
 

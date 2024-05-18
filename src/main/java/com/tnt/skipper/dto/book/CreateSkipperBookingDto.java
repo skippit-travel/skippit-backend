@@ -26,4 +26,6 @@ public class CreateSkipperBookingDto {
     @NotNull
     @Min(1)
     private Integer guests;
+
+    private String message;
 }

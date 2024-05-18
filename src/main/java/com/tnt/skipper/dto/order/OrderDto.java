@@ -2,15 +2,16 @@ package com.tnt.skipper.dto.order;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.UserDto;
-import com.tnt.skipper.dto.product.crew.CrewDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
+import com.tnt.skipper.dto.product.crew.CrewDto;
+import com.tnt.skipper.feature.messaging.ConversationDto;
 import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.PaymentStatus;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.springframework.format.annotation.DateTimeFormat;
 
-import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -48,4 +49,6 @@ public class OrderDto extends BaseModelDto {
 
     @NotNull
     private Integer guests;
+
+    private ConversationDto conversation;
 }

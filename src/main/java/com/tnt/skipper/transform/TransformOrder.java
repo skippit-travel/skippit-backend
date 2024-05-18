@@ -1,6 +1,7 @@
 package com.tnt.skipper.transform;
 
 import com.tnt.skipper.dto.order.OrderDto;
+import com.tnt.skipper.feature.messaging.TransformConversation;
 import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 
@@ -37,6 +38,7 @@ public class TransformOrder {
         dto.setPaymentStatus(ent.getPaymentStatus());
 		dto.setUser(TransformUser.toDtoMin(ent.getUser()));
 		dto.setCrew(TransformCrew.toTeaser(ent.getCrew()));
+        dto.setConversation(TransformConversation.toDto(ent.getConversation()));
 		return dto;
 	}
 }

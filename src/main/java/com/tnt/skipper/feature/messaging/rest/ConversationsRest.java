@@ -1,0 +1,99 @@
+package com.tnt.skipper.feature.messaging.rest;
+
+import com.tnt.skipper.feature.messaging.*;
+import com.tnt.skipper.security.model.AuthUser;
+import com.tnt.skipper.security.utils.CurrentUser;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping(value = "${skippit.rest.api-url}/conversations")
+public class ConversationsRest {
+
+    private final MessagingService messagingService;
+    private final SimpMessagingTemplate messagingTemplate;
+
+    /**
+     * Constructor
+     *
+     * @param messagingService MessagingService
+     * @param messagingTemplate SimpMessagingTemplate
+     */
+    @Autowired
+    public ConversationsRest(MessagingService messagingService, SimpMessagingTemplate messagingTemplate) {
+        this.messagingService = messagingService;
+        this.messagingTemplate = messagingTemplate;
+    }
+
+    @GetMapping("/{conversationId}")
+    public ResponseEntity<ConversationDto> getConversation(@CurrentUser AuthUser user, @PathVariable Long conversationId) {
+        return messagingService.getConversation(conversationId, user.getId())
+                .map(TransformConversation::toDto)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+    }
+
+    @PutMapping("/{conversationId}/read")
+    public ResponseEntity<Void> markConversationRead(@CurrentUser AuthUser user, @PathVariable Long conversationId) {
+        int didUpdate = messagingService.markConversationRead(user.getId(), conversationId);
+
+        // Send the updated message to the WebSocket topic, if any messages were updated
+        if (didUpdate > 0) {
+            messagingService.getConversation(conversationId, user.getId())
+                .map(Conversation::getLastMessage)
+                .map(TransformMessage::toDto)
+                .ifPresent(message -> messagingTemplate.convertAndSend("/topic/conversations/" + conversationId + "/messages/updates", message));
+        }
+
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/{conversationId}/messages")
+    public ResponseEntity<Page<MessageDto>> getMessagesForConversation(@CurrentUser AuthUser user, @PathVariable Long conversationId) {
+        if (messagingService.getConversation(conversationId, user.getId()).isEmpty()) {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+
+        Pageable sortedByInsertedAtDesc = PageRequest.of(0, Integer.MAX_VALUE, Sort.by("insertedAt").descending());
+        return ResponseEntity.ok(
+            messagingService.getMessagesForConversation(conversationId, sortedByInsertedAtDesc)
+                    .map(TransformMessage::toDto)
+        );
+    }
+
+    @PostMapping("/{conversationId}/messages")
+    public ResponseEntity<Message> sendMessage(@CurrentUser AuthUser user, @PathVariable Long conversationId, @RequestBody Message message) {
+        return messagingService.getConversation(conversationId, user.getId())
+                .map(conversation -> {
+                    message.setConversation(conversation);
+                    return message;
+                })
+                .map(messagingService::save)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+    }
+
+    @GetMapping("/{conversationId}/messages/{messageId}")
+    public ResponseEntity<Message> getMessage(@CurrentUser AuthUser user, @PathVariable Long conversationId, @PathVariable Long messageId) {
+        return messagingService.getMessage(conversationId, messageId, user.getId())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+    }
+
+    @DeleteMapping("/{conversationId}/messages/{messageId}")
+    public ResponseEntity<Void> deleteMessage(@CurrentUser AuthUser user, @PathVariable Long conversationId, @PathVariable Long messageId) {
+        boolean isDeleted = messagingService.deleteMessage(conversationId, messageId, user.getId());
+        if (isDeleted) {
+            return ResponseEntity.ok().build();
+        } else {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+    }
+}

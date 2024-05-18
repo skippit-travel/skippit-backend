@@ -44,6 +44,11 @@
       "name": "skippit.security.cors.max-age",
       "type": "java.lang.String",
       "description": "Description for skippit.security.cors.max-age."
+    },
+    {
+      "name": "skippit.messaging.websocket.allowed-origins",
+      "type": "java.lang.String",
+      "description": "Description for skippit.messaging.websocket.allowed-origins."
     }
   ]
 }

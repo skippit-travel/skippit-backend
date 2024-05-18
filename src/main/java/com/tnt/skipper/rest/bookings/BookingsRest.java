@@ -6,6 +6,8 @@ import com.tnt.skipper.dto.book.CreateSkipperBookingDto;
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.dto.order.OrderDto;
 import com.tnt.skipper.dto.product.crew.CrewOverviewDto;
+import com.tnt.skipper.feature.messaging.Message;
+import com.tnt.skipper.feature.messaging.MessagingService;
 import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.model.product.crew.Crew;
@@ -19,6 +21,7 @@ import com.tnt.skipper.service.email.EmailFacade;
 import com.tnt.skipper.service.order.OrderService;
 import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.transform.TransformOrder;
+import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.utils.DateUtils;
 import org.slf4j.Logger;
@@ -27,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -47,6 +51,7 @@ public class BookingsRest {
     private final EmailFacade emailFacade;
     private final CrewService crewService;
     private final OrderService orderService;
+    private final MessagingService messagingService;
     private final CrewBookingFacade crewBookingFacade;
     private final SkippitSettingsService skippitSettingsService;
 
@@ -56,6 +61,7 @@ public class BookingsRest {
      * @param emailFacade EmailFacade
      * @param crewService CrewService
      * @param orderService OrderService
+     * @param messagingService MessagingService
      * @param crewBookingFacade CrewBookingFacade
      * @param skippitSettingsService SkippitSettingsService
      */
@@ -64,12 +70,14 @@ public class BookingsRest {
             EmailFacade emailFacade,
             CrewService crewService,
             OrderService orderService,
+            MessagingService messagingService,
             CrewBookingFacade crewBookingFacade,
             SkippitSettingsService skippitSettingsService
     ) {
         this.emailFacade = emailFacade;
         this.crewService = crewService;
         this.orderService = orderService;
+        this.messagingService = messagingService;
         this.crewBookingFacade = crewBookingFacade;
         this.skippitSettingsService = skippitSettingsService;
     }
@@ -114,11 +122,18 @@ public class BookingsRest {
         Crew crew = crewService.getAvailableCrewForDates(dto.getCrew(), dates);
         if ( crew == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
 
-        Order order = crewBookingFacade.createBooking(authUser, dto.getCrew(), dto.getGuests(), dates);
+        // Create and save the booking
+        User user = TransformUser.authToUser(authUser);
+        Order order = crewBookingFacade.createBooking(user, dto.getCrew(), dto.getGuests(), dates);
         if (order == null) {
             return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)
                     .build();
+        }
+
+        // Send the message
+        if (StringUtils.hasText(dto.getMessage())) {
+            messagingService.save(Message.create(user, order.getConversation(), dto.getMessage()));
         }
 
         try {
@@ -132,6 +147,7 @@ public class BookingsRest {
             e.printStackTrace();
         }
 
+        // Prepare the response
         ObjectMapper mapper = new ObjectMapper();
         ObjectNode response = mapper.createObjectNode();
         response.put("order", order.getId());

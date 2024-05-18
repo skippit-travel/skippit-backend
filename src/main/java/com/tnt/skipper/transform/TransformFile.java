@@ -56,6 +56,7 @@ public class TransformFile {
      * @return The transformed DTO
      */
     public static FileDto toDto(SkippitFile ent) {
+        if (ent == null) return null;
         var dto = new FileDto();
         dto.setId(ent.getId());
         dto.setFilename(ent.getFilename());

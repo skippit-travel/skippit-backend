@@ -1,0 +1,25 @@
+package com.tnt.skipper.feature.messaging;
+
+import com.tnt.skipper.transform.TransformUser;
+
+public class TransformMessage {
+
+    /**
+     * Private constructor to hide the implicit public one
+     */
+    private TransformMessage() {}
+
+    public static MessageDto toDto(Message message) {
+        if (message == null) {
+            return null;
+        }
+        return MessageDto.builder()
+            .id(message.getId())
+            .conversationId(message.getConversation().getId())
+            .sender(TransformUser.toDtoTeaser(message.getSender()))
+            .content(message.getContent())
+            .status(message.getStatus())
+            .insertedAt(message.getInsertedAt())
+            .build();
+    }
+}

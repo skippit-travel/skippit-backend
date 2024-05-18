@@ -1,0 +1,33 @@
+package com.tnt.skipper.feature.messaging;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface MessageRepository extends JpaRepository<Message, Long>, JpaSpecificationExecutor<Message> {
+    Page<Message> findByConversationId(Long conversationId, Pageable pageable);
+    Optional<Message> findByIdAndConversationId(Long id, Long conversationId);
+
+    @Modifying
+    @Query(
+        "UPDATE #{#entityName} " +
+        "SET status = com.tnt.skipper.feature.messaging.MessageStatus.READ " +
+        "WHERE id IN (" +
+            "SELECT m.id FROM #{#entityName} m " +
+            "JOIN m.conversation c " +
+            "WHERE c.id = :conversationId " +
+            "AND m.sender.id != :senderId " +
+            "AND (c.participant1.id = :senderId OR c.participant2.id = :senderId)" +
+            "AND (m.status = com.tnt.skipper.feature.messaging.MessageStatus.SENT OR m.status = com.tnt.skipper.feature.messaging.MessageStatus.DELIVERED)" +
+        ")"
+    )
+    int markConversationMessagesRead(@Param("senderId") Long senderId, @Param("conversationId") Long conversationId);
+}

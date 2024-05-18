@@ -3,6 +3,7 @@ package com.tnt.skipper.service.book;
 import com.tnt.skipper.dto.book.CreateBookingParams;
 import com.tnt.skipper.dto.book.CreateCrewBookingParams;
 import com.tnt.skipper.dto.book.OfferDto;
+import com.tnt.skipper.feature.messaging.Conversation;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.model.base.Status;
@@ -10,9 +11,10 @@ import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.model.order.PaymentStatus;
+import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.availability.AvailabilityService;
-import com.tnt.skipper.transform.product.crew.TransformCrew;
+import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.utils.ListUtils;
 import com.tnt.skipper.utils.PricingUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,15 +32,18 @@ import java.util.List;
 public class CrewBookingService implements BookingService {
     public static final String SPRING_KEY = "com.tnt.skipper.service.book.CrewBookingService";
 
+    private final CrewService crewService;
     private final AvailabilityService availabilityService;
 
     /**
      * Constructor
      *
+     * @param crewService CrewService
      * @param availabilityService AvailabilityService
      */
     @Autowired
-    public CrewBookingService(AvailabilityService availabilityService) {
+    public CrewBookingService(CrewService crewService, AvailabilityService availabilityService) {
+        this.crewService = crewService;
         this.availabilityService = availabilityService;
     }
 
@@ -81,6 +86,7 @@ public class CrewBookingService implements BookingService {
         )
             return null;
 
+        Crew crew = crewService.findOne(params.getCrew());
         Integer eurocents = PricingUtils.calculatePriceForDates(params.getDates(), params.getAvailabilities());
         Integer commission = PricingUtils.calculateCommission(eurocents);
         Integer vat = PricingUtils.calculateVat(eurocents + commission);
@@ -91,7 +97,7 @@ public class CrewBookingService implements BookingService {
                 .bookStatus(BookStatus.APPROVAL_PENDING)
                 .paymentStatus(PaymentStatus.PAYMENT_PENDING)
                 .user(user)
-                .crew(TransformCrew.get(params.getCrew()))
+                .crew(crew)
                 .from(params.getDates().stream().min(Comparator.naturalOrder()).orElse(null))
                 .to(params.getDates().stream().max(Comparator.naturalOrder()).orElse(null))
                 .guests(params.getGuests())
@@ -104,6 +110,7 @@ public class CrewBookingService implements BookingService {
                         .map(Availability::getRequireApproval)
                         .orElse(Boolean.TRUE)
                 )
+                .conversation(Conversation.create(user, crew.getUser().orElse(null)))
                 .build();
     }
 }

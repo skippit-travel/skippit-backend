@@ -2,6 +2,7 @@ package com.tnt.skipper.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.base.BaseModelDto;
+import com.tnt.skipper.dto.file.FileDto;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -24,6 +25,7 @@ public class UserDto extends BaseModelDto {
 	private String firstName;
 	private String lastName;
 	private String email;
+    private FileDto photo;
 	private List<RoleDto> roles;
 
 	/**
