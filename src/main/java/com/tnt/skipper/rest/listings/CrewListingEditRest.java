@@ -1,4 +1,4 @@
-package com.tnt.skipper.rest.business.listing;
+package com.tnt.skipper.rest.listings;
 
 import com.tnt.skipper.dto.product.crew.CrewListingDto;
 import com.tnt.skipper.security.model.AuthUser;
@@ -20,7 +20,7 @@ import java.io.Serializable;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/business/listing/crew")
+@RequestMapping(value = "${skippit.rest.api-url}/business/listings/crew")
 public class CrewListingEditRest {
 	private final Logger logger = LoggerFactory.getLogger(CrewListingEditRest.class);
 

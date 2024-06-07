@@ -10,5 +10,6 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 @EqualsAndHashCode(callSuper = true)
 public class CrewListingTeaserDto extends BaseModelDto {
+    private String name;
     private FileDto userPhoto;
 }

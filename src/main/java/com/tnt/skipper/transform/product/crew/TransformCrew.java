@@ -56,13 +56,14 @@ public class TransformCrew {
         return CrewListingTeaserDto.builder()
                 .id(ent.getId())
                 .status(ent.getStatus())
+                .name(ent.getName(true))
                 .userPhoto(
-                        ent.getUsers().stream()
-                                .map(User::getUserDetails)
-                                .flatMap(userDetails -> userDetails.getPhotos().stream())
-                                .findFirst()
-                                .map(TransformFile::toDto)
-                                .orElse(null)
+                    ent.getUsers().stream()
+                        .map(User::getUserDetails)
+                        .flatMap(userDetails -> userDetails.getPhotos().stream())
+                        .findFirst()
+                        .map(TransformFile::toDto)
+                        .orElse(null)
                 )
                 .build();
     }

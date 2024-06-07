@@ -15,6 +15,7 @@ import com.tnt.skipper.model.language.Language;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.product.crew.CrewStep;
 import com.tnt.skipper.model.product.crew.assoc.CrewQualificationAssoc;
+import com.tnt.skipper.model.product.crew.assoc.UserCrewAssoc;
 import com.tnt.skipper.model.settings.CompanyDetails;
 import com.tnt.skipper.repository.product.crew.assoc.UserCrewAssocRepository;
 import com.tnt.skipper.service.file.UploadFacade;
@@ -33,6 +34,8 @@ import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -98,6 +101,17 @@ public class CrewListingFacade {
 	}
 
     /**
+     * Get all crew listings
+     *
+     * @param userId Long
+     * @return List<CrewListingTeaserDto>
+     */
+    public Page<CrewListingTeaserDto> getListings(Long userId, Pageable pageable) {
+        return crewService.findAllByUser(userId, pageable)
+                .map(TransformCrew::toListingTeaserDto);
+    }
+
+    /**
      * Get a crew listing teaser
      *
      * @param userId User id
@@ -108,6 +122,12 @@ public class CrewListingFacade {
         return TransformCrew.toListingTeaserDto(crew);
     }
 
+    /**
+     * Validate the crew listing dto
+     *
+     * @param dto CrewListingDto
+     * @return ObjectNode
+     */
     public ObjectNode validate(CrewListingDto dto) {
         if (dto == null) return null;
 
@@ -314,6 +334,17 @@ public class CrewListingFacade {
         crew.setStep(CrewStep.STEP_4);
         crew.setCompany(company);
         crewService.save(crew);
+    }
+
+    public boolean changeStatus(Long userId, Long crewId, Status status) {
+        return userCrewAssocRepository.findByUserIdAndCrewId(userId, crewId)
+            .map(UserCrewAssoc::getCrew)
+            .map(crew -> {
+                crew.setStatus(status);
+                crewService.save(crew);
+                return true;
+            })
+            .orElse(false);
     }
 
 	/**

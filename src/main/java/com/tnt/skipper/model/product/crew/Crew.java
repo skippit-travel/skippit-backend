@@ -154,16 +154,25 @@ public class Crew extends BaseModel {
                 .findFirst();
     }
 
+    /**
+     * Find connected user's name
+     *
+     * @return User name
+     */
+    public String getName() {
+        return getName(false);
+    }
+
 	/**
 	 * Find connected user's name
 	 *
 	 * @return User name
 	 */
-	public String getName() {
+	public String getName(boolean getFullName) {
 		return users
 				.stream()
 				.findFirst()
-				.map(User::getName)
+				.map(user -> user.getName(getFullName))
 				.orElse(null);
 	}
 

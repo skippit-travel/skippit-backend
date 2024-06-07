@@ -77,10 +77,17 @@ public class User extends BaseModel {
     }
 
     public String getName() {
-        if ( !StringUtils.isEmpty(userDetails.getFirstName()) && !StringUtils.isEmpty(userDetails.getLastName()) ) {
-            return userDetails.getFirstName() + " " + userDetails.getLastName().charAt(0) + ".";
+        return getName(false);
+    }
+
+    public String getName(boolean getFullName) {
+        if ( StringUtils.hasText(userDetails.getFirstName()) && StringUtils.hasText(userDetails.getLastName()) ) {
+            String lastName = getFullName
+                    ? userDetails.getLastName()
+                    : userDetails.getLastName().charAt(0) + ".";
+            return userDetails.getFirstName() + " " + lastName;
         }
-        else if ( !StringUtils.isEmpty(userDetails.getFirstName()) ) {
+        else if ( StringUtils.hasText(userDetails.getFirstName()) ) {
             return userDetails.getFirstName();
         }
         else {

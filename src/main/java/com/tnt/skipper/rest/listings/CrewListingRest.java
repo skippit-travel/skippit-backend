@@ -1,21 +1,26 @@
-package com.tnt.skipper.rest.business.listing;
+package com.tnt.skipper.rest.listings;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.tnt.skipper.dto.filters.PageFilters;
 import com.tnt.skipper.dto.product.crew.CrewListingDto;
 import com.tnt.skipper.dto.product.crew.CrewListingTeaserDto;
 import com.tnt.skipper.dto.product.crew.CrewQualificationDto;
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.product.crew.assoc.CrewQualificationAssoc;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.service.listing.CrewListingFacade;
-import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.transform.product.crew.TransformCrewQualification;
+import com.tnt.skipper.utils.RepositoryUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -30,31 +35,44 @@ import java.util.Set;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/business/listing/crew")
+@RequestMapping(value = "${skippit.rest.api-url}/business/listings/crew")
 public class CrewListingRest {
 	private final Logger logger = LoggerFactory.getLogger(CrewListingRest.class);
 
-	private final CrewService crewService;
 	private final CrewListingFacade crewListingFacade;
 
 	/**
 	 * Constructor
 	 *
-     * @param crewService CrewService
      * @param crewListingFacade CrewListingFacade
      */
     @Autowired
-	public CrewListingRest(CrewService crewService, CrewListingFacade crewListingFacade) {
-		this.crewService = crewService;
+	public CrewListingRest(CrewListingFacade crewListingFacade) {
 		this.crewListingFacade = crewListingFacade;
 	}
+
+    /**
+     * Get a crew listing teaser
+     *
+     * @param user AuthUser
+     * @return CrewListingTeaserDto
+     */
+    @GetMapping
+    public ResponseEntity<Page<CrewListingTeaserDto>> getListings(
+            @CurrentUser AuthUser user,
+            PageFilters pageFilters,
+            @RequestParam(defaultValue = "crew.insertedAt:ASC") String[] sort
+    ) {
+        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
+        return ResponseEntity.ok(crewListingFacade.getListings(user.getId(), pageable));
+    }
 
 	/**
 	 *
 	 * @param user Logged in user
 	 * @return The response
 	 */
-	@GetMapping
+	@GetMapping("/get")
 	public ResponseEntity<ObjectNode> get(@CurrentUser AuthUser user) {
         Crew crew = crewListingFacade.get(user.getId());
         CrewListingDto values = TransformCrew.toListingDto(crew);
@@ -66,18 +84,6 @@ public class CrewListingRest {
                 .putPOJO("errors", errors)
         );
 	}
-
-    /**
-     * Get a crew listing teaser
-     *
-     * @param user AuthUser
-     * @return CrewListingTeaserDto
-     */
-    @GetMapping("/teaser")
-    public ResponseEntity<CrewListingTeaserDto> getTeaser(@CurrentUser AuthUser user) {
-        CrewListingTeaserDto dto = crewListingFacade.getTeaser(user.getId());
-        return ResponseEntity.ok(dto);
-    }
 
 	/**
 	 * Save profile draft
@@ -180,21 +186,21 @@ public class CrewListingRest {
                 .build();
     }
 
-	/**
-	 * Profile status for the logged in user
-	 *
-	 * @param user Logged in user
-	 * @return Status
-	 */
-	@GetMapping("/status")
-	public ResponseEntity<Object> status(@CurrentUser AuthUser user) {
-		var profile = crewService.findByUser(user.getId());
-		if (profile == null) {
-			return ResponseEntity
-					.status(HttpStatus.NOT_FOUND)
-					.body("");
-		}
-
-		return ResponseEntity.ok(profile.getStatus());
-	}
+    /**
+     * Change the crew status
+     *
+     * @param user AuthUser
+     * @param id Crew id
+     * @param body ObjectNode
+     * @return Void
+     */
+    @PutMapping("/{id}/status")
+    public ResponseEntity<Void> changeStatus(@CurrentUser AuthUser user, @PathVariable Long id, @RequestBody ObjectNode body) {
+        Status status = Status.valueOf(body.get("status").asText());
+        boolean result = crewListingFacade.changeStatus(user.getId(), id, status);
+        if (!result) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok().build();
+    }
 }
