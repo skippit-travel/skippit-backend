@@ -146,6 +146,18 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
                 .map(UserCrewAssoc::getCrew);
     }
 
+    /**
+     * Find crew by user and crew id
+     *
+     * @param userId User id
+     * @param crewId Crew id
+     * @return Optional<Crew>
+     */
+    public Optional<Crew> findByUserAndCrew(Long userId, Long crewId) {
+        return userCrewAssocRepo.findByUserIdAndCrewId(userId, crewId)
+                .map(UserCrewAssoc::getCrew);
+    }
+
 	/**
 	 *
 	 * @param user Logged in user

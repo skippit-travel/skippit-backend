@@ -29,6 +29,7 @@ import com.tnt.skipper.transform.general.TransformTag;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.transform.product.crew.TransformQualification;
 import com.tnt.skipper.transform.settings.TransformCompanyDetails;
+import com.tnt.skipper.utils.ListUtils;
 import com.tnt.skipper.validation.product.crew.*;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
@@ -37,6 +38,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -47,10 +49,10 @@ import java.util.stream.Collectors;
 /**
  * @author TnT
  */
-@Service(CrewListingFacade.SPRING_KEY)
-public class CrewListingFacade {
-	public static final String SPRING_KEY = "com.tnt.skipper.service.listing.CrewListingFacade";
-	private final Logger logger = LoggerFactory.getLogger(CrewListingFacade.class);
+@Service(SkippersListingFacade.SPRING_KEY)
+public class SkippersListingFacade {
+	public static final String SPRING_KEY = "com.tnt.skipper.service.listing.SkippersListingFacade";
+	private final Logger logger = LoggerFactory.getLogger(SkippersListingFacade.class);
 
 	private final Validator validator;
     private final UserFacade userFacade;
@@ -71,7 +73,7 @@ public class CrewListingFacade {
 	 * @param userCrewAssocRepository UserCrewAssocRepository
 	 */
 	@Autowired
-	public CrewListingFacade(
+	public SkippersListingFacade(
 			Validator validator,
             UserFacade userFacade,
 			CrewService crewService,
@@ -91,12 +93,13 @@ public class CrewListingFacade {
 
 	/**
 	 *
-	 * @param userId The id of crew to get
+     * @param userId The id of crew to get
+	 * @param crewId The id of the crew
 	 * @return The CrewListingDto fetched
 	 */
-	public Crew get(Long userId) {
-        return Optional
-                .ofNullable(crewService.findByUser(userId))
+	public Crew get(Long userId, Long crewId) {
+        return userCrewAssocRepository.findByUserIdAndCrewId(userId, crewId)
+                .map(UserCrewAssoc::getCrew)
                 .orElse(TransformCrew.getNew(userFacade.getUser(userId)));
 	}
 
@@ -180,19 +183,29 @@ public class CrewListingFacade {
         return errors;
     }
 
+    /**
+     * Create a new draft crew
+     *
+     * @param userId User id
+     * @return Crew
+     */
+    public Crew createDraft(Long userId) {
+        return registerService.createCrewForUser(userId);
+    }
+
 	/**
 	 *
-	 * @param userId Logged in user
+     * @param userId Logged in user
+	 * @param crewId Crew id
 	 * @param dto Crew values to save
 	 * @return The updated crew
 	 */
-	public Crew saveDraft(Long userId, CrewListingDto dto) {
+	public Crew saveDraft(Long userId, Long crewId, CrewListingDto dto) {
 
-		// Get the crew from database
-		var userCrewAssoc = userCrewAssocRepository.findByUserId(userId);
-		Crew crewOld = userCrewAssoc != null
-				? userCrewAssoc.getCrew()
-				: registerService.createCrewForUser(userId);
+        // Get the crew from database
+        var crewOld = userCrewAssocRepository.findByUserIdAndCrewId(userId, crewId)
+                .map(UserCrewAssoc::getCrew)
+                .orElseGet(() -> registerService.createCrewForUser(userId));
 
 		if (!Status.DRAFT.equals(crewOld.getStatus())) {
 			return null;
@@ -230,6 +243,7 @@ public class CrewListingFacade {
     /**
      *
      * @param userId Logged in user
+     * @param crewId Crew id
      * @param frontFile Front side identity card
      * @param frontMeta Front side identity card metadata
      * @param backFile Back side identity card
@@ -239,6 +253,7 @@ public class CrewListingFacade {
      */
     public ObjectNode submitForReview(
             Long userId,
+            Long crewId,
             MultipartFile frontFile,
             String frontMeta,
             MultipartFile backFile,
@@ -246,13 +261,16 @@ public class CrewListingFacade {
     ) throws IOException {
         ObjectMapper mapper = new ObjectMapper();
 
-        var userCrewAssoc = userCrewAssocRepository.findByUserId(userId);
-        if (userCrewAssoc == null || !Status.DRAFT.equals(userCrewAssoc.getCrew().getStatus())) {
+        var crew = userCrewAssocRepository.findByUserIdAndCrewId(userId, crewId)
+                .map(UserCrewAssoc::getCrew)
+                .orElse(null);
+
+        if (crew == null || !Status.DRAFT.equals(crew.getStatus())) {
             return mapper.createObjectNode()
                     .put("status", "wrong state of status");
         }
 
-        CrewListingDto values = TransformCrew.toListingDto(userCrewAssoc.getCrew());
+        CrewListingDto values = TransformCrew.toListingDto(crew);
         ObjectNode errors = validate(values);
         if (!errors.isEmpty()) return errors;
 
@@ -263,7 +281,6 @@ public class CrewListingFacade {
         SkippitFile frontSkippitFile = uploadFacade.upload(userId, UploadType.IDENTITY_CARD, frontFile, frontMediaMeta);
         SkippitFile backSkippitFile = uploadFacade.upload(userId, UploadType.IDENTITY_CARD, backFile, backMediaMeta);
 
-        Crew crew = userCrewAssoc.getCrew();
         crew.setStatus(Status.PENDING);
         crew.getFiles().add(frontSkippitFile);
         crew.getFiles().add(backSkippitFile);
@@ -274,6 +291,7 @@ public class CrewListingFacade {
 
     public Set<CrewQualificationAssoc> addQualification(
             Long userId,
+            Long crewId,
             MultipartFile file,
             String meta,
             Long qualification,
@@ -281,10 +299,9 @@ public class CrewListingFacade {
     ) throws IOException {
 
         // Get the crew from database
-        var userCrewAssoc = userCrewAssocRepository.findByUserId(userId);
-        Crew crewOld = userCrewAssoc != null
-                ? userCrewAssoc.getCrew()
-                : registerService.createCrewForUser(userId);
+        Crew crewOld = userCrewAssocRepository.findByUserIdAndCrewId(userId, crewId)
+                .map(UserCrewAssoc::getCrew)
+                .orElseGet(() -> registerService.createCrewForUser(userId));
 
         if (!Status.DRAFT.equals(crewOld.getStatus())) {
             return Collections.emptySet();
@@ -311,14 +328,16 @@ public class CrewListingFacade {
         return crewOld.getQualifications();
     }
 
-    public void deleteQualification(Long userId, Long id) {
+    public void deleteQualification(Long userId, Long crewId, Long id) {
 
         // Get the crew from database
-        var userCrewAssoc = userCrewAssocRepository.findByUserId(userId);
-        if (userCrewAssoc == null) return;
+        var crew = userCrewAssocRepository.findByUserIdAndCrewId(userId, crewId)
+                .map(UserCrewAssoc::getCrew)
+                .orElse(null);
 
-        Crew crew = userCrewAssoc.getCrew();
-        if (!Status.DRAFT.equals(crew.getStatus())) return;
+        if (crew == null || !Status.DRAFT.equals(crew.getStatus())) {
+            return;
+        }
 
         crew.setQualifications(
             crew.getQualifications()
@@ -350,98 +369,118 @@ public class CrewListingFacade {
 	/**
 	 * Edit crew bio
 	 *
-	 * @param user User id
+	 * @param crewId Crew id
+     * @param userId User id
 	 * @param bio New bio
 	 */
-	public void editBio(Long user, String bio) {
-		var userCrewAssoc = userCrewAssocRepository.findByUserId(user);
-		var crew = userCrewAssoc.getCrew();
-
-		crew.setBio(
-            Optional.ofNullable(bio)
-                .map(String::trim)
-                .orElse(null)
-        );
-		crewService.save(crew);
+	public boolean editBio(Long crewId, Long userId, String bio) {
+        if (!StringUtils.hasText(bio)) return false;
+		return userCrewAssocRepository.findByUserIdAndCrewId(userId, crewId)
+                .map(UserCrewAssoc::getCrew)
+                .map(skipper -> {
+                    skipper.setBio(bio.trim());
+                    return crewService.save(skipper);
+                })
+                .isPresent();
 	}
 
 	/**
 	 * Edit languages
 	 *
-	 * @param user User id
+	 * @param crewId Crew id
+     * @param userId User id
 	 * @param languages List of languages
 	 */
-	public void editLanguages(Long user, List<Language> languages) {
-		var userCrewAssoc = userCrewAssocRepository.findByUserId(user);
-		var crew = userCrewAssoc.getCrew();
-
-		crew.setLanguages(new HashSet<>(languages));
-		crewService.save(crew);
+	public boolean editLanguages(Long crewId, Long userId, List<Language> languages) {
+        if (ListUtils.isEmpty(languages)) return false;
+        return userCrewAssocRepository.findByUserIdAndCrewId(userId, crewId)
+                .map(UserCrewAssoc::getCrew)
+                .map(skipper -> {
+                    skipper.setLanguages(new HashSet<>(languages));
+                    return crewService.save(skipper);
+                })
+                .isPresent();
 	}
 
 	/**
 	 * Edit working areas
 	 *
-	 * @param user User id
+     * @param crewId Crew id
+	 * @param userId User id
 	 * @param areas List of area groups
 	 */
-	public void editAreas(Long user, List<AreaGroupDto> areas) {
-		var userCrewAssoc = userCrewAssocRepository.findByUserId(user);
-		var crew = userCrewAssoc.getCrew();
-
-		crew.setAreaGroups(
-			areas
-				.stream()
-				.map(ag -> TransformAreaGroup.fromDto(ag, true))
-				.collect(Collectors.toSet())
-		);
-		crewService.save(crew);
+	public boolean editAreas(Long crewId, Long userId, List<AreaGroupDto> areas) {
+        if (ListUtils.isEmpty(areas)) return false;
+        return userCrewAssocRepository.findByUserIdAndCrewId(userId, crewId)
+                .map(UserCrewAssoc::getCrew)
+                .map(skipper -> {
+                    skipper.setAreaGroups(
+                        areas
+                            .stream()
+                            .map(ag -> TransformAreaGroup.fromDto(ag, true))
+                            .collect(Collectors.toSet())
+                    );
+                    return crewService.save(skipper);
+                })
+                .isPresent();
 	}
 
 	/**
 	 * Edit languages
 	 *
-	 * @param user User id
+     * @param crewId Crew id
+	 * @param userId User id
 	 * @param tags List of tags
 	 */
-	public void editTags(Long user, List<TagDto> tags) {
-		var userCrewAssoc = userCrewAssocRepository.findByUserId(user);
-		var crew = userCrewAssoc.getCrew();
-
-		crew.setTags(
-				tags
-				.stream()
-				.map(TransformTag::fromDto)
-				.collect(Collectors.toSet())
-		);
-		crewService.save(crew);
+	public boolean editTags(Long crewId, Long userId, List<TagDto> tags) {
+        if (ListUtils.isEmpty(tags)) return false;
+        return userCrewAssocRepository.findByUserIdAndCrewId(userId, crewId)
+                .map(UserCrewAssoc::getCrew)
+                .map(skipper -> {
+                    skipper.setTags(
+                        tags
+                            .stream()
+                            .map(TransformTag::fromDto)
+                            .collect(Collectors.toSet())
+                    );
+                    return crewService.save(skipper);
+                })
+                .isPresent();
 	}
 
 	/**
 	 * Edit phone
 	 *
-	 * @param user User id
+     * @param crewId Crew id
+	 * @param userId User id
 	 * @param phone The new Phone
 	 */
-	public void editPhone(Long user, PhoneDto phone) {
-		var userCrewAssoc = userCrewAssocRepository.findByUserId(user);
-		var crew = userCrewAssoc.getCrew();
-
-		crew.setPhone(TransformPhone.fromDto(phone));
-		crewService.save(crew);
+	public boolean editPhone(Long crewId, Long userId, PhoneDto phone) {
+        if (phone == null) return false;
+        return userCrewAssocRepository.findByUserIdAndCrewId(userId, crewId)
+                .map(UserCrewAssoc::getCrew)
+                .map(skipper -> {
+                    skipper.setPhone(TransformPhone.fromDto(phone));
+                    return crewService.save(skipper);
+                })
+                .isPresent();
 	}
 
 	/**
 	 * Edit date of birth
 	 *
-	 * @param user User id
+     * @param crewId Crew id
+	 * @param userId User id
 	 * @param birth The new Date of birth
 	 */
-	public void editBirth(Long user, LocalDate birth) {
-		var userCrewAssoc = userCrewAssocRepository.findByUserId(user);
-		var crew = userCrewAssoc.getCrew();
-
-		crew.setBirthday(birth);
-		crewService.save(crew);
+	public boolean editBirth(Long crewId, Long userId, LocalDate birth) {
+        if (birth == null) return false;
+        return userCrewAssocRepository.findByUserIdAndCrewId(userId, crewId)
+                .map(UserCrewAssoc::getCrew)
+                .map(skipper -> {
+                    skipper.setBirthday(birth);
+                    return crewService.save(skipper);
+                })
+                .isPresent();
 	}
 }

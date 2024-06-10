@@ -6,7 +6,7 @@ import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.settings.CompanyDetails;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
-import com.tnt.skipper.service.listing.CrewListingFacade;
+import com.tnt.skipper.service.listing.SkippersListingFacade;
 import com.tnt.skipper.service.settings.CompanyDetailsFacade;
 import com.tnt.skipper.service.settings.CompanyDetailsService;
 import com.tnt.skipper.transform.TransformFile;
@@ -30,24 +30,24 @@ import java.util.List;
 @RequestMapping(value = "${skippit.rest.api-url}/settings/companies")
 public class CompanyDetailsRest {
 
-    private final CrewListingFacade crewListingFacade;
+    private final SkippersListingFacade skippersListingFacade;
     private final CompanyDetailsFacade companyDetailsFacade;
     private final CompanyDetailsService companyDetailsService;
 
     /**
      * Constructor
      *
-     * @param crewListingFacade CrewListingFacade
+     * @param skippersListingFacade CrewListingFacade
      * @param companyDetailsFacade CompanyDetailsFacade
      * @param companyDetailsService CompanyDetailsService
      */
     @Autowired
     public CompanyDetailsRest(
-            CrewListingFacade crewListingFacade,
+            SkippersListingFacade skippersListingFacade,
             CompanyDetailsFacade companyDetailsFacade,
             CompanyDetailsService companyDetailsService
     ) {
-        this.crewListingFacade = crewListingFacade;
+        this.skippersListingFacade = skippersListingFacade;
         this.companyDetailsFacade = companyDetailsFacade;
         this.companyDetailsService = companyDetailsService;
     }
@@ -131,7 +131,7 @@ public class CompanyDetailsRest {
             @RequestParam(required = false) String meta
     ) throws IOException {
         CompanyDetails company = companyDetailsFacade.createCompanyAndUploadLogo(user.getId(), file, meta);
-        if (crewId != null) crewListingFacade.addCompany(crewId, company);
+        if (crewId != null) skippersListingFacade.addCompany(crewId, company);
         return ResponseEntity.ok(TransformCompanyDetails.toDto(company));
     }
 

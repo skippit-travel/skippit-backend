@@ -11,7 +11,7 @@ import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.product.crew.assoc.CrewQualificationAssoc;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
-import com.tnt.skipper.service.listing.CrewListingFacade;
+import com.tnt.skipper.service.listing.SkippersListingFacade;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.transform.product.crew.TransformCrewQualification;
 import com.tnt.skipper.utils.RepositoryUtils;
@@ -35,20 +35,20 @@ import java.util.Set;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/business/listings/crew")
-public class CrewListingRest {
-	private final Logger logger = LoggerFactory.getLogger(CrewListingRest.class);
+@RequestMapping(value = "${skippit.rest.api-url}/business/listings/skippers")
+public class SkippersListingRest {
+	private final Logger logger = LoggerFactory.getLogger(SkippersListingRest.class);
 
-	private final CrewListingFacade crewListingFacade;
+	private final SkippersListingFacade skippersListingFacade;
 
 	/**
 	 * Constructor
 	 *
-     * @param crewListingFacade CrewListingFacade
+     * @param skippersListingFacade CrewListingFacade
      */
     @Autowired
-	public CrewListingRest(CrewListingFacade crewListingFacade) {
-		this.crewListingFacade = crewListingFacade;
+	public SkippersListingRest(SkippersListingFacade skippersListingFacade) {
+		this.skippersListingFacade = skippersListingFacade;
 	}
 
     /**
@@ -64,7 +64,23 @@ public class CrewListingRest {
             @RequestParam(defaultValue = "crew.insertedAt:ASC") String[] sort
     ) {
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
-        return ResponseEntity.ok(crewListingFacade.getListings(user.getId(), pageable));
+        return ResponseEntity.ok(skippersListingFacade.getListings(user.getId(), pageable));
+    }
+
+    /**
+     * Create a new crew listing
+     *
+     * @param user AuthUser
+     * @return Long
+     */
+    @PostMapping
+    public ResponseEntity<ObjectNode> create(@CurrentUser AuthUser user) {
+        Crew crew = skippersListingFacade.createDraft(user.getId());
+        return ResponseEntity.ok(
+            new ObjectMapper()
+                .createObjectNode()
+                .put("id", crew.getId())
+        );
     }
 
 	/**
@@ -72,11 +88,11 @@ public class CrewListingRest {
 	 * @param user Logged in user
 	 * @return The response
 	 */
-	@GetMapping("/get")
-	public ResponseEntity<ObjectNode> get(@CurrentUser AuthUser user) {
-        Crew crew = crewListingFacade.get(user.getId());
+	@GetMapping("/{crewId}")
+	public ResponseEntity<ObjectNode> get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
+        Crew crew = skippersListingFacade.get(user.getId(), crewId);
         CrewListingDto values = TransformCrew.toListingDto(crew);
-        ObjectNode errors = crewListingFacade.validate(values);
+        ObjectNode errors = skippersListingFacade.validate(values);
 		return ResponseEntity.ok(
             new ObjectMapper()
                 .createObjectNode()
@@ -92,15 +108,16 @@ public class CrewListingRest {
 	 * @param dto CrewListingDto dto
 	 * @return The update basics response
 	 */
-	@PutMapping
+	@PutMapping("/{crewId}")
 	public ResponseEntity<Object> saveDraft(
 			@CurrentUser AuthUser authUser,
+            @PathVariable Long crewId,
 			@RequestBody CrewListingDto dto
 	) {
 		logger.info("Save profile, user id: {}", authUser.getId());
-		Crew crew = crewListingFacade.saveDraft(authUser.getId(), dto);
+		Crew crew = skippersListingFacade.saveDraft(authUser.getId(), crewId, dto);
         CrewListingDto values = TransformCrew.toListingDto(crew);
-        ObjectNode errors = crewListingFacade.validate(values);
+        ObjectNode errors = skippersListingFacade.validate(values);
         return ResponseEntity.ok(
             new ObjectMapper()
                 .createObjectNode()
@@ -119,9 +136,10 @@ public class CrewListingRest {
      * @param backMeta Back side identity card metadata
      * @return ObjectNode
      */
-    @PostMapping
+    @PostMapping("/{crewId}")
     public ResponseEntity<ObjectNode> submitForReview(
             @CurrentUser AuthUser user,
+            @PathVariable Long crewId,
             @RequestParam MultipartFile frontFile,
             @RequestParam(required = false) String frontMeta,
             @RequestParam MultipartFile backFile,
@@ -129,7 +147,7 @@ public class CrewListingRest {
     ) {
         logger.info("Upload crew ID, user id: {}", user.getId());
         try {
-            ObjectNode errors = crewListingFacade.submitForReview(user.getId(), frontFile, frontMeta, backFile, backMeta);
+            ObjectNode errors = skippersListingFacade.submitForReview(user.getId(), crewId, frontFile, frontMeta, backFile, backMeta);
             if (!errors.isEmpty()) {
                 return ResponseEntity
                         .status(HttpStatus.NOT_ACCEPTABLE)
@@ -155,15 +173,16 @@ public class CrewListingRest {
      * @return List<ProfileQualificationDto>
      * @throws IOException Serialization or file write exception
      */
-    @PostMapping("/qualifications")
+    @PostMapping("/{crewId}/qualifications")
     public ResponseEntity<List<CrewQualificationDto>> addQualification(
             @CurrentUser AuthUser user,
+            @PathVariable Long crewId,
             @RequestParam MultipartFile file,
             @RequestParam(required = false) String meta,
             @RequestParam(required = false) String other,
             @RequestParam(required = false) Long qualification
     ) throws IOException {
-        Set<CrewQualificationAssoc> qualifications = crewListingFacade.addQualification(user.getId(), file, meta, qualification, other);
+        Set<CrewQualificationAssoc> qualifications = skippersListingFacade.addQualification(user.getId(), crewId, file, meta, qualification, other);
         return ResponseEntity.ok(
             qualifications.stream()
                 .map(TransformCrewQualification::toDto)
@@ -178,9 +197,9 @@ public class CrewListingRest {
      * @param id Qualification id to delete
      * @return void
      */
-    @DeleteMapping("/qualifications/{id}")
-    public ResponseEntity<Serializable> deleteQualification(@CurrentUser AuthUser user, @PathVariable Long id) {
-        crewListingFacade.deleteQualification(user.getId(), id);
+    @DeleteMapping("/{crewId}/qualifications/{id}")
+    public ResponseEntity<Serializable> deleteQualification(@CurrentUser AuthUser user, @PathVariable Long crewId, @PathVariable Long id) {
+        skippersListingFacade.deleteQualification(user.getId(), crewId, id);
         return ResponseEntity
                 .ok()
                 .build();
@@ -190,14 +209,14 @@ public class CrewListingRest {
      * Change the crew status
      *
      * @param user AuthUser
-     * @param id Crew id
+     * @param crewId Crew id
      * @param body ObjectNode
      * @return Void
      */
-    @PutMapping("/{id}/status")
-    public ResponseEntity<Void> changeStatus(@CurrentUser AuthUser user, @PathVariable Long id, @RequestBody ObjectNode body) {
+    @PutMapping("/{crewId}/status")
+    public ResponseEntity<Void> changeStatus(@CurrentUser AuthUser user, @PathVariable Long crewId, @RequestBody ObjectNode body) {
         Status status = Status.valueOf(body.get("status").asText());
-        boolean result = crewListingFacade.changeStatus(user.getId(), id, status);
+        boolean result = skippersListingFacade.changeStatus(user.getId(), crewId, status);
         if (!result) {
             return ResponseEntity.notFound().build();
         }

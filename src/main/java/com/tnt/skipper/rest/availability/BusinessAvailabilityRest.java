@@ -13,7 +13,6 @@ import com.tnt.skipper.transform.TransformAvailability;
 import com.tnt.skipper.transform.TransformAvailabilityDate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,7 +25,7 @@ import java.util.List;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/business/availability")
+@RequestMapping(value = "${skippit.rest.api-url}/business/listings/skippers/{crewId}/availability")
 public class BusinessAvailabilityRest {
 
 	private final CrewService crewService;
@@ -49,41 +48,21 @@ public class BusinessAvailabilityRest {
 
 	/**
 	 *
-	 * @param user Logged in user
-	 * @return The response
+     * @param user The logged-in user
+	 * @param crewId The crew id
+	 * @return AvailabilityDto
 	 */
 	@GetMapping
 	public ResponseEntity<AvailabilityDto> get(
             @CurrentUser AuthUser user,
+            @PathVariable Long crewId,
             @RequestHeader(value = "Timezone", required = false) String timezone
     ) {
-
-		// Find the availabilities for crew
-		Crew crew = crewService.findByUser(user.getId());
-		if ( crew == null ) {
-			return ResponseEntity.ok().build();
-		}
-		Availability availability = crew.getAvailability();
-
-		// Send the response
-		return ResponseEntity.ok(TransformAvailability.toDto(availability, true, timezone));
-
-	}
-
-	/**
-	 * Get availabilities by crew
-	 *
-	 * @param crewId The crew id
-	 * @return The response
-	 */
-	@GetMapping(params = {"crewId"})
-	public ResponseEntity<AvailabilityDto> get(
-            @RequestParam Long crewId,
-            @RequestHeader(value = "Timezone", required = false) String timezone
-    ) {
-		Crew crew = crewService.findOne(crewId);
-		Availability availability = crew.getAvailability();
-		return ResponseEntity.ok(TransformAvailability.toDto(availability, true, timezone));
+		return crewService.findByUserAndCrew(user.getId(), crewId)
+            .map(Crew::getAvailability)
+            .map(availability -> TransformAvailability.toDto(availability, true, timezone))
+            .map(ResponseEntity::ok)
+            .orElseGet(() -> ResponseEntity.notFound().build());
 	}
 
     /**
@@ -93,11 +72,17 @@ public class BusinessAvailabilityRest {
      * @return The response
      */
     @PostMapping
-    public ResponseEntity<Object> post(@CurrentUser AuthUser user, @RequestBody AvailabilityDto dto) {
+    public ResponseEntity<AvailabilityDto> post(@CurrentUser AuthUser user, @PathVariable Long crewId, @RequestBody AvailabilityDto dto) {
 
-        Crew crew = crewService.findByUser(user.getId());
-        Availability availability = availabilityService.findByCrewId(crew.getId())
-                .orElseGet(() -> availabilityService.save(TransformAvailability.get(crew)));
+        Crew crew = crewService.findByUserAndCrew(user.getId(), crewId).orElse(null);
+        if (crew == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Availability availability = crew.getAvailability();
+        if (availability == null) {
+            availability = availabilityService.save(TransformAvailability.get(crew));
+        }
 
         TransformAvailability.copyOptionsFromDto(availability, dto);
         availability = availabilityService.save(availability);
@@ -107,6 +92,7 @@ public class BusinessAvailabilityRest {
     /**
      *
      * @param user AuthUser
+     * @param crewId Long
      * @param startDate LocalDate
      * @param endDate LocalDate
      * @param amount Integer
@@ -116,13 +102,17 @@ public class BusinessAvailabilityRest {
     @PostMapping("/dates")
     public ResponseEntity<List<AvailabilityDateDto>> post(
             @CurrentUser AuthUser user,
+            @PathVariable Long crewId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDate startDate,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDate endDate,
             @RequestParam Integer amount,
             @RequestParam(required = false) Integer discount
     ) {
 
-        Crew crew = crewService.findByUser(user.getId());
+        var crew = crewService.findByUserAndCrew(user.getId(), crewId).orElse(null);
+        if (crew == null) {
+            return ResponseEntity.notFound().build();
+        }
 
         // Delete the dates from startDate to endDate for crew
         availabilityService.deleteDates(crew.getId(), startDate, endDate);
@@ -145,21 +135,15 @@ public class BusinessAvailabilityRest {
     @DeleteMapping
     public ResponseEntity<Void> delete(
             @CurrentUser AuthUser user,
+            @PathVariable Long crewId,
             @RequestHeader(value = "Timezone", required = false) String timezone
     ) {
-        Crew crew = crewService.findByUser(user.getId());
+        var crew = crewService.findByUserAndCrew(user.getId(), crewId).orElse(null);
+        if (crew == null) {
+            return ResponseEntity.notFound().build();
+        }
+
         availabilityService.deleteFutureDatesByCrew(crew.getId(), timezone);
         return ResponseEntity.ok().build();
     }
-
-	/**
-	 *
-	 * @param id The availability to be deleted
-	 * @return The response
-	 */
-	@DeleteMapping(value = "/{id}")
-	public ResponseEntity<Object> delete(@PathVariable Long id) {
-		availabilityService.delete(id);
-		return ResponseEntity.ok(HttpStatus.OK);
-	}
 }
