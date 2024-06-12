@@ -1,5 +1,6 @@
 package com.tnt.skipper.feature.messaging;
 
+import com.tnt.skipper.transform.TransformOrder;
 import com.tnt.skipper.transform.TransformUser;
 
 public class TransformConversation {
@@ -15,9 +16,11 @@ public class TransformConversation {
         }
         return ConversationDto.builder()
             .id(conversation.getId())
-            .participant1(TransformUser.toDtoMin(conversation.getParticipant1()))
-            .participant2(TransformUser.toDtoMin(conversation.getParticipant2()))
             .updatedAt(conversation.getUpdatedAt())
+            .participant1(TransformUser.toDtoTeaser(conversation.getParticipant1()))
+            .participant2(TransformUser.toDtoTeaser(conversation.getParticipant2()))
+            .lastMessage(TransformMessage.toDtoTeaser(conversation.getLastMessage()))
+            .order(TransformOrder.toDto(conversation.getOrder(), false))
             .build();
     }
 }

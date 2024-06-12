@@ -1,8 +1,9 @@
-package com.tnt.skipper.feature.messaging.rest;
+package com.tnt.skipper.feature.messaging;
 
-import com.tnt.skipper.feature.messaging.*;
+import com.tnt.skipper.dto.filters.PageFilters;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
+import com.tnt.skipper.utils.RepositoryUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -30,6 +31,19 @@ public class ConversationsRest {
     public ConversationsRest(MessagingService messagingService, SimpMessagingTemplate messagingTemplate) {
         this.messagingService = messagingService;
         this.messagingTemplate = messagingTemplate;
+    }
+
+    @GetMapping
+    public ResponseEntity<Page<ConversationDto>> getConversations(
+            @CurrentUser AuthUser user,
+            PageFilters pageFilters,
+            @RequestParam(defaultValue = "updatedAt:DESC") String[] sort
+    ) {
+        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
+        return ResponseEntity.ok(
+            messagingService.getConversations(user.getId(), pageable)
+                .map(TransformConversation::toDto)
+        );
     }
 
     @GetMapping("/{conversationId}")

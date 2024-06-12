@@ -6,8 +6,7 @@ import com.tnt.skipper.dto.book.CreateSkipperBookingDto;
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.dto.order.OrderDto;
 import com.tnt.skipper.dto.product.crew.CrewOverviewDto;
-import com.tnt.skipper.feature.messaging.Message;
-import com.tnt.skipper.feature.messaging.MessagingService;
+import com.tnt.skipper.feature.messaging.MessagingFacade;
 import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.model.product.crew.Crew;
@@ -51,7 +50,7 @@ public class BookingsRest {
     private final EmailFacade emailFacade;
     private final CrewService crewService;
     private final OrderService orderService;
-    private final MessagingService messagingService;
+    private final MessagingFacade messagingFacade;
     private final CrewBookingFacade crewBookingFacade;
     private final SkippitSettingsService skippitSettingsService;
 
@@ -61,7 +60,7 @@ public class BookingsRest {
      * @param emailFacade EmailFacade
      * @param crewService CrewService
      * @param orderService OrderService
-     * @param messagingService MessagingService
+     * @param messagingFacade MessagingFacade
      * @param crewBookingFacade CrewBookingFacade
      * @param skippitSettingsService SkippitSettingsService
      */
@@ -70,14 +69,14 @@ public class BookingsRest {
             EmailFacade emailFacade,
             CrewService crewService,
             OrderService orderService,
-            MessagingService messagingService,
+            MessagingFacade messagingFacade,
             CrewBookingFacade crewBookingFacade,
             SkippitSettingsService skippitSettingsService
     ) {
         this.emailFacade = emailFacade;
         this.crewService = crewService;
         this.orderService = orderService;
-        this.messagingService = messagingService;
+        this.messagingFacade = messagingFacade;
         this.crewBookingFacade = crewBookingFacade;
         this.skippitSettingsService = skippitSettingsService;
     }
@@ -133,7 +132,7 @@ public class BookingsRest {
 
         // Send the message
         if (StringUtils.hasText(dto.getMessage())) {
-            messagingService.save(Message.create(user, order.getConversation(), dto.getMessage()));
+            messagingFacade.saveMessage(authUser.getId(), order.getConversation().getId(), dto.getMessage());
         }
 
         try {

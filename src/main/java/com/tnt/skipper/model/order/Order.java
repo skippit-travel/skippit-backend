@@ -5,10 +5,7 @@ import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.user.User;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
@@ -73,6 +70,8 @@ public class Order extends BaseModel {
     @Column(name = "require_approval")
     private Boolean requireApproval;
 
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JoinColumn(name = "conversation_fk", referencedColumnName = "id")
     private Conversation conversation;

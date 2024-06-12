@@ -22,4 +22,14 @@ public class TransformMessage {
             .insertedAt(message.getInsertedAt())
             .build();
     }
+
+    public static MessageDto toDtoTeaser(Message message) {
+        if (message == null) {
+            return null;
+        }
+        return MessageDto.builder()
+            .content(message.getContent())
+            .insertedAt(message.getInsertedAt())
+            .build();
+    }
 }

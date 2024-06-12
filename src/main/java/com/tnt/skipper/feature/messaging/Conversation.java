@@ -2,6 +2,7 @@ package com.tnt.skipper.feature.messaging;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.tnt.skipper.model.order.Order;
 import com.tnt.skipper.model.user.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -61,6 +62,11 @@ public class Conversation implements Serializable {
     @LastModifiedDate
     @Column(name = "updated_at")
     protected LocalDateTime updatedAt;
+
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @OneToOne(mappedBy = "conversation")
+    private Order order;
 
     public boolean isParticipant(Long userId) {
         return participant1.getId().equals(userId) || participant2.getId().equals(userId);

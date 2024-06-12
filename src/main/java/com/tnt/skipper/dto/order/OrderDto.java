@@ -8,8 +8,11 @@ import com.tnt.skipper.feature.messaging.ConversationDto;
 import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.PaymentStatus;
 import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
@@ -21,6 +24,9 @@ import java.time.LocalDateTime;
  *
  */
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
+@SuperBuilder(toBuilder = true)
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class OrderDto extends BaseModelDto {

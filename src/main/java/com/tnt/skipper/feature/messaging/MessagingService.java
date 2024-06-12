@@ -37,6 +37,10 @@ public class MessagingService {
         return conversationRepository.getConversationByIdForUser(conversationId, userId, userId);
     }
 
+    public Page<Conversation> getConversations(Long userId, Pageable pageable) {
+        return conversationRepository.findAllByParticipant1IdOrParticipant2Id(userId, userId, pageable);
+    }
+
     public Page<Conversation> getClientConversations(Long userId) {
         return conversationRepository.findAllByParticipant1Id(userId, Pageable.unpaged());
     }
