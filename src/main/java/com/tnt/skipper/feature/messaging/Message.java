@@ -5,7 +5,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.model.user.User;
 import jakarta.persistence.*;
 import lombok.*;
-import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.io.Serializable;
@@ -48,7 +47,6 @@ public class Message implements Serializable {
     private String content;
 
     @JsonIgnore
-//    @CreatedDate
     @Column(name = "inserted_at", updatable = false)
     protected ZonedDateTime insertedAt;
 

@@ -1,16 +1,21 @@
 package com.tnt.skipper.feature.messaging;
 
-import com.tnt.skipper.dto.filters.CursorPageable;
 import com.tnt.skipper.dto.filters.PageFilters;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.utils.RepositoryUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.ZonedDateTime;
 
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/conversations")
@@ -77,33 +82,34 @@ public class ConversationsRest {
      * @param user AuthUser
      * @param conversationId Long
      * @param pageFilters PageFilters
-     * @param sort String[]
-     * @return ResponseEntity<Page<MessageDto>>
+     * @return ResponseEntity<Slice<MessageDto>>
      */
     @GetMapping("/{conversationId}/messages")
     public ResponseEntity<Slice<MessageDto>> getMessagesForConversation(
             @CurrentUser AuthUser user,
             @PathVariable Long conversationId,
-            CursorPageable pageable
-//            PageFilters pageFilters,
-//            @RequestParam(defaultValue = "insertedAt:DESC") String[] sort
+            PageFilters pageFilters,
+            @RequestParam(value = "cursor", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            ZonedDateTime cursor
     ) {
         if (messagingService.getConversation(conversationId, user.getId()).isEmpty()) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
 
-//        Pageable pageable = PageRequest.of(
-//                pageFilters.getPage(),
-//                pageFilters.getSize(),
-//                RepositoryUtils.getOrderList(sort)
-//        );
+        Pageable pagePageable = PageRequest.of(
+        0,
+            pageFilters.getSize(),
+            RepositoryUtils.getOrderList(pageFilters.getSort())
+        );
 
-//        Pageable sortedByInsertedAtDesc = PageRequest.of(0, Integer.MAX_VALUE, Sort.by("insertedAt").descending());
+        if (cursor == null) {
+            cursor = ZonedDateTime.now();
+        }
+
         return ResponseEntity.ok(
-            messagingService.getMessagesForConversation(conversationId, pageable)
+            messagingService.getMessagesForConversation(conversationId, pagePageable, cursor)
                 .map(TransformMessage::toDto)
-//            messagingService.getMessagesForConversation(conversationId, pageable)
-//                    .map(TransformMessage::toDto)
         );
     }
 
