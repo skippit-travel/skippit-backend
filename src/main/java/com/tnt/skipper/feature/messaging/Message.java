@@ -9,7 +9,7 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
+import java.time.ZonedDateTime;
 
 @Getter
 @Setter
@@ -48,12 +48,13 @@ public class Message implements Serializable {
     private String content;
 
     @JsonIgnore
-    @CreatedDate
+//    @CreatedDate
     @Column(name = "inserted_at", updatable = false)
-    protected LocalDateTime insertedAt;
+    protected ZonedDateTime insertedAt;
 
     public static Message create(User sender, Conversation conversation, String content) {
         return Message.builder()
+                .insertedAt(ZonedDateTime.now())
                 .sender(sender)
                 .conversation(conversation)
                 .content(content)

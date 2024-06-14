@@ -7,7 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
+import java.time.ZonedDateTime;
 
 @Data
 @Builder
@@ -20,5 +20,5 @@ public class MessageDto implements Serializable {
     private String content;
     private UserDto sender;
     private MessageStatus status;
-    private LocalDateTime insertedAt;
+    private ZonedDateTime insertedAt;
 }

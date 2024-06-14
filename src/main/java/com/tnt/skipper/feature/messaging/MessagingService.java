@@ -1,12 +1,13 @@
 package com.tnt.skipper.feature.messaging;
 
+import com.tnt.skipper.dto.filters.CursorPageable;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.ZonedDateTime;
 import java.util.Optional;
 
 @Service(MessagingService.SPRING_KEY)
@@ -31,6 +32,12 @@ public class MessagingService {
 
     public Page<Message> getMessagesForConversation(Long conversationId, Pageable pageable) {
         return messageRepository.findByConversationId(conversationId, pageable);
+    }
+
+    public Slice<Message> getMessagesForConversation(Long conversationId, CursorPageable pageable) {
+        ZonedDateTime cursor = pageable.getCursor() != null ? pageable.getCursor() : ZonedDateTime.now();
+        Pageable pageRequest = PageRequest.of(0, pageable.getSize(), Sort.by(Sort.Direction.DESC, "insertedAt"));
+        return messageRepository.findAllByConversationIdWithCursor(conversationId, cursor, pageRequest);
     }
 
     public Optional<Conversation> getConversation(Long conversationId, Long userId) {
