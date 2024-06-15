@@ -138,4 +138,11 @@ public class EmailFacade {
         Map<String, Object> params = new HashMap<>();
         emailService.send(noreply, email, template, params);
     }
+
+    public void sendBookingCanceled(String email) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_CANCELED);
+
+        Map<String, Object> params = new HashMap<>();
+        emailService.send(noreply, email, template, params);
+    }
 }

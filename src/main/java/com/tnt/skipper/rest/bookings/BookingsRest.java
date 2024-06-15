@@ -212,12 +212,39 @@ public class BookingsRest {
             orderService.updateBookStatus(id, BookStatus.REJECTED);
 
             try {
-                // Send the booking approve email
+                // Send the booking reject email
                 emailFacade.sendBookingRequestReject(user.getUsername());
                 logger.info("Booking reject email sent to user: {}", user.getUsername());
             }
             catch (Exception e) {
                 logger.error("Could not send booking reject email");
+                e.printStackTrace();
+            }
+
+            return ResponseEntity.ok(TransformOrder.toDto(orderService.findOne(id)));
+        }
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+    }
+
+    /**
+     * Cancel booking with id
+     *
+     * @param user AuthUser
+     * @param id Long
+     * @return Void
+     */
+    @PutMapping("/{id}/cancel")
+    public ResponseEntity<OrderDto> cancel(@CurrentUser AuthUser user, @PathVariable Long id) {
+        if (user.isAdmin() || user.isBusiness()) {
+            orderService.updateBookStatus(id, BookStatus.CANCELED);
+
+            try {
+                // Send the booking canceled email
+                emailFacade.sendBookingCanceled(user.getUsername());
+                logger.info("Booking canceled email sent to user: {}", user.getUsername());
+            }
+            catch (Exception e) {
+                logger.error("Could not send booking canceled email");
                 e.printStackTrace();
             }
 
