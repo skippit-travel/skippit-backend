@@ -222,4 +222,21 @@ public class SkippersListingRest {
         }
         return ResponseEntity.ok().build();
     }
+
+    /**
+     * Deletes the skipper with the specified skipperId.
+     * This method marks the skipper as deleted in the database by updating the status field to "DELETED".
+     *
+     * @param user      The authenticated user
+     * @param skipperId The ID of the skipper to be deleted
+     * @return ResponseEntity<Void>
+     */
+    @DeleteMapping("/{skipperId}")
+    public ResponseEntity<Void> delete(@CurrentUser AuthUser user, @PathVariable Long skipperId) {
+        boolean result = skippersListingFacade.delete(user.getId(), skipperId);
+        if (!result) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok().build();
+    }
 }

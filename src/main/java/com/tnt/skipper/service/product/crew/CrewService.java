@@ -12,6 +12,7 @@ import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.specifications.base.BaseModelSpecs;
 import com.tnt.skipper.specifications.search.SearchCrewSpecs;
+import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.utils.DateUtils;
 import com.tnt.skipper.utils.ListUtils;
@@ -142,7 +143,7 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
      * @return List<Crew>
      */
     public Page<Crew> findAllByUser(Long userId, Pageable pageable) {
-        return userCrewAssocRepo.findAllByUserId(userId, pageable)
+        return userCrewAssocRepo.findAllByUserIdAndCrewStatusNot(userId, Status.DELETED, pageable)
                 .map(UserCrewAssoc::getCrew);
     }
 
@@ -154,7 +155,7 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
      * @return Optional<Crew>
      */
     public Optional<Crew> findByUserAndCrew(Long userId, Long crewId) {
-        return userCrewAssocRepo.findByUserIdAndCrewId(userId, crewId)
+        return userCrewAssocRepo.findByUserIdAndCrewIdAndCrewStatusNot(userId, crewId, Status.DELETED)
                 .map(UserCrewAssoc::getCrew);
     }
 
@@ -165,12 +166,11 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 	 * @return Is owner?
 	 */
 	public boolean isOwner(AuthUser user, Long crewId) {
-		if ( user == null ) return false;
-		UserCrewAssoc assoc = userCrewAssocRepo.findByUserId(user.getId());
-		return (
-				assoc != null &&
-				assoc.getCrew().getId().equals(crewId)
-		);
+		if ( user == null ) {
+            return false;
+        }
+        return userCrewAssocRepo.findByUserIdAndCrewIdAndCrewStatusNot(user.getId(), crewId, Status.DELETED)
+                .isPresent();
 	}
 
 	/**
@@ -185,4 +185,16 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 		userCrewAssocRepo.deleteAllByCrewId(crewId);
 		getRepo().markDeleted(crewId);
 	}
+
+    /**
+     * Deletes the crew associated with the given userId and crewId.
+     * This method marks the crew as deleted in the database by updating the status field to "DELETED".
+     *
+     * @param userId The ID of the user associated with the crew
+     * @param skipperId The ID of the skipper to be deleted
+     * @return The number of rows affected in the database (should be 1 if successful)
+     */
+    public int deleteCrew(Long userId, Long skipperId) {
+        return getRepo().markDeletedByUserAndCrewId(TransformUser.get(userId), skipperId);
+    }
 }

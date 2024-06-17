@@ -1,5 +1,6 @@
 package com.tnt.skipper.repository.product.crew.assoc;
 
+import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.crew.assoc.UserCrewAssoc;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,8 +17,7 @@ import java.util.Optional;
 @Repository
 public interface UserCrewAssocRepository extends CrudRepository<UserCrewAssoc, UserCrewAssoc.ID> {
 	UserCrewAssoc findByUserId(Long id);
-    Page<UserCrewAssoc> findAllByUserId(Long id, Pageable pageable);
-	UserCrewAssoc findByCrewId(Long id);
-    Optional<UserCrewAssoc> findByUserIdAndCrewId(Long userId, Long crewId);
+    Page<UserCrewAssoc> findAllByUserIdAndCrewStatusNot(Long id, Status status, Pageable pageable);
+    Optional<UserCrewAssoc> findByUserIdAndCrewIdAndCrewStatusNot(Long userId, Long crewId, Status status);
 	void deleteAllByCrewId(Long crewId);
 }

@@ -1,7 +1,8 @@
 package com.tnt.skipper.repository.product.crew;
 
-import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.base.Status;
+import com.tnt.skipper.model.product.crew.Crew;
+import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.AbstractRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -21,6 +22,10 @@ public interface CrewRepository extends AbstractRepository<Crew> {
 	@Modifying
 	@Query("UPDATE #{#entityName} set status = :status WHERE id = :id")
 	void updateStatus(@Param("id") Long id, @Param("status") Status status);
+
+    @Modifying
+    @Query("UPDATE #{#entityName} e SET e.status = com.tnt.skipper.model.base.Status.DELETED WHERE e.id = :crewId AND :user MEMBER OF e.users")
+    int markDeletedByUserAndCrewId(@Param("user") User user, @Param("crewId") Long crewId);
 
 //	@Query(
 //		value =
