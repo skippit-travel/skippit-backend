@@ -55,13 +55,14 @@ public class BusinessBookingsRest {
             @CurrentUser AuthUser user,
             PageFilters pageFilters,
             String quickFilter,
-            @RequestParam(defaultValue = "insertedAt:DESC") String[] sort
+            @RequestParam(defaultValue = "insertedAt:DESC") String[] sort,
+            @RequestHeader(value = "Timezone", required = false) String timezone
     ) {
         if (!RestUtils.isBusiness(user)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         Crew crew = crewService.findByUser(user.getId());
-		Page<OrderDto> orders = orderService.findForCrew(crew.getId(), pageFilters, quickFilter, sort);
+		Page<OrderDto> orders = orderService.findForCrew(crew.getId(), pageFilters, quickFilter, sort, timezone);
 		return ResponseEntity.ok(orders);
 	}
 
