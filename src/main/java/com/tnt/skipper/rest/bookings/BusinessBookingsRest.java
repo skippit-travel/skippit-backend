@@ -75,8 +75,7 @@ public class BusinessBookingsRest {
      */
     @GetMapping("/{id}")
     public ResponseEntity<OrderDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
-        Crew crew = crewService.findByUser(user.getId());
-        Optional<Order> order = orderService.findByIdForCrew(id, crew.getId());
+        Optional<Order> order = orderService.findByIdAndCrewUser(id, user.getId());
         return order.map(TransformOrder::toDto)
             .map(ResponseEntity::ok)
             .orElseGet(() -> ResponseEntity.notFound().build());

@@ -8,6 +8,7 @@ import com.tnt.skipper.repository.order.OrderRepository;
 import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.specifications.BookingsSpecs;
 import com.tnt.skipper.transform.TransformOrder;
+import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.utils.DateUtils;
 import com.tnt.skipper.utils.RepositoryUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -76,6 +77,17 @@ public class OrderService extends AbstractService<Order, OrderRepository> {
 	}
 
     /**
+     * Retrieves an Optional<Order> for the given orderId and crewUserId.
+     *
+     * @param orderId    The ID of the order to retrieve
+     * @param crewUserId The ID of the crew user
+     * @return Optional<Order>
+     */
+    public Optional<Order> findByIdAndCrewUser(Long orderId, Long crewUserId) {
+        return getRepo().findByIdAndCrewUser(orderId, TransformUser.get(crewUserId));
+    }
+
+    /**
      * Find an order by id for a user
      *
      * @param id Long
@@ -86,18 +98,7 @@ public class OrderService extends AbstractService<Order, OrderRepository> {
         return getRepo().findOneByIdAndUserId(id, userId);
     }
 
-    /**
-     * Find an order by id for a crew
-     *
-     * @param id Long
-     * @param crewId Long
-     * @return ptional<Order>
-     */
-    public Optional<Order> findByIdForCrew(Long id, Long crewId) {
-        return getRepo().findOneByIdAndCrewId(id, crewId);
+    public int updateBookingStatus(Long userId, Long bookingId, BookStatus status) {
+        return getRepo().updateBookingStatus(TransformUser.get(userId), bookingId, status);
     }
-
-	public void updateBookStatus(Long id, BookStatus status) {
-		getRepo().updateBookStatus(id, status);
-	}
 }

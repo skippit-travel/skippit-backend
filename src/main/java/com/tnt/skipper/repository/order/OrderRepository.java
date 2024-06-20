@@ -2,6 +2,7 @@ package com.tnt.skipper.repository.order;
 
 import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.AbstractRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -19,11 +20,13 @@ import java.util.Optional;
 @Repository
 public interface OrderRepository extends AbstractRepository<Order> {
     List<Order> findAllByUserId(Long userId);
-    List<Order> findAllByCrewId(Long crewId);
-    Optional<Order> findOneByIdAndCrewId(Long id, Long crewId);
     Optional<Order> findOneByIdAndUserId(Long id, Long userId);
 
+    @Query("SELECT b FROM #{#entityName} b WHERE b.id = :id AND :user MEMBER OF b.crew.users")
+    Optional<Order> findByIdAndCrewUser(@Param("id") Long id, @Param("user") User user);
+
     @Modifying
-    @Query("UPDATE #{#entityName} set bookStatus = :status WHERE id = :id ")
-    void updateBookStatus(@Param("id") Long id, @Param("status") BookStatus status);
+    @Query("UPDATE #{#entityName} e SET e.bookStatus = :status WHERE e.id = :bookingId AND :user MEMBER OF e.crew.users")
+    int updateBookingStatus(@Param("user") User user, @Param("bookingId") Long bookingId, @Param("status") BookStatus status);
+
 }

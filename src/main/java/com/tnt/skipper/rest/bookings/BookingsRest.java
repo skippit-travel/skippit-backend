@@ -6,6 +6,7 @@ import com.tnt.skipper.dto.book.CreateSkipperBookingDto;
 import com.tnt.skipper.dto.book.OfferDto;
 import com.tnt.skipper.dto.order.OrderDto;
 import com.tnt.skipper.dto.product.crew.CrewOverviewDto;
+import com.tnt.skipper.dto.product.crew.UserInfoDto;
 import com.tnt.skipper.feature.messaging.MessagingFacade;
 import com.tnt.skipper.model.order.BookStatus;
 import com.tnt.skipper.model.order.Order;
@@ -173,16 +174,34 @@ public class BookingsRest {
     }
 
     /**
+     * Retrieves the user information for a specific booking.
+     *
+     * @param user The authenticated user making the request.
+     * @param bookingId The ID of the booking to retrieve the user information for.
+     * @return ResponseEntity<UserInfoDto>
+     */
+    @GetMapping("/{bookingId}/me-info")
+    public ResponseEntity<UserInfoDto> getMeInfo(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
+        Optional<Order> order = orderService.findByIdAndCrewUser(bookingId, user.getId());
+        return ResponseEntity.ok(
+            UserInfoDto.builder()
+                .isBusiness(order.isPresent())
+                .build()
+        );
+    }
+
+    /**
      * Approve the booking with id
      *
      * @param user AuthUser
-     * @param id Long
+     * @param bookingId Long
      * @return Void
      */
-    @PutMapping("/{id}/approve")
-    public ResponseEntity<OrderDto> approve(@CurrentUser AuthUser user, @PathVariable Long id) {
+    @PutMapping("/{bookingId}/approve")
+    public ResponseEntity<OrderDto> approve(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
         if (user.isAdmin() || user.isBusiness()) {
-            orderService.updateBookStatus(id, BookStatus.APPROVED);
+//            orderService.updateBookStatus(bookingId, BookStatus.APPROVED);
+            orderService.updateBookingStatus(user.getId(), bookingId, BookStatus.APPROVED);
 
             try {
                 // Send the booking approve email
@@ -194,7 +213,7 @@ public class BookingsRest {
                 e.printStackTrace();
             }
 
-            return ResponseEntity.ok(TransformOrder.toDto(orderService.findOne(id)));
+            return ResponseEntity.ok(TransformOrder.toDto(orderService.findOne(bookingId)));
         }
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
     }
@@ -203,13 +222,14 @@ public class BookingsRest {
      * Reject booking with id
      *
      * @param user AuthUser
-     * @param id Long
+     * @param bookingId Long
      * @return Void
      */
-    @PutMapping("/{id}/reject")
-    public ResponseEntity<OrderDto> reject(@CurrentUser AuthUser user, @PathVariable Long id) {
+    @PutMapping("/{bookingId}/reject")
+    public ResponseEntity<OrderDto> reject(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
         if (user.isAdmin() || user.isBusiness()) {
-            orderService.updateBookStatus(id, BookStatus.REJECTED);
+//            orderService.updateBookStatus(id, BookStatus.REJECTED);
+            orderService.updateBookingStatus(user.getId(), bookingId, BookStatus.REJECTED);
 
             try {
                 // Send the booking reject email
@@ -221,7 +241,7 @@ public class BookingsRest {
                 e.printStackTrace();
             }
 
-            return ResponseEntity.ok(TransformOrder.toDto(orderService.findOne(id)));
+            return ResponseEntity.ok(TransformOrder.toDto(orderService.findOne(bookingId)));
         }
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
     }
@@ -230,13 +250,14 @@ public class BookingsRest {
      * Cancel booking with id
      *
      * @param user AuthUser
-     * @param id Long
+     * @param bookingId Long
      * @return Void
      */
     @PutMapping("/{id}/cancel")
-    public ResponseEntity<OrderDto> cancel(@CurrentUser AuthUser user, @PathVariable Long id) {
+    public ResponseEntity<OrderDto> cancel(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
         if (user.isAdmin() || user.isBusiness()) {
-            orderService.updateBookStatus(id, BookStatus.CANCELED);
+//            orderService.updateBookStatus(bookingId, BookStatus.CANCELED);
+            orderService.updateBookingStatus(user.getId(), bookingId, BookStatus.CANCELED);
 
             try {
                 // Send the booking canceled email
@@ -248,7 +269,7 @@ public class BookingsRest {
                 e.printStackTrace();
             }
 
-            return ResponseEntity.ok(TransformOrder.toDto(orderService.findOne(id)));
+            return ResponseEntity.ok(TransformOrder.toDto(orderService.findOne(bookingId)));
         }
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
     }
