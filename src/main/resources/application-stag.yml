@@ -56,7 +56,7 @@ skippit:
     dummy: false
   security:
     cors:
-      allowed-origins: 'https://stg.skippitravel.com,https://stg.skippitravel.gr'
+      allowed-origins: 'https://stg.skippit.gr,https://stg.skippitravel.com,https://stg.skippitravel.gr'
       allowed-origin-patterns:
       allowed-methods: '*'
       allowed-headers: '*'
@@ -76,17 +76,17 @@ skippit:
       facebook:
         app-id: 2610008309296258
         app-secret: 658acd38d9b6790b7f53671b2d771c33
-        callback: https://stg.skippitravel.com
+        callback: https://stg.skippit.gr
       twitter:
         consumer-key: Yxve5K45Gttl2Vgan5Ht5l9xU
         consumer-secret: GQjPWE0iYdRLudeyet8eyukXKDcSExRjwCt8V60QT9Pghovfyo
-        login-callback: https://stg.skippitravel.com/auth/login/twitter
-        link-callback: https://stg.skippitravel.com/auth/link/twitter
+        login-callback: https://stg.skippit.gr/auth/login/twitter
+        link-callback: https://stg.skippit.gr/auth/link/twitter
       google:
         consumer-id: 180476404263-e70hnhu5hprieqag3qnbvs55sm3aq12l.apps.googleusercontent.com
         consumer-secret: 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
-        login-callback: https://stg.skippitravel.com/auth/login/google
-        link-callback: https://stg.skippitravel.com/auth/link/google
+        login-callback: https://stg.skippit.gr/auth/login/google
+        link-callback: https://stg.skippit.gr/auth/link/google
   paths:
     upload:
       docs: /web-pub/uploads/docs
@@ -99,7 +99,7 @@ skippit:
     admin-url: /api/admin
     authentication-url: /authentication
   web:
-    domain: stg.skippitravel.com
+    domain: stg.skippit.gr
     paths:
       verify-email: /auth/verify
       forgot-password-change: /auth/forgot/change
@@ -109,7 +109,7 @@ skippit:
       enabled: false
   messaging:
     websocket:
-      allowed-origins: 'https://stg.skippitravel.com,https://stg.skippitravel.gr'
+      allowed-origins: 'https://stg.skippit.gr,https://stg.skippitravel.com,https://stg.skippitravel.gr'
 
 braintree:
   merchant-id: 23q4gcy4x4kht53t
