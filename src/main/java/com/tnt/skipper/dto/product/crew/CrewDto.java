@@ -37,5 +37,6 @@ public class CrewDto extends BaseModelDto {
 	private FileDto cv;
 	private FileDto userPhoto;
 	private List<FileDto> galleryPhotos;
+    private Integer completedTrips;
 	private Boolean requireApproval;
 }

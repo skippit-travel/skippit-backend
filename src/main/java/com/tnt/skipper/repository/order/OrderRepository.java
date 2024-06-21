@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -28,5 +29,16 @@ public interface OrderRepository extends AbstractRepository<Order> {
     @Modifying
     @Query("UPDATE #{#entityName} e SET e.bookStatus = :status WHERE e.id = :bookingId AND :user MEMBER OF e.crew.users")
     int updateBookingStatus(@Param("user") User user, @Param("bookingId") Long bookingId, @Param("status") BookStatus status);
+
+    @Query(
+        "SELECT b.crew.id, COUNT(b) " +
+        "FROM #{#entityName} b " +
+        "WHERE b.crew.id IN :crewIds " +
+        "AND b.bookStatus = com.tnt.skipper.model.order.BookStatus.APPROVED " +
+        "AND b.paymentStatus = com.tnt.skipper.model.order.PaymentStatus.PAYMENT_CONFIRMED " +
+        "AND b.to < :currentDate " +
+        "GROUP BY b.crew.id"
+    )
+    List<Object[]> getCompletedBookingCountsForCrews(@Param("crewIds") List<Long> crewIds, @Param("currentDate") LocalDate currentDate);
 
 }

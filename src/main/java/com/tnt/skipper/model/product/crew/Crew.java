@@ -2,13 +2,13 @@ package com.tnt.skipper.model.product.crew;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.tnt.skipper.model.product.crew.assoc.CrewQualificationAssoc;
 import com.tnt.skipper.model.area.AreaGroup;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.file.SkippitFile;
 import com.tnt.skipper.model.general.Tag;
 import com.tnt.skipper.model.language.Language;
+import com.tnt.skipper.model.product.crew.assoc.CrewQualificationAssoc;
 import com.tnt.skipper.model.qualification.LicenceType;
 import com.tnt.skipper.model.settings.CompanyDetails;
 import com.tnt.skipper.model.user.User;

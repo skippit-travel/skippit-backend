@@ -248,7 +248,7 @@ public class TransformCrew {
     // =============
     // START CrewDto
 
-	public static CrewTeaserDto toTeaser(Crew ent, List<LocalDate> days) {
+	public static CrewTeaserDto toTeaser(Crew ent, List<LocalDate> days, Integer completedBookings) {
 		var user = ent.getUsers().iterator().next();
 		BookingService bookSkipperService = BookingServiceFactory.get(Product.SKIPPER);
 
@@ -267,8 +267,9 @@ public class TransformCrew {
 				.name(user.getName())
 				.types(new ArrayList<>(ent.getTypes()))
 				.userPhoto(userImage)
-				.insertedAt(ent.getInsertedAt())
+                .completedTrips(completedBookings)
 				.offer(bookSkipperService.calculate(dates, days))
+				.insertedAt(ent.getInsertedAt())
 				.build();
 	}
 
@@ -319,7 +320,7 @@ public class TransformCrew {
 	 * @param ent Crew entity to be transformed
 	 * @return The transformed CrewDto
 	 */
-	public static CrewDto toSkipper(Crew ent) {
+	public static CrewDto toSkipper(Crew ent, Integer completedTrips) {
 		if (ent == null) return null;
 		User user = ent.getUsers().iterator().next();
 		return CrewDto
@@ -331,6 +332,7 @@ public class TransformCrew {
 				.bio(ent.getBio())
 				.types(List.copyOf(ent.getTypes()))
 				.languages(List.copyOf(ent.getLanguages()))
+                .completedTrips(completedTrips)
 				.requireApproval(ent.getAvailability() != null ? ent.getAvailability().getRequireApproval() : null)
 				.areaGroups(
 					ent.getAreaGroups()

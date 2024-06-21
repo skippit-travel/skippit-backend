@@ -26,5 +26,6 @@ public class CrewTeaserDto extends BaseModelDto {
 	private String name;
 	private List<CrewType> types;
 	private FileDto userPhoto;
+    private Integer completedTrips;
 	private OfferDto offer;
 }

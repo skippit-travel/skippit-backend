@@ -6,6 +6,7 @@ import com.tnt.skipper.dto.product.crew.CrewTeaserDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.product.crew.assoc.UserCrewAssoc;
+import com.tnt.skipper.repository.order.OrderRepository;
 import com.tnt.skipper.repository.product.crew.CrewRepository;
 import com.tnt.skipper.repository.product.crew.assoc.UserCrewAssocRepository;
 import com.tnt.skipper.security.model.AuthUser;
@@ -28,8 +29,11 @@ import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * @author TnT
@@ -39,6 +43,7 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 	public static final String SPRING_KEY = "com.tnt.skipper.service.crew.CrewService";
 	private final Logger logger = LoggerFactory.getLogger(CrewService.class);
 
+    private final OrderRepository orderRepository;
 	private final UserCrewAssocRepository userCrewAssocRepo;
 	private final CrewAssociationsService crewAssociationsService;
 
@@ -47,16 +52,19 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 	 * Constructor
 	 *
 	 * @param repo CrewRepository
+     * @param orderRepository OrderRepository
 	 * @param userCrewAssocRepo UserCrewAssocRepository
 	 * @param crewAssociationsService CrewAssociationsService
 	 */
 	@Autowired
 	public CrewService(
 			CrewRepository repo,
+            OrderRepository orderRepository,
 			UserCrewAssocRepository userCrewAssocRepo,
 			CrewAssociationsService crewAssociationsService
 	) {
 		super(repo);
+        this.orderRepository = orderRepository;
 		this.userCrewAssocRepo = userCrewAssocRepo;
 		this.crewAssociationsService = crewAssociationsService;
 	}
@@ -93,12 +101,28 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
                     .and(SearchCrewSpecs.hasNotBookingForDates(days));
 		}
 
-		return getRepo()
-				.findAll(specs, pageable)
-				.map(crew -> TransformCrew.toTeaser(crew, days));
+        Page<Crew> crews = getRepo().findAll(specs, pageable);
+        List<Long> crewIds = crews.map(Crew::getId).stream().toList();
+        Map<Long, Integer> completedBookings = getCompletedBookingCountsForCrews(crewIds);
+		return crews.map(crew -> TransformCrew.toTeaser(crew, days, completedBookings.get(crew.getId())));
 	}
 
-	/**
+    /**
+     * Retrieves the completed booking counts for crews.
+     *
+     * @param crewIds The crew ids for which to retrieve the counts
+     * @return Map<Long, Integer>
+     */
+    public Map<Long, Integer> getCompletedBookingCountsForCrews(List<Long> crewIds) {
+        return orderRepository
+            .getCompletedBookingCountsForCrews(crewIds, LocalDate.now(ZoneOffset.UTC))
+            .stream().collect(Collectors.toMap(
+                    row -> ((Number) row[0]).longValue(),
+                    row -> ((Number) row[1]).intValue()
+            ));
+    }
+
+    /**
 	 *
 	 * @param id Business crew id to fetch
 	 * @return The business crew

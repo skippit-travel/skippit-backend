@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Collections;
+
 /**
  * @author TnT
  */
@@ -42,16 +44,17 @@ public class CrewRest {
 	@GetMapping(value = "/{id}")
 	public ResponseEntity<Object> get(@CurrentUser AuthUser user, @PathVariable Long id) {
 		var crew = crewService.findOne(id);
-		var profile = TransformCrew.toSkipper(crew);
-
-		if ( profile == null ) {
+		if ( crew == null ) {
 			return ResponseEntity
 				.status(HttpStatus.NOT_FOUND)
 				.body("");
 		}
 
+        var completedTrips = crewService.getCompletedBookingCountsForCrews(Collections.singletonList(crew.getId())).get(crew.getId());
+        var skipper = TransformCrew.toSkipper(crew, completedTrips);
+
 		if ( Status.ACTIVE.equals(crew.getStatus()) ) {
-			return ResponseEntity.ok(profile);
+			return ResponseEntity.ok(skipper);
 		}
 
 		var isOwner = crewService.isOwner(user, id);
@@ -59,7 +62,7 @@ public class CrewRest {
 				isOwner &&
 				(Status.PENDING.equals(crew.getStatus()) || Status.DRAFT.equals(crew.getStatus()))
 		) {
-			return ResponseEntity.ok(profile);
+			return ResponseEntity.ok(skipper);
 		}
 
 		return ResponseEntity
