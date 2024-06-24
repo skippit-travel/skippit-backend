@@ -216,6 +216,10 @@ public class SkippersListingRest {
     @PutMapping("/{crewId}/status")
     public ResponseEntity<Void> changeStatus(@CurrentUser AuthUser user, @PathVariable Long crewId, @RequestBody ObjectNode body) {
         Status status = Status.valueOf(body.get("status").asText());
+        Crew crew = skippersListingFacade.get(user.getId(), crewId);
+        if (!Status.ACTIVE.equals(crew.getStatus()) && !Status.HIDDEN.equals(crew.getStatus())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
         boolean result = skippersListingFacade.changeStatus(user.getId(), crewId, status);
         if (!result) {
             return ResponseEntity.notFound().build();
