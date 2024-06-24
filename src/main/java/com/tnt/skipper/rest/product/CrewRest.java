@@ -1,5 +1,6 @@
 package com.tnt.skipper.rest.product;
 
+import com.tnt.skipper.dto.product.crew.CrewDto;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.dto.product.crew.UserInfoDto;
@@ -42,12 +43,12 @@ public class CrewRest {
 	 * @return The found profile
 	 */
 	@GetMapping(value = "/{id}")
-	public ResponseEntity<Object> get(@CurrentUser AuthUser user, @PathVariable Long id) {
+	public ResponseEntity<CrewDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
 		var crew = crewService.findOne(id);
 		if ( crew == null ) {
 			return ResponseEntity
 				.status(HttpStatus.NOT_FOUND)
-				.body("");
+				.build();
 		}
 
         var completedTrips = crewService.getCompletedBookingCountsForCrews(Collections.singletonList(crew.getId())).get(crew.getId());
@@ -67,7 +68,7 @@ public class CrewRest {
 
 		return ResponseEntity
 				.status(HttpStatus.NOT_FOUND)
-				.body("");
+				.build();
 	}
 
 	/**
@@ -77,11 +78,11 @@ public class CrewRest {
 	 * @param id The viewing profile id
 	 * @return User info for profile
 	 */
-	@GetMapping(value = "/{id}/user-info")
-	public ResponseEntity<Object> getUserInfo(@CurrentUser AuthUser user, @PathVariable Long id) {
+	@GetMapping(value = "/{id}/me-info")
+	public ResponseEntity<Object> getMeInfo(@CurrentUser AuthUser user, @PathVariable Long id) {
 		var isOwner = crewService.isOwner(user, id);
 		var userInfo = UserInfoDto.builder()
-				.isViewerProfileOwner(isOwner)
+				.isOwner(isOwner)
 				.build();
 		return ResponseEntity.ok(userInfo);
 	}

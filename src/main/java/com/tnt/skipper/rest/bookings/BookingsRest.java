@@ -119,11 +119,22 @@ public class BookingsRest {
     public ResponseEntity<Object> create(@CurrentUser AuthUser authUser, @RequestBody @Validated CreateSkipperBookingDto dto) {
 
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(dto.getFrom(), dto.getTo());
+        User user = TransformUser.authToUser(authUser);
         Crew crew = crewService.getAvailableCrewForDates(dto.getCrew(), dates);
         if ( crew == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
 
+        // If crew user is the same with currently logged-in user,
+        // we cannot allow to book themselves
+        var isTryingToBookSelf = crew.getUser()
+                .filter(u -> u.getId().equals(user.getId()))
+                .isPresent();
+        if (isTryingToBookSelf) {
+            return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .build();
+        }
+
         // Create and save the booking
-        User user = TransformUser.authToUser(authUser);
         Order order = crewBookingFacade.createBooking(user, dto.getCrew(), dto.getGuests(), dates);
         if (order == null) {
             return ResponseEntity
