@@ -1,6 +1,7 @@
-package com.tnt.skipper.model.order;
+package com.tnt.skipper.model.book;
 
 import com.tnt.skipper.feature.messaging.Conversation;
+import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.user.User;
@@ -21,18 +22,22 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @SuperBuilder(toBuilder = true)
 @Entity
-@Table(name = "skp_order",
+@Table(name = "skp_booking",
     indexes = {
-        @Index(columnList = "id", name = "order_id_idx"),
-        @Index(columnList = "user_fk", name = "order_user_fk_idx"),
-        @Index(columnList = "crew_fk", name = "order_crew_fk_idx")
+        @Index(columnList = "id", name = "booking_id_idx"),
+        @Index(columnList = "user_fk", name = "booking_user_fk_idx"),
+        @Index(columnList = "crew_fk", name = "booking_crew_fk_idx")
     })
-public class Order extends BaseModel {
+public class Booking extends BaseModel {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "product")
+    private Product product;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "book_status")

@@ -1,8 +1,8 @@
 package com.tnt.skipper.specifications;
 
 import com.tnt.skipper.model.base.BaseModel;
-import com.tnt.skipper.model.order.BookStatus;
-import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.model.book.BookStatus;
+import com.tnt.skipper.model.book.Booking;
 import com.tnt.skipper.model.product.crew.Crew;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
@@ -19,7 +19,7 @@ public class BookingsSpecs {
 
     public static <T extends BaseModel> Specification<T> forCrew(Long id) {
         return (root, query, criteriaBuilder) -> {
-            Join<Order, Crew> join = root.join("crew", JoinType.LEFT);
+            Join<Booking, Crew> join = root.join("crew", JoinType.LEFT);
             return criteriaBuilder.equal(join.get("id"), id);
         };
     }

@@ -1,8 +1,8 @@
 package com.tnt.skipper.specifications;
 
 import com.tnt.skipper.model.base.Status;
-import com.tnt.skipper.model.order.BookStatus;
-import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.model.book.BookStatus;
+import com.tnt.skipper.model.book.Booking;
 import jakarta.persistence.criteria.Path;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -15,7 +15,7 @@ public class BookingSpecification {
      */
     private BookingSpecification() {}
 
-    public static Specification<Order> hasBookingForDate(LocalDate date, Path<Long> crewPath) {
+    public static Specification<Booking> hasBookingForDate(LocalDate date, Path<Long> crewPath) {
         return (root, query, builder) -> builder.and(
             builder.equal(root.get("crew").get("id"), crewPath),
             builder.equal(root.get("status"), Status.ACTIVE),
@@ -28,7 +28,7 @@ public class BookingSpecification {
         );
     }
 
-    public static Specification<Order> hasBookingForDate(Path<LocalDate> date, Path<Long> crewPath) {
+    public static Specification<Booking> hasBookingForDate(Path<LocalDate> date, Path<Long> crewPath) {
         return (root, query, builder) -> builder.and(
                 builder.equal(root.get("crew").get("id"), crewPath),
                 builder.equal(root.get("status"), Status.ACTIVE),

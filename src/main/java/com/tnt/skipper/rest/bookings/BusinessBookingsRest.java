@@ -1,14 +1,14 @@
 package com.tnt.skipper.rest.bookings;
 
 import com.tnt.skipper.dto.filters.PageFilters;
-import com.tnt.skipper.dto.order.OrderDto;
-import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.dto.order.BookingDto;
+import com.tnt.skipper.model.book.Booking;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
-import com.tnt.skipper.service.order.OrderService;
+import com.tnt.skipper.service.book.BookingService;
 import com.tnt.skipper.service.product.crew.CrewService;
-import com.tnt.skipper.transform.TransformOrder;
+import com.tnt.skipper.transform.TransformBooking;
 import com.tnt.skipper.utils.RestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -28,21 +28,21 @@ import java.util.Optional;
 public class BusinessBookingsRest {
 
 	private final CrewService crewService;
-	private final OrderService orderService;
+	private final BookingService bookingService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param crewService CrewService
-	 * @param orderService OrderService
+	 * @param bookingService OrderService
 	 */
 	@Autowired
 	public BusinessBookingsRest(
             CrewService crewService,
-            OrderService orderService
+            BookingService bookingService
     ) {
 		this.crewService = crewService;
-		this.orderService = orderService;
+		this.bookingService = bookingService;
 	}
 
 	/**
@@ -51,7 +51,7 @@ public class BusinessBookingsRest {
 	 * @return The response
 	 */
 	@GetMapping
-	public ResponseEntity<Page<OrderDto>> get(
+	public ResponseEntity<Page<BookingDto>> get(
             @CurrentUser AuthUser user,
             PageFilters pageFilters,
             String quickFilter,
@@ -62,7 +62,7 @@ public class BusinessBookingsRest {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         Crew crew = crewService.findByUser(user.getId());
-		Page<OrderDto> orders = orderService.findForCrew(crew.getId(), pageFilters, quickFilter, sort, timezone);
+		Page<BookingDto> orders = bookingService.findForCrew(crew.getId(), pageFilters, quickFilter, sort, timezone);
 		return ResponseEntity.ok(orders);
 	}
 
@@ -74,9 +74,9 @@ public class BusinessBookingsRest {
      * @return ResponseEntity<OrderDto>
      */
     @GetMapping("/{id}")
-    public ResponseEntity<OrderDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
-        Optional<Order> order = orderService.findByIdAndCrewUser(id, user.getId());
-        return order.map(TransformOrder::toDto)
+    public ResponseEntity<BookingDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
+        Optional<Booking> order = bookingService.findByIdAndCrewUser(id, user.getId());
+        return order.map(TransformBooking::toDto)
             .map(ResponseEntity::ok)
             .orElseGet(() -> ResponseEntity.notFound().build());
     }

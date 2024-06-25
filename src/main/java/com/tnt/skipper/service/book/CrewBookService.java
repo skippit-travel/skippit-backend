@@ -8,9 +8,9 @@ import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.general.Product;
-import com.tnt.skipper.model.order.BookStatus;
-import com.tnt.skipper.model.order.Order;
-import com.tnt.skipper.model.order.PaymentStatus;
+import com.tnt.skipper.model.book.BookStatus;
+import com.tnt.skipper.model.book.Booking;
+import com.tnt.skipper.model.book.PaymentStatus;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.availability.AvailabilityService;
@@ -28,9 +28,9 @@ import java.util.List;
 /**
  * @author TnT
  */
-@Service(CrewBookingService.SPRING_KEY)
-public class CrewBookingService implements BookingService {
-    public static final String SPRING_KEY = "com.tnt.skipper.service.book.CrewBookingService";
+@Service(CrewBookService.SPRING_KEY)
+public class CrewBookService implements BookService {
+    public static final String SPRING_KEY = "com.tnt.skipper.service.book.CrewBookService";
 
     private final CrewService crewService;
     private final AvailabilityService availabilityService;
@@ -42,7 +42,7 @@ public class CrewBookingService implements BookingService {
      * @param availabilityService AvailabilityService
      */
     @Autowired
-    public CrewBookingService(CrewService crewService, AvailabilityService availabilityService) {
+    public CrewBookService(CrewService crewService, AvailabilityService availabilityService) {
         this.crewService = crewService;
         this.availabilityService = availabilityService;
     }
@@ -76,7 +76,7 @@ public class CrewBookingService implements BookingService {
     }
 
     @Override
-    public Order createBooking(User user, CreateBookingParams bookingParams) {
+    public Booking createBooking(User user, CreateBookingParams bookingParams) {
         CreateCrewBookingParams params = (CreateCrewBookingParams) bookingParams;
         if (
                 params.getCrew() == null ||
@@ -92,8 +92,9 @@ public class CrewBookingService implements BookingService {
         Integer vat = PricingUtils.calculateVat(eurocents + commission);
         Integer total = eurocents + commission + vat;
 
-        return Order.builder()
+        return Booking.builder()
                 .status(Status.ACTIVE)
+                .product(Product.SKIPPER)
                 .bookStatus(BookStatus.APPROVAL_PENDING)
                 .paymentStatus(PaymentStatus.PAYMENT_PENDING)
                 .user(user)

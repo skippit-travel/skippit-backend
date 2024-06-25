@@ -6,7 +6,7 @@ import com.tnt.skipper.dto.product.crew.CrewTeaserDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.product.crew.assoc.UserCrewAssoc;
-import com.tnt.skipper.repository.order.OrderRepository;
+import com.tnt.skipper.repository.book.BookingRepository;
 import com.tnt.skipper.repository.product.crew.CrewRepository;
 import com.tnt.skipper.repository.product.crew.assoc.UserCrewAssocRepository;
 import com.tnt.skipper.security.model.AuthUser;
@@ -43,7 +43,7 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 	public static final String SPRING_KEY = "com.tnt.skipper.service.crew.CrewService";
 	private final Logger logger = LoggerFactory.getLogger(CrewService.class);
 
-    private final OrderRepository orderRepository;
+    private final BookingRepository bookingRepository;
 	private final UserCrewAssocRepository userCrewAssocRepo;
 	private final CrewAssociationsService crewAssociationsService;
 
@@ -52,19 +52,19 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 	 * Constructor
 	 *
 	 * @param repo CrewRepository
-     * @param orderRepository OrderRepository
+     * @param bookingRepository OrderRepository
 	 * @param userCrewAssocRepo UserCrewAssocRepository
 	 * @param crewAssociationsService CrewAssociationsService
 	 */
 	@Autowired
 	public CrewService(
 			CrewRepository repo,
-            OrderRepository orderRepository,
+            BookingRepository bookingRepository,
 			UserCrewAssocRepository userCrewAssocRepo,
 			CrewAssociationsService crewAssociationsService
 	) {
 		super(repo);
-        this.orderRepository = orderRepository;
+        this.bookingRepository = bookingRepository;
 		this.userCrewAssocRepo = userCrewAssocRepo;
 		this.crewAssociationsService = crewAssociationsService;
 	}
@@ -114,7 +114,7 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
      * @return Map<Long, Integer>
      */
     public Map<Long, Integer> getCompletedBookingCountsForCrews(List<Long> crewIds) {
-        return orderRepository
+        return bookingRepository
             .getCompletedBookingCountsForCrews(crewIds, LocalDate.now(ZoneOffset.UTC))
             .stream().collect(Collectors.toMap(
                     row -> ((Number) row[0]).longValue(),

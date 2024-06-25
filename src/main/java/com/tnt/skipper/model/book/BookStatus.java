@@ -1,4 +1,4 @@
-package com.tnt.skipper.model.order;
+package com.tnt.skipper.model.book;
 
 /**
  *

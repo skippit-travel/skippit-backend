@@ -11,8 +11,8 @@ import com.tnt.skipper.model.product.crew.CrewStep;
 import com.tnt.skipper.model.settings.CompanyDetails;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
-import com.tnt.skipper.service.book.BookingServiceFactory;
-import com.tnt.skipper.service.book.BookingService;
+import com.tnt.skipper.service.book.BookServiceFactory;
+import com.tnt.skipper.service.book.BookService;
 import com.tnt.skipper.transform.area.TransformAreaGroup;
 import com.tnt.skipper.transform.TransformFile;
 import com.tnt.skipper.transform.TransformPhone;
@@ -250,7 +250,7 @@ public class TransformCrew {
 
 	public static CrewTeaserDto toTeaser(Crew ent, List<LocalDate> days, Integer completedBookings) {
 		var user = ent.getUsers().iterator().next();
-		BookingService bookSkipperService = BookingServiceFactory.get(Product.SKIPPER);
+		BookService bookSkipperService = BookServiceFactory.get(Product.SKIPPER);
 
         var userImage = user.getUserDetails().getPhotos()
                 .stream()

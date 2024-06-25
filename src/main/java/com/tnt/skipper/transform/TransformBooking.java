@@ -1,8 +1,8 @@
 package com.tnt.skipper.transform;
 
-import com.tnt.skipper.dto.order.OrderDto;
+import com.tnt.skipper.dto.order.BookingDto;
 import com.tnt.skipper.feature.messaging.TransformConversation;
-import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.model.book.Booking;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 
 /**
@@ -10,21 +10,21 @@ import com.tnt.skipper.transform.product.crew.TransformCrew;
  * @author TnT
  *
  */
-public class TransformOrder {
+public class TransformBooking {
 
     /**
      * Private constructor to hide the public implicit one
      */
-    private TransformOrder() {}
+    private TransformBooking() {}
 
 	/**
 	 * Transform Order to OrderDto
      *
 	 * @param ent Order
-	 * @return OrderDto
+	 * @return BookingDto
 	 */
-	public static OrderDto toDto(Order ent) {
-        return TransformOrder.toDto(ent, true);
+	public static BookingDto toDto(Booking ent) {
+        return TransformBooking.toDto(ent, true);
 	}
 
     /**
@@ -32,12 +32,13 @@ public class TransformOrder {
      *
      * @param ent Order
      * @param includeConversation boolean
-     * @return OrderDto
+     * @return BookingDto
      */
-    public static OrderDto toDto(Order ent, boolean includeConversation) {
+    public static BookingDto toDto(Booking ent, boolean includeConversation) {
         if (ent == null) return null;
-        OrderDto dto = new OrderDto();
+        BookingDto dto = new BookingDto();
         dto.setId(ent.getId());
+        dto.setProduct(ent.getProduct());
         dto.setInsertedAt(ent.getInsertedAt());
         dto.setFrom(ent.getFrom());
         dto.setTo(ent.getTo());

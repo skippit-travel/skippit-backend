@@ -1,7 +1,7 @@
-package com.tnt.skipper.repository.order;
+package com.tnt.skipper.repository.book;
 
-import com.tnt.skipper.model.order.BookStatus;
-import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.model.book.BookStatus;
+import com.tnt.skipper.model.book.Booking;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.AbstractRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -19,12 +19,12 @@ import java.util.Optional;
  *
  */
 @Repository
-public interface OrderRepository extends AbstractRepository<Order> {
-    List<Order> findAllByUserId(Long userId);
-    Optional<Order> findOneByIdAndUserId(Long id, Long userId);
+public interface BookingRepository extends AbstractRepository<Booking> {
+    List<Booking> findAllByUserId(Long userId);
+    Optional<Booking> findOneByIdAndUserId(Long id, Long userId);
 
     @Query("SELECT b FROM #{#entityName} b WHERE b.id = :id AND :user MEMBER OF b.crew.users")
-    Optional<Order> findByIdAndCrewUser(@Param("id") Long id, @Param("user") User user);
+    Optional<Booking> findByIdAndCrewUser(@Param("id") Long id, @Param("user") User user);
 
     @Modifying
     @Query("UPDATE #{#entityName} e SET e.bookStatus = :status WHERE e.id = :bookingId AND :user MEMBER OF e.crew.users")
@@ -34,8 +34,8 @@ public interface OrderRepository extends AbstractRepository<Order> {
         "SELECT b.crew.id, COUNT(b) " +
         "FROM #{#entityName} b " +
         "WHERE b.crew.id IN :crewIds " +
-        "AND b.bookStatus = com.tnt.skipper.model.order.BookStatus.APPROVED " +
-        "AND b.paymentStatus = com.tnt.skipper.model.order.PaymentStatus.PAYMENT_CONFIRMED " +
+        "AND b.bookStatus = com.tnt.skipper.model.book.BookStatus.APPROVED " +
+        "AND b.paymentStatus = com.tnt.skipper.model.book.PaymentStatus.PAYMENT_CONFIRMED " +
         "AND b.to < :currentDate " +
         "GROUP BY b.crew.id"
     )

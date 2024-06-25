@@ -1,10 +1,10 @@
 package com.tnt.skipper.rest.bookings;
 
-import com.tnt.skipper.dto.order.OrderDto;
+import com.tnt.skipper.dto.order.BookingDto;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
-import com.tnt.skipper.service.order.OrderService;
-import com.tnt.skipper.transform.TransformOrder;
+import com.tnt.skipper.service.book.BookingService;
+import com.tnt.skipper.transform.TransformBooking;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,16 +22,16 @@ import java.util.List;
 @RequestMapping(value = "${skippit.rest.api-url}/user/bookings")
 public class UserBookingsRest {
 
-    private final OrderService orderService;
+    private final BookingService bookingService;
 
     /**
      * Constructor
      *
-     * @param orderService OrderService
+     * @param bookingService OrderService
      */
     @Autowired
-    public UserBookingsRest(OrderService orderService) {
-        this.orderService = orderService;
+    public UserBookingsRest(BookingService bookingService) {
+        this.bookingService = bookingService;
     }
 
     /**
@@ -40,10 +40,10 @@ public class UserBookingsRest {
      * @return The response
      */
     @GetMapping
-    public ResponseEntity<List<OrderDto>> get(@CurrentUser AuthUser user) {
-        List<OrderDto> orders = orderService.findForUser(user.getId())
+    public ResponseEntity<List<BookingDto>> get(@CurrentUser AuthUser user) {
+        List<BookingDto> orders = bookingService.findForUser(user.getId())
                 .stream()
-                .map(TransformOrder::toDto)
+                .map(TransformBooking::toDto)
                 .toList();
         return ResponseEntity.ok(orders);
     }

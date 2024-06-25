@@ -5,8 +5,9 @@ import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
 import com.tnt.skipper.dto.product.crew.CrewDto;
 import com.tnt.skipper.feature.messaging.ConversationDto;
-import com.tnt.skipper.model.order.BookStatus;
-import com.tnt.skipper.model.order.PaymentStatus;
+import com.tnt.skipper.model.book.BookStatus;
+import com.tnt.skipper.model.book.PaymentStatus;
+import com.tnt.skipper.model.general.Product;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -29,9 +30,10 @@ import java.time.LocalDateTime;
 @SuperBuilder(toBuilder = true)
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public class OrderDto extends BaseModelDto {
+public class BookingDto extends BaseModelDto {
 
 	private UserDto user;
+    private Product product;
 	private BookStatus bookStatus;
     private PaymentStatus paymentStatus;
 	protected LocalDateTime insertedAt;

@@ -6,7 +6,7 @@ import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.service.availability.ProductAvailabilityFactory;
-import com.tnt.skipper.service.book.CrewBookingFacade;
+import com.tnt.skipper.service.book.CrewBookFacade;
 import com.tnt.skipper.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -29,21 +29,21 @@ import java.util.Map;
 public class AvailabilityRest {
 
     private final CrewService crewService;
-    private final CrewBookingFacade crewBookingFacade;
+    private final CrewBookFacade crewBookFacade;
 
     /**
      * Constructor
      *
      * @param crewService       CrewService
-     * @param crewBookingFacade SkipperBookingFacade
+     * @param crewBookFacade SkipperBookingFacade
      */
     @Autowired
     public AvailabilityRest(
             CrewService crewService,
-            CrewBookingFacade crewBookingFacade
+            CrewBookFacade crewBookFacade
     ) {
         this.crewService = crewService;
-        this.crewBookingFacade = crewBookingFacade;
+        this.crewBookFacade = crewBookFacade;
     }
 
     /**
@@ -90,7 +90,7 @@ public class AvailabilityRest {
             LocalDate to
     ) {
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
-        OfferDto offer = crewBookingFacade.getOffer(id, dates);
+        OfferDto offer = crewBookFacade.getOffer(id, dates);
         Map<String, Object> response = new HashMap<>();
         response.put("offer", offer);
         return ResponseEntity.ok(response);

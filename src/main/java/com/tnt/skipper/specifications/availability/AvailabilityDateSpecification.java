@@ -2,7 +2,7 @@ package com.tnt.skipper.specifications.availability;
 
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityDate;
-import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.model.book.Booking;
 import com.tnt.skipper.specifications.BookingSpecification;
 import jakarta.persistence.criteria.*;
 import org.springframework.data.jpa.domain.Specification;
@@ -31,7 +31,7 @@ public class AvailabilityDateSpecification {
     public static Specification<AvailabilityDate> available(Long crew) {
         return (root, query, builder) -> {
             var bookingSubquery = query.subquery(Integer.class);
-            var bookingRoot = bookingSubquery.from(Order.class);
+            var bookingRoot = bookingSubquery.from(Booking.class);
             bookingSubquery.where(
                 BookingSpecification
                     .hasBookingForDate(root.get("date"), root.get("availability").get("crew").get("id"))
@@ -68,7 +68,7 @@ public class AvailabilityDateSpecification {
 
     public static Subquery<Integer> getBookingSubqueryForDate(Path<Long> crewIdPath, CriteriaQuery<?> query, CriteriaBuilder builder, LocalDate date) {
         Subquery<Integer> bookingSubquery = query.subquery(Integer.class);
-        Root<Order> bookingRoot = bookingSubquery.from(Order.class);
+        Root<Booking> bookingRoot = bookingSubquery.from(Booking.class);
         bookingSubquery.select(builder.literal(1));
         bookingSubquery.where(
                 BookingSpecification

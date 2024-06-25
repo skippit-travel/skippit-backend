@@ -2,7 +2,7 @@ package com.tnt.skipper.feature.messaging;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.UserDto;
-import com.tnt.skipper.dto.order.OrderDto;
+import com.tnt.skipper.dto.order.BookingDto;
 import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -20,5 +20,5 @@ public class ConversationDto implements Serializable {
     private UserDto participant2; // business
     private MessageDto lastMessage;
     private LocalDateTime updatedAt;
-    private OrderDto order;
+    private BookingDto booking;
 }

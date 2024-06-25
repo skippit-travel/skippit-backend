@@ -4,23 +4,23 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.tnt.skipper.dto.book.CreateSkipperBookingDto;
 import com.tnt.skipper.dto.book.OfferDto;
-import com.tnt.skipper.dto.order.OrderDto;
+import com.tnt.skipper.dto.order.BookingDto;
 import com.tnt.skipper.dto.product.crew.CrewOverviewDto;
 import com.tnt.skipper.dto.product.crew.UserInfoDto;
 import com.tnt.skipper.feature.messaging.MessagingFacade;
-import com.tnt.skipper.model.order.BookStatus;
-import com.tnt.skipper.model.order.Order;
+import com.tnt.skipper.model.book.BookStatus;
+import com.tnt.skipper.model.book.Booking;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.user.Credentials;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.service.admin.SkippitSettingsService;
-import com.tnt.skipper.service.book.CrewBookingFacade;
+import com.tnt.skipper.service.book.CrewBookFacade;
 import com.tnt.skipper.service.email.EmailFacade;
-import com.tnt.skipper.service.order.OrderService;
+import com.tnt.skipper.service.book.BookingService;
 import com.tnt.skipper.service.product.crew.CrewService;
-import com.tnt.skipper.transform.TransformOrder;
+import com.tnt.skipper.transform.TransformBooking;
 import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.utils.DateUtils;
@@ -50,9 +50,9 @@ public class BookingsRest {
 
     private final EmailFacade emailFacade;
     private final CrewService crewService;
-    private final OrderService orderService;
+    private final BookingService bookingService;
     private final MessagingFacade messagingFacade;
-    private final CrewBookingFacade crewBookingFacade;
+    private final CrewBookFacade crewBookFacade;
     private final SkippitSettingsService skippitSettingsService;
 
     /**
@@ -60,25 +60,25 @@ public class BookingsRest {
      *
      * @param emailFacade EmailFacade
      * @param crewService CrewService
-     * @param orderService OrderService
+     * @param bookingService BookingService
      * @param messagingFacade MessagingFacade
-     * @param crewBookingFacade CrewBookingFacade
+     * @param crewBookFacade CrewBookingFacade
      * @param skippitSettingsService SkippitSettingsService
      */
     @Autowired
     public BookingsRest(
             EmailFacade emailFacade,
             CrewService crewService,
-            OrderService orderService,
+            BookingService bookingService,
             MessagingFacade messagingFacade,
-            CrewBookingFacade crewBookingFacade,
+            CrewBookFacade crewBookFacade,
             SkippitSettingsService skippitSettingsService
     ) {
         this.emailFacade = emailFacade;
         this.crewService = crewService;
-        this.orderService = orderService;
+        this.bookingService = bookingService;
         this.messagingFacade = messagingFacade;
-        this.crewBookingFacade = crewBookingFacade;
+        this.crewBookFacade = crewBookFacade;
         this.skippitSettingsService = skippitSettingsService;
     }
 
@@ -104,7 +104,7 @@ public class BookingsRest {
         Crew crew = crewService.getAvailableCrewForDates(crewId, dates);
         if ( crew == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
 
-        OfferDto offer = crewBookingFacade.getOffer(crewId, dates);
+        OfferDto offer = crewBookFacade.getOffer(crewId, dates);
         CrewOverviewDto skipperOverview = TransformCrew.toCrewOverview(crew, offer);
         return ResponseEntity.ok(skipperOverview);
     }
@@ -112,7 +112,7 @@ public class BookingsRest {
     /**
      *
      * @param authUser Logged in user
-     * @param dto Order to be created
+     * @param dto Booking to be created
      * @return The response
      */
     @PostMapping
@@ -135,8 +135,8 @@ public class BookingsRest {
         }
 
         // Create and save the booking
-        Order order = crewBookingFacade.createBooking(user, dto.getCrew(), dto.getGuests(), dates);
-        if (order == null) {
+        Booking booking = crewBookFacade.createBooking(user, dto.getCrew(), dto.getGuests(), dates);
+        if (booking == null) {
             return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)
                     .build();
@@ -144,7 +144,7 @@ public class BookingsRest {
 
         // Send the message
         if (StringUtils.hasText(dto.getMessage())) {
-            messagingFacade.saveMessage(authUser.getId(), order.getConversation().getId(), dto.getMessage());
+            messagingFacade.saveMessage(authUser.getId(), booking.getConversation().getId(), dto.getMessage());
         }
 
         try {
@@ -161,7 +161,7 @@ public class BookingsRest {
         // Prepare the response
         ObjectMapper mapper = new ObjectMapper();
         ObjectNode response = mapper.createObjectNode();
-        response.put("order", order.getId());
+        response.put("bookingId", booking.getId());
         response.put("skipPayment", skippitSettingsService.settings().getSkipPayment());
         response.put("requireApproval", crew.getAvailability().getRequireApproval());
         return ResponseEntity
@@ -170,16 +170,16 @@ public class BookingsRest {
     }
 
     /**
-     * Get an order by id for logged-in user
+     * Get a booking by id for logged-in user
      *
      * @param user Logged in user
-     * @param id Order id
-     * @return ResponseEntity<OrderDto>
+     * @param id Booking id
+     * @return ResponseEntity<BookingDto>
      */
     @GetMapping("/{id}")
-    public ResponseEntity<OrderDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
-        Optional<Order> order = orderService.findByIdForUser(id, user.getId());
-        return order.map(TransformOrder::toDto)
+    public ResponseEntity<BookingDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
+        Optional<Booking> booking = bookingService.findByIdForUser(id, user.getId());
+        return booking.map(TransformBooking::toDto)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -193,10 +193,10 @@ public class BookingsRest {
      */
     @GetMapping("/{bookingId}/me-info")
     public ResponseEntity<UserInfoDto> getMeInfo(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        Optional<Order> order = orderService.findByIdAndCrewUser(bookingId, user.getId());
+        Optional<Booking> booking = bookingService.findByIdAndCrewUser(bookingId, user.getId());
         return ResponseEntity.ok(
             UserInfoDto.builder()
-                .isBusiness(order.isPresent())
+                .isBusiness(booking.isPresent())
                 .build()
         );
     }
@@ -209,10 +209,9 @@ public class BookingsRest {
      * @return Void
      */
     @PutMapping("/{bookingId}/approve")
-    public ResponseEntity<OrderDto> approve(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
+    public ResponseEntity<BookingDto> approve(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
         if (user.isAdmin() || user.isBusiness()) {
-//            orderService.updateBookStatus(bookingId, BookStatus.APPROVED);
-            orderService.updateBookingStatus(user.getId(), bookingId, BookStatus.APPROVED);
+            bookingService.updateBookingStatus(user.getId(), bookingId, BookStatus.APPROVED);
 
             try {
                 // Send the booking approve email
@@ -224,7 +223,7 @@ public class BookingsRest {
                 e.printStackTrace();
             }
 
-            return ResponseEntity.ok(TransformOrder.toDto(orderService.findOne(bookingId)));
+            return ResponseEntity.ok(TransformBooking.toDto(bookingService.findOne(bookingId)));
         }
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
     }
@@ -237,10 +236,9 @@ public class BookingsRest {
      * @return Void
      */
     @PutMapping("/{bookingId}/reject")
-    public ResponseEntity<OrderDto> reject(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
+    public ResponseEntity<BookingDto> reject(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
         if (user.isAdmin() || user.isBusiness()) {
-//            orderService.updateBookStatus(id, BookStatus.REJECTED);
-            orderService.updateBookingStatus(user.getId(), bookingId, BookStatus.REJECTED);
+            bookingService.updateBookingStatus(user.getId(), bookingId, BookStatus.REJECTED);
 
             try {
                 // Send the booking reject email
@@ -252,7 +250,7 @@ public class BookingsRest {
                 e.printStackTrace();
             }
 
-            return ResponseEntity.ok(TransformOrder.toDto(orderService.findOne(bookingId)));
+            return ResponseEntity.ok(TransformBooking.toDto(bookingService.findOne(bookingId)));
         }
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
     }
@@ -265,10 +263,9 @@ public class BookingsRest {
      * @return Void
      */
     @PutMapping("/{id}/cancel")
-    public ResponseEntity<OrderDto> cancel(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
+    public ResponseEntity<BookingDto> cancel(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
         if (user.isAdmin() || user.isBusiness()) {
-//            orderService.updateBookStatus(bookingId, BookStatus.CANCELED);
-            orderService.updateBookingStatus(user.getId(), bookingId, BookStatus.CANCELED);
+            bookingService.updateBookingStatus(user.getId(), bookingId, BookStatus.CANCELED);
 
             try {
                 // Send the booking canceled email
@@ -280,7 +277,7 @@ public class BookingsRest {
                 e.printStackTrace();
             }
 
-            return ResponseEntity.ok(TransformOrder.toDto(orderService.findOne(bookingId)));
+            return ResponseEntity.ok(TransformBooking.toDto(bookingService.findOne(bookingId)));
         }
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
     }
