@@ -54,12 +54,12 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 
 	/**
 	 * Find all orders for a crew
-	 * @param crewId Long
+	 * @param userId Long
 	 * @return List<Booking>
 	 */
-	public Page<BookingDto> findForCrew(Long crewId, PageFilters pageFilters, String quickFilter, @Nullable String[] sort, String timezone) {
+	public Page<BookingDto> findForUser(Long userId, PageFilters pageFilters, String quickFilter, @Nullable String[] sort, String timezone) {
         LocalDate now = DateUtils.nowZoned(timezone);
-        Specification<Booking> specs = Specification.where(BookingsSpecs.forCrew(crewId));
+        Specification<Booking> specs = Specification.where(BookingsSpecs.forCrewUser(userId));
         if ("pending".equals(quickFilter)) {
             specs = specs.and(BookingsSpecs.pendingApproval(now));
         }

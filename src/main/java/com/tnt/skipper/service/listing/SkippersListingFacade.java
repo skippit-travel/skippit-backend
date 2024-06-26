@@ -112,17 +112,6 @@ public class SkippersListingFacade {
     }
 
     /**
-     * Get a crew listing teaser
-     *
-     * @param userId User id
-     * @return CrewListingTeaserDto
-     */
-    public CrewListingTeaserDto getTeaser(Long userId) {
-        Crew crew = crewService.findByUser(userId);
-        return TransformCrew.toListingTeaserDto(crew);
-    }
-
-    /**
      * Validate the crew listing dto
      *
      * @param dto CrewListingDto

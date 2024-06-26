@@ -61,8 +61,7 @@ public class BusinessBookingsRest {
         if (!RestUtils.isBusiness(user)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-        Crew crew = crewService.findByUser(user.getId());
-		Page<BookingDto> orders = bookingService.findForCrew(crew.getId(), pageFilters, quickFilter, sort, timezone);
+		Page<BookingDto> orders = bookingService.findForUser(user.getId(), pageFilters, quickFilter, sort, timezone);
 		return ResponseEntity.ok(orders);
 	}
 

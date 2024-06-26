@@ -148,18 +148,6 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 		return crew.orElse(null);
 	}
 
-	/**
-	 * Find crew by user id
-     *
-	 * @param userId Long
-	 * @return Crew
-	 */
-	public Crew findByUser(Long userId) {
-		UserCrewAssoc assoc = userCrewAssocRepo.findByUserId(userId);
-		if ( assoc == null ) return null;
-		return assoc.getCrew();
-	}
-
     /**
      * Find all crews by user id
      *

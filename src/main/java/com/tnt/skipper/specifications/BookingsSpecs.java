@@ -4,6 +4,7 @@ import com.tnt.skipper.model.base.BaseModel;
 import com.tnt.skipper.model.book.BookStatus;
 import com.tnt.skipper.model.book.Booking;
 import com.tnt.skipper.model.product.crew.Crew;
+import com.tnt.skipper.model.user.User;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import org.springframework.data.jpa.domain.Specification;
@@ -17,10 +18,11 @@ public class BookingsSpecs {
      */
     private BookingsSpecs() {}
 
-    public static <T extends BaseModel> Specification<T> forCrew(Long id) {
+    public static <T extends BaseModel> Specification<T> forCrewUser(Long id) {
         return (root, query, criteriaBuilder) -> {
-            Join<Booking, Crew> join = root.join("crew", JoinType.LEFT);
-            return criteriaBuilder.equal(join.get("id"), id);
+            Join<Booking, Crew> joinCrew = root.join("crew", JoinType.INNER);
+            Join<Crew, User> joinUser = joinCrew.joinSet("users", JoinType.INNER);
+            return criteriaBuilder.equal(joinUser.get("id"), id);
         };
     }
     public static <T extends BaseModel> Specification<T> pendingApproval(LocalDate now) {
