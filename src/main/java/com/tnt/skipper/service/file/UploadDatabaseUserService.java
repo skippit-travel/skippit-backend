@@ -42,13 +42,13 @@ public class UploadDatabaseUserService implements UploadDatabaseService {
 
 	@Override
 	public SkippitFile writeToDatabase(
-			Long userId,
+			Long owner,
 			UploadType uploadType,
 			MultipartFile file
 	) {
 
-		skippitFileService.deleteByUser(userId);
-		User user = userService.findOne(userId);
+		skippitFileService.deleteByUser(owner);
+		User user = userService.findOne(owner);
 
 		// Create database entry
 		SkippitFile skippitFile = TransformFile.get(file, uploadType);

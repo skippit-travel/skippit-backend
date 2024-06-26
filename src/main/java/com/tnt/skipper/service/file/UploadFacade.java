@@ -32,19 +32,19 @@ public class UploadFacade {
 	/**
 	 * Upload images/docs
 	 *
-	 * @param userId Logged in user id
+	 * @param owner The owner of the uploaded media
 	 * @param uploadType In what type of content does the upload refers to
 	 * @param multipartFile Multipart file to be uploaded
 	 * @return List of uploaded FileDtos
 	 * @throws IOException May throw IO exception
 	 */
-	public SkippitFile upload(Long userId, UploadType uploadType, MultipartFile multipartFile, MediaMetadata meta)
+	public SkippitFile upload(Long owner, UploadType uploadType, MultipartFile multipartFile, MediaMetadata meta)
 			throws IOException
 	{
 		// Save the file in Database
 		SkippitFile skippitFile = UploadDatabaseFactory
 				.get(uploadType)
-				.writeToDatabase(userId, uploadType, multipartFile);
+				.writeToDatabase(owner, uploadType, multipartFile);
 
 		// Create files in file system
 		UploadFilesystemFactory

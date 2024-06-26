@@ -139,7 +139,7 @@ public class CompanyDetailsRest {
      * Upload company logo
      *
      * @param id Company details id
-     * @param file MultipartFile
+     * @param file MultipartFile1
      * @param meta String
      * @return CompanyDetailsDto
      * @throws IOException upload file exception

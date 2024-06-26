@@ -273,8 +273,8 @@ public class SkippersListingFacade {
         MediaMetadata backMediaMeta = mapper.readValue(backMeta, MediaMetadata.class);
 
         // Upload the qualification photo
-        SkippitFile frontSkippitFile = uploadFacade.upload(userId, UploadType.IDENTITY_CARD, frontFile, frontMediaMeta);
-        SkippitFile backSkippitFile = uploadFacade.upload(userId, UploadType.IDENTITY_CARD, backFile, backMediaMeta);
+        SkippitFile frontSkippitFile = uploadFacade.upload(crewId, UploadType.IDENTITY_CARD, frontFile, frontMediaMeta);
+        SkippitFile backSkippitFile = uploadFacade.upload(crewId, UploadType.IDENTITY_CARD, backFile, backMediaMeta);
 
         crew.setStatus(Status.PENDING);
         crew.getFiles().add(frontSkippitFile);
@@ -317,7 +317,7 @@ public class SkippersListingFacade {
         MediaMetadata mediaMeta = mapper.readValue(meta, MediaMetadata.class);
 
         // Upload the qualification photo
-        SkippitFile skippitFile = uploadFacade.upload(userId, UploadType.QUALIFICATION, file, mediaMeta);
+        SkippitFile skippitFile = uploadFacade.upload(crewId, UploadType.QUALIFICATION, file, mediaMeta);
 
         // Associate photo with crew
         crewOld.getQualifications()

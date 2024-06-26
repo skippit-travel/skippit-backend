@@ -80,6 +80,7 @@ public class UploadRest {
 			@CurrentUser AuthUser user,
 			@RequestParam UploadType uploadType,
 			@RequestParam MultipartFile file,
+            @RequestParam(required = false) Long owner,
 			@RequestParam(required = false) String meta
 		) throws IOException
 	{
@@ -102,7 +103,8 @@ public class UploadRest {
 					.body(errorService.getError("media.content.type.not.allowed"));
 		}
 
-		SkippitFile skippitFile = uploadFacade.upload(user.getId(), uploadType, file, mediaMeta);
+        Long mediaOwner = owner != null ? owner : user.getId();
+		SkippitFile skippitFile = uploadFacade.upload(mediaOwner, uploadType, file, mediaMeta);
 		return ResponseEntity
 				.status(HttpStatus.CREATED)
 				.body(TransformFile.toDto(skippitFile));

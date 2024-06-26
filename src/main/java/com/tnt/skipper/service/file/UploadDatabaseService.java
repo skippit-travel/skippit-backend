@@ -11,5 +11,5 @@ import java.util.List;
  */
 interface UploadDatabaseService {
 	List<UploadType> getUploadTypes();
-	SkippitFile writeToDatabase(Long userId, UploadType uploadType, MultipartFile file);
+	SkippitFile writeToDatabase(Long owner, UploadType uploadType, MultipartFile file);
 }

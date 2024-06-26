@@ -34,7 +34,7 @@ public class UploadDatabaseGenericService implements UploadDatabaseService {
 
 	@Override
 	public SkippitFile writeToDatabase(
-			Long userId,
+			Long owner,
 			UploadType uploadType,
 			MultipartFile file
 	) {

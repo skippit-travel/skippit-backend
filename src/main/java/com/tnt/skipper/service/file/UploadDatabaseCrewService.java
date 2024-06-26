@@ -43,11 +43,11 @@ public class UploadDatabaseCrewService implements UploadDatabaseService {
 
 	@Override
 	public SkippitFile writeToDatabase(
-			Long userId,
+			Long owner,
 			UploadType uploadType,
 			MultipartFile file
 	) {
-		Crew crew = crewService.findByUser(userId);
+		Crew crew = crewService.findOne(owner);
 
 		// Create database entry
 		SkippitFile skippitFile = TransformFile.get(file, uploadType);
