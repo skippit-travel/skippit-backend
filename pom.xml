@@ -23,7 +23,7 @@
         <braintree-java.version>3.21.0</braintree-java.version>
         <scribejava-apis.version>8.3.3</scribejava-apis.version>
         <commons-validator.version>1.9.0</commons-validator.version>
-        <hibernate-enhance-maven-plugin.version>6.1.7.Final</hibernate-enhance-maven-plugin.version>
+        <hibernate-enhance-maven-plugin.version>6.5.2.Final</hibernate-enhance-maven-plugin.version>
     </properties>
 
     <parent>
