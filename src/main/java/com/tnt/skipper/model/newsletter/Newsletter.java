@@ -2,7 +2,7 @@ package com.tnt.skipper.model.newsletter;
 
 import com.tnt.skipper.model.product.crew.CrewType;
 import com.tnt.skipper.model.base.BaseModel;
-import com.vladmihalcea.hibernate.type.json.JsonType;
+import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;

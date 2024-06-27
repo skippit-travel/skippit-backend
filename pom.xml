@@ -5,7 +5,7 @@
 
     <groupId>com.tnt</groupId>
     <artifactId>skippit</artifactId>
-    <version>0.6.1-alpha30</version>
+    <version>0.6.1-alpha31</version>
     <packaging>jar</packaging>
 
     <name>skippit-backend</name>
@@ -14,20 +14,22 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <java.version>17</java.version>
-        <boot.version>3.0.4</boot.version>
+        <java.version>21</java.version>
+        <boot.version>3.3.1</boot.version>
         <jjwt.version>0.11.5</jjwt.version>
-        <hibernate-types-60.version>2.21.1</hibernate-types-60.version>
-        <thumbnailator.version>0.4.19</thumbnailator.version>
+        <hypersistence-utils-hibernate-63.version>3.8.0</hypersistence-utils-hibernate-63.version>
+        <jackson-bom.version>2.17.1</jackson-bom.version>
+        <thumbnailator.version>0.4.20</thumbnailator.version>
         <braintree-java.version>3.21.0</braintree-java.version>
         <scribejava-apis.version>8.3.3</scribejava-apis.version>
+        <commons-validator.version>1.9.0</commons-validator.version>
         <hibernate-enhance-maven-plugin.version>6.1.7.Final</hibernate-enhance-maven-plugin.version>
     </properties>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.0.4</version>
+        <version>3.3.1</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
 
@@ -109,12 +111,11 @@
             <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
 
-        <!-- https://github.com/vladmihalcea/hibernate-types-->
-        <!-- https://mvnrepository.com/artifact/com.vladmihalcea/hibernate-types-52 -->
+        <!-- https://github.com/vladmihalcea/hypersistence-utils-->
         <dependency>
-            <groupId>com.vladmihalcea</groupId>
-            <artifactId>hibernate-types-60</artifactId>
-            <version>${hibernate-types-60.version}</version>
+            <groupId>io.hypersistence</groupId>
+            <artifactId>hypersistence-utils-hibernate-63</artifactId>
+            <version>${hypersistence-utils-hibernate-63.version}</version>
         </dependency>
 
         <!-- Jackson -->
@@ -122,7 +123,7 @@
         <dependency>
             <groupId>com.fasterxml.jackson</groupId>
             <artifactId>jackson-bom</artifactId>
-            <version>2.15.0</version>
+            <version>${jackson-bom.version}</version>
             <type>pom</type>
         </dependency>
         <dependency>
@@ -163,7 +164,7 @@
         <dependency>
             <groupId>commons-validator</groupId>
             <artifactId>commons-validator</artifactId>
-            <version>1.7</version>
+            <version>${commons-validator.version}</version>
         </dependency>
 
         <!-- Test Dependencies -->
