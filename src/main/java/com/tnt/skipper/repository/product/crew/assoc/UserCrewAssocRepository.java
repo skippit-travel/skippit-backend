@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -16,7 +17,7 @@ import java.util.Optional;
  */
 @Repository
 public interface UserCrewAssocRepository extends CrudRepository<UserCrewAssoc, UserCrewAssoc.ID> {
-	UserCrewAssoc findByUserId(Long id);
+    List<UserCrewAssoc> findAllByUserId(Long userId);
     Page<UserCrewAssoc> findAllByUserIdAndCrewStatusNot(Long id, Status status, Pageable pageable);
     Optional<UserCrewAssoc> findByUserIdAndCrewIdAndCrewStatusNot(Long userId, Long crewId, Status status);
 	void deleteAllByCrewId(Long crewId);

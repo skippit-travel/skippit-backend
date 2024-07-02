@@ -2,9 +2,9 @@ package com.tnt.skipper.security.service;
 
 import com.tnt.skipper.security.model.jwt.IdToken;
 import com.tnt.skipper.security.utils.TransformIdToken;
-import com.tnt.skipper.model.product.crew.assoc.UserCrewAssoc;
 import com.tnt.skipper.repository.product.crew.assoc.UserCrewAssocRepository;
 import com.tnt.skipper.repository.user.UserRepository;
+import com.tnt.skipper.utils.ListUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -32,11 +32,11 @@ public class IdTokenProvider {
      * @return IdToken
      */
     public IdToken createToken(Long userId) {
+        boolean hasListings = ListUtils.isEmpty(userCrewAssocRepository.findAllByUserId(userId));
         return userRepository.findById(userId)
                 .map(TransformIdToken::toIdToken)
                 .map(idToken -> {
-                    UserCrewAssoc assoc = userCrewAssocRepository.findByUserId(userId);
-                    idToken.setAccountComplete(assoc != null);
+                    idToken.setAccountComplete(hasListings);
                     return idToken;
                 })
                 .orElse(null);
