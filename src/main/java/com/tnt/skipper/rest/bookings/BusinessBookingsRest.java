@@ -3,11 +3,9 @@ package com.tnt.skipper.rest.bookings;
 import com.tnt.skipper.dto.filters.PageFilters;
 import com.tnt.skipper.dto.order.BookingDto;
 import com.tnt.skipper.model.book.Booking;
-import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.service.book.BookingService;
-import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.transform.TransformBooking;
 import com.tnt.skipper.utils.RestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,21 +25,15 @@ import java.util.Optional;
 @RequestMapping(value = "${skippit.rest.api-url}/business/bookings")
 public class BusinessBookingsRest {
 
-	private final CrewService crewService;
 	private final BookingService bookingService;
 
 	/**
 	 * Constructor
 	 *
-	 * @param crewService CrewService
 	 * @param bookingService OrderService
 	 */
 	@Autowired
-	public BusinessBookingsRest(
-            CrewService crewService,
-            BookingService bookingService
-    ) {
-		this.crewService = crewService;
+	public BusinessBookingsRest(BookingService bookingService) {
 		this.bookingService = bookingService;
 	}
 
@@ -75,7 +67,7 @@ public class BusinessBookingsRest {
     @GetMapping("/{id}")
     public ResponseEntity<BookingDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
         Optional<Booking> order = bookingService.findByIdAndCrewUser(id, user.getId());
-        return order.map(TransformBooking::toDto)
+        return order.map(TransformBooking::toDtoNoConversation)
             .map(ResponseEntity::ok)
             .orElseGet(() -> ResponseEntity.notFound().build());
     }

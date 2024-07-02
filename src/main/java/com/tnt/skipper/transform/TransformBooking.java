@@ -20,12 +20,22 @@ public class TransformBooking {
 	/**
 	 * Transform Order to OrderDto
      *
-	 * @param ent Order
+	 * @param ent Booking
 	 * @return BookingDto
 	 */
 	public static BookingDto toDto(Booking ent) {
         return TransformBooking.toDto(ent, true);
 	}
+
+    /**
+     * Converts a Booking entity to a BookingDto without including the conversation.
+     *
+     * @param ent Booking
+     * @return BookingDto
+     */
+    public static BookingDto toDtoNoConversation(Booking ent) {
+        return TransformBooking.toDto(ent, false);
+    }
 
     /**
      * Transform Order to OrderDto
