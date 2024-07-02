@@ -160,6 +160,16 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
     }
 
     /**
+     * Find the count of all crews associated with a user.
+     *
+     * @param userId The ID of the user.
+     * @return long
+     */
+    public long findAllByUserCount(Long userId) {
+        return userCrewAssocRepo.countByUserIdAndCrewStatusNot(userId, Status.DELETED);
+    }
+
+    /**
      * Find crew by user and crew id
      *
      * @param userId User id

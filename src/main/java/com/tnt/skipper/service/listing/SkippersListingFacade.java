@@ -17,6 +17,7 @@ import com.tnt.skipper.model.product.crew.CrewStep;
 import com.tnt.skipper.model.product.crew.assoc.CrewQualificationAssoc;
 import com.tnt.skipper.model.settings.CompanyDetails;
 import com.tnt.skipper.service.file.UploadFacade;
+import com.tnt.skipper.service.product.ProductFacade;
 import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.service.register.RegisterService;
 import com.tnt.skipper.service.settings.CompanyDetailsService;
@@ -41,10 +42,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -59,6 +57,7 @@ public class SkippersListingFacade {
     private final UserFacade userFacade;
 	private final CrewService crewService;
     private final UploadFacade uploadFacade;
+    private final ProductFacade productFacade;
 	private final RegisterService registerService;
     private final CompanyDetailsService companyDetailsService;
 
@@ -69,6 +68,7 @@ public class SkippersListingFacade {
      * @param userFacade UserFacade
      * @param crewService CrewService
      * @param uploadFacade UploadFacade
+     * @param productFacade ProductFacade
      * @param registerService RegisterService
      * @param companyDetailsService CompanyDetailService
      */
@@ -78,6 +78,7 @@ public class SkippersListingFacade {
             UserFacade userFacade,
 			CrewService crewService,
             UploadFacade uploadFacade,
+            ProductFacade productFacade,
 			RegisterService registerService,
             CompanyDetailsService companyDetailsService
 	) {
@@ -85,6 +86,7 @@ public class SkippersListingFacade {
         this.userFacade = userFacade;
 		this.crewService = crewService;
         this.uploadFacade = uploadFacade;
+        this.productFacade = productFacade;
 		this.registerService = registerService;
         this.companyDetailsService = companyDetailsService;
 	}
@@ -175,8 +177,9 @@ public class SkippersListingFacade {
      * @param userId User id
      * @return Crew
      */
-    public Crew createDraft(Long userId) {
-        return registerService.createCrewForUser(userId);
+    public Optional<Crew> createDraft(Long userId) {
+        if (productFacade.hasListings(userId)) return Optional.empty();
+        return Optional.of(registerService.createCrewForUser(userId));
     }
 
 	/**
@@ -186,14 +189,14 @@ public class SkippersListingFacade {
 	 * @param dto Crew values to save
 	 * @return The updated crew
 	 */
-	public Crew saveDraft(Long userId, Long crewId, CrewListingDto dto) {
+	public Optional<Crew> saveDraft(Long userId, Long crewId, CrewListingDto dto) {
 
         // Get the crew from database
         var crewOld = crewService.findByUserAndCrew(userId, crewId)
-                .orElseGet(() -> registerService.createCrewForUser(userId));
+                .orElse(null);
 
-		if (!Status.DRAFT.equals(crewOld.getStatus())) {
-			return null;
+		if (crewOld == null || !Status.DRAFT.equals(crewOld.getStatus())) {
+			return Optional.empty();
 		}
 
         // Update name
@@ -222,7 +225,7 @@ public class SkippersListingFacade {
 		crew = crewService.save(crew);
 		logger.info("Update crew with id: {}", crew.getId());
 
-		return crew;
+		return Optional.of(crew);
 	}
 
     /**
@@ -296,9 +299,9 @@ public class SkippersListingFacade {
 
         // Get the crew from database
         Crew crewOld = crewService.findByUserAndCrew(userId, crewId)
-                .orElseGet(() -> registerService.createCrewForUser(userId));
+                .orElse(null);
 
-        if (!Status.DRAFT.equals(crewOld.getStatus())) {
+        if (crewOld == null || !Status.DRAFT.equals(crewOld.getStatus())) {
             return Collections.emptySet();
         }
 

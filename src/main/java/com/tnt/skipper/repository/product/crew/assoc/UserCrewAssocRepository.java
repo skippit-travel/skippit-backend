@@ -18,6 +18,7 @@ import java.util.Optional;
 @Repository
 public interface UserCrewAssocRepository extends CrudRepository<UserCrewAssoc, UserCrewAssoc.ID> {
     List<UserCrewAssoc> findAllByUserId(Long userId);
+    long countByUserIdAndCrewStatusNot(Long userId, Status status);
     Page<UserCrewAssoc> findAllByUserIdAndCrewStatusNot(Long id, Status status, Pageable pageable);
     Optional<UserCrewAssoc> findByUserIdAndCrewIdAndCrewStatusNot(Long userId, Long crewId, Status status);
 	void deleteAllByCrewId(Long crewId);

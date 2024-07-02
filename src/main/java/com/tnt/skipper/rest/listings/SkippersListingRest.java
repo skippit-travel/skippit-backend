@@ -75,12 +75,13 @@ public class SkippersListingRest {
      */
     @PostMapping
     public ResponseEntity<ObjectNode> create(@CurrentUser AuthUser user) {
-        Crew crew = skippersListingFacade.createDraft(user.getId());
-        return ResponseEntity.ok(
-            new ObjectMapper()
+        return skippersListingFacade.createDraft(user.getId())
+            .map(crew -> new ObjectMapper()
                 .createObjectNode()
                 .put("id", crew.getId())
-        );
+            )
+            .map(ResponseEntity::ok)
+            .orElseGet(() -> ResponseEntity.status(HttpStatus.BAD_REQUEST).build());
     }
 
 	/**
@@ -109,21 +110,23 @@ public class SkippersListingRest {
 	 * @return The update basics response
 	 */
 	@PutMapping("/{crewId}")
-	public ResponseEntity<Object> saveDraft(
+	public ResponseEntity<ObjectNode> saveDraft(
 			@CurrentUser AuthUser authUser,
             @PathVariable Long crewId,
 			@RequestBody CrewListingDto dto
 	) {
 		logger.info("Save profile, user id: {}", authUser.getId());
-		Crew crew = skippersListingFacade.saveDraft(authUser.getId(), crewId, dto);
-        CrewListingDto values = TransformCrew.toListingDto(crew);
-        ObjectNode errors = skippersListingFacade.validate(values);
-        return ResponseEntity.ok(
-            new ObjectMapper()
-                .createObjectNode()
-                .putPOJO("values", values)
-                .putPOJO("errors", errors)
-        );
+        return skippersListingFacade.saveDraft(authUser.getId(), crewId, dto)
+            .map(TransformCrew::toListingDto)
+            .map(values -> {
+                ObjectNode errors = skippersListingFacade.validate(values);
+                return new ObjectMapper()
+                    .createObjectNode()
+                    .putPOJO("values", values)
+                    .putPOJO("errors", errors);
+            })
+            .map(ResponseEntity::ok)
+            .orElseGet(() -> ResponseEntity.notFound().build());
 	}
 
     /**
