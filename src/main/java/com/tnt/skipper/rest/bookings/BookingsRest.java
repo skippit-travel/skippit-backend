@@ -3,9 +3,7 @@ package com.tnt.skipper.rest.bookings;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.tnt.skipper.dto.booking.CreateSkipperBookingDto;
-import com.tnt.skipper.dto.booking.OfferDto;
 import com.tnt.skipper.dto.booking.BookingDto;
-import com.tnt.skipper.dto.product.crew.CrewOverviewDto;
 import com.tnt.skipper.dto.product.crew.UserInfoDto;
 import com.tnt.skipper.feature.messaging.MessagingFacade;
 import com.tnt.skipper.model.book.BookStatus;
@@ -16,14 +14,19 @@ import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.service.admin.SkippitSettingsService;
+import com.tnt.skipper.service.book.CancellationFacade;
 import com.tnt.skipper.service.book.CrewBookFacade;
 import com.tnt.skipper.service.email.EmailFacade;
 import com.tnt.skipper.service.book.BookingService;
 import com.tnt.skipper.service.product.crew.CrewService;
+import com.tnt.skipper.transform.TransformOptions;
 import com.tnt.skipper.transform.booking.TransformBooking;
 import com.tnt.skipper.transform.TransformUser;
+import com.tnt.skipper.transform.booking.TransformCancellation;
+import com.tnt.skipper.transform.booking.TransformOffer;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.utils.DateUtils;
+import com.tnt.skipper.utils.booking.BookingUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,9 +54,11 @@ public class BookingsRest {
     private final EmailFacade emailFacade;
     private final CrewService crewService;
     private final BookingService bookingService;
-    private final MessagingFacade messagingFacade;
     private final CrewBookFacade crewBookFacade;
+    private final MessagingFacade messagingFacade;
+    private final CancellationFacade cancellationFacade;
     private final SkippitSettingsService skippitSettingsService;
+    private final ObjectMapper mapper = new ObjectMapper();
 
     /**
      * Constructor
@@ -61,8 +66,9 @@ public class BookingsRest {
      * @param emailFacade EmailFacade
      * @param crewService CrewService
      * @param bookingService BookingService
+     * @param crewBookFacade CrewBookFacade
      * @param messagingFacade MessagingFacade
-     * @param crewBookFacade CrewBookingFacade
+     * @param cancellationFacade CancellationFacade
      * @param skippitSettingsService SkippitSettingsService
      */
     @Autowired
@@ -70,15 +76,17 @@ public class BookingsRest {
             EmailFacade emailFacade,
             CrewService crewService,
             BookingService bookingService,
-            MessagingFacade messagingFacade,
             CrewBookFacade crewBookFacade,
+            MessagingFacade messagingFacade,
+            CancellationFacade cancellationFacade,
             SkippitSettingsService skippitSettingsService
     ) {
         this.emailFacade = emailFacade;
         this.crewService = crewService;
         this.bookingService = bookingService;
-        this.messagingFacade = messagingFacade;
         this.crewBookFacade = crewBookFacade;
+        this.messagingFacade = messagingFacade;
+        this.cancellationFacade = cancellationFacade;
         this.skippitSettingsService = skippitSettingsService;
     }
 
@@ -90,7 +98,7 @@ public class BookingsRest {
      * @return The response
      */
     @GetMapping("/overview")
-    public ResponseEntity<Object> overview(
+    public ResponseEntity<ObjectNode> overview(
             @RequestParam("crew") Long crewId,
             @RequestParam("from")
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -102,11 +110,21 @@ public class BookingsRest {
 
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
         Crew crew = crewService.getAvailableCrewForDates(crewId, dates);
-        if ( crew == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
+        if ( crew == null ) {
+            return ResponseEntity.notFound().build();
+        }
 
-        OfferDto offer = crewBookFacade.getOffer(crewId, dates);
-        CrewOverviewDto skipperOverview = TransformCrew.toCrewOverview(crew, offer);
-        return ResponseEntity.ok(skipperOverview);
+        var offer = crewBookFacade.createOffer(crewId, dates);
+        var cancellation = cancellationFacade.create(from);
+
+        ObjectNode response = mapper.createObjectNode()
+                .putPOJO("crew", TransformCrew.toDto(crew, TransformOptions.of(TransformCrew.SKIPPER_TEASER)))
+                .putPOJO("offer", TransformOffer.toDto(offer))
+                .putPOJO("cancellation", TransformCancellation.toDto(cancellation))
+                .put("isHighSeason", BookingUtils.isHighSeason(from))
+                .put("requireApproval", crew.getAvailability().getRequireApproval());
+
+        return ResponseEntity.ok(response);
     }
 
     /**
@@ -116,12 +134,14 @@ public class BookingsRest {
      * @return The response
      */
     @PostMapping
-    public ResponseEntity<Object> create(@CurrentUser AuthUser authUser, @RequestBody @Validated CreateSkipperBookingDto dto) {
+    public ResponseEntity<ObjectNode> create(@CurrentUser AuthUser authUser, @RequestBody @Validated CreateSkipperBookingDto dto) {
 
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(dto.getFrom(), dto.getTo());
         User user = TransformUser.authToUser(authUser);
         Crew crew = crewService.getAvailableCrewForDates(dto.getCrew(), dates);
-        if ( crew == null ) return ResponseEntity.ok(HttpStatus.NOT_FOUND);
+        if ( crew == null ) {
+            return ResponseEntity.notFound().build();
+        }
 
         // If crew user is the same with currently logged-in user,
         // we cannot allow to book themselves
@@ -154,12 +174,9 @@ public class BookingsRest {
             logger.info("Booking request email sent to user: {}", authUser.getUsername());
         }
         catch (Exception e) {
-            logger.error("Could not send email");
-            e.printStackTrace();
+            logger.error("Could not send email", e);
         }
 
-        // Prepare the response
-        ObjectMapper mapper = new ObjectMapper();
         ObjectNode response = mapper.createObjectNode();
         response.put("bookingId", booking.getId());
         response.put("skipPayment", skippitSettingsService.settings().getSkipPayment());

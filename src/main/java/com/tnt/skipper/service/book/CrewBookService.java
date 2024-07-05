@@ -2,7 +2,6 @@ package com.tnt.skipper.service.book;
 
 import com.tnt.skipper.dto.booking.CreateBookingParams;
 import com.tnt.skipper.dto.booking.CreateCrewBookingParams;
-import com.tnt.skipper.dto.booking.OfferDto;
 import com.tnt.skipper.feature.messaging.Conversation;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityDate;
@@ -15,7 +14,6 @@ import com.tnt.skipper.service.availability.AvailabilityService;
 import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.utils.ListUtils;
 import com.tnt.skipper.utils.booking.BookingUtils;
-import com.tnt.skipper.utils.booking.CancellationUtils;
 import com.tnt.skipper.utils.booking.PricingUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -33,17 +31,20 @@ public class CrewBookService implements BookService {
     public static final String SPRING_KEY = "com.tnt.skipper.service.book.CrewBookService";
 
     private final CrewService crewService;
+    private final CancellationFacade cancellationFacade;
     private final AvailabilityService availabilityService;
 
     /**
      * Constructor
      *
      * @param crewService CrewService
+     * @param cancellationFacade CancellationFacade
      * @param availabilityService AvailabilityService
      */
     @Autowired
-    public CrewBookService(CrewService crewService, AvailabilityService availabilityService) {
+    public CrewBookService(CrewService crewService, CancellationFacade cancellationFacade, AvailabilityService availabilityService) {
         this.crewService = crewService;
+        this.cancellationFacade = cancellationFacade;
         this.availabilityService = availabilityService;
     }
 
@@ -60,7 +61,7 @@ public class CrewBookService implements BookService {
      * @return Calculated cost
      */
     @Override
-    public OfferDto calculate(List<AvailabilityDate> availabilities, List<LocalDate> days) {
+    public Offer createOffer(List<AvailabilityDate> availabilities, List<LocalDate> days) {
         if (ListUtils.isEmpty(availabilities) || ListUtils.isEmpty(days)) return null;
 
         Integer eurocents = PricingUtils.calculatePriceForDates(days, availabilities);
@@ -68,7 +69,7 @@ public class CrewBookService implements BookService {
         Integer vat = PricingUtils.calculateVat(eurocents + commission);
         Integer total = eurocents + commission + vat;
 
-        return OfferDto.builder()
+        return Offer.builder()
                 .eurocents(eurocents)
                 .commission(commission)
                 .vat(vat)
@@ -102,6 +103,7 @@ public class CrewBookService implements BookService {
 
         LocalDate from = params.getDates().stream().min(Comparator.naturalOrder()).orElse(null);
         LocalDate to = params.getDates().stream().max(Comparator.naturalOrder()).orElse(null);
+        Cancellation cancellation = cancellationFacade.create(from);
 
         return Booking.builder()
                 .status(Status.ACTIVE)
@@ -113,7 +115,7 @@ public class CrewBookService implements BookService {
                 .from(from)
                 .to(to)
                 .guests(params.getGuests())
-                .offer(new Offer(eurocents, commission, vat, total))
+                .offer(new com.tnt.skipper.model.book.Offer(eurocents, commission, vat, total))
                 .isHighSeason(BookingUtils.isHighSeason(from))
                 .requireApproval(
                     availabilityService.findByCrewId(params.getCrew())
@@ -121,10 +123,7 @@ public class CrewBookService implements BookService {
                         .orElse(Boolean.TRUE)
                 )
                 .conversation(Conversation.create(user, crew.getUser().orElse(null)))
-                .cancellation(new Cancellation(
-                        CancellationUtils.calculateFullRefundDate(from),
-                        CancellationUtils.calculatePartialRefundDate(from)
-                ))
+                .cancellation(cancellation)
                 .build();
     }
 }

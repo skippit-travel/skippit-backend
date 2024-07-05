@@ -1,7 +1,7 @@
 package com.tnt.skipper.transform.product.crew;
 
-import com.tnt.skipper.dto.booking.OfferDto;
 import com.tnt.skipper.dto.product.crew.*;
+import com.tnt.skipper.model.book.Offer;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.base.Status;
@@ -18,6 +18,7 @@ import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.transform.area.TransformAreaGroup;
 import com.tnt.skipper.transform.TransformFile;
 import com.tnt.skipper.transform.TransformPhone;
+import com.tnt.skipper.transform.booking.TransformOffer;
 import com.tnt.skipper.transform.general.TransformTag;
 import com.tnt.skipper.transform.settings.TransformCompanyDetails;
 import com.tnt.skipper.utils.ListUtils;
@@ -334,14 +335,14 @@ public class TransformCrew {
                 .toList()
             : null;
 
-        OfferDto offer = null;
+        Offer offer = null;
         if (options.has("offer") && !ListUtils.isEmpty(days)) {
             BookService bookSkipperService = BookServiceFactory.get(Product.SKIPPER);
             var dates = Optional.ofNullable(skipper.getAvailability())
                     .map(Availability::getDates)
                     .orElse(null);
 
-            offer = bookSkipperService.calculate(dates, days);
+            offer = bookSkipperService.createOffer(dates, days);
         }
 
         return CrewDto
@@ -362,24 +363,10 @@ public class TransformCrew {
                 .cv(cv)
                 .galleryPhotos(galleryPhotos)
                 .user(TransformUser.toDto(skipper.getUser().orElse(null), options.getObject("user")))
-                .offer(offer)
+                .offer(TransformOffer.toDto(offer))
                 .build();
     }
 
     // END CrewDto
     // ===========
-
-	/**
-	 * Transform Crew to CrewOverviewDto
-	 *
-	 * @param crew Crew to be transformed
-	 * @return Transformed Crew
-	 */
-	public static CrewOverviewDto toCrewOverview(Crew crew, OfferDto offer) {
-		return CrewOverviewDto.builder()
-                .crew(TransformCrew.toDto(crew, TransformOptions.of(TransformCrew.SKIPPER_TEASER)))
-				.offer(offer)
-				.requireApproval(crew.getAvailability().getRequireApproval())
-				.build();
-	}
 }

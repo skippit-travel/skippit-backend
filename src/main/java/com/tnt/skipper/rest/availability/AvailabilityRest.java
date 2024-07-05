@@ -1,12 +1,15 @@
 package com.tnt.skipper.rest.availability;
 
-import com.tnt.skipper.dto.booking.OfferDto;
-import com.tnt.skipper.model.product.crew.Crew;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.tnt.skipper.model.availability.AvailabilityDate;
+import com.tnt.skipper.model.book.Offer;
 import com.tnt.skipper.model.general.Product;
-import com.tnt.skipper.service.product.crew.CrewService;
+import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.service.availability.ProductAvailabilityFactory;
 import com.tnt.skipper.service.book.CrewBookFacade;
+import com.tnt.skipper.service.product.crew.CrewService;
+import com.tnt.skipper.transform.booking.TransformOffer;
 import com.tnt.skipper.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -30,18 +33,16 @@ public class AvailabilityRest {
 
     private final CrewService crewService;
     private final CrewBookFacade crewBookFacade;
+    private final ObjectMapper mapper = new ObjectMapper();
 
     /**
      * Constructor
      *
-     * @param crewService       CrewService
+     * @param crewService    CrewService
      * @param crewBookFacade SkipperBookingFacade
      */
     @Autowired
-    public AvailabilityRest(
-            CrewService crewService,
-            CrewBookFacade crewBookFacade
-    ) {
+    public AvailabilityRest(CrewService crewService, CrewBookFacade crewBookFacade) {
         this.crewService = crewService;
         this.crewBookFacade = crewBookFacade;
     }
@@ -80,7 +81,7 @@ public class AvailabilityRest {
      * @return The available offer
      */
     @GetMapping(value = "/check/{id}", params = {"from", "to"})
-    public ResponseEntity<Map<String, Object>> get(
+    public ResponseEntity<ObjectNode> get(
             @PathVariable("id") Long id,
             @RequestParam("from")
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -90,9 +91,9 @@ public class AvailabilityRest {
             LocalDate to
     ) {
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
-        OfferDto offer = crewBookFacade.getOffer(id, dates);
-        Map<String, Object> response = new HashMap<>();
-        response.put("offer", offer);
+        Offer offer = crewBookFacade.createOffer(id, dates);
+        ObjectNode response = mapper.createObjectNode()
+                .putPOJO("offer", TransformOffer.toDto(offer));
         return ResponseEntity.ok(response);
     }
 }
