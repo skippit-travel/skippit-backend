@@ -15,7 +15,7 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 public class OfferDto implements Serializable {
-    private Integer eurocents;
+    private Integer amount;
     private Integer commission;
     private Integer vat;
     private Integer total;

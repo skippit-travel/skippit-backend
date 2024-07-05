@@ -17,7 +17,7 @@ import java.io.Serializable;
 public class Offer implements Serializable {
     @Serial private static final long serialVersionUID = 1L;
 
-    private Integer eurocents;
+    private Integer amount;
     private Integer commission;
     private Integer vat;
     private Integer total;

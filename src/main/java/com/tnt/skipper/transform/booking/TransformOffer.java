@@ -19,7 +19,7 @@ public class TransformOffer {
     public static OfferDto toDto(Offer offer) {
         if (offer == null) return null;
         return OfferDto.builder()
-                .eurocents(offer.getEurocents())
+                .amount(offer.getAmount())
                 .commission(offer.getCommission())
                 .vat(offer.getVat())
                 .total(offer.getTotal())

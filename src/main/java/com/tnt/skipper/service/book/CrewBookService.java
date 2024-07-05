@@ -64,13 +64,13 @@ public class CrewBookService implements BookService {
     public Offer createOffer(List<AvailabilityDate> availabilities, List<LocalDate> days) {
         if (ListUtils.isEmpty(availabilities) || ListUtils.isEmpty(days)) return null;
 
-        Integer eurocents = PricingUtils.calculatePriceForDates(days, availabilities);
-        Integer commission = PricingUtils.calculateCommission(eurocents);
-        Integer vat = PricingUtils.calculateVat(eurocents + commission);
-        Integer total = eurocents + commission + vat;
+        Integer amount = PricingUtils.calculatePriceForDates(days, availabilities);
+        Integer commission = PricingUtils.calculateCommission(amount);
+        Integer vat = PricingUtils.calculateVat(amount + commission);
+        Integer total = amount + commission + vat;
 
         return Offer.builder()
-                .eurocents(eurocents)
+                .amount(amount)
                 .commission(commission)
                 .vat(vat)
                 .total(total)
@@ -96,10 +96,10 @@ public class CrewBookService implements BookService {
             return null;
 
         Crew crew = crewService.findOne(params.getCrew());
-        Integer eurocents = PricingUtils.calculatePriceForDates(params.getDates(), params.getAvailabilities());
-        Integer commission = PricingUtils.calculateCommission(eurocents);
-        Integer vat = PricingUtils.calculateVat(eurocents + commission);
-        Integer total = eurocents + commission + vat;
+        Integer amount = PricingUtils.calculatePriceForDates(params.getDates(), params.getAvailabilities());
+        Integer commission = PricingUtils.calculateCommission(amount);
+        Integer vat = PricingUtils.calculateVat(amount + commission);
+        Integer total = amount + commission + vat;
 
         LocalDate from = params.getDates().stream().min(Comparator.naturalOrder()).orElse(null);
         LocalDate to = params.getDates().stream().max(Comparator.naturalOrder()).orElse(null);
@@ -115,7 +115,7 @@ public class CrewBookService implements BookService {
                 .from(from)
                 .to(to)
                 .guests(params.getGuests())
-                .offer(new com.tnt.skipper.model.book.Offer(eurocents, commission, vat, total))
+                .offer(new com.tnt.skipper.model.book.Offer(amount, commission, vat, total))
                 .isHighSeason(BookingUtils.isHighSeason(from))
                 .requireApproval(
                     availabilityService.findByCrewId(params.getCrew())

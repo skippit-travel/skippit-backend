@@ -36,7 +36,7 @@ public interface CrewRepository extends AbstractRepository<Crew> {
 //				"INNER JOIN skp_availability_config conf ON conf.id = av.availability_config_fk " +
 //				"WHERE conf.crew_fk = :id " +
 //			") " +
-//			"SELECT crew.id as id, crew.bio as bio, SUM(av.eurocents) as eurocents " +
+//			"SELECT crew.id as id, crew.bio as bio, SUM(av.amount) as amount " +
 //			"FROM skp_crew crew " +
 //			"LEFT OUTER JOIN skp_availability_config config ON config.crew_fk = crew.id " +
 //			"LEFT OUTER JOIN skp_availability av ON av.availability_config_fk = config.id " +
