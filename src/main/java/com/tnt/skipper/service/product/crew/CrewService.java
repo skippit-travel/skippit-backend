@@ -2,7 +2,7 @@ package com.tnt.skipper.service.product.crew;
 
 import com.tnt.skipper.dto.filters.PageFilters;
 import com.tnt.skipper.dto.filters.SearchFilters;
-import com.tnt.skipper.dto.product.crew.CrewTeaserDto;
+import com.tnt.skipper.dto.product.crew.CrewDto;
 import com.tnt.skipper.model.base.Status;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.product.crew.assoc.UserCrewAssoc;
@@ -13,6 +13,7 @@ import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.specifications.base.BaseModelSpecs;
 import com.tnt.skipper.specifications.search.SearchCrewSpecs;
+import com.tnt.skipper.transform.TransformOptions;
 import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.utils.DateUtils;
@@ -74,9 +75,9 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 	 *
 	 * @param searchFilters Search filters
 	 * @param pageFilters Page filters
-	 * @return The search result
+	 * @return Page<CrewDto>
 	 */
-	public Page<CrewTeaserDto> search(SearchFilters searchFilters, PageFilters pageFilters, @Nullable String[] sort) {
+	public Page<CrewDto> search(SearchFilters searchFilters, PageFilters pageFilters, @Nullable String[] sort) {
 
 		Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
 
@@ -104,7 +105,8 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
         Page<Crew> crews = getRepo().findAll(specs, pageable);
         List<Long> crewIds = crews.map(Crew::getId).stream().toList();
         Map<Long, Integer> completedBookings = getCompletedBookingCountsForCrews(crewIds);
-		return crews.map(crew -> TransformCrew.toTeaser(crew, days, completedBookings.get(crew.getId())));
+        TransformOptions options = TransformOptions.of("id", "name", "types", "user.photo", "completedTrips", "offer", "insertedAt");
+		return crews.map(crew -> TransformCrew.toDto(crew, days, completedBookings.get(crew.getId()), options));
 	}
 
     /**

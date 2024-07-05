@@ -1,10 +1,10 @@
 package com.tnt.skipper.rest.bookings;
 
-import com.tnt.skipper.dto.order.BookingDto;
+import com.tnt.skipper.dto.booking.BookingDto;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.service.book.BookingService;
-import com.tnt.skipper.transform.TransformBooking;
+import com.tnt.skipper.transform.booking.TransformBooking;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

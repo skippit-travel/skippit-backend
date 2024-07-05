@@ -1,5 +1,6 @@
 package com.tnt.skipper.feature.messaging;
 
+import com.tnt.skipper.transform.TransformOptions;
 import com.tnt.skipper.transform.TransformUser;
 
 public class TransformMessage {
@@ -16,7 +17,7 @@ public class TransformMessage {
         return MessageDto.builder()
             .id(message.getId())
             .conversationId(message.getConversation().getId())
-            .sender(TransformUser.toDtoTeaser(message.getSender()))
+            .sender(TransformUser.toDto(message.getSender(), TransformOptions.of(TransformUser.TEASER)))
             .content(message.getContent())
             .status(message.getStatus())
             .insertedAt(message.getInsertedAt())

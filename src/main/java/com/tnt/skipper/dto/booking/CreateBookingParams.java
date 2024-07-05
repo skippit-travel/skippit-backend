@@ -1,4 +1,4 @@
-package com.tnt.skipper.dto.book;
+package com.tnt.skipper.dto.booking;
 
 public interface CreateBookingParams {
 }

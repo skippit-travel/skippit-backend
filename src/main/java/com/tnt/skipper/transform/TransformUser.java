@@ -1,5 +1,7 @@
 package com.tnt.skipper.transform;
 
+import com.tnt.skipper.dto.RoleDto;
+import com.tnt.skipper.dto.file.FileDto;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.dto.SettingsDto;
 import com.tnt.skipper.dto.UserDto;
@@ -10,6 +12,7 @@ import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.utils.ListUtils;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -24,6 +27,8 @@ public class TransformUser {
 	 * Private constructor to hide the public implicit one
 	 */
 	private TransformUser() {}
+
+    public static final String[] TEASER = { "id", "name", "photo" };
 
 	public static User get(Long id) {
 		var user = new User();
@@ -95,21 +100,6 @@ public class TransformUser {
             .build();
     }
 
-    public static UserDto toDtoTeaser(User user) {
-        if ( user == null ) return null;
-        return UserDto.builder()
-            .id(user.getId())
-            .name(user.getName())
-            .photo(TransformFile.toDto(
-                user.getUserDetails()
-                    .getPhotos()
-                    .stream()
-                    .findFirst()
-                    .orElse(null)
-            ))
-            .build();
-    }
-
 	/**
 	 * Transform AuthUser to User
 	 *
@@ -137,4 +127,37 @@ public class TransformUser {
 		dto.setPasswordLastChanged(ent.getPasswordLastChanged());
 		return dto;
 	}
+
+    /**
+     * Transform User to UserDto based on the given TransformOptions.
+     *
+     * @param user User
+     * @param options TransformOptions
+     * @return UserDto
+     */
+    public static UserDto toDto(User user, TransformOptions options) {
+        if (user == null) return null;
+
+        FileDto photo = TransformFile.toDto(
+            user.getUserDetails()
+                .getPhotos()
+                .stream()
+                .findFirst()
+                .orElse(null)
+        );
+
+        List<RoleDto> roles = (options.has("roles") && !ListUtils.isEmpty(user.getRoles()))
+                ? user.getRoles().stream().map(TransformRole::toDto).toList()
+                : null;
+
+        return UserDto.builder()
+                .id(options.has("id") ? user.getId() : null)
+                .name(options.has("name") ? user.getName() : null)
+                .firstName(options.has("firstName") ? user.getUserDetails().getFirstName() : null)
+                .lastName(options.has("lastName") ? user.getUserDetails().getLastName() : null)
+                .email(options.has("email") ? user.getCredentials().getEmail() : null)
+                .photo(options.has("photo") ? photo : null)
+                .roles(roles)
+                .build();
+    }
 }

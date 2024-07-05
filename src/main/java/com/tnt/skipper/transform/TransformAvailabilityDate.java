@@ -4,7 +4,7 @@ import com.tnt.skipper.dto.availability.AvailabilityDateDto;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.utils.DateUtils;
-import com.tnt.skipper.utils.PricingUtils;
+import com.tnt.skipper.utils.booking.PricingUtils;
 
 import java.time.LocalDate;
 import java.util.List;

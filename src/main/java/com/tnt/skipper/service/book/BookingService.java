@@ -1,13 +1,13 @@
 package com.tnt.skipper.service.book;
 
 import com.tnt.skipper.dto.filters.PageFilters;
-import com.tnt.skipper.dto.order.BookingDto;
+import com.tnt.skipper.dto.booking.BookingDto;
 import com.tnt.skipper.model.book.BookStatus;
 import com.tnt.skipper.model.book.Booking;
 import com.tnt.skipper.repository.book.BookingRepository;
 import com.tnt.skipper.service.AbstractService;
 import com.tnt.skipper.specifications.BookingsSpecs;
-import com.tnt.skipper.transform.TransformBooking;
+import com.tnt.skipper.transform.booking.TransformBooking;
 import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.utils.DateUtils;
 import com.tnt.skipper.utils.RepositoryUtils;

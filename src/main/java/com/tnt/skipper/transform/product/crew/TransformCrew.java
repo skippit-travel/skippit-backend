@@ -1,6 +1,6 @@
 package com.tnt.skipper.transform.product.crew;
 
-import com.tnt.skipper.dto.book.OfferDto;
+import com.tnt.skipper.dto.booking.OfferDto;
 import com.tnt.skipper.dto.product.crew.*;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.availability.Availability;
@@ -13,6 +13,8 @@ import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.model.user.UserDetails;
 import com.tnt.skipper.service.book.BookServiceFactory;
 import com.tnt.skipper.service.book.BookService;
+import com.tnt.skipper.transform.TransformOptions;
+import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.transform.area.TransformAreaGroup;
 import com.tnt.skipper.transform.TransformFile;
 import com.tnt.skipper.transform.TransformPhone;
@@ -34,6 +36,13 @@ public class TransformCrew {
 	 * Private constructor to hide the public implicit one
 	 */
 	private TransformCrew() {}
+
+    public static final String[] SKIPPER_TEASER = { "id", "name", "types", "user.id", "user.photo", "insertedAt" };
+    public static final String[] SKIPPER_PROFILE = {
+            "id", "status", "insertedAt", "name", "bio", "types",
+            "languages", "completedTrips", "requireApproval", "areaGroups", "licenceTypes",
+            "qualifications", "tags", "cv", "user.photo", "galleryPhotos"
+    };
 
     public static Crew get(Long id) {
         return Crew.builder()
@@ -248,133 +257,114 @@ public class TransformCrew {
     // =============
     // START CrewDto
 
-	public static CrewTeaserDto toTeaser(Crew ent, List<LocalDate> days, Integer completedBookings) {
-		var user = ent.getUsers().iterator().next();
-		BookService bookSkipperService = BookServiceFactory.get(Product.SKIPPER);
-
-        var userImage = user.getUserDetails().getPhotos()
-                .stream()
-                .findFirst()
-                .map(TransformFile::toDto)
-                .orElse(null);
-
-        var dates = Optional.ofNullable(ent.getAvailability())
-                .map(Availability::getDates)
-                .orElse(null);
-
-		return CrewTeaserDto.builder()
-				.id(ent.getId())
-				.name(user.getName())
-				.types(new ArrayList<>(ent.getTypes()))
-				.userPhoto(userImage)
-                .completedTrips(completedBookings)
-				.offer(bookSkipperService.calculate(dates, days))
-				.insertedAt(ent.getInsertedAt())
-				.build();
-	}
-
     /**
-     * Transform Crew to CrewDto
+     * Transform the Crew entity to a CrewDto object with the given options.
      *
-     * @param ent Crew entity to be transformed
-     * @return The transformed CrewDto
-     */
-    public static CrewDto toDtoMin(Crew ent) {
-        CrewDto dto = new CrewDto();
-        dto.setId(ent.getId());
-        dto.setStatus(ent.getStatus());
-        dto.setBio(ent.getBio());
-        dto.setTypes(new ArrayList<>(ent.getTypes()));
-        if (!ListUtils.isEmpty(ent.getUsers())) {
-            dto.setName(ent.getUsers().iterator().next().getName());
-        }
-        return dto;
-    }
-
-    /**
-     * Transform Crew to CrewDto with minimal data for a teaser without price
-     *
-     * @param ent Crew
+     * @param skipper Crew
+     * @param options TransformOptions
      * @return CrewDto
      */
-    public static CrewDto toTeaser(Crew ent) {
-        var user = ent.getUsers().iterator().next();
-        var userImage = user.getUserDetails().getPhotos()
-                .stream()
-                .findFirst()
-                .map(TransformFile::toDto)
-                .orElse(null);
-
-        return CrewDto.builder()
-                .id(ent.getId())
-                .name(user.getName())
-                .types(new ArrayList<>(ent.getTypes()))
-                .userPhoto(userImage)
-                .insertedAt(ent.getInsertedAt())
-                .build();
+    public static CrewDto toDto(Crew skipper, TransformOptions options) {
+        return TransformCrew.toDto(skipper, Collections.emptyList(), null, options);
     }
 
-	/**
-	 * Transform Crew to CrewDto
-	 *
-	 * @param ent Crew entity to be transformed
-	 * @return The transformed CrewDto
-	 */
-	public static CrewDto toSkipper(Crew ent, Integer completedTrips) {
-		if (ent == null) return null;
-		User user = ent.getUsers().iterator().next();
-		return CrewDto
-				.builder()
-				.id(ent.getId())
-				.status(ent.getStatus())
-				.insertedAt(ent.getInsertedAt())
-				.name(user.getName())
-				.bio(ent.getBio())
-				.types(List.copyOf(ent.getTypes()))
-				.languages(List.copyOf(ent.getLanguages()))
-                .completedTrips(completedTrips)
-				.requireApproval(ent.getAvailability() != null ? ent.getAvailability().getRequireApproval() : null)
-				.areaGroups(
-					ent.getAreaGroups()
-						.stream()
-						.map(TransformAreaGroup::toDtoPublic)
-                        .toList()
-				)
-				.licenceTypes(List.copyOf(ent.getLicenceTypes()))
-				.qualifications(
-					ent.getQualifications()
-						.stream()
-						.map(TransformCrewQualification::toDto)
-						.sorted(Comparator.comparing(CrewQualificationDto::getId))
-                        .toList()
-				)
-				.tags(
-					ent.getTags()
-						.stream()
-						.map(TransformTag::toDto)
-                        .toList()
-				)
-				.cv(ent.getFiles()
-						.stream()
-						.filter(file -> UploadType.CV.equals(file.getUploadType()))
-						.findFirst()
-						.map(TransformFile::toDto)
-						.orElse(null)
-				)
-				.userPhoto(user.getUserDetails().getPhotos()
-						.stream()
-						.findFirst()
-						.map(TransformFile::toDto)
-						.orElse(null)
-				)
-				.galleryPhotos(ent.getFiles()
-						.stream()
-						.filter(file -> UploadType.GALLERY.equals(file.getUploadType()))
-						.map(TransformFile::toDto)
-                        .toList()
-				)
-				.build();
-	}
+    /**
+     * Transform the Crew entity to a CrewDto object with the given options.
+     *
+     * @param skipper Crew
+     * @param completedBookings Integer
+     * @param options TransformOptions
+     * @return CrewDto
+     */
+    public static CrewDto toDto(Crew skipper, Integer completedBookings, TransformOptions options) {
+        return TransformCrew.toDto(skipper, Collections.emptyList(), completedBookings, options);
+    }
+
+    /**
+     * Transform the Crew entity to a CrewDto object with the given options.
+     *
+     * @param skipper Crew
+     * @param completedTrips Integer
+     * @param options TransformOptions
+     * @return CrewDto
+     */
+    public static CrewDto toDto(Crew skipper, List<LocalDate> days, Integer completedTrips, TransformOptions options) {
+        if (skipper == null) return null;
+
+        var requireApproval = (options.has("requireApproval") && skipper.getAvailability() != null)
+            ? skipper.getAvailability().getRequireApproval()
+            : null;
+
+        var areaGroups = options.has("areaGroups")
+            ? skipper.getAreaGroups()
+                    .stream()
+                    .map(TransformAreaGroup::toDtoPublic)
+                    .toList()
+            : null;
+
+        var qualifications = options.has("qualifications")
+            ? skipper.getQualifications()
+                .stream()
+                .map(TransformCrewQualification::toDto)
+                .sorted(Comparator.comparing(CrewQualificationDto::getId))
+                .toList()
+            : null;
+
+        var tags = options.has("tags")
+            ? skipper.getTags()
+                .stream()
+                .map(TransformTag::toDto)
+                .toList()
+            : null;
+
+        var cv = options.has("cv")
+            ? skipper.getFiles()
+                .stream()
+                .filter(file -> UploadType.CV.equals(file.getUploadType()))
+                .findFirst()
+                .map(TransformFile::toDto)
+                .orElse(null)
+            : null;
+
+        var galleryPhotos = options.has("galleryPhotos")
+            ? skipper.getFiles()
+                .stream()
+                .filter(file -> UploadType.GALLERY.equals(file.getUploadType()))
+                .map(TransformFile::toDto)
+                .toList()
+            : null;
+
+        OfferDto offer = null;
+        if (options.has("offer") && !ListUtils.isEmpty(days)) {
+            BookService bookSkipperService = BookServiceFactory.get(Product.SKIPPER);
+            var dates = Optional.ofNullable(skipper.getAvailability())
+                    .map(Availability::getDates)
+                    .orElse(null);
+
+            offer = bookSkipperService.calculate(dates, days);
+        }
+
+        return CrewDto
+                .builder()
+                .id(options.has("id") ? skipper.getId() : null)
+                .status(options.has("status") ? skipper.getStatus() : null)
+                .insertedAt(options.has("insertedAt") ? skipper.getInsertedAt() : null)
+                .name(options.has("name") ? skipper.getUser().map(User::getName).orElse(null) : null)
+                .bio(options.has("bio") ? skipper.getBio() : null)
+                .types(options.has("types") ? List.copyOf(skipper.getTypes()) : null)
+                .languages(options.has("languages") ? List.copyOf(skipper.getLanguages()) : null)
+                .completedTrips(options.has("completedTrips") ? completedTrips : null)
+                .requireApproval(requireApproval)
+                .areaGroups(areaGroups)
+                .licenceTypes(options.has("licenceTypes") ? List.copyOf(skipper.getLicenceTypes()) : null)
+                .qualifications(qualifications)
+                .tags(tags)
+                .cv(cv)
+                .galleryPhotos(galleryPhotos)
+                .user(TransformUser.toDto(skipper.getUser().orElse(null), options.getObject("user")))
+                .offer(offer)
+                .build();
+    }
 
     // END CrewDto
     // ===========
@@ -387,7 +377,7 @@ public class TransformCrew {
 	 */
 	public static CrewOverviewDto toCrewOverview(Crew crew, OfferDto offer) {
 		return CrewOverviewDto.builder()
-                .crew(TransformCrew.toTeaser(crew))
+                .crew(TransformCrew.toDto(crew, TransformOptions.of(TransformCrew.SKIPPER_TEASER)))
 				.offer(offer)
 				.requireApproval(crew.getAvailability().getRequireApproval())
 				.build();

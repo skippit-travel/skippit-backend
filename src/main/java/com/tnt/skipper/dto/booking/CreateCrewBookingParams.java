@@ -1,4 +1,4 @@
-package com.tnt.skipper.dto.book;
+package com.tnt.skipper.dto.booking;
 
 import com.tnt.skipper.model.availability.AvailabilityDate;
 import lombok.Builder;

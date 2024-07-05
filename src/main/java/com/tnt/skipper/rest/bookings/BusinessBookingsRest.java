@@ -1,12 +1,12 @@
 package com.tnt.skipper.rest.bookings;
 
 import com.tnt.skipper.dto.filters.PageFilters;
-import com.tnt.skipper.dto.order.BookingDto;
+import com.tnt.skipper.dto.booking.BookingDto;
 import com.tnt.skipper.model.book.Booking;
 import com.tnt.skipper.security.model.AuthUser;
 import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.service.book.BookingService;
-import com.tnt.skipper.transform.TransformBooking;
+import com.tnt.skipper.transform.booking.TransformBooking;
 import com.tnt.skipper.utils.RestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -61,13 +61,13 @@ public class BusinessBookingsRest {
      * Get an order by id for logged-in user
      *
      * @param user Logged in user
-     * @param id Order id
-     * @return ResponseEntity<OrderDto>
+     * @param id Booking id
+     * @return ResponseEntity<BookingDto>
      */
     @GetMapping("/{id}")
     public ResponseEntity<BookingDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
         Optional<Booking> order = bookingService.findByIdAndCrewUser(id, user.getId());
-        return order.map(TransformBooking::toDtoNoConversation)
+        return order.map(TransformBooking::toBookingDetails)
             .map(ResponseEntity::ok)
             .orElseGet(() -> ResponseEntity.notFound().build());
     }

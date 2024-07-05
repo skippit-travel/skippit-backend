@@ -1,4 +1,4 @@
-package com.tnt.skipper.dto.book;
+package com.tnt.skipper.dto.booking;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;

@@ -1,4 +1,4 @@
-package com.tnt.skipper.dto.order;
+package com.tnt.skipper.dto.booking;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.UserDto;
@@ -36,16 +36,11 @@ public class BookingDto extends BaseModelDto {
     private Product product;
 	private BookStatus bookStatus;
     private PaymentStatus paymentStatus;
-	protected LocalDateTime insertedAt;
+    private Boolean isHighSeason;
+	private LocalDateTime insertedAt;
 
 	@NotNull
 	private CrewDto crew;
-
-	@NotNull
-    private Integer eurocents;
-    private Integer commission;
-    private Integer vat;
-    private Integer total;
 
 	@NotNull
 	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -58,5 +53,7 @@ public class BookingDto extends BaseModelDto {
     @NotNull
     private Integer guests;
 
+    private OfferDto offer;
     private ConversationDto conversation;
+    private CancellationDto cancellation;
 }

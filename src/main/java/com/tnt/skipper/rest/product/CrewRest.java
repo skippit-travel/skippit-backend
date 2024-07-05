@@ -1,11 +1,12 @@
 package com.tnt.skipper.rest.product;
 
 import com.tnt.skipper.dto.product.crew.CrewDto;
-import com.tnt.skipper.security.model.AuthUser;
-import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.dto.product.crew.UserInfoDto;
 import com.tnt.skipper.model.base.Status;
+import com.tnt.skipper.security.model.AuthUser;
+import com.tnt.skipper.security.utils.CurrentUser;
 import com.tnt.skipper.service.product.crew.CrewService;
+import com.tnt.skipper.transform.TransformOptions;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -52,7 +53,8 @@ public class CrewRest {
 		}
 
         var completedTrips = crewService.getCompletedBookingCountsForCrews(Collections.singletonList(crew.getId())).get(crew.getId());
-        var skipper = TransformCrew.toSkipper(crew, completedTrips);
+        var options = TransformOptions.of(TransformCrew.SKIPPER_PROFILE);
+        var skipper = TransformCrew.toDto(crew, completedTrips, options);
 
 		if ( Status.ACTIVE.equals(crew.getStatus()) ) {
 			return ResponseEntity.ok(skipper);

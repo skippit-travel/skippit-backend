@@ -1,7 +1,7 @@
 package com.tnt.skipper.dto.product.crew;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.tnt.skipper.dto.book.OfferDto;
+import com.tnt.skipper.dto.booking.OfferDto;
 import lombok.Builder;
 import lombok.Data;
 

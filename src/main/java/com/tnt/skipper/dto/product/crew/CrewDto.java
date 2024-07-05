@@ -1,8 +1,10 @@
 package com.tnt.skipper.dto.product.crew;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.tnt.skipper.dto.UserDto;
 import com.tnt.skipper.dto.area.AreaGroupDto;
 import com.tnt.skipper.dto.base.BaseModelDto;
+import com.tnt.skipper.dto.booking.OfferDto;
 import com.tnt.skipper.dto.file.FileDto;
 import com.tnt.skipper.dto.general.TagDto;
 import com.tnt.skipper.model.product.crew.CrewType;
@@ -35,8 +37,9 @@ public class CrewDto extends BaseModelDto {
 	private List<CrewQualificationDto> qualifications;
 	private List<TagDto> tags;
 	private FileDto cv;
-	private FileDto userPhoto;
 	private List<FileDto> galleryPhotos;
     private Integer completedTrips;
 	private Boolean requireApproval;
+    private UserDto user;
+    private OfferDto offer;
 }

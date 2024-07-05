@@ -56,10 +56,8 @@ public class Booking extends BaseModel {
     @Column(name = "guests")
     private Integer guests;
 
-	private Integer eurocents;
-    private Integer commission;
-    private Integer vat;
-    private Integer total;
+    @Embedded
+    private Offer offer = new Offer();
 
 	@ManyToOne
 	@JoinColumn(name = "user_fk")
@@ -75,9 +73,15 @@ public class Booking extends BaseModel {
     @Column(name = "require_approval")
     private Boolean requireApproval;
 
+    @Column(name = "is_high_season")
+    private Boolean isHighSeason;
+
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JoinColumn(name = "conversation_fk", referencedColumnName = "id")
     private Conversation conversation;
+
+    @Embedded
+    private Cancellation cancellation = new Cancellation();
 }

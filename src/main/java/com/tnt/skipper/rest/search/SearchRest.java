@@ -1,6 +1,6 @@
 package com.tnt.skipper.rest.search;
 
-import com.tnt.skipper.dto.product.crew.CrewTeaserDto;
+import com.tnt.skipper.dto.product.crew.CrewDto;
 import com.tnt.skipper.dto.filters.PageFilters;
 import com.tnt.skipper.dto.filters.SearchFilters;
 import com.tnt.skipper.dto.product.yacht.YachtTeaserDto;
@@ -44,12 +44,12 @@ public class SearchRest {
 	 * @return The list of found profiles
 	 */
 	@GetMapping("/crew")
-	public ResponseEntity<Page<CrewTeaserDto>> searchProfiles(
+	public ResponseEntity<Page<CrewDto>> searchProfiles(
 			SearchFilters searchFilters,
 			PageFilters pageFilters,
 			@RequestParam(defaultValue = "insertedAt:ASC") String[] sort
 	) {
-		Page<CrewTeaserDto> crews = crewService.search(searchFilters, pageFilters, sort);
+		Page<CrewDto> crews = crewService.search(searchFilters, pageFilters, sort);
 		return ResponseEntity.ok(crews);
 	}
 

@@ -1,6 +1,6 @@
 package com.tnt.skipper.rest.availability;
 
-import com.tnt.skipper.dto.book.OfferDto;
+import com.tnt.skipper.dto.booking.OfferDto;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.model.general.Product;

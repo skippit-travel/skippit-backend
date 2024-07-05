@@ -2,9 +2,9 @@ package com.tnt.skipper.rest.bookings;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.tnt.skipper.dto.book.CreateSkipperBookingDto;
-import com.tnt.skipper.dto.book.OfferDto;
-import com.tnt.skipper.dto.order.BookingDto;
+import com.tnt.skipper.dto.booking.CreateSkipperBookingDto;
+import com.tnt.skipper.dto.booking.OfferDto;
+import com.tnt.skipper.dto.booking.BookingDto;
 import com.tnt.skipper.dto.product.crew.CrewOverviewDto;
 import com.tnt.skipper.dto.product.crew.UserInfoDto;
 import com.tnt.skipper.feature.messaging.MessagingFacade;
@@ -20,7 +20,7 @@ import com.tnt.skipper.service.book.CrewBookFacade;
 import com.tnt.skipper.service.email.EmailFacade;
 import com.tnt.skipper.service.book.BookingService;
 import com.tnt.skipper.service.product.crew.CrewService;
-import com.tnt.skipper.transform.TransformBooking;
+import com.tnt.skipper.transform.booking.TransformBooking;
 import com.tnt.skipper.transform.TransformUser;
 import com.tnt.skipper.transform.product.crew.TransformCrew;
 import com.tnt.skipper.utils.DateUtils;
@@ -173,13 +173,13 @@ public class BookingsRest {
      * Get a booking by id for logged-in user
      *
      * @param user Logged in user
-     * @param id Booking id
+     * @param bookingId Booking id
      * @return ResponseEntity<BookingDto>
      */
-    @GetMapping("/{id}")
-    public ResponseEntity<BookingDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
-        Optional<Booking> booking = bookingService.findByIdForUser(id, user.getId());
-        return booking.map(TransformBooking::toDto)
+    @GetMapping("/{bookingId}")
+    public ResponseEntity<BookingDto> get(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
+        Optional<Booking> booking = bookingService.findByIdForUser(bookingId, user.getId());
+        return booking.map(TransformBooking::toBookingDetails)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -262,7 +262,7 @@ public class BookingsRest {
      * @param bookingId Long
      * @return Void
      */
-    @PutMapping("/{id}/cancel")
+    @PutMapping("/{bookingId}/cancel")
     public ResponseEntity<BookingDto> cancel(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
         if (user.isAdmin() || user.isBusiness()) {
             bookingService.updateBookingStatus(user.getId(), bookingId, BookStatus.CANCELED);

@@ -8,6 +8,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
+import java.time.LocalDate;
+
 @Getter
 @Setter
 @SuperBuilder
@@ -24,12 +26,25 @@ public class SkippitSettings extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
+    //
+    // PRICING
+    //
     private Integer vat = 24;
     private Integer commission = 10;
-
-    @Column(name = "commission_type")
     private CommissionType commissionType = CommissionType.PERCENTAGE;
-
-    @Column(name = "skip_payment")
     private Boolean skipPayment = false;
+
+    //
+    // SEASON
+    //
+    private LocalDate highSeasonDateFrom;
+    private LocalDate highSeasonDateTo;
+
+    //
+    // CANCELLATION
+    //
+    private Integer lowSeasonFullRefundDays = 60;
+    private Integer lowSeasonPartialRefundDays = 30;
+    private Integer highSeasonFullRefundDays = 90;
+    private Integer highSeasonPartialRefundDays = 60;
 }

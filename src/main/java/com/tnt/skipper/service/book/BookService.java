@@ -1,7 +1,7 @@
 package com.tnt.skipper.service.book;
 
-import com.tnt.skipper.dto.book.CreateBookingParams;
-import com.tnt.skipper.dto.book.OfferDto;
+import com.tnt.skipper.dto.booking.CreateBookingParams;
+import com.tnt.skipper.dto.booking.OfferDto;
 import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.model.general.Product;
 import com.tnt.skipper.model.book.Booking;

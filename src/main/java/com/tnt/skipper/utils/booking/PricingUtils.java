@@ -1,4 +1,4 @@
-package com.tnt.skipper.utils;
+package com.tnt.skipper.utils.booking;
 
 import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.service.admin.SkippitSettingsService;
@@ -13,7 +13,7 @@ import java.util.List;
  */
 @Service(PricingUtils.SPRING_KEY)
 public class PricingUtils {
-    public static final String SPRING_KEY = "com.tnt.skipper.utils.PricingUtils";
+    public static final String SPRING_KEY = "com.tnt.skipper.utils.booking.PricingUtils";
 
     public static SkippitSettingsService skippitSettingsService;
 
@@ -21,7 +21,7 @@ public class PricingUtils {
 	 * Private constructor to hide the public implicit one
 	 */
     @Autowired
-	public PricingUtils(SkippitSettingsService skippitSettingsService) {
+	private PricingUtils(SkippitSettingsService skippitSettingsService) {
         PricingUtils.skippitSettingsService = skippitSettingsService;
     }
 

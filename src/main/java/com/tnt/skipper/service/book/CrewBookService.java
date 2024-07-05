@@ -1,22 +1,22 @@
 package com.tnt.skipper.service.book;
 
-import com.tnt.skipper.dto.book.CreateBookingParams;
-import com.tnt.skipper.dto.book.CreateCrewBookingParams;
-import com.tnt.skipper.dto.book.OfferDto;
+import com.tnt.skipper.dto.booking.CreateBookingParams;
+import com.tnt.skipper.dto.booking.CreateCrewBookingParams;
+import com.tnt.skipper.dto.booking.OfferDto;
 import com.tnt.skipper.feature.messaging.Conversation;
 import com.tnt.skipper.model.availability.Availability;
 import com.tnt.skipper.model.availability.AvailabilityDate;
 import com.tnt.skipper.model.base.Status;
+import com.tnt.skipper.model.book.*;
 import com.tnt.skipper.model.general.Product;
-import com.tnt.skipper.model.book.BookStatus;
-import com.tnt.skipper.model.book.Booking;
-import com.tnt.skipper.model.book.PaymentStatus;
 import com.tnt.skipper.model.product.crew.Crew;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.service.availability.AvailabilityService;
 import com.tnt.skipper.service.product.crew.CrewService;
 import com.tnt.skipper.utils.ListUtils;
-import com.tnt.skipper.utils.PricingUtils;
+import com.tnt.skipper.utils.booking.BookingUtils;
+import com.tnt.skipper.utils.booking.CancellationUtils;
+import com.tnt.skipper.utils.booking.PricingUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -53,6 +53,7 @@ public class CrewBookService implements BookService {
     }
 
     /**
+     * Get an offer for skipper
      *
      * @param availabilities List of availabilities to calculate cost for
      * @param days List of days
@@ -75,6 +76,13 @@ public class CrewBookService implements BookService {
                 .build();
     }
 
+    /**
+     * Create a new booking based on the user and booking parameters.
+     *
+     * @param user           The user for whom the booking is created.
+     * @param bookingParams  The booking parameters.
+     * @return Booking
+     */
     @Override
     public Booking createBooking(User user, CreateBookingParams bookingParams) {
         CreateCrewBookingParams params = (CreateCrewBookingParams) bookingParams;
@@ -92,6 +100,9 @@ public class CrewBookService implements BookService {
         Integer vat = PricingUtils.calculateVat(eurocents + commission);
         Integer total = eurocents + commission + vat;
 
+        LocalDate from = params.getDates().stream().min(Comparator.naturalOrder()).orElse(null);
+        LocalDate to = params.getDates().stream().max(Comparator.naturalOrder()).orElse(null);
+
         return Booking.builder()
                 .status(Status.ACTIVE)
                 .product(Product.SKIPPER)
@@ -99,19 +110,21 @@ public class CrewBookService implements BookService {
                 .paymentStatus(PaymentStatus.PAYMENT_PENDING)
                 .user(user)
                 .crew(crew)
-                .from(params.getDates().stream().min(Comparator.naturalOrder()).orElse(null))
-                .to(params.getDates().stream().max(Comparator.naturalOrder()).orElse(null))
+                .from(from)
+                .to(to)
                 .guests(params.getGuests())
-                .eurocents(eurocents)
-                .commission(commission)
-                .vat(vat)
-                .total(total)
+                .offer(new Offer(eurocents, commission, vat, total))
+                .isHighSeason(BookingUtils.isHighSeason(from))
                 .requireApproval(
                     availabilityService.findByCrewId(params.getCrew())
                         .map(Availability::getRequireApproval)
                         .orElse(Boolean.TRUE)
                 )
                 .conversation(Conversation.create(user, crew.getUser().orElse(null)))
+                .cancellation(new Cancellation(
+                        CancellationUtils.calculateFullRefundDate(from),
+                        CancellationUtils.calculatePartialRefundDate(from)
+                ))
                 .build();
     }
 }

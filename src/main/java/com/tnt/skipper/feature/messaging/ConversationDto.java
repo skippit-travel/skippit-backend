@@ -2,7 +2,7 @@ package com.tnt.skipper.feature.messaging;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tnt.skipper.dto.UserDto;
-import com.tnt.skipper.dto.order.BookingDto;
+import com.tnt.skipper.dto.booking.BookingDto;
 import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
