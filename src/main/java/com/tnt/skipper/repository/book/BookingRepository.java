@@ -4,6 +4,8 @@ import com.tnt.skipper.model.book.BookStatus;
 import com.tnt.skipper.model.book.Booking;
 import com.tnt.skipper.model.user.User;
 import com.tnt.skipper.repository.AbstractRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,7 +22,7 @@ import java.util.Optional;
  */
 @Repository
 public interface BookingRepository extends AbstractRepository<Booking> {
-    List<Booking> findAllByUserId(Long userId);
+    Page<Booking> findAllByUserId(Long userId, Pageable pageable);
     Optional<Booking> findOneByIdAndUserId(Long id, Long userId);
 
     @Query("SELECT b FROM #{#entityName} b WHERE b.id = :id AND :user MEMBER OF b.crew.users")

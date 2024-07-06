@@ -20,7 +20,6 @@ import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 
 /**
@@ -48,8 +47,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
      * @param userId Long
      * @return List<Booking>
      */
-    public List<Booking> findForUser(Long userId) {
-        return getRepo().findAllByUserId(userId);
+    public Page<Booking> findForUser(Long userId, Pageable pageable) {
+        return getRepo().findAllByUserId(userId, pageable);
     }
 
 	/**
