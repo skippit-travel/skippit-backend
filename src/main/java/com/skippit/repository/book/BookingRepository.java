@@ -2,7 +2,6 @@ package com.skippit.repository.book;
 
 import com.skippit.model.book.BookStatus;
 import com.skippit.model.book.Booking;
-import com.skippit.model.user.User;
 import com.skippit.repository.AbstractRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -25,12 +24,12 @@ public interface BookingRepository extends AbstractRepository<Booking> {
     Page<Booking> findAllByUserId(Long userId, Pageable pageable);
     Optional<Booking> findOneByIdAndUserId(Long id, Long userId);
 
-    @Query("SELECT b FROM #{#entityName} b WHERE b.id = :id AND :user MEMBER OF b.crew.users")
-    Optional<Booking> findByIdAndCrewUser(@Param("id") Long id, @Param("user") User user);
+//    @Query("SELECT b FROM #{#entityName} b WHERE b.id = :id AND :user MEMBER OF b.crew.users")
+    Optional<Booking> findByIdAndCrewUserId(Long id, Long userId);
 
     @Modifying
-    @Query("UPDATE #{#entityName} e SET e.bookStatus = :status WHERE e.id = :bookingId AND :user MEMBER OF e.crew.users")
-    int updateBookingStatus(@Param("user") User user, @Param("bookingId") Long bookingId, @Param("status") BookStatus status);
+    @Query("UPDATE #{#entityName} e SET e.bookStatus = :status WHERE e.id = :bookingId AND e.crew.user.id = :userId")
+    int updateBookingStatus(@Param("userId") Long userId, @Param("bookingId") Long bookingId, @Param("status") BookStatus status);
 
     @Query(
         "SELECT b.crew.id, COUNT(b) " +

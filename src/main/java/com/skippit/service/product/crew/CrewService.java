@@ -5,16 +5,13 @@ import com.skippit.dto.filters.SearchFilters;
 import com.skippit.dto.product.crew.CrewDto;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.crew.Crew;
-import com.skippit.model.product.crew.assoc.UserCrewAssoc;
 import com.skippit.repository.book.BookingRepository;
 import com.skippit.repository.product.crew.CrewRepository;
-import com.skippit.repository.product.crew.assoc.UserCrewAssocRepository;
 import com.skippit.security.model.AuthUser;
 import com.skippit.service.AbstractService;
 import com.skippit.specifications.base.BaseModelSpecs;
 import com.skippit.specifications.search.SearchCrewSpecs;
 import com.skippit.transform.TransformOptions;
-import com.skippit.transform.TransformUser;
 import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.utils.DateUtils;
 import com.skippit.utils.ListUtils;
@@ -45,30 +42,25 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 	private final Logger logger = LoggerFactory.getLogger(CrewService.class);
 
     private final BookingRepository bookingRepository;
-	private final UserCrewAssocRepository userCrewAssocRepo;
 	private final CrewAssociationsService crewAssociationsService;
 
 
-	/**
+    /**
 	 * Constructor
 	 *
 	 * @param repo CrewRepository
-     * @param bookingRepository OrderRepository
-	 * @param userCrewAssocRepo UserCrewAssocRepository
+     * @param bookingRepository BookingRepository
 	 * @param crewAssociationsService CrewAssociationsService
 	 */
 	@Autowired
 	public CrewService(
 			CrewRepository repo,
             BookingRepository bookingRepository,
-			UserCrewAssocRepository userCrewAssocRepo,
-			CrewAssociationsService crewAssociationsService
-	) {
+			CrewAssociationsService crewAssociationsService) {
 		super(repo);
         this.bookingRepository = bookingRepository;
-		this.userCrewAssocRepo = userCrewAssocRepo;
 		this.crewAssociationsService = crewAssociationsService;
-	}
+    }
 
 	/**
 	 * Search profile listings
@@ -129,7 +121,7 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 	 * @param id Business crew id to fetch
 	 * @return The business crew
 	 */
-	public Crew getActiveById(Long id) {
+	public Optional<Crew> getActiveById(Long id) {
 		return getRepo().findOneByIdAndStatus(id, Status.ACTIVE);
 	}
 
@@ -151,24 +143,23 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 	}
 
     /**
-     * Find all crews by user id
+     * Find all skippers by user id
      *
      * @param userId Long
      * @return List<Crew>
      */
     public Page<Crew> findAllByUser(Long userId, Pageable pageable) {
-        return userCrewAssocRepo.findAllByUserIdAndCrewStatusNot(userId, Status.DELETED, pageable)
-                .map(UserCrewAssoc::getCrew);
+        return getRepo().findAllByUserIdAndStatusNot(userId, Status.DELETED, pageable);
     }
 
     /**
-     * Find the count of all crews associated with a user.
+     * Count of all skippers associated with a user.
      *
      * @param userId The ID of the user.
      * @return long
      */
     public long findAllByUserCount(Long userId) {
-        return userCrewAssocRepo.countByUserIdAndCrewStatusNot(userId, Status.DELETED);
+        return getRepo().countByUserIdAndStatusNot(userId, Status.DELETED);
     }
 
     /**
@@ -179,8 +170,7 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
      * @return Optional<Crew>
      */
     public Optional<Crew> findByUserAndCrew(Long userId, Long crewId) {
-        return userCrewAssocRepo.findByUserIdAndCrewIdAndCrewStatusNot(userId, crewId, Status.DELETED)
-                .map(UserCrewAssoc::getCrew);
+        return getRepo().findByIdAndUserIdAndStatusNot(crewId, userId, Status.DELETED);
     }
 
 	/**
@@ -193,7 +183,7 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 		if ( user == null ) {
             return false;
         }
-        return userCrewAssocRepo.findByUserIdAndCrewIdAndCrewStatusNot(user.getId(), crewId, Status.DELETED)
+        return getRepo().findByIdAndUserIdAndStatusNot(crewId, user.getId(), Status.DELETED)
                 .isPresent();
 	}
 
@@ -206,7 +196,6 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 	 */
 	public void deleteCrew(Long crewId) {
 		crewAssociationsService.deleteAssociations(crewId);
-		userCrewAssocRepo.deleteAllByCrewId(crewId);
 		getRepo().markDeleted(crewId);
 	}
 
@@ -214,11 +203,11 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
      * Deletes the crew associated with the given userId and crewId.
      * This method marks the crew as deleted in the database by updating the status field to "DELETED".
      *
-     * @param userId The ID of the user associated with the crew
      * @param skipperId The ID of the skipper to be deleted
+     * @param userId The ID of the user associated with the crew
      * @return The number of rows affected in the database (should be 1 if successful)
      */
-    public int deleteCrew(Long userId, Long skipperId) {
-        return getRepo().markDeletedByUserAndCrewId(TransformUser.get(userId), skipperId);
+    public int deleteCrew(Long skipperId, Long userId) {
+        return getRepo().markDeletedByIdAndUserId(skipperId, userId);
     }
 }

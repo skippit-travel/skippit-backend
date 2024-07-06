@@ -13,6 +13,5 @@ import java.util.List;
  */
 @Repository
 public interface CrewTypeAssocRepository extends CrudRepository<CrewTypeAssoc, CrewTypeAssoc.ID> {
-	List<CrewTypeAssoc> findAllByCrewId(Long crewId);
 	void deleteAllByCrewId(Long crewId);
 }

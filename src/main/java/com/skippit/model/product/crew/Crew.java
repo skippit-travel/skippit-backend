@@ -15,12 +15,11 @@ import com.skippit.model.user.User;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.Where;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
-import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -54,69 +53,67 @@ public class Crew extends BaseModel {
 	private LocalDate birthday;
 
 	@Embedded
+    @Builder.Default
 	private Phone phone = new Phone();
 
-	@ManyToMany(fetch = FetchType.LAZY)
-	@JoinTable(
-			name = "skp_user_crew_assoc",
-			joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
-			inverseJoinColumns = @JoinColumn(name = "user_fk", referencedColumnName = "id")
-	)
-	@ToString.Exclude
-	@EqualsAndHashCode.Exclude
-	private Set<User> users = new HashSet<>();
-
+    @Builder.Default
 	@ElementCollection(targetClass = CrewType.class)
 	@CollectionTable(name = "skp_crew_type_assoc", joinColumns = @JoinColumn(name = "crew_fk"))
 	@Column(name = "type", nullable = false)
 	@Enumerated(EnumType.STRING)
 	private Set<CrewType> types = new HashSet<>();
 
+    @Builder.Default
 	@ElementCollection(targetClass = LicenceType.class)
 	@CollectionTable(name = "skp_crew_licence_type_assoc", joinColumns = @JoinColumn(name = "crew_fk"))
 	@Column(name = "type", nullable = false)
 	@Enumerated(EnumType.STRING)
 	private Set<LicenceType> licenceTypes = new HashSet<>();
 
-	@OneToMany(mappedBy = "crew", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
 	@ToString.Exclude
 	@EqualsAndHashCode.Exclude
+	@OneToMany(mappedBy = "crew", cascade = CascadeType.ALL, orphanRemoval = true)
 	private Set<CrewQualificationAssoc> qualifications = new HashSet<>();
 
-	@OneToMany(fetch = FetchType.LAZY, mappedBy = "crew")
-	@Where(clause = "status = 'ACTIVE'")
+    @Builder.Default
 	@ToString.Exclude
 	@EqualsAndHashCode.Exclude
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "crew")
+    @SQLRestriction("status = 'ACTIVE'")
 	private Set<SkippitFile> files = new HashSet<>();
 
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
 	@ManyToMany(fetch = FetchType.LAZY)
 	@JoinTable(
 			name = "skp_crew_language_assoc",
 			joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "language_fk", referencedColumnName = "id")
 	)
-	@ToString.Exclude
-	@EqualsAndHashCode.Exclude
 	private Set<Language> languages = new HashSet<>();
 
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
 	@ManyToMany(fetch = FetchType.LAZY)
 	@JoinTable(
 			name = "skp_crew_area_group_assoc",
 			joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "area_group_fk", referencedColumnName = "id")
 	)
-	@ToString.Exclude
-	@EqualsAndHashCode.Exclude
 	private Set<AreaGroup> areaGroups = new HashSet<>();
 
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
 	@ManyToMany
 	@JoinTable(
 			name = "skp_crew_tag_assoc",
 			joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
 			inverseJoinColumns = @JoinColumn(name = "tag_fk", referencedColumnName = "id")
 	)
-	@ToString.Exclude
-	@EqualsAndHashCode.Exclude
 	private Set<Tag> tags = new HashSet<>();
 
     @JoinColumn(name = "company_fk")
@@ -126,8 +123,13 @@ public class Crew extends BaseModel {
 	@ToString.Exclude
 	@EqualsAndHashCode.Exclude
     @OneToOne(mappedBy = "crew")
-    @Where(clause = "status = 'AVAILABLE'")
 	private Availability availability;
+
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @JoinColumn(name = "user_fk")
+    @ManyToOne(fetch = FetchType.LAZY)
+    private User user;
 
 	@JsonProperty
 	@JsonInclude
@@ -144,23 +146,12 @@ public class Crew extends BaseModel {
 	}
 
     /**
-     * Get the user
-     *
-     * @return User
-     */
-    public Optional<User> getUser() {
-        return users
-                .stream()
-                .findFirst();
-    }
-
-    /**
      * Find connected user's name
      *
      * @return User name
      */
     public String getName() {
-        return getName(false);
+        return user.getName(false);
     }
 
 	/**
@@ -169,16 +160,11 @@ public class Crew extends BaseModel {
 	 * @return User name
 	 */
 	public String getName(boolean getFullName) {
-		return users
-				.stream()
-				.findFirst()
-				.map(user -> user.getName(getFullName))
-				.orElse(null);
+		return user.getName(getFullName);
 	}
 
     public Crew copy() {
         return this.toBuilder()
-                .users(this.getUsers())
                 .types(this.getTypes())
                 .licenceTypes(this.getLicenceTypes())
                 .qualifications(this.getQualifications())
@@ -186,6 +172,9 @@ public class Crew extends BaseModel {
                 .languages(this.getLanguages())
                 .areaGroups(this.getAreaGroups())
                 .tags(this.getTags())
+                .availability(this.getAvailability())
+                .company(this.getCompany())
+                .user(this.getUser())
                 .build();
     }
 }

@@ -122,7 +122,7 @@ public class CrewBookService implements BookService {
                         .map(Availability::getRequireApproval)
                         .orElse(Boolean.TRUE)
                 )
-                .conversation(Conversation.create(user, crew.getUser().orElse(null)))
+                .conversation(Conversation.create(user, crew.getUser()))
                 .cancellation(cancellation)
                 .build();
     }

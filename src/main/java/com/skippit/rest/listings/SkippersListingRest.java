@@ -61,7 +61,7 @@ public class SkippersListingRest {
     public ResponseEntity<Page<CrewListingTeaserDto>> getListings(
             @CurrentUser AuthUser user,
             PageFilters pageFilters,
-            @RequestParam(defaultValue = "crew.insertedAt:ASC") String[] sort
+            @RequestParam(defaultValue = "insertedAt:ASC") String[] sort
     ) {
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
         return ResponseEntity.ok(skippersListingFacade.getListings(user.getId(), pageable));
@@ -240,7 +240,7 @@ public class SkippersListingRest {
      */
     @DeleteMapping("/{skipperId}")
     public ResponseEntity<Void> delete(@CurrentUser AuthUser user, @PathVariable Long skipperId) {
-        boolean result = skippersListingFacade.delete(user.getId(), skipperId);
+        boolean result = skippersListingFacade.delete(skipperId, user.getId());
         if (!result) {
             return ResponseEntity.notFound().build();
         }

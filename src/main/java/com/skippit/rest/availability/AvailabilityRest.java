@@ -18,9 +18,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 
 /**
  *
@@ -56,15 +55,15 @@ public class AvailabilityRest {
     @GetMapping(params = {"crew"})
     public ResponseEntity<List<LocalDate>> get(@RequestParam("crew") Long id) {
 
-        Crew crew = crewService.getActiveById(id);
-        if (crew == null) {
+        Optional<Crew> crew = crewService.getActiveById(id);
+        if (crew.isEmpty()) {
             return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .build();
         }
 
         List<LocalDate> availabilityDates = ProductAvailabilityFactory.get(Product.CREW)
-                .fetchAvailability(crew.getId())
+                .fetchAvailability(crew.get().getId())
                 .stream()
                 .map(AvailabilityDate::getDate)
                 .toList();

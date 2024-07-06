@@ -8,7 +8,6 @@ import com.skippit.repository.book.BookingRepository;
 import com.skippit.service.AbstractService;
 import com.skippit.specifications.BookingsSpecs;
 import com.skippit.transform.booking.TransformBooking;
-import com.skippit.transform.TransformUser;
 import com.skippit.utils.DateUtils;
 import com.skippit.utils.RepositoryUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -83,7 +82,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
      * @return Optional<Booking>
      */
     public Optional<Booking> findByIdAndCrewUser(Long orderId, Long crewUserId) {
-        return getRepo().findByIdAndCrewUser(orderId, TransformUser.get(crewUserId));
+        return getRepo().findByIdAndCrewUserId(orderId, crewUserId);
     }
 
     /**
@@ -106,6 +105,6 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
      * @return The number of bookings updated (should be 1 or 0)
      */
     public int updateBookingStatus(Long userId, Long bookingId, BookStatus status) {
-        return getRepo().updateBookingStatus(TransformUser.get(userId), bookingId, status);
+        return getRepo().updateBookingStatus(userId, bookingId, status);
     }
 }

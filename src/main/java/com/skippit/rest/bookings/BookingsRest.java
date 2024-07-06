@@ -9,7 +9,6 @@ import com.skippit.feature.messaging.MessagingFacade;
 import com.skippit.model.book.BookStatus;
 import com.skippit.model.book.Booking;
 import com.skippit.model.product.crew.Crew;
-import com.skippit.model.user.Credentials;
 import com.skippit.model.user.User;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
@@ -145,9 +144,7 @@ public class BookingsRest {
 
         // If crew user is the same with currently logged-in user,
         // we cannot allow to book themselves
-        var isTryingToBookSelf = crew.getUser()
-                .filter(u -> u.getId().equals(user.getId()))
-                .isPresent();
+        var isTryingToBookSelf = crew.getUser().getId().equals(user.getId());
         if (isTryingToBookSelf) {
             return ResponseEntity
                     .status(HttpStatus.FORBIDDEN)
@@ -170,7 +167,7 @@ public class BookingsRest {
         try {
             // Send the request booking emails
             emailFacade.sendBookingRequestUser(authUser.getUsername());
-            emailFacade.sendBookingRequestBusiness(crew.getUser().map(User::getCredentials).map(Credentials::getEmail).orElse(null));
+            emailFacade.sendBookingRequestBusiness(crew.getUser().getCredentials().getEmail());
             logger.info("Booking request email sent to user: {}", authUser.getUsername());
         }
         catch (Exception e) {

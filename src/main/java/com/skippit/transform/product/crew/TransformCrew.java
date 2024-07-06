@@ -10,7 +10,6 @@ import com.skippit.model.general.Product;
 import com.skippit.model.product.crew.CrewStep;
 import com.skippit.model.settings.CompanyDetails;
 import com.skippit.model.user.User;
-import com.skippit.model.user.UserDetails;
 import com.skippit.service.book.BookServiceFactory;
 import com.skippit.service.book.BookService;
 import com.skippit.transform.TransformOptions;
@@ -55,7 +54,7 @@ public class TransformCrew {
 		var crew = new Crew();
 		crew.setStatus(Status.DRAFT);
         crew.setStep(CrewStep.STEP_0);
-		crew.setUsers(new HashSet<>(Collections.singleton(user)));
+		crew.setUser(user);
 		return crew;
 	}
 
@@ -68,9 +67,10 @@ public class TransformCrew {
                 .status(ent.getStatus())
                 .name(ent.getName(true))
                 .userPhoto(
-                    ent.getUsers().stream()
-                        .map(User::getUserDetails)
-                        .flatMap(userDetails -> userDetails.getPhotos().stream())
+                    ent.getUser()
+                        .getUserDetails()
+                        .getPhotos()
+                        .stream()
                         .findFirst()
                         .map(TransformFile::toDto)
                         .orElse(null)
@@ -89,10 +89,9 @@ public class TransformCrew {
                 .birthday(ent.getBirthday())
                 .build();
 
-        if (!ListUtils.isEmpty(ent.getUsers())) {
-            User user = ent.getUsers().iterator().next();
-            dto.setName(user.getName());
-            dto.setEmail(user.getCredentials().getEmail());
+        if (ent.getUser() != null) {
+            dto.setName(ent.getUser().getName());
+            dto.setEmail(ent.getUser().getCredentials().getEmail());
         }
 
         return dto;
@@ -104,26 +103,11 @@ public class TransformCrew {
         dto.setId(ent.getId());
         dto.setStatus(ent.getStatus());
         dto.setStep(ent.getStep());
-        dto.setFirstName(
-                ent.getUsers()
-                        .stream()
-                        .findFirst()
-                        .map(User::getUserDetails)
-                        .map(UserDetails::getFirstName)
-                        .orElse(null)
-        );
-        dto.setLastName(
-                ent.getUsers()
-                        .stream()
-                        .findFirst()
-                        .map(User::getUserDetails)
-                        .map(UserDetails::getLastName)
-                        .orElse(null)
-        );
-        if (!ListUtils.isEmpty(ent.getUsers())) {
-            User user = ent.getUsers().iterator().next();
-            dto.setName(user.getName());
-            dto.setEmail(user.getCredentials().getEmail());
+        dto.setFirstName(ent.getUser().getUserDetails().getFirstName());
+        dto.setLastName(ent.getUser().getUserDetails().getLastName());
+        if (ent.getUser() != null) {
+            dto.setName(ent.getUser().getName());
+            dto.setEmail(ent.getUser().getCredentials().getEmail());
         }
         dto.setBio(ent.getBio());
         dto.setPhone(TransformPhone.toDto(ent.getPhone()));
@@ -131,20 +115,21 @@ public class TransformCrew {
         dto.setTypes(new ArrayList<>(ent.getTypes()));
         dto.setLicenceTypes(new ArrayList<>(ent.getLicenceTypes()));
         dto.setUserPhoto(
-                ent.getUsers().stream()
-                        .map(User::getUserDetails)
-                        .flatMap(userDetails -> userDetails.getPhotos().stream())
-                        .findFirst()
-                        .map(TransformFile::toDto)
-                        .orElse(null)
+            ent.getUser()
+                .getUserDetails()
+                .getPhotos()
+                .stream()
+                .findFirst()
+                .map(TransformFile::toDto)
+                .orElse(null)
         );
         if ( !ListUtils.isEmpty(ent.getQualifications()) ) {
             dto.setQualifications(
-                    ent.getQualifications()
-                            .stream()
-                            .map(TransformCrewQualification::toDto)
-                            .sorted(Comparator.comparing(CrewQualificationDto::getId))
-                            .toList()
+                ent.getQualifications()
+                    .stream()
+                    .map(TransformCrewQualification::toDto)
+                    .sorted(Comparator.comparing(CrewQualificationDto::getId))
+                    .toList()
             );
         }
         if ( !ListUtils.isEmpty(ent.getLanguages()) ) {
@@ -350,7 +335,7 @@ public class TransformCrew {
                 .id(options.has("id") ? skipper.getId() : null)
                 .status(options.has("status") ? skipper.getStatus() : null)
                 .insertedAt(options.has("insertedAt") ? skipper.getInsertedAt() : null)
-                .name(options.has("name") ? skipper.getUser().map(User::getName).orElse(null) : null)
+                .name(options.has("name") ? skipper.getUser().getName() : null)
                 .bio(options.has("bio") ? skipper.getBio() : null)
                 .types(options.has("types") ? List.copyOf(skipper.getTypes()) : null)
                 .languages(options.has("languages") ? List.copyOf(skipper.getLanguages()) : null)
@@ -362,7 +347,7 @@ public class TransformCrew {
                 .tags(tags)
                 .cv(cv)
                 .galleryPhotos(galleryPhotos)
-                .user(TransformUser.toDto(skipper.getUser().orElse(null), options.getObject("user")))
+                .user(TransformUser.toDto(skipper.getUser(), options.getObject("user")))
                 .offer(TransformOffer.toDto(offer))
                 .build();
     }

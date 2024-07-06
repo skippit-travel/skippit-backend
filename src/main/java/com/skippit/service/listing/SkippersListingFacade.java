@@ -211,7 +211,7 @@ public class SkippersListingFacade {
 
             if (companyFromDB == null || Status.DRAFT.equals(companyFromDB.getStatus())) {
                 // If company status is DRAFT, save company details here
-                company = TransformCompanyDetails.fromDto(dto.getCompany(), crewOld.getUsers().stream().findFirst().orElse(null));
+                company = TransformCompanyDetails.fromDto(dto.getCompany(), crewOld.getUser());
                 company = companyDetailsService.save(company);
             }
             else if (Status.ACTIVE.equals(companyFromDB.getStatus())) {
@@ -387,12 +387,12 @@ public class SkippersListingFacade {
      * Deletes the crew associated with the given userId and skipperId.
      * This method marks the crew as deleted in the database by updating the status field to "DELETED".
      *
-     * @param userId    The ID of the user associated with the crew
      * @param skipperId The ID of the skipper to be deleted
+     * @param userId    The ID of the user associated with the crew
      * @return true if the crew was successfully deleted, false otherwise
      */
-    public boolean delete(Long userId, Long skipperId) {
-        return crewService.deleteCrew(userId, skipperId) > 0;
+    public boolean delete(Long skipperId, Long userId) {
+        return crewService.deleteCrew(skipperId, userId) > 0;
     }
 
 	/**
