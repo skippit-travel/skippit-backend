@@ -1,0 +1,127 @@
+package com.skippit.specifications.search;
+
+import com.skippit.model.area.Area;
+import com.skippit.model.area.AreaGroup;
+import com.skippit.model.availability.Availability;
+import com.skippit.model.availability.AvailabilityDate;
+import com.skippit.model.language.Language;
+import com.skippit.model.product.crew.Crew;
+import com.skippit.model.product.crew.CrewType;
+import com.skippit.model.qualification.LicenceType;
+import com.skippit.specifications.availability.AvailabilityDateSpecification;
+import com.skippit.specifications.availability.AvailabilitySpecification;
+import jakarta.persistence.criteria.*;
+import org.springframework.data.jpa.domain.Specification;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ *
+ * @author TnT
+ *
+ */
+public class SearchCrewSpecs {
+
+	/**
+	 * Private constructor to hide the public implicit one
+	 */
+	private SearchCrewSpecs() {}
+
+    public static Specification<Crew> id(Long id) {
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            return criteriaBuilder.equal(root.get("id"), id);
+        };
+    }
+
+	public static Specification<Crew> hasTypes(List<CrewType> types) {
+		return (root, query, criteriaBuilder) -> {
+			query.distinct(true);
+			Join<Crew, CrewType> join = root.join("types", JoinType.LEFT);
+			return join.in(types);
+		};
+	}
+
+	public static Specification<Crew> hasLicenceTypes(List<LicenceType> licenceTypes) {
+		return (root, query, criteriaBuilder) -> {
+			query.distinct(true);
+			Join<Crew, LicenceType> join = root.join("licenceTypes", JoinType.LEFT);
+			return join.in(licenceTypes);
+		};
+	}
+
+	public static Specification<Crew> speaks(List<String> langs) {
+		return (root, query, criteriaBuilder) -> {
+			query.distinct(true);
+			Join<Crew, Language> join = root.join("languages", JoinType.LEFT);
+			return join.<String>get("code").in(langs);
+		};
+	}
+
+	public static Specification<Crew> worksInAreaGroup(List<String> areas) {
+		return (root, query, criteriaBuilder) -> {
+			query.distinct(true);
+			Join<Crew, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
+			return areaGroupsJoin.<String>get("code").in(areas);
+		};
+	}
+
+	public static Specification<Crew> worksInArea(List<String> areas) {
+		return (root, query, criteriaBuilder) -> {
+			query.distinct(true);
+			Join<Crew, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
+			Join<Crew, Area> areasJoin = areaGroupsJoin.join("areas", JoinType.LEFT);
+			return areasJoin.<String>get("code").in(areas);
+		};
+	}
+
+	public static Specification<Crew> validateMinMaxDays(Integer daysCount) {
+		return (root, query, builder) -> AvailabilitySpecification
+                .validateMinMaxDays(root.get("availability"), daysCount)
+                .toPredicate(query.from(Availability.class), query, builder);
+	}
+
+    /**
+     * Find if availability_date exist for each date
+     *
+     * @param days List<LocalDate>
+     * @return Specification<Crew>
+     */
+    public static Specification<Crew> isAvailableForDates(List<LocalDate> days) {
+        return (root, query, builder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            for (LocalDate date : days) {
+                query.distinct(true);
+                var dateSubquery = query.subquery(Integer.class);
+                var dateRoot = dateSubquery.from(AvailabilityDate.class);
+                dateSubquery.select(builder.literal(1));
+                dateSubquery.where(
+                    builder.equal(dateRoot.get("availability").get("crew").get("id"), root.get("id")),
+                    builder.equal(dateRoot.get("date"), date)
+                );
+                predicates.add(builder.exists(dateSubquery));
+            }
+            return builder.and(predicates.toArray(Predicate[]::new));
+        };
+    }
+
+    /**
+     * Find if active bookings exist for each day
+     *
+     * @param days List<LocalDate>
+     * @return Specification<Crew>
+     */
+    public static Specification<Crew> hasNotBookingForDates(List<LocalDate> days) {
+        return (root, query, builder) -> {
+            Path<Long> crewIdPath = root.get("availability").get("crew").get("id");
+            List<Predicate> predicates = new ArrayList<>();
+            for ( LocalDate date : days) {
+                Subquery<Integer> bookingSubquery = AvailabilityDateSpecification.getBookingSubqueryForDate(crewIdPath, query, builder, date);
+                predicates.add(builder.not(builder.exists(bookingSubquery)));
+            }
+            return builder.and(predicates.toArray(Predicate[]::new));
+        };
+    }
+}

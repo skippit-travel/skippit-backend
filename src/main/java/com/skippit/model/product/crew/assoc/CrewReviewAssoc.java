@@ -1,0 +1,52 @@
+package com.skippit.model.product.crew.assoc;
+
+import com.skippit.model.product.crew.Crew;
+import com.skippit.model.review.Review;
+import lombok.*;
+
+import jakarta.persistence.*;
+import java.io.Serializable;
+
+/**
+ *
+ * @author TnT
+ *
+ */
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Entity
+@Table(name = "skp_crew_review_assoc", indexes = {
+    @Index(columnList = "crew_fk,review_fk", name = "crew_review_assoc_id_idx"),
+    @Index(columnList = "crew_fk", name = "crew_review_assoc_crew_fk_idx"),
+    @Index(columnList = "review_fk", name = "crew_review_assoc_review_fk_idx")
+})
+public class CrewReviewAssoc {
+
+	@EmbeddedId
+	private ID id;
+
+	@NonNull
+	@ManyToOne
+	@MapsId("crewFk")
+	@JoinColumn(name = "crew_fk")
+	private Crew crew;
+
+	@NonNull
+	@ManyToOne
+	@MapsId("reviewFk")
+	@JoinColumn(name = "review_fk")
+	private Review review;
+
+	@Data
+	@Embeddable
+	public static class ID implements Serializable {
+
+		@Column(name = "crew_fk")
+		private Long crewFk;
+
+		@Column(name = "review_fk")
+		private Long reviewFk;
+	}
+}

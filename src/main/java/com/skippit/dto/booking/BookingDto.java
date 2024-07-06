@@ -1,0 +1,59 @@
+package com.skippit.dto.booking;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.skippit.dto.UserDto;
+import com.skippit.dto.base.BaseModelDto;
+import com.skippit.dto.product.crew.CrewDto;
+import com.skippit.feature.messaging.ConversationDto;
+import com.skippit.model.book.BookStatus;
+import com.skippit.model.book.PaymentStatus;
+import com.skippit.model.general.Product;
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+/**
+ *
+ * @author TnT
+ *
+ */
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@SuperBuilder(toBuilder = true)
+@EqualsAndHashCode(callSuper = true)
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
+public class BookingDto extends BaseModelDto {
+
+	private UserDto user;
+    private Product product;
+	private BookStatus bookStatus;
+    private PaymentStatus paymentStatus;
+    private Boolean isHighSeason;
+	private LocalDateTime insertedAt;
+
+	@NotNull
+	private CrewDto crew;
+
+	@NotNull
+	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+	private LocalDate from;
+
+	@NotNull
+	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+	private LocalDate to;
+
+    @NotNull
+    private Integer guests;
+
+    private OfferDto offer;
+    private ConversationDto conversation;
+    private CancellationDto cancellation;
+}

@@ -1,0 +1,60 @@
+package com.skippit.model.availability;
+
+import com.skippit.model.base.BaseModel;
+import com.skippit.model.product.crew.Crew;
+import jakarta.persistence.*;
+import lombok.*;
+import lombok.experimental.SuperBuilder;
+
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * @author TnT
+ */
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@SuperBuilder(toBuilder = true)
+@Entity
+@Table(name = "skp_availability",
+    indexes = {
+        @Index(columnList = "id", name = "availability_id_idx"),
+        @Index(columnList = "crew_fk", name = "availability_crew_fk_idx")
+    })
+public class Availability extends BaseModel {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    @Column(name = "id", insertable = false, updatable = false)
+    protected Long id;
+
+	@Column(name = "min_days")
+	private Integer minDays;
+
+	@Column(name = "max_days")
+	private Integer maxDays;
+
+	@Column(name = "require_approval")
+	private Boolean requireApproval = Boolean.TRUE;
+
+	@OneToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "crew_fk")
+	@ToString.Exclude
+	@EqualsAndHashCode.Exclude
+	private Crew crew;
+
+    @OneToMany(cascade = { CascadeType.DETACH }, fetch = FetchType.LAZY, mappedBy = "availability")
+    private Set<AvailabilityDate> dates = new HashSet<>();
+
+    public List<AvailabilityDate> getDates() {
+        return dates
+                .stream()
+                // Sort dates in ascending order, by each period's min date
+                .sorted(Comparator.comparing(AvailabilityDate::getDate, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+    }
+}

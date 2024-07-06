@@ -1,0 +1,12 @@
+package com.skippit.nausys.dto;
+
+import lombok.Data;
+
+import java.util.List;
+
+@Data
+public class NAUSYS_RestSeasonList {
+    private String status;
+    private Integer errorCode;
+    private List<NAUSYS_RestSeason> seasons;
+}
