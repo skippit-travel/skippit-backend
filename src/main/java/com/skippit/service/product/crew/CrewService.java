@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -71,9 +72,14 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 	 */
 	public Page<CrewDto> search(SearchFilters searchFilters, PageFilters pageFilters, @Nullable String[] sort) {
 
-		Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
+        if (!DateUtils.isValidDateRange(searchFilters.getFrom(), searchFilters.getTo(), true)) {
+            return Page.empty();
+        }
 
-		List<LocalDate> days = DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo());
+		Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
+		List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)
+                ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
+                : Collections.singletonList(DateUtils.nowZoned("Europe/Athens"));
 		Specification<Crew> specs = Specification.where(BaseModelSpecs.isActive());
 		if ( !ListUtils.isEmpty(searchFilters.getTypes()) ) {
 			specs = specs.and(SearchCrewSpecs.hasTypes(searchFilters.getTypes()));
