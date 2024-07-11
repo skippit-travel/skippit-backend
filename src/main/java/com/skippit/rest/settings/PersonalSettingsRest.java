@@ -11,6 +11,8 @@ import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.user.UserFacade;
 import com.skippit.service.user.UserService;
 import com.skippit.transform.TransformUser;
+import com.skippit.validation.settings.EmailValidationGroup;
+import com.skippit.validation.settings.NameValidationGroup;
 import com.skippit.validation.settings.PasswordChangeValidationGroup;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -80,7 +82,11 @@ public class PersonalSettingsRest {
 	 * @return The response
 	 */
 	@PutMapping("/name")
-	public ResponseEntity<AuthenticationResponse> name(@CurrentUser AuthUser user, @RequestBody SettingsDto dto, HttpServletResponse response) {
+	public ResponseEntity<AuthenticationResponse> name(
+            @CurrentUser AuthUser user,
+            @RequestBody @Validated(NameValidationGroup.class) SettingsDto dto,
+            HttpServletResponse response
+    ) {
         userFacade.updateName(user.getId(), dto.getFirstName(), dto.getLastName());
         return authenticationService.generateJWTResponse(response, user, Arrays.asList("token", "idtoken"));
 	}
@@ -94,8 +100,11 @@ public class PersonalSettingsRest {
 	 * @return The response
 	 */
 	@PutMapping("/email")
-	public ResponseEntity<AuthenticationResponse> email(@CurrentUser AuthUser user, @RequestBody SettingsDto dto, HttpServletResponse response) {
-
+	public ResponseEntity<AuthenticationResponse> email(
+            @CurrentUser AuthUser user,
+            @RequestBody @Validated(EmailValidationGroup.class) SettingsDto dto,
+            HttpServletResponse response
+    ) {
 		// If user with email already exists and is different from logged-in user,
 		// then this is a conflict
 		boolean hasConflict = userService.findByEmail(dto.getEmail())

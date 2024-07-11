@@ -1,10 +1,15 @@
 package com.skippit.dto;
 
+import com.skippit.validation.settings.EmailValidationGroup;
+import com.skippit.validation.settings.NameValidationGroup;
 import com.skippit.validation.settings.PasswordChangeValidationGroup;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 import org.hibernate.validator.constraints.Length;
 
-import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 
 /**
@@ -12,8 +17,17 @@ import java.time.LocalDate;
  */
 @Data
 public class SettingsDto {
+
+    @NotEmpty(message = "error.email.empty", groups = EmailValidationGroup.class)
+    @Email(groups = EmailValidationGroup.class)
 	private String email;
+
+    @Size(min = 2, message = "min", groups = NameValidationGroup.class)
+    @NotEmpty(message = "null", groups = NameValidationGroup.class)
 	private String firstName;
+
+    @Size(min = 2, message = "min", groups = NameValidationGroup.class)
+    @NotEmpty(message = "null", groups = NameValidationGroup.class)
 	private String lastName;
 
 	@NotNull(message = "error.passwd.length", groups = { PasswordChangeValidationGroup.class })
