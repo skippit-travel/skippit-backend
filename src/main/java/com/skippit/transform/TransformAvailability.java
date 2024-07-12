@@ -4,12 +4,10 @@ import com.skippit.dto.availability.AvailabilityDto;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.crew.Crew;
-import org.thymeleaf.util.StringUtils;
+import com.skippit.utils.DateUtils;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.HashSet;
-import java.util.TimeZone;
 import java.util.stream.Collectors;
 
 /**
@@ -24,6 +22,12 @@ public class TransformAvailability {
 	 */
 	private TransformAvailability() {}
 
+    /**
+     * Retrieves an Availability object with default values based on the provided Crew.
+     *
+     * @param crew the Crew object
+     * @return Availability
+     */
     public static Availability get(Crew crew) {
         return Availability.builder()
                 .status(Status.AVAILABLE)
@@ -57,6 +61,18 @@ public class TransformAvailability {
 		return ent;
 	}
 
+    /**
+     * Copy options from AvailabilityDto to Availability object.
+     *
+     * @param availability The Availability object to copy options to
+     * @param dto The AvailabilityDto object to copy options from
+     */
+    public static void copyOptionsFromDto(Availability availability, AvailabilityDto dto) {
+        availability.setMinDays(dto.getMinDays());
+        availability.setMaxDays(dto.getMaxDays());
+        availability.setRequireApproval(dto.getRequireApproval());
+    }
+
 	/**
 	 * Transform Availability to AvailabilityDto
 	 *
@@ -71,11 +87,7 @@ public class TransformAvailability {
 		dto.setMaxDays(ent.getMaxDays());
 		dto.setRequireApproval(ent.getRequireApproval());
         if (includeDates) {
-            LocalDate now = LocalDate.now(
-                StringUtils.isEmpty(timezone)
-                    ? TimeZone.getDefault().toZoneId()
-                    : ZoneId.of(timezone)
-            );
+            LocalDate now = DateUtils.nowZoned(timezone);
             dto.setDates(
                 ent.getDates()
                     .stream()
@@ -86,28 +98,4 @@ public class TransformAvailability {
         }
 		return dto;
 	}
-
-    /**
-     * Copy AvailabilityDto to Availability
-     *
-     * @param availability Availability
-     * @param dto AvailabilityDto
-     */
-    public static void copyFromDto(Availability availability, AvailabilityDto dto) {
-        availability.setMinDays(dto.getMinDays());
-        availability.setMaxDays(dto.getMaxDays());
-        availability.setRequireApproval(dto.getRequireApproval());
-        availability.setDates(
-                dto.getDates()
-                        .stream()
-                        .map(TransformAvailabilityDate::fromDto)
-                        .collect(Collectors.toSet())
-        );
-    }
-
-    public static void copyOptionsFromDto(Availability availability, AvailabilityDto dto) {
-        availability.setMinDays(dto.getMinDays());
-        availability.setMaxDays(dto.getMaxDays());
-        availability.setRequireApproval(dto.getRequireApproval());
-    }
 }

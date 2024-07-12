@@ -5,17 +5,15 @@ import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.repository.availability.AvailabilityDateRepository;
 import com.skippit.repository.availability.AvailabilityRepository;
 import com.skippit.service.AbstractService;
+import com.skippit.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
-import org.thymeleaf.util.StringUtils;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
-import java.util.TimeZone;
 
 /**
  *
@@ -61,11 +59,7 @@ public class AvailabilityService extends AbstractService<Availability, Availabil
     }
 
     public void deleteFutureDatesByCrew(Long crewId, String timezone) {
-        LocalDate now = LocalDate.now(
-            StringUtils.isEmpty(timezone)
-                ? TimeZone.getDefault().toZoneId()
-                : ZoneId.of(timezone)
-        );
+        LocalDate now = DateUtils.nowZoned(timezone);
         availabilityDateRepository.deleteAllByAvailabilityCrewIdAndDateGreaterThanEqual(crewId, now);
     }
 }

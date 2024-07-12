@@ -1,7 +1,7 @@
 package com.skippit.rest.bookings;
 
-import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.booking.BookingDto;
+import com.skippit.dto.filters.PageFilters;
 import com.skippit.model.book.Booking;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
@@ -47,13 +47,12 @@ public class BusinessBookingsRest {
             @CurrentUser AuthUser user,
             PageFilters pageFilters,
             String quickFilter,
-            @RequestParam(defaultValue = "insertedAt:DESC") String[] sort,
-            @RequestHeader(value = "Timezone", required = false) String timezone
+            @RequestParam(defaultValue = "insertedAt:DESC") String[] sort
     ) {
         if (!RestUtils.isBusiness(user)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-		Page<BookingDto> orders = bookingService.findForUser(user.getId(), pageFilters, quickFilter, sort, timezone);
+		Page<BookingDto> orders = bookingService.findForUser(user.getId(), pageFilters, quickFilter, sort);
 		return ResponseEntity.ok(orders);
 	}
 

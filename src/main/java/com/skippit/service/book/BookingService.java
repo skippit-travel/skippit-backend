@@ -8,6 +8,7 @@ import com.skippit.repository.book.BookingRepository;
 import com.skippit.service.AbstractService;
 import com.skippit.specifications.BookingsSpecs;
 import com.skippit.transform.booking.TransformBooking;
+import com.skippit.utils.ActiveTimezones;
 import com.skippit.utils.DateUtils;
 import com.skippit.utils.RepositoryUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,13 +51,17 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return getRepo().findAllByUserId(userId, pageable);
     }
 
-	/**
-	 * Find all orders for a crew
-	 * @param userId Long
-	 * @return List<Booking>
-	 */
-	public Page<BookingDto> findForUser(Long userId, PageFilters pageFilters, String quickFilter, @Nullable String[] sort, String timezone) {
-        LocalDate now = DateUtils.nowZoned(timezone);
+    /**
+     * Finds bookings for a specific user based on filters and sorting options.
+     *
+     * @param userId        The ID of the user to find bookings for
+     * @param pageFilters   The filters to apply for pagination (page number, page size)
+     * @param quickFilter   The quick filter to apply for bookings (options: "pending", "current", "upcoming")
+     * @param sort          The sorting options for the bookings (format: "field:direction")
+     * @return List<Booking>
+     */
+	public Page<BookingDto> findForUser(Long userId, PageFilters pageFilters, String quickFilter, @Nullable String[] sort) {
+        LocalDate now = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
         Specification<Booking> specs = Specification.where(BookingsSpecs.forCrewUser(userId));
         if ("pending".equals(quickFilter)) {
             specs = specs.and(BookingsSpecs.pendingApproval(now));

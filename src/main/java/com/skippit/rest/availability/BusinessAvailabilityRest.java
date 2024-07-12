@@ -11,6 +11,7 @@ import com.skippit.service.availability.AvailabilityService;
 import com.skippit.service.product.crew.CrewService;
 import com.skippit.transform.TransformAvailability;
 import com.skippit.transform.TransformAvailabilityDate;
+import com.skippit.utils.ActiveTimezones;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -53,14 +54,10 @@ public class BusinessAvailabilityRest {
 	 * @return AvailabilityDto
 	 */
 	@GetMapping
-	public ResponseEntity<AvailabilityDto> get(
-            @CurrentUser AuthUser user,
-            @PathVariable Long crewId,
-            @RequestHeader(value = "Timezone", required = false) String timezone
-    ) {
+	public ResponseEntity<AvailabilityDto> get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
 		return crewService.findByUserAndCrew(user.getId(), crewId)
             .map(Crew::getAvailability)
-            .map(availability -> TransformAvailability.toDto(availability, true, timezone))
+            .map(availability -> TransformAvailability.toDto(availability, true, ActiveTimezones.EUROPE_ATHENS))
             .map(ResponseEntity::ok)
             .orElseGet(() -> ResponseEntity.notFound().build());
 	}
@@ -132,18 +129,21 @@ public class BusinessAvailabilityRest {
         );
     }
 
+    /**
+     * Deletes future availability dates for a crew and returns a response entity with no content.
+     *
+     * @param user The logged-in user.
+     * @param crewId The ID of the crew.
+     * @return ResponseEntity<Void>
+     */
     @DeleteMapping
-    public ResponseEntity<Void> delete(
-            @CurrentUser AuthUser user,
-            @PathVariable Long crewId,
-            @RequestHeader(value = "Timezone", required = false) String timezone
-    ) {
+    public ResponseEntity<Void> delete(@CurrentUser AuthUser user, @PathVariable Long crewId) {
         var crew = crewService.findByUserAndCrew(user.getId(), crewId).orElse(null);
         if (crew == null) {
             return ResponseEntity.notFound().build();
         }
 
-        availabilityService.deleteFutureDatesByCrew(crew.getId(), timezone);
+        availabilityService.deleteFutureDatesByCrew(crew.getId(), ActiveTimezones.EUROPE_ATHENS);
         return ResponseEntity.ok().build();
     }
 }

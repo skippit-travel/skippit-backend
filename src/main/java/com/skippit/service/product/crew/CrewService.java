@@ -13,6 +13,7 @@ import com.skippit.specifications.base.BaseModelSpecs;
 import com.skippit.specifications.search.SearchCrewSpecs;
 import com.skippit.transform.TransformOptions;
 import com.skippit.transform.product.crew.TransformCrew;
+import com.skippit.utils.ActiveTimezones;
 import com.skippit.utils.DateUtils;
 import com.skippit.utils.ListUtils;
 import com.skippit.utils.RepositoryUtils;
@@ -79,7 +80,7 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 		Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
 		List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)
                 ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
-                : Collections.singletonList(DateUtils.nowZoned("Europe/Athens"));
+                : Collections.singletonList(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS));
 		Specification<Crew> specs = Specification.where(BaseModelSpecs.isActive());
 		if ( !ListUtils.isEmpty(searchFilters.getTypes()) ) {
 			specs = specs.and(SearchCrewSpecs.hasTypes(searchFilters.getTypes()));
