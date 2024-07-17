@@ -62,7 +62,7 @@ public class CrewListingDto extends BaseModelDto {
 	@NotNull(message = "null", groups = { CrewCreateStep1Validation.class, CrewEditPhoneValidation.class })
 	private PhoneDto phone = new PhoneDto();
 
-	@IsAdult(message = "not.adult", groups = { CrewCreateStep1Validation.class, CrewEditBirthdateValidation.class })
+	@IsAdult(groups = { CrewCreateStep1Validation.class, CrewEditBirthdateValidation.class })
 	private LocalDate birthday;
 
 	@NotEmpty(message = "null", groups = { CrewCreateStep3Validation.class })
