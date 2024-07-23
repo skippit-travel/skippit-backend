@@ -56,15 +56,12 @@ public class CrewRest {
         var options = TransformOptions.of(TransformCrew.SKIPPER_PROFILE);
         var skipper = TransformCrew.toDto(crew, completedTrips, options);
 
-		if ( Status.ACTIVE.equals(crew.getStatus()) ) {
+		if (crew.anyStatus(Status.ACTIVE)) {
 			return ResponseEntity.ok(skipper);
 		}
 
 		var isOwner = crewService.isOwner(user, id);
-		if (
-				isOwner &&
-				(Status.PENDING.equals(crew.getStatus()) || Status.DRAFT.equals(crew.getStatus()))
-		) {
+		if (isOwner && crew.anyStatus(Status.PENDING, Status.DRAFT, Status.HIDDEN)) {
 			return ResponseEntity.ok(skipper);
 		}
 

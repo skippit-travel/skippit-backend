@@ -15,6 +15,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 
 /**
  * Base class for every model.
@@ -61,4 +62,15 @@ public abstract class BaseModel implements Serializable {
 //    protected User updatedBy;
 
     public abstract Long getId();
+
+    /**
+     * Determines if the status of the model matches any of the given Status values.
+     *
+     * @param statuses The Status values to check for a match
+     * @return boolean
+     */
+    public boolean anyStatus(Status ...statuses) {
+        if (statuses == null) return false;
+        return Arrays.asList(statuses).contains(this.status);
+    }
 }
