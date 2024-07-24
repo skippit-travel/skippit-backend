@@ -76,20 +76,23 @@ public class TransformAvailability {
 	/**
 	 * Transform Availability to AvailabilityDto
 	 *
-	 * @param ent The entity to be transformed
+	 * @param availability The entity to be transformed
 	 * @return The transformed DTO
 	 */
-	public static AvailabilityDto toDto(Availability ent, boolean includeDates, String timezone) {
-		if ( ent == null ) return null;
-		AvailabilityDto dto = new AvailabilityDto();
-		dto.setId(ent.getId());
-		dto.setMinDays(ent.getMinDays());
-		dto.setMaxDays(ent.getMaxDays());
-		dto.setRequireApproval(ent.getRequireApproval());
+	public static AvailabilityDto toDto(Availability availability, boolean includeDates, String timezone) {
+        var toBeTransformed = availability != null ? availability : new Availability();
+
+        AvailabilityDto dto = AvailabilityDto.builder()
+                .id(toBeTransformed.getId())
+                .minDays(toBeTransformed.getMinDays())
+                .maxDays(toBeTransformed.getMaxDays())
+                .requireApproval(toBeTransformed.getRequireApproval())
+                .build();
+
         if (includeDates) {
             LocalDate now = DateUtils.nowZoned(timezone);
             dto.setDates(
-                ent.getDates()
+                toBeTransformed.getDates()
                     .stream()
                     .filter(date -> !date.getDate().isBefore(now))
                     .map(TransformAvailabilityDate::toDto)

@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 /**
  *
@@ -55,11 +56,15 @@ public class BusinessAvailabilityRest {
 	 */
 	@GetMapping
 	public ResponseEntity<AvailabilityDto> get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
-		return crewService.findByUserAndCrew(user.getId(), crewId)
-            .map(Crew::getAvailability)
-            .map(availability -> TransformAvailability.toDto(availability, true, ActiveTimezones.EUROPE_ATHENS))
-            .map(ResponseEntity::ok)
-            .orElseGet(() -> ResponseEntity.notFound().build());
+        var crew = crewService.findByUserAndCrew(user.getId(), crewId);
+        if (crew.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        var availability = crew.map(Crew::getAvailability)
+                .orElse(new Availability());
+
+        return ResponseEntity.ok(TransformAvailability.toDto(availability, true, ActiveTimezones.EUROPE_ATHENS));
 	}
 
     /**
@@ -76,10 +81,8 @@ public class BusinessAvailabilityRest {
             return ResponseEntity.notFound().build();
         }
 
-        Availability availability = crew.getAvailability();
-        if (availability == null) {
-            availability = availabilityService.save(TransformAvailability.get(crew));
-        }
+        Availability availability = Optional.ofNullable(crew.getAvailability())
+                .orElse(availabilityService.save(TransformAvailability.get(crew)));
 
         TransformAvailability.copyOptionsFromDto(availability, dto);
         availability = availabilityService.save(availability);

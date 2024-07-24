@@ -1,17 +1,14 @@
 package com.skippit.service.register;
 
 import com.skippit.dto.auth.RegisterDto;
-import com.skippit.model.product.crew.Crew;
 import com.skippit.model.base.Status;
 import com.skippit.model.role.Role;
 import com.skippit.model.user.AuthProvider;
 import com.skippit.model.user.User;
 import com.skippit.model.user.UserDetails;
-import com.skippit.service.product.crew.CrewService;
 import com.skippit.service.role.RoleService;
 import com.skippit.service.user.UserDetailsService;
 import com.skippit.service.user.UserService;
-import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.utils.AuthUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -35,7 +32,6 @@ public class RegisterService {
 
     private final RoleService roleService;
     private final UserService userService;
-    private final CrewService crewService;
     private final PasswordEncoder passwordEncoder;
     private final UserDetailsService userDetailsService;
 
@@ -44,20 +40,17 @@ public class RegisterService {
      *
      * @param roleService RoleService
      * @param userService UserService
-     * @param crewService CrewService
      * @param passwordEncoder PasswordEncoder
      * @param userDetailsService UserDetailsService
      */
     public RegisterService(
             RoleService roleService,
             UserService userService,
-            CrewService crewService,
             PasswordEncoder passwordEncoder,
             UserDetailsService userDetailsService
     ) {
         this.roleService = roleService;
         this.userService = userService;
-        this.crewService = crewService;
         this.passwordEncoder = passwordEncoder;
         this.userDetailsService = userDetailsService;
     }
@@ -129,30 +122,5 @@ public class RegisterService {
         user = userService.save(user);
 
         return user;
-    }
-
-    /**
-     * Create Profile for user
-     *
-     * @param userId User to create business profile for
-     * @return Newly created business profile
-     */
-    public Crew createCrewForUser(Long userId) {
-        // Add new role Business to user
-        var user = userService.findOne(userId);
-        if (
-            user.getRoles()
-                .stream()
-                .map(Role::getCode)
-                .noneMatch(Role.BUSINESS::equals)
-        ) {
-            var businessRole = roleService.findOneByCode(Role.BUSINESS);
-            user.getRoles().add(businessRole);
-            user = userService.save(user);
-        }
-
-        // Create the new Business crew for user
-        Crew crew = TransformCrew.getNew(user);
-        return crewService.save(crew);
     }
 }

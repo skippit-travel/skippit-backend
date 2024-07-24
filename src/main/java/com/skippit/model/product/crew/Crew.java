@@ -163,18 +163,24 @@ public class Crew extends BaseModel {
 		return user.getName(getFullName);
 	}
 
+    /**
+     * Creates a deep copy of the current Crew object by creating a new instance of CrewBuilder
+     * and setting all the properties of the current Crew object to the new instance.
+     *
+     * @return Crew
+     */
     public Crew copy() {
         return this.toBuilder()
-                .types(this.getTypes())
-                .licenceTypes(this.getLicenceTypes())
-                .qualifications(this.getQualifications())
-                .files(this.getFiles())
-                .languages(this.getLanguages())
-                .areaGroups(this.getAreaGroups())
-                .tags(this.getTags())
-                .availability(this.getAvailability())
-                .company(this.getCompany())
-                .user(this.getUser())
+                .types(this.types)
+                .licenceTypes(this.licenceTypes)
+                .qualifications(this.qualifications)
+                .files(this.files)
+                .languages(this.languages)
+                .areaGroups(this.areaGroups)
+                .tags(this.tags)
+                .availability(this.availability)
+                .company(this.company)
+                .user(this.user)
                 .build();
     }
 }

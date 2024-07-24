@@ -16,12 +16,13 @@ import com.skippit.model.product.crew.Crew;
 import com.skippit.model.product.crew.CrewStep;
 import com.skippit.model.product.crew.assoc.CrewQualificationAssoc;
 import com.skippit.model.settings.CompanyDetails;
+import com.skippit.service.availability.AvailabilityService;
 import com.skippit.service.file.UploadFacade;
 import com.skippit.service.product.ProductFacade;
 import com.skippit.service.product.crew.CrewService;
-import com.skippit.service.register.RegisterService;
 import com.skippit.service.settings.CompanyDetailsService;
 import com.skippit.service.user.UserFacade;
+import com.skippit.transform.TransformAvailability;
 import com.skippit.transform.TransformPhone;
 import com.skippit.transform.area.TransformAreaGroup;
 import com.skippit.transform.general.TransformTag;
@@ -58,7 +59,7 @@ public class SkippersListingFacade {
 	private final CrewService crewService;
     private final UploadFacade uploadFacade;
     private final ProductFacade productFacade;
-	private final RegisterService registerService;
+    private final AvailabilityService availabilityService;
     private final CompanyDetailsService companyDetailsService;
 
     /**
@@ -69,7 +70,7 @@ public class SkippersListingFacade {
      * @param crewService CrewService
      * @param uploadFacade UploadFacade
      * @param productFacade ProductFacade
-     * @param registerService RegisterService
+     * @param availabilityService AvailabilityService
      * @param companyDetailsService CompanyDetailService
      */
 	@Autowired
@@ -79,7 +80,7 @@ public class SkippersListingFacade {
 			CrewService crewService,
             UploadFacade uploadFacade,
             ProductFacade productFacade,
-			RegisterService registerService,
+            AvailabilityService availabilityService,
             CompanyDetailsService companyDetailsService
 	) {
 		this.validator = validator;
@@ -87,7 +88,7 @@ public class SkippersListingFacade {
 		this.crewService = crewService;
         this.uploadFacade = uploadFacade;
         this.productFacade = productFacade;
-		this.registerService = registerService;
+        this.availabilityService = availabilityService;
         this.companyDetailsService = companyDetailsService;
 	}
 
@@ -173,13 +174,22 @@ public class SkippersListingFacade {
 
     /**
      * Create a new draft crew
+     * (Currently, only if there are no other listings for user. We don't support multiple listings yet.)
      *
      * @param userId User id
      * @return Crew
      */
     public Optional<Crew> createDraft(Long userId) {
-        if (productFacade.hasListings(userId)) return Optional.empty();
-        return Optional.of(registerService.createCrewForUser(userId));
+        if (productFacade.hasListings(userId)) {
+            return Optional.empty();
+        }
+        return userFacade.convertToBusiness(userId)
+            .map(TransformCrew::getNew)
+            .map(crewService::save)
+            .map(skipper -> {
+                skipper.setAvailability(availabilityService.save(TransformAvailability.get(skipper)));
+                return skipper;
+            });
     }
 
 	/**
