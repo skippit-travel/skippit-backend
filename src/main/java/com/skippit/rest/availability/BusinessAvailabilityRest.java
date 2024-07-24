@@ -97,7 +97,7 @@ public class BusinessAvailabilityRest {
      * @param endDate LocalDate
      * @param amount Integer
      * @param discount Integer
-     * @return Void
+     * @return List<AvailabilityDateDto>
      */
     @PostMapping("/dates")
     public ResponseEntity<List<AvailabilityDateDto>> post(
@@ -108,6 +108,10 @@ public class BusinessAvailabilityRest {
             @RequestParam Integer amount,
             @RequestParam(required = false) Integer discount
     ) {
+
+        if (amount <= 0) {
+            return ResponseEntity.badRequest().build();
+        }
 
         var crew = crewService.findByUserAndCrew(user.getId(), crewId).orElse(null);
         if (crew == null) {

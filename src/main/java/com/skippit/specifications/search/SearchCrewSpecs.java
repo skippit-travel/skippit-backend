@@ -99,7 +99,8 @@ public class SearchCrewSpecs {
                 dateSubquery.select(builder.literal(1));
                 dateSubquery.where(
                     builder.equal(dateRoot.get("availability").get("crew").get("id"), root.get("id")),
-                    builder.equal(dateRoot.get("date"), date)
+                    builder.equal(dateRoot.get("date"), date),
+                    builder.greaterThan(dateRoot.get("amount"), 0)
                 );
                 predicates.add(builder.exists(dateSubquery));
             }
