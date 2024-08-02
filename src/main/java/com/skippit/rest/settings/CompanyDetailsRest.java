@@ -27,7 +27,7 @@ import java.util.List;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/settings/companies")
+@RequestMapping(value = "${skippit.rest.api-url}/companies")
 public class CompanyDetailsRest {
 
     private final SkippersListingFacade skippersListingFacade;
