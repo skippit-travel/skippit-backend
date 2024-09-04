@@ -271,10 +271,16 @@ public class SkippersListingFacade {
         ObjectNode errors = validate(values);
         if (!errors.isEmpty()) return errors;
 
+        // If company is draft, update status to active
+        CompanyDetails company = crew.getCompany();
+        if (company != null && Status.DRAFT.equals(company.getStatus())) {
+            company.setStatus(Status.ACTIVE);
+            companyDetailsService.save(company);
+        }
+
+        // Upload the identification photo
         MediaMetadata frontMediaMeta = mapper.readValue(frontMeta, MediaMetadata.class);
         MediaMetadata backMediaMeta = mapper.readValue(backMeta, MediaMetadata.class);
-
-        // Upload the qualification photo
         SkippitFile frontSkippitFile = uploadFacade.upload(crewId, UploadType.IDENTITY_CARD, frontFile, frontMediaMeta);
         SkippitFile backSkippitFile = uploadFacade.upload(crewId, UploadType.IDENTITY_CARD, backFile, backMediaMeta);
 
