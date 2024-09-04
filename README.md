@@ -57,7 +57,7 @@ You can run the provided docker postgres.
 
 Change to directory `dev_setup` and run:
 ```bash
-docker compose up -d
+docker compose --env-file .env.local up -d
 ```
 
 This will initialize all needed common vocabularies/terminologies, as well as create users for
