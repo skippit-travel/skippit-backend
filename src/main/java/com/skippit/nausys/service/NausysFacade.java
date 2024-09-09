@@ -258,12 +258,6 @@ public class NausysFacade {
                 .map(NAUSYS_RestEquipmentList::getEquipment)
                 .stream()
                 .flatMap(Collection::stream)
-                .map(eq -> {
-                    if (eq.getId().equals(1411503L)) {
-                        logger.info("Found the equipment: 1411503");
-                    }
-                    return eq;
-                })
                 .map(TransformEquipment::fromNausys)
                 .toList();
 
