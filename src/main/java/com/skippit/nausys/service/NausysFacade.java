@@ -258,8 +258,16 @@ public class NausysFacade {
                 .map(NAUSYS_RestEquipmentList::getEquipment)
                 .stream()
                 .flatMap(Collection::stream)
+                .map(eq -> {
+                    if (eq.getId().equals(1411503L)) {
+                        logger.info("Found the equipment: 1411503");
+                    }
+                    return eq;
+                })
                 .map(TransformEquipment::fromNausys)
                 .toList();
+
+
 
         equipmentService.saveEquipment(equipment);
         logger.info("Finished equipment sync");
@@ -331,6 +339,7 @@ public class NausysFacade {
                             .stream()
                             .flatMap(yacht ->
                                     yacht.getStandardYachtEquipment().stream()
+                                            .filter(equipment -> !equipment.getEquipmentId().equals(1411503L))
                                             .map(equipment -> TransformEquipment.fromNausys(yacht.getId(), equipment))
                             )
                             .toList();
