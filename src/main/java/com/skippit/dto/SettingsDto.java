@@ -1,8 +1,8 @@
 package com.skippit.dto;
 
-import com.skippit.validation.settings.EmailValidationGroup;
-import com.skippit.validation.settings.NameValidationGroup;
-import com.skippit.validation.settings.PasswordChangeValidationGroup;
+import com.skippit.validation.groups.settings.EmailValidationGroup;
+import com.skippit.validation.groups.settings.NameValidationGroup;
+import com.skippit.validation.groups.settings.PasswordChangeValidationGroup;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;

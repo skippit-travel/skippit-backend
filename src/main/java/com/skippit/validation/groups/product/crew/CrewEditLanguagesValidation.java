@@ -1,4 +1,4 @@
-package com.skippit.validation.product.crew;
+package com.skippit.validation.groups.product.crew;
 
 /**
  * @author TnT

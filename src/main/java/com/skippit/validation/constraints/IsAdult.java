@@ -1,4 +1,4 @@
-package com.skippit.validation.email;
+package com.skippit.validation.constraints;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
@@ -10,11 +10,11 @@ import java.lang.annotation.Target;
 /**
  * @author TnT
  */
-@Target({ElementType.METHOD, ElementType.FIELD})
+@Target({ElementType.METHOD, ElementType.FIELD, ElementType.ANNOTATION_TYPE, ElementType.CONSTRUCTOR, ElementType.PARAMETER, ElementType.TYPE_USE})
 @Retention(RetentionPolicy.RUNTIME)
-@Constraint(validatedBy = com.skippit.validation.email.HasDefaultLocaleImpl.class)
-public @interface HasDefaultLocale {
-	String message() default "email.translations.default.locale.null";
+@Constraint(validatedBy = IsAdultImpl.class)
+public @interface IsAdult {
+	String message() default "not.adult";
 	Class<?>[] groups() default {};
 	Class<? extends Payload>[] payload() default {};
 }

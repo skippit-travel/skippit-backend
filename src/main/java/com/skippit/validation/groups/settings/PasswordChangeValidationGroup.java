@@ -1,4 +1,4 @@
-package com.skippit.validation.settings;
+package com.skippit.validation.groups.settings;
 
 /**
  * @author TnT

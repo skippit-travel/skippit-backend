@@ -5,7 +5,7 @@
 
     <groupId>com.tnt</groupId>
     <artifactId>skippit</artifactId>
-    <version>0.6.2-alpha15</version>
+    <version>0.6.2-alpha16</version>
     <packaging>jar</packaging>
 
     <name>skippit-backend</name>
@@ -24,6 +24,7 @@
         <scribejava-apis.version>8.3.3</scribejava-apis.version>
         <commons-validator.version>1.9.0</commons-validator.version>
         <hibernate-enhance-maven-plugin.version>6.5.2.Final</hibernate-enhance-maven-plugin.version>
+        <google-libphonenumber.version>8.13.45</google-libphonenumber.version>
     </properties>
 
     <parent>
@@ -102,6 +103,11 @@
 
         <!-- Third Parties -->
         <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
@@ -129,12 +135,6 @@
         <dependency>
             <groupId>com.fasterxml.jackson.datatype</groupId>
             <artifactId>jackson-datatype-hibernate5-jakarta</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <optional>true</optional>
         </dependency>
 
         <!-- https://mvnrepository.com/artifact/net.coobird/thumbnailator -->
@@ -166,6 +166,14 @@
             <artifactId>commons-validator</artifactId>
             <version>${commons-validator.version}</version>
         </dependency>
+
+        <!-- https://mvnrepository.com/artifact/com.googlecode.libphonenumber/libphonenumber -->
+        <dependency>
+            <groupId>com.googlecode.libphonenumber</groupId>
+            <artifactId>libphonenumber</artifactId>
+            <version>${google-libphonenumber.version}</version>
+        </dependency>
+
 
         <!-- Test Dependencies -->
         <dependency>

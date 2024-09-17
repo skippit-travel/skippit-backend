@@ -4,7 +4,7 @@ import com.skippit.dto.product.crew.CrewListingDto;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.listing.SkippersListingFacade;
-import com.skippit.validation.product.crew.*;
+import com.skippit.validation.groups.product.crew.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;

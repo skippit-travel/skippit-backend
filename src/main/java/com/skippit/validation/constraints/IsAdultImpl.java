@@ -1,4 +1,4 @@
-package com.skippit.validation.age;
+package com.skippit.validation.constraints;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
@@ -9,9 +9,6 @@ import java.time.Period;
  * @author TnT
  */
 class IsAdultImpl implements ConstraintValidator<IsAdult, LocalDate> {
-
-    @Override
-    public void initialize(IsAdult constraintAnnotation) {}
 
     @Override
     public boolean isValid(LocalDate dob, ConstraintValidatorContext context) {

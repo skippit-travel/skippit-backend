@@ -1,4 +1,4 @@
-package com.skippit.validation.iban;
+package com.skippit.validation.constraints;
 
 import org.apache.commons.validator.routines.IBANValidator;
 import org.apache.commons.validator.routines.checkdigit.IBANCheckDigit;
@@ -8,11 +8,6 @@ import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
 public class IbanValidationImpl implements ConstraintValidator<IbanValidation, String> {
-
-    @Override
-    public void initialize(IbanValidation constraintAnnotation) {
-        // Nothing special to initialize
-    }
 
     @Override
     public boolean isValid(String value, ConstraintValidatorContext context) {

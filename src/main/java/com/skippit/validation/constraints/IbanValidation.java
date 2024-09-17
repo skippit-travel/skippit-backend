@@ -1,4 +1,4 @@
-package com.skippit.validation.iban;
+package com.skippit.validation.constraints;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;

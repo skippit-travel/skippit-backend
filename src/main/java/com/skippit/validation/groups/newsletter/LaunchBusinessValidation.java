@@ -1,4 +1,4 @@
-package com.skippit.validation.newsletter;
+package com.skippit.validation.groups.newsletter;
 
 /**
  * @author TnT

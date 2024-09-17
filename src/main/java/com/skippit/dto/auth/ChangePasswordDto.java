@@ -1,7 +1,7 @@
 package com.skippit.dto.auth;
 
-import com.skippit.validation.settings.PasswordChangeValidationGroup;
-import com.skippit.validation.settings.PasswordForgotValidationGroup;
+import com.skippit.validation.groups.settings.PasswordChangeValidationGroup;
+import com.skippit.validation.groups.settings.PasswordForgotValidationGroup;
 import lombok.Data;
 import org.hibernate.validator.constraints.Length;
 

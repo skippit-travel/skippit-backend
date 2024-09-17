@@ -30,7 +30,7 @@ import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.transform.product.crew.TransformQualification;
 import com.skippit.transform.settings.TransformCompanyDetails;
 import com.skippit.utils.ListUtils;
-import com.skippit.validation.product.crew.*;
+import com.skippit.validation.groups.product.crew.*;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

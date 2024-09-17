@@ -4,7 +4,7 @@ import com.skippit.dto.auth.ChangePasswordDto;
 import com.skippit.model.user.User;
 import com.skippit.service.email.EmailFacade;
 import com.skippit.service.user.UserService;
-import com.skippit.validation.settings.PasswordForgotValidationGroup;
+import com.skippit.validation.groups.settings.PasswordForgotValidationGroup;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

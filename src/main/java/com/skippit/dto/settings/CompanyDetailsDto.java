@@ -5,7 +5,8 @@ import com.skippit.dto.area.CountryDto;
 import com.skippit.dto.base.BaseModelDto;
 import com.skippit.dto.file.FileDto;
 import com.skippit.dto.product.crew.PhoneDto;
-import com.skippit.validation.product.crew.CrewCreateStep4Validation;
+import com.skippit.validation.constraints.IsPhoneValid;
+import com.skippit.validation.groups.product.crew.CrewCreateStep4Validation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -51,7 +52,7 @@ public class CompanyDetailsDto extends BaseModelDto {
     private String address2;
 
     @Valid
-    @NotNull(message = "null", groups = { CrewCreateStep4Validation.class })
+    @IsPhoneValid(groups = { CrewCreateStep4Validation.class })
     private PhoneDto phone;
 
     @NotEmpty(message = "null", groups = { CrewCreateStep4Validation.class })

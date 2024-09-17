@@ -3,7 +3,7 @@ package com.skippit.dto.email;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.dto.base.BaseModelDto;
 import com.skippit.model.email.EmailEvent;
-import com.skippit.validation.email.HasDefaultLocale;
+import com.skippit.validation.constraints.HasDefaultLocale;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

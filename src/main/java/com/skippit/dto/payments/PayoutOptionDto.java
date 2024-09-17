@@ -2,7 +2,7 @@ package com.skippit.dto.payments;
 
 import com.skippit.dto.base.BaseModelDto;
 import com.skippit.model.settings.PayoutType;
-import com.skippit.validation.iban.IbanValidation;
+import com.skippit.validation.constraints.IbanValidation;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;

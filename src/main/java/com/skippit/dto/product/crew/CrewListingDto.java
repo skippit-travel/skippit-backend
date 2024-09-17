@@ -10,8 +10,9 @@ import com.skippit.model.language.Language;
 import com.skippit.model.product.crew.CrewStep;
 import com.skippit.model.product.crew.CrewType;
 import com.skippit.model.qualification.LicenceType;
-import com.skippit.validation.age.IsAdult;
-import com.skippit.validation.product.crew.*;
+import com.skippit.validation.constraints.IsAdult;
+import com.skippit.validation.constraints.IsPhoneValid;
+import com.skippit.validation.groups.product.crew.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -59,7 +60,7 @@ public class CrewListingDto extends BaseModelDto {
 	private String bio;
 
     @Valid
-	@NotNull(message = "null", groups = { CrewCreateStep1Validation.class, CrewEditPhoneValidation.class })
+    @IsPhoneValid(groups = { CrewCreateStep1Validation.class, CrewEditPhoneValidation.class })
 	private PhoneDto phone = new PhoneDto();
 
 	@IsAdult(groups = { CrewCreateStep1Validation.class, CrewEditBirthdateValidation.class })

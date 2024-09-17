@@ -1,4 +1,4 @@
-package com.skippit.validation.email;
+package com.skippit.validation.constraints;
 
 import com.skippit.dto.email.EmailTranslationDto;
 
@@ -12,9 +12,6 @@ import java.util.Optional;
  * @author TnT
  */
 class HasDefaultLocaleImpl implements ConstraintValidator<HasDefaultLocale, Map<Locale, EmailTranslationDto>> {
-
-    @Override
-    public void initialize(HasDefaultLocale constraintAnnotation) {}
 
     @Override
     public boolean isValid(Map<Locale, EmailTranslationDto> translations, ConstraintValidatorContext context) {
