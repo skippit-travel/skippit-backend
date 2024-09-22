@@ -159,10 +159,10 @@ public class TransformCrew {
         }
         if ( !ListUtils.isEmpty(ent.getTags()) ) {
             dto.setTags(
-                    ent.getTags()
-                            .stream()
-                            .map(TransformTag::toDto)
-                            .toList()
+                ent.getTags()
+                    .stream()
+                    .map(TransformTag::toDto)
+                    .toList()
             );
         }
         if ( ent.getCompany() != null ) {
@@ -170,6 +170,19 @@ public class TransformCrew {
         }
         if ( ent.getAvailability() != null ) {
             dto.setRequireApproval(ent.getAvailability().getRequireApproval());
+        }
+        return dto;
+    }
+
+    public static CrewListingDto toAdminListingDto(Crew ent) {
+        CrewListingDto dto = TransformCrew.toListingDto(ent);
+        if (!ListUtils.isEmpty(ent.getFiles())) {
+            dto.setIdPhotos(ent.getFiles()
+                    .stream()
+                    .filter(file -> UploadType.IDENTITY_CARD.equals(file.getUploadType()))
+                    .map(TransformFile::toDto)
+                    .toList()
+            );
         }
         return dto;
     }

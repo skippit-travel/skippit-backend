@@ -1,10 +1,13 @@
 package com.skippit.service.file;
 
 import com.skippit.model.file.SkippitFile;
+import com.skippit.model.file.UploadType;
 import com.skippit.repository.file.SkippitFileRepository;
 import com.skippit.service.AbstractService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * @author TnT
@@ -26,6 +29,10 @@ public class SkippitFileService extends AbstractService<SkippitFile, SkippitFile
 	public SkippitFile findByFilename(String filename) {
 		return getRepo().findOneByFilename(filename);
 	}
+
+    public List<SkippitFile> findIdPhotos(Long skipperId) {
+        return getRepo().findAllByCrewIdAndUploadType(skipperId, UploadType.IDENTITY_CARD);
+    }
 
 	public void deleteByUser(Long id) {
 		getRepo().deleteByUserDetailsId(id);

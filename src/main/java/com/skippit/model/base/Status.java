@@ -15,5 +15,6 @@ public enum Status {
     CONFIRMED,
     COMPLETED,
     AVAILABLE,
-    BOOKED
+    BOOKED,
+    REJECTED
 }

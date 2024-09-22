@@ -91,4 +91,7 @@ public class CrewListingDto extends BaseModelDto {
     @Valid
     @NotNull(message = "null", groups = { CrewCreateStep4Validation.class })
     private CompanyDetailsDto company;
+
+    // Admin only
+    private List<FileDto> idPhotos;
 }

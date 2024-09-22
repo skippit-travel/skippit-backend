@@ -1,12 +1,17 @@
 package com.skippit.rest.listings;
 
 import com.skippit.dto.product.crew.CrewListingDto;
+import com.skippit.model.file.SkippitFile;
+import com.skippit.model.file.UploadType;
 import com.skippit.model.product.crew.Crew;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.model.base.Status;
+import com.skippit.service.file.SkippitFileService;
 import com.skippit.service.product.crew.CrewService;
+import com.skippit.transform.TransformFile;
 import com.skippit.transform.product.crew.TransformCrew;
+import com.skippit.utils.ListUtils;
 import com.skippit.utils.RestUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,15 +32,18 @@ public class AdminListingsSkippersRest {
 	private final Logger logger = LoggerFactory.getLogger(AdminListingsSkippersRest.class);
 
 	private final CrewService crewService;
+    private final SkippitFileService fileService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param crewService CrewService
+     * @param fileService SkippitFileService
 	 */
 	@Autowired
-	public AdminListingsSkippersRest(CrewService crewService) {
+	public AdminListingsSkippersRest(CrewService crewService, SkippitFileService fileService) {
 		this.crewService = crewService;
+        this.fileService = fileService;
 	}
 
 	/**
@@ -45,19 +53,19 @@ public class AdminListingsSkippersRest {
 	 * @return List of profiles
 	 */
 	@GetMapping
-	public ResponseEntity<Object> get(@CurrentUser AuthUser user) {
+	public ResponseEntity<List<CrewListingDto>> get(@CurrentUser AuthUser user) {
 		logger.info("Admin: Fetching all crew");
 
 		if ( !RestUtils.isAdmin(user) ) {
 			return ResponseEntity
 					.status(HttpStatus.FORBIDDEN)
-					.body("");
+                    .build();
 		}
 
 		List<CrewListingDto> profiles = crewService.findAll()
 				.stream()
 				.map(TransformCrew::toListingDtoMin)
-				.collect(Collectors.toList());
+				.toList();
 
 		return ResponseEntity.ok(profiles);
 	}
@@ -76,7 +84,19 @@ public class AdminListingsSkippersRest {
         }
 
         Crew crew = crewService.findOne(skipperId);
-        return ResponseEntity.ok(TransformCrew.toListingDto(crew));
+        List<SkippitFile> idPhotos = fileService.findIdPhotos(skipperId);
+
+        CrewListingDto dto = TransformCrew.toAdminListingDto(crew);
+        if (!ListUtils.isEmpty(idPhotos)) {
+            dto.setIdPhotos(idPhotos
+                    .stream()
+                    .filter(file -> UploadType.IDENTITY_CARD.equals(file.getUploadType()))
+                    .map(TransformFile::toDto)
+                    .toList()
+            );
+        }
+
+        return ResponseEntity.ok(dto);
     }
 
 	/**
