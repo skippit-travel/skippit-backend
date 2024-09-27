@@ -14,20 +14,21 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "nss_yacht_builder", indexes = {
-//        @Index(columnList = "id", name = "yacht_id_idx"),
-        @Index(columnList = "nausys_id", name = "yacht_builder_nausys_id_idx")
+@Table(name = "ycht_builder", indexes = {
+    @Index(columnList = "id", name = "ycht_builder_id_idx"),
 })
 public class YachtBuilder extends BaseModel {
 
     @Id
-    @Column(name = "nausys_id")
-    private Long nausysId;
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "ycht_builder_generator")
+    @SequenceGenerator(name = "ycht_builder_generator", sequenceName = "ycht_builder_seq")
+    @Column(name = "id", insertable = false, updatable = false)
+    private Long id;
 
     private String name;
 
     @Override
     public Long getId() {
-        return nausysId;
+        return id;
     }
 }

@@ -3,7 +3,7 @@ package com.skippit.specifications;
 import com.skippit.model.base.BaseModel;
 import com.skippit.model.book.BookStatus;
 import com.skippit.model.book.Booking;
-import com.skippit.model.product.crew.Crew;
+import com.skippit.model.product.Product;
 import com.skippit.model.user.User;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
@@ -18,10 +18,10 @@ public class BookingsSpecs {
      */
     private BookingsSpecs() {}
 
-    public static <T extends BaseModel> Specification<T> forCrewUser(Long id) {
+    public static <T extends BaseModel> Specification<T> forProductUser(Long id) {
         return (root, query, criteriaBuilder) -> {
-            Join<Booking, Crew> joinCrew = root.join("crew", JoinType.INNER);
-            Join<Crew, User> joinUser = joinCrew.join("user", JoinType.INNER);
+            Join<Booking, Product> joinCrew = root.join("product", JoinType.INNER);
+            Join<Product, User> joinUser = joinCrew.join("user", JoinType.INNER);
             return criteriaBuilder.equal(joinUser.get("id"), id);
         };
     }

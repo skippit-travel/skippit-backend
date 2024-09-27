@@ -3,6 +3,7 @@ package com.skippit.transform.booking;
 import com.skippit.dto.booking.BookingDto;
 import com.skippit.feature.messaging.TransformConversation;
 import com.skippit.model.book.Booking;
+import com.skippit.model.product.crew.Crew;
 import com.skippit.transform.TransformOptions;
 import com.skippit.transform.TransformUser;
 import com.skippit.transform.product.crew.TransformCrew;
@@ -40,7 +41,7 @@ public class TransformBooking {
         if (ent == null) return null;
         return BookingDto.builder()
                 .id(ent.getId())
-                .product(ent.getProduct())
+                .productType(ent.getProductType())
                 .insertedAt(ent.getInsertedAt())
                 .from(ent.getFrom())
                 .to(ent.getTo())
@@ -49,7 +50,7 @@ public class TransformBooking {
                 .paymentStatus(ent.getPaymentStatus())
                 .offer(TransformOffer.toDto(ent.getOffer()))
                 .user(TransformUser.toDtoMin(ent.getUser()))
-                .crew(TransformCrew.toDto(ent.getCrew(), TransformOptions.of(TransformCrew.SKIPPER_TEASER)))
+                .crew(TransformCrew.toDto((Crew) ent.getProduct(), TransformOptions.of(TransformCrew.SKIPPER_TEASER)))
                 .isHighSeason(ent.getIsHighSeason())
                 .conversation(includeConversation ? TransformConversation.toDto(ent.getConversation()) : null)
                 .cancellation(TransformCancellation.toDto(ent.getCancellation()))

@@ -1,8 +1,9 @@
 package com.skippit.nausys.util.transform;
 
-import com.skippit.model.product.yacht.Season;
-import com.skippit.model.product.yacht.SeasonLocationAssoc;
+import com.skippit.nausys.model.Season;
+import com.skippit.nausys.model.SeasonLocationAssoc;
 import com.skippit.nausys.dto.NAUSYS_RestSeason;
+import com.skippit.nausys.util.transform.clone.TransformNssLocation;
 
 public class TransformSeason {
 
@@ -32,7 +33,7 @@ public class TransformSeason {
         return SeasonLocationAssoc.builder()
                 .id(new SeasonLocationAssoc.ID(seasonId, locationId))
                 .season(TransformSeason.get(seasonId))
-                .location(TransformLocation.getLocation(locationId))
+                .location(TransformNssLocation.getLocation(locationId))
                 .build();
     }
 }

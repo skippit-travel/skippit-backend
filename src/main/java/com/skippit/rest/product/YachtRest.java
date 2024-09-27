@@ -2,8 +2,8 @@ package com.skippit.rest.product;
 
 import com.skippit.dto.product.yacht.YachtDto;
 import com.skippit.model.product.yacht.Yacht;
-import com.skippit.nausys.util.transform.TransformYacht;
 import com.skippit.service.product.yacht.YachtService;
+import com.skippit.transform.product.yacht.TransformYacht;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;

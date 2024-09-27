@@ -1,14 +1,14 @@
 package com.skippit.transform;
 
 import com.skippit.dto.RoleDto;
-import com.skippit.dto.file.FileDto;
-import com.skippit.security.model.AuthUser;
 import com.skippit.dto.SettingsDto;
 import com.skippit.dto.UserDto;
+import com.skippit.dto.file.ImageDto;
 import com.skippit.model.base.Status;
 import com.skippit.model.role.Role;
 import com.skippit.model.user.User;
 import com.skippit.model.user.UserDetails;
+import com.skippit.security.model.AuthUser;
 import com.skippit.utils.ListUtils;
 
 import java.time.LocalDate;
@@ -138,7 +138,7 @@ public class TransformUser {
     public static UserDto toDto(User user, TransformOptions options) {
         if (user == null) return null;
 
-        FileDto photo = TransformFile.toDto(
+        ImageDto photo = TransformFile.toImage(
             user.getUserDetails()
                 .getPhotos()
                 .stream()

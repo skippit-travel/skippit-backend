@@ -3,14 +3,16 @@ package com.skippit.nausys.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.model.admin.NausysSync;
-import com.skippit.model.product.yacht.*;
+import com.skippit.nausys.CloneSyncService;
+import com.skippit.nausys.MigrateSyncService;
 import com.skippit.nausys.dto.*;
+import com.skippit.nausys.model.*;
 import com.skippit.nausys.util.NausysApi;
-import com.skippit.nausys.util.transform.*;
 import com.skippit.service.admin.NausysSyncService;
-import com.skippit.service.product.yacht.*;
+import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -23,288 +25,148 @@ import java.util.*;
 public class NausysFacade {
     private final Logger logger = LoggerFactory.getLogger(NausysFacade.class);
 
-    private final HttpEntity<String> request;
-    private final ObjectNode authJson;
-    private final HttpHeaders headers;
+    @Value("${nausys.username}")
+    private String username;
+
+    @Value("${nausys.password}")
+    private String password;
+
+    private HttpEntity<String> request;
     private final RestTemplate restTemplate = new RestTemplate();
 
-    private final YachtService yachtService;
-    private final SeasonService seasonService;
-    private final LocationService locationService;
-    private final EquipmentService equipmentService;
+    private final CloneSyncService cloneSyncService;
     private final NausysSyncService nausysSyncService;
-    private final YachtModelService yachtModelService;
-    private final CharterBaseService charterBaseService;
-    private final PriceMeasureService priceMeasureService;
-    private final ExtraServiceService extraServiceService;
+    private final MigrateSyncService migrateSyncService;
     private final CharterCompanyService charterCompanyService;
-    private final YachtTechnicalService yachtTechnicalService;
+
 
     /**
      * Constructor
+     *
+     * @param cloneSyncService CloneSyncService
+     * @param nausysSyncService NausysSyncService
+     * @param migrateSyncService TransformSyncService
+     * @param charterCompanyService CharterCompanyService
      */
     public NausysFacade(
-            YachtService yachtService,
-            SeasonService seasonService,
-            LocationService locationService,
-            EquipmentService equipmentService,
+            CloneSyncService cloneSyncService,
             NausysSyncService nausysSyncService,
-            YachtModelService yachtModelService,
-            CharterBaseService charterBaseService,
-            PriceMeasureService priceMeasureService,
-            ExtraServiceService extraServiceService,
-            CharterCompanyService charterCompanyService,
-            YachtTechnicalService yachtTechnicalService
+            MigrateSyncService migrateSyncService,
+            CharterCompanyService charterCompanyService
     ) {
-        this.yachtService = yachtService;
-        this.seasonService = seasonService;
-        this.locationService = locationService;
-        this.equipmentService = equipmentService;
+        this.cloneSyncService = cloneSyncService;
         this.nausysSyncService = nausysSyncService;
-        this.yachtModelService = yachtModelService;
-        this.charterBaseService = charterBaseService;
-        this.priceMeasureService = priceMeasureService;
-        this.extraServiceService = extraServiceService;
+        this.migrateSyncService = migrateSyncService;
         this.charterCompanyService = charterCompanyService;
-        this.yachtTechnicalService = yachtTechnicalService;
+    }
 
+    @PostConstruct
+    public void init() {
         ObjectMapper mapper = new ObjectMapper();
-        authJson = mapper.createObjectNode();
-        authJson.put("username", "rest281@TTTTT");
-        authJson.put("password", "8u1U4g8z");
+        ObjectNode authJson = mapper.createObjectNode();
+        authJson.put("username", username);
+        authJson.put("password", password);
 
-        headers = new HttpHeaders();
+        HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
 
         request = new HttpEntity<>(authJson.toString(), headers);
     }
 
     public void syncCharterBases() {
-        List<CharterBase> bases = Optional.ofNullable(restTemplate
-                .postForObject(NausysApi.CHARTER_BASES_URL, request, NAUSYS_RestCharterBaseList.class)
-        )
-                .map(NAUSYS_RestCharterBaseList::getBases)
-                .stream()
-                .flatMap(Collection::stream)
-                .map(TransformCharterBase::fromNausys)
-                .toList();
-
-        charterBaseService.save(bases);
+        NAUSYS_RestCharterBaseList restCharterBaseList = restTemplate.postForObject(NausysApi.CHARTER_BASES_URL, request, NAUSYS_RestCharterBaseList.class);
+        cloneSyncService.syncCharterBases(restCharterBaseList);
         logger.info("Finished charterBases sync");
     }
 
     public void syncSailTypes() {
-        List<SailType> sailTypes = Optional.ofNullable(restTemplate
-                .postForObject(NausysApi.SAIL_TYPES_URL, request, NAUSYS_RestSailTypeList.class)
-        )
-                .map(NAUSYS_RestSailTypeList::getSailTypes)
-                .stream()
-                .flatMap(Collection::stream)
-                .map(TransformYachtTechnical::fromNausys)
-                .toList();
-
-        yachtTechnicalService.saveSailTypes(sailTypes);
+        NAUSYS_RestSailTypeList restSailTypeList = restTemplate.postForObject(NausysApi.SAIL_TYPES_URL, request, NAUSYS_RestSailTypeList.class);
+        cloneSyncService.syncSailTypes(restSailTypeList);
         logger.info("Finished sailTypes sync");
     }
 
     public void syncSteeringTypes() {
-        List<SteeringType> steeringTypes = Optional.ofNullable(restTemplate
-                        .postForObject(NausysApi.STEERING_TYPES_URL, request, NAUSYS_RestSteeringTypeList.class)
-                )
-                .map(NAUSYS_RestSteeringTypeList::getSteeringTypes)
-                .stream()
-                .flatMap(Collection::stream)
-                .map(TransformYachtTechnical::fromNausys)
-                .toList();
-
-        yachtTechnicalService.saveSteeringTypes(steeringTypes);
+        NAUSYS_RestSteeringTypeList restSteeringTypeList = restTemplate.postForObject(NausysApi.STEERING_TYPES_URL, request, NAUSYS_RestSteeringTypeList.class);
+        cloneSyncService.syncSteeringTypes(restSteeringTypeList);
         logger.info("Finished steeringTypes sync");
     }
 
     public void syncCountries() {
-        List<Country> countries = Optional.ofNullable(restTemplate
-                .postForObject(NausysApi.COUNTRIES_URL, request, NAUSYS_RestCountryList.class)
-        )
-                .map(NAUSYS_RestCountryList::getCountries)
-                .stream()
-                .flatMap(Collection::stream)
-                .map(TransformLocation::fromNausys)
-                .toList();
-
-        locationService.saveCountries(countries);
+        NAUSYS_RestCountryList restCountryList = restTemplate.postForObject(NausysApi.COUNTRIES_URL, request, NAUSYS_RestCountryList.class);
+        cloneSyncService.syncCountries(restCountryList);
         logger.info("Finished countries sync");
     }
 
     public void syncCountryStates() {
-        NAUSYS_RestCountryStateList states = restTemplate
-                .postForObject(NausysApi.COUNTRY_STATES_URL, request, NAUSYS_RestCountryStateList.class);
+        NAUSYS_RestCountryStateList restCountryStateList = restTemplate.postForObject(NausysApi.COUNTRY_STATES_URL, request, NAUSYS_RestCountryStateList.class);
+        cloneSyncService.syncCountryStates(restCountryStateList);
         logger.info("Finished countrystates sync");
     }
 
     public void syncPriceMeasures() {
-        List<PriceMeasure> priceMeasures = Optional.ofNullable(restTemplate
-                .postForObject(NausysApi.PRICE_MEASURES_URL, request, NAUSYS_RestPriceMeasureList.class)
-
-        )
-                .map(NAUSYS_RestPriceMeasureList::getPriceMeasures)
-                .stream()
-                .flatMap(Collection::stream)
-                .map(TransformPriceMeasure::fromNausys)
-                .toList();
-
-        priceMeasureService.save(priceMeasures);
+        NAUSYS_RestPriceMeasureList restPriceMeasureList = restTemplate.postForObject(NausysApi.PRICE_MEASURES_URL, request, NAUSYS_RestPriceMeasureList.class);
+        cloneSyncService.syncPriceMeasures(restPriceMeasureList);
         logger.info("Finished priceMeasures sync");
     }
 
     public void syncRegions() {
-        List<Region> regions = Optional.ofNullable(restTemplate
-                .postForObject(NausysApi.REGIONS_URL, request, NAUSYS_RestRegionList.class)
-        )
-                .map(NAUSYS_RestRegionList::getRegions)
-                .stream()
-                .flatMap(Collection::stream)
-                .map(TransformLocation::fromNausys)
-                .toList();
-
-        locationService.saveRegions(regions);
+        NAUSYS_RestRegionList restRegionList = restTemplate.postForObject(NausysApi.REGIONS_URL, request, NAUSYS_RestRegionList.class);
+        cloneSyncService.syncRegions(restRegionList);
         logger.info("Finished regions sync");
     }
 
     public void syncLocations() {
-        List<Location> locations = Optional.ofNullable(restTemplate
-                .postForObject(NausysApi.LOCATIONS_URL, request, NAUSYS_RestLocationList.class)
-        )
-                .map(NAUSYS_RestLocationList::getLocations)
-                .stream()
-                .flatMap(Collection::stream)
-                .map(TransformLocation::fromNausys)
-                .toList();
-
-        locationService.saveLocations(locations);
+        NAUSYS_RestLocationList restLocationList = restTemplate.postForObject(NausysApi.LOCATIONS_URL, request, NAUSYS_RestLocationList.class);
+        cloneSyncService.syncLocations(restLocationList);
         logger.info("Finished locations sync");
     }
 
     public void syncYachtCategories() {
-        List<YachtCategory> categories = Optional.ofNullable(restTemplate
-                .postForObject(NausysApi.YACHT_CATEGORIES_URL, request, NAUSYS_RestYachtCategoryList.class)
-        )
-                .map(NAUSYS_RestYachtCategoryList::getCategories)
-                .stream()
-                .flatMap(Collection::stream)
-                .map(TransformYachtModel::fromNausys)
-                .toList();
-
-        yachtModelService.saveCategories(categories);
+        NAUSYS_RestYachtCategoryList restYachtCategoryList = restTemplate.postForObject(NausysApi.YACHT_CATEGORIES_URL, request, NAUSYS_RestYachtCategoryList.class);
+        cloneSyncService.syncYachtCategories(restYachtCategoryList);
         logger.info("Finished yachtCategories sync");
     }
 
     public void syncYachtBuilders() {
-        List<YachtBuilder> builders = Optional.ofNullable(restTemplate
-                .postForObject(NausysApi.YACHT_BUILDERS_URL, request, NAUSYS_RestYachtBuilderList.class)
-        )
-                .map(NAUSYS_RestYachtBuilderList::getBuilders)
-                .stream()
-                .flatMap(Collection::stream)
-                .map(TransformYachtModel::fromNausys)
-                .toList();
-
-        yachtModelService.saveBuilders(builders);
+        NAUSYS_RestYachtBuilderList restYachtBuilderList = restTemplate.postForObject(NausysApi.YACHT_BUILDERS_URL, request, NAUSYS_RestYachtBuilderList.class);
+        cloneSyncService.syncYachtBuilders(restYachtBuilderList);
         logger.info("Finished yachtBuilders sync");
     }
 
 
     public void syncYachtModels() {
-        List<YachtModel> models = Optional.ofNullable(restTemplate
-                .postForObject(NausysApi.YACHT_MODELS_URL, request, NAUSYS_RestYachtModelList.class)
-        )
-                .map(NAUSYS_RestYachtModelList::getModels)
-                .stream()
-                .flatMap(Collection::stream)
-                .map(TransformYachtModel::fromNausys)
-                .toList();
-
-        yachtModelService.saveModels(models);
+        NAUSYS_RestYachtModelList restYachtModelList = restTemplate.postForObject(NausysApi.YACHT_MODELS_URL, request, NAUSYS_RestYachtModelList.class);
+        cloneSyncService.syncYachtModels(restYachtModelList);
         logger.info("Finished yachtModels sync");
     }
 
     public void syncServices() {
-        List<ExtraService> services = Optional.ofNullable(restTemplate.postForObject(NausysApi.SERVICES_URL, request, NAUSYS_RestServiceList.class))
-                .map(NAUSYS_RestServiceList::getServices)
-                .stream()
-                .flatMap(Collection::stream)
-                .map(TransformService::fromNausys)
-                .toList();
-
-        extraServiceService.save(services);
+        NAUSYS_RestServiceList restServiceList = restTemplate.postForObject(NausysApi.SERVICES_URL, request, NAUSYS_RestServiceList.class);
+        cloneSyncService.syncServices(restServiceList);
         logger.info("Finished services sync");
     }
 
     public void syncEquipmentCategories() {
-        List<EquipmentCategory> equipmentCategories = Optional.ofNullable(
-                    restTemplate.postForObject(NausysApi.EQUIPMENT_CATEGORIES_URL, request, NAUSYS_RestEquipmentCategoryList.class)
-                )
-                .map(NAUSYS_RestEquipmentCategoryList::getEquipmentCategories)
-                .stream()
-                .flatMap(Collection::stream)
-                .map(TransformEquipment::fromNausys)
-                .toList();
-
-        equipmentService.saveCategories(equipmentCategories);
+        NAUSYS_RestEquipmentCategoryList restEquipmentCategoryList = restTemplate.postForObject(NausysApi.EQUIPMENT_CATEGORIES_URL, request, NAUSYS_RestEquipmentCategoryList.class);
+        cloneSyncService.syncEquipmentCategories(restEquipmentCategoryList);
         logger.info("Finished equipmentCategories sync");
     }
 
     public void syncEquipment() {
-        List<Equipment> equipment = Optional.ofNullable(restTemplate.postForObject(NausysApi.EQUIPMENT_URL, request, NAUSYS_RestEquipmentList.class))
-                .map(NAUSYS_RestEquipmentList::getEquipment)
-                .stream()
-                .flatMap(Collection::stream)
-                .map(TransformEquipment::fromNausys)
-                .toList();
-
-
-
-        equipmentService.saveEquipment(equipment);
+        NAUSYS_RestEquipmentList restEquipmentList = restTemplate.postForObject(NausysApi.EQUIPMENT_URL, request, NAUSYS_RestEquipmentList.class);
+        cloneSyncService.syncEquipment(restEquipmentList);
         logger.info("Finished equipment sync");
     }
 
     public void syncCharterCompanies() {
-        List<CharterCompany> companies = Optional.ofNullable(restTemplate
-                .postForObject(NausysApi.CHARTER_COMPANIES_URL, request, NAUSYS_RestCharterCompanyList.class)
-        )
-                .map(NAUSYS_RestCharterCompanyList::getCompanies)
-                .stream()
-                .flatMap(Collection::stream)
-                .map(TransformCharterCompany::fromNausys)
-                .toList();
-
-        charterCompanyService.save(companies);
+        NAUSYS_RestCharterCompanyList restCharterCompanyList = restTemplate.postForObject(NausysApi.CHARTER_COMPANIES_URL, request, NAUSYS_RestCharterCompanyList.class);
+        cloneSyncService.syncCharterCompanies(restCharterCompanyList);
         logger.info("Finished charterCompanies sync");
     }
 
     public void syncSeasons() {
-        List<NAUSYS_RestSeason> seasonList = Optional.ofNullable(restTemplate
-                .postForObject(NausysApi.SEASONS_URL, request, NAUSYS_RestSeasonList.class)
-        )
-                .map(NAUSYS_RestSeasonList::getSeasons)
-                .stream()
-                .flatMap(Collection::stream)
-                .toList();
-
-        List<Season> seasons = seasonList
-                .stream()
-                .map(TransformSeason::fromNausys)
-                .toList();
-
-        List<SeasonLocationAssoc> locationAssocs = seasonList
-                .stream()
-                .flatMap(season ->
-                        season.getLocationsId().stream()
-                                .map(locationId -> TransformSeason.fromNausys(season.getId(), locationId))
-                )
-                .toList();
-
-        seasonService.saveSeasons(seasons);
-        seasonService.saveLocations(locationAssocs);
+        NAUSYS_RestSeasonList restSeasonList = restTemplate.postForObject(NausysApi.SEASONS_URL, request, NAUSYS_RestSeasonList.class);
+        cloneSyncService.syncSeasons(restSeasonList);
         logger.info("Finished seasons sync");
     }
 
@@ -316,93 +178,10 @@ public class NausysFacade {
                     Map<String, Object> params = new HashMap<>();
                     params.put("charterCompanyId", companyId);
 
-                    List<NAUSYS_RestYacht> restYachts = Optional.ofNullable(restTemplate
-                                    .postForObject(NausysApi.YACHTS_URL, request, NAUSYS_RestYachtList.class, params)
-                            )
-                            .map(NAUSYS_RestYachtList::getYachts)
-                            .stream()
-                            .flatMap(Collection::stream)
-                            .toList();
+                    NAUSYS_RestYachtList restYachtList = restTemplate.postForObject(NausysApi.YACHTS_URL, request, NAUSYS_RestYachtList.class, params);
 
-                    List<Yacht> yachts = restYachts
-                            .stream()
-                            .map(TransformYacht::fromNausys)
-                            .toList();
-
-                    List<YachtEquipmentAssoc> equipmentAssocs = restYachts
-                            .stream()
-                            .flatMap(yacht ->
-                                    yacht.getStandardYachtEquipment().stream()
-                                            .filter(equipment -> !equipment.getEquipmentId().equals(1411503L))
-                                            .map(equipment -> TransformEquipment.fromNausys(yacht.getId(), equipment))
-                            )
-                            .toList();
-
-                    List<YachtSeason> seasons = restYachts
-                            .stream()
-                            .flatMap(yacht -> yacht.getSeasonSpecificData()
-                                    .stream()
-                                    .map(season -> TransformYacht.fromNausys(yacht.getId(), season))
-                            )
-                            .toList();
-
-                    List<YachtPrice> prices = restYachts.stream()
-                            .flatMap(yacht -> yacht.getSeasonSpecificData()
-                                    .stream()
-                                    .flatMap(season -> {
-                                        YachtSeason.ID id = new YachtSeason.ID(
-                                                yacht.getId(),
-                                                season.getSeasonId(),
-                                                season.getBaseId(),
-                                                season.getLocationId()
-                                        );
-                                        return season.getPrices()
-                                                .stream()
-                                                .map(price -> TransformYacht.fromNausys(id, price));
-                                    })
-                            )
-                            .toList();
-
-                    List<YachtServicePrice> services = restYachts.stream()
-                            .flatMap(yacht -> yacht.getSeasonSpecificData()
-                                    .stream()
-                                    .flatMap(season -> {
-                                        YachtSeason.ID id = new YachtSeason.ID(
-                                                yacht.getId(),
-                                                season.getSeasonId(),
-                                                season.getBaseId(),
-                                                season.getLocationId()
-                                        );
-                                        return season.getServices()
-                                                .stream()
-                                                .map(service -> TransformYacht.fromNausys(id, service));
-                                    })
-                            )
-                            .toList();
-
-                    List<YachtAdditionalEquipmentPrice> additionalYachtEquipment = restYachts.stream()
-                            .flatMap(yacht -> yacht.getSeasonSpecificData()
-                                    .stream()
-                                    .flatMap(season -> {
-                                        YachtSeason.ID id = new YachtSeason.ID(
-                                                yacht.getId(),
-                                                season.getSeasonId(),
-                                                season.getBaseId(),
-                                                season.getLocationId()
-                                        );
-                                        return season.getAdditionalYachtEquipment()
-                                                .stream()
-                                                .map(additionalEquipment -> TransformYacht.fromNausys(id, additionalEquipment));
-                                    })
-                            )
-                            .toList();
-
-                    yachtService.saveYachts(yachts);
-                    yachtService.saveEquipment(equipmentAssocs);
-                    yachtService.saveSeasons(seasons);
-                    yachtService.savePrices(prices);
-                    yachtService.saveServices(services);
-                    yachtService.saveAdditionalEquipment(additionalYachtEquipment);
+                    cloneSyncService.syncYachts(restYachtList);
+                    migrateSyncService.syncYachts(restYachtList);
                 });
 
         logger.info("Finished yachts sync");

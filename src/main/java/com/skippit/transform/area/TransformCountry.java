@@ -1,7 +1,9 @@
 package com.skippit.transform.area;
 
-import com.skippit.dto.area.CountryDto;
-import com.skippit.model.area.Country;
+import com.skippit.dto.location.CountryDto;
+import com.skippit.model.location.Country;
+
+import java.util.Locale;
 
 /**
  * @author TnT
@@ -24,7 +26,8 @@ public class TransformCountry {
                 .builder()
                 .id(country.getId())
                 .iso(country.getIso())
-                .name(country.getName())
+                // TODO: Receive locale in params and choose the correct text
+                .name(country.getName().get(Locale.ENGLISH))
                 .build();
     }
 }

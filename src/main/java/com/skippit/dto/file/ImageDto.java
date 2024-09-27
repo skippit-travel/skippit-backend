@@ -16,11 +16,11 @@ import lombok.experimental.SuperBuilder;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class ImageDto extends BaseModelDto {
-    private UploadType uploadType;
     private String alt;
-    private String src;
+    private String original;
+    private String thumbnail;
     private String small;
     private String medium;
     private String large;
-    private String thumbnail;
+    private UploadType uploadType;
 }

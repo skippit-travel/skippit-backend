@@ -1,9 +1,9 @@
 package com.skippit.nausys.util.transform;
 
-import com.skippit.dto.product.CharterBaseDto;
 import com.skippit.model.base.Status;
-import com.skippit.model.product.yacht.CharterBase;
 import com.skippit.nausys.dto.NAUSYS_RestCharterBase;
+import com.skippit.nausys.model.CharterBase;
+import com.skippit.nausys.util.transform.clone.TransformNssLocation;
 
 public class TransformCharterBase {
 
@@ -30,17 +30,8 @@ public class TransformCharterBase {
                 .domainId(dto.getDomainId())
                 .secondaryBase(dto.getSecondaryBase())
                 .disabled(dto.getDisabled())
-                .location(TransformLocation.getLocation(dto.getLocationId()))
+                .location(TransformNssLocation.getLocation(dto.getLocationId()))
                 .company(TransformCharterCompany.get(dto.getCompanyId()))
-                .build();
-    }
-
-    public static CharterBaseDto toDto(CharterBase base) {
-        return CharterBaseDto.builder()
-                .id(base.getId())
-                .latitude(base.getLatitude())
-                .longitude(base.getLongitude())
-                .location(TransformLocation.toDto(base.getLocation()))
                 .build();
     }
 }

@@ -130,7 +130,7 @@ public class InitializeDummyData {
 		List<Availability> availabilities = crewService.save(crews).stream()
 				.map(crew -> {
 					var availability = new Availability();
-					availability.setCrew(crew);
+                    availability.setProduct(crew);
 					availability.setMinDays(2);
 					availability.setMaxDays(7);
 					availability.setRequireApproval(true);

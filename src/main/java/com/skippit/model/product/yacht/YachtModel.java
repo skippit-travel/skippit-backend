@@ -14,15 +14,16 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "nss_yacht_model", indexes = {
-//        @Index(columnList = "id", name = "yacht_id_idx"),
-        @Index(columnList = "nausys_id", name = "yacht_model_nausys_id_idx")
+@Table(name = "ycht_model", indexes = {
+        @Index(columnList = "id", name = "ycht_model_idx"),
 })
 public class YachtModel extends BaseModel {
 
     @Id
-    @Column(name = "nausys_id")
-    private Long nausysId;
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "ycht_model_generator")
+    @SequenceGenerator(name = "ycht_model_generator", sequenceName = "ycht_model_seq")
+    @Column(name = "id", insertable = false, updatable = false)
+    private Long id;
 
     private String name;
     private Float beam; // aka width
@@ -44,7 +45,7 @@ public class YachtModel extends BaseModel {
 
     @Override
     public Long getId() {
-        return nausysId;
+        return id;
     }
 
 //    private Float enginePower;

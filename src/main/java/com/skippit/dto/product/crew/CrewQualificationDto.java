@@ -1,7 +1,7 @@
 package com.skippit.dto.product.crew;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.skippit.dto.file.FileDto;
+import com.skippit.dto.file.ImageDto;
 import com.skippit.dto.qualification.QualificationDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -26,5 +26,5 @@ public class CrewQualificationDto implements Serializable {
 	protected Long id;
 	private QualificationDto qualification;
 	private String other;
-    private FileDto photo;
+    private ImageDto photo;
 }

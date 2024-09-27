@@ -1,9 +1,9 @@
 package com.skippit.model.book;
 
 import com.skippit.feature.messaging.Conversation;
-import com.skippit.model.general.Product;
-import com.skippit.model.product.crew.Crew;
 import com.skippit.model.base.BaseModel;
+import com.skippit.model.product.Product;
+import com.skippit.model.product.ProductType;
 import com.skippit.model.user.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -26,7 +26,7 @@ import java.time.LocalDate;
     indexes = {
         @Index(columnList = "id", name = "booking_id_idx"),
         @Index(columnList = "user_fk", name = "booking_user_fk_idx"),
-        @Index(columnList = "crew_fk", name = "booking_crew_fk_idx")
+        @Index(columnList = "product_fk", name = "booking_product_fk_idx")
     })
 public class Booking extends BaseModel {
 
@@ -37,7 +37,7 @@ public class Booking extends BaseModel {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "product")
-    private Product product;
+    private ProductType productType;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "book_status")
@@ -63,9 +63,9 @@ public class Booking extends BaseModel {
 	@JoinColumn(name = "user_fk")
 	private User user;
 
-	@ManyToOne
-	@JoinColumn(name = "crew_fk")
-	private Crew crew;
+    @ManyToOne
+    @JoinColumn(name = "product_fk")
+    private Product product;
 
 	@Column(name = "braintree_id")
 	private String braintreeId;

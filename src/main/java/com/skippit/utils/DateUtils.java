@@ -47,52 +47,44 @@ public class DateUtils {
      * Get list of days first being {@param start} and last a day before {@param stop}
      *
      * @param start First day of the range
-     * @param stop The next day of last day of the range
+     * @param end The next day of last day of the range
      * @return List of days
      */
-    public static List<LocalDate> getDaysRangeStartInclusiveStopExclusive(LocalDate start, LocalDate stop) {
-        if ( start == null || stop == null ) {
+    public static List<LocalDate> getDaysRangeStartInclusiveStopExclusive(LocalDate start, LocalDate end) {
+        if ( start == null || end == null ) {
             return new ArrayList<>();
         }
-        if (start.isEqual(stop)) {
+        if (start.isEqual(end)) {
             return Collections.singletonList(start);
         }
-        List<LocalDate> localDates = new ArrayList<>();
-        LocalDate localDate = start;
-        while ( localDate.isBefore( stop ) ) {
-            localDates.add( localDate );
-            localDate = localDate.plusDays( 1 );
-        }
-        return localDates;
-    }
-
-    /**
-     * Get list of days first being {@param start} and last {@param stop}
-     *
-     * @param start First day of the range
-     * @param stop Last day of the range
-     * @return List of days
-     */
-    public static List<LocalDate> getDaysRangeInclusive(LocalDate start, LocalDate stop) {
-        List<LocalDate> localDates = new ArrayList<>();
-        LocalDate localDate = start;
-        while ( !localDate.isAfter( stop ) ) {
-            localDates.add( localDate );
-            localDate = localDate.plusDays( 1 );
-        }
-        return localDates;
+        return start
+            .datesUntil(end)
+            .toList();
+//        List<LocalDate> localDates = new ArrayList<>();
+//        LocalDate localDate = start;
+//        while ( localDate.isBefore( stop ) ) {
+//            localDates.add( localDate );
+//            localDate = localDate.plusDays( 1 );
+//        }
+//        return localDates;
     }
 
     /**
      * Returns a list of LocalDate objects representing all dates within the specified range, inclusive.
      *
-     * @param startDate The starting date of the range.
-     * @param endDate The ending date of the range.
+     * @param start The starting date of the range.
+     * @param end The ending date of the range.
      * @return List<LocalDate>
      */
-    public static List<LocalDate> getDateRangeInclusive(LocalDate startDate, LocalDate endDate) {
-        return startDate
-            .datesUntil(endDate.plusDays(1))
+    public static List<LocalDate> getDateRangeInclusive(LocalDate start, LocalDate end) {
+        if ( start == null || end == null ) {
+            return new ArrayList<>();
+        }
+        if (start.isEqual(end)) {
+            return Collections.singletonList(start);
+        }
+        return start
+            .datesUntil(end.plusDays(1))
             .toList();
     }
 

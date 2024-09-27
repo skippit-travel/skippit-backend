@@ -1,8 +1,8 @@
 package com.skippit.rest.search;
 
-import com.skippit.dto.product.crew.CrewDto;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.filters.SearchFilters;
+import com.skippit.dto.product.crew.CrewDto;
 import com.skippit.dto.product.yacht.YachtTeaserDto;
 import com.skippit.service.product.crew.CrewService;
 import com.skippit.service.product.yacht.YachtService;
@@ -53,6 +53,14 @@ public class SearchRest {
 		return ResponseEntity.ok(crews);
 	}
 
+    /**
+     * Searches for yachts based on the provided search filters and pagination parameters.
+     *
+     * @param searchFilters SearchFilters - the criteria used to filter the yachts
+     * @param pageFilters PageFilters - the pagination parameters including page number and size
+     * @param sort String[] - the sorting criteria in the format "field:direction"
+     * @return Page<YachtTeaserDto>
+     */
     @GetMapping("/yachts")
     public ResponseEntity<Page<YachtTeaserDto>> searchYachts(
             SearchFilters searchFilters,

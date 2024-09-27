@@ -1,7 +1,7 @@
 package com.skippit.dto.commons;
 
 import com.skippit.dto.area.AreaGroupDto;
-import com.skippit.dto.area.CountryDto;
+import com.skippit.dto.location.CountryDto;
 import com.skippit.dto.general.TagDto;
 import com.skippit.dto.language.LanguageDto;
 import com.skippit.dto.qualification.QualificationDto;

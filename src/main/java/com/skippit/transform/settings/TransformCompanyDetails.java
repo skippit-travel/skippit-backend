@@ -1,6 +1,6 @@
 package com.skippit.transform.settings;
 
-import com.skippit.dto.area.CountryDto;
+import com.skippit.dto.location.CountryDto;
 import com.skippit.dto.file.FileDto;
 import com.skippit.dto.settings.CompanyDetailsDto;
 import com.skippit.model.base.Status;

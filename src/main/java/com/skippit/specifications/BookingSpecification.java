@@ -17,11 +17,11 @@ public class BookingSpecification {
 
     public static Specification<Booking> hasBookingForDate(LocalDate date, Path<Long> crewPath) {
         return (root, query, builder) -> builder.and(
-            builder.equal(root.get("crew").get("id"), crewPath),
+            builder.equal(root.get("product").get("id"), crewPath),
             builder.equal(root.get("status"), Status.ACTIVE),
             builder.or(
-                    builder.equal(root.get("bookStatus"), BookStatus.APPROVAL_PENDING),
-                    builder.equal(root.get("bookStatus"), BookStatus.APPROVED)
+                builder.equal(root.get("bookStatus"), BookStatus.APPROVAL_PENDING),
+                builder.equal(root.get("bookStatus"), BookStatus.APPROVED)
             ),
             builder.lessThanOrEqualTo(root.get("from"), date),
             builder.greaterThanOrEqualTo(root.get("to"), date)
@@ -30,14 +30,14 @@ public class BookingSpecification {
 
     public static Specification<Booking> hasBookingForDate(Path<LocalDate> date, Path<Long> crewPath) {
         return (root, query, builder) -> builder.and(
-                builder.equal(root.get("crew").get("id"), crewPath),
-                builder.equal(root.get("status"), Status.ACTIVE),
-                builder.or(
-                        builder.equal(root.get("bookStatus"), BookStatus.APPROVAL_PENDING),
-                        builder.equal(root.get("bookStatus"), BookStatus.APPROVED)
-                ),
-                builder.lessThanOrEqualTo(root.get("from"), date),
-                builder.greaterThanOrEqualTo(root.get("to"), date)
+            builder.equal(root.get("product").get("id"), crewPath),
+            builder.equal(root.get("status"), Status.ACTIVE),
+            builder.or(
+                builder.equal(root.get("bookStatus"), BookStatus.APPROVAL_PENDING),
+                builder.equal(root.get("bookStatus"), BookStatus.APPROVED)
+            ),
+            builder.lessThanOrEqualTo(root.get("from"), date),
+            builder.greaterThanOrEqualTo(root.get("to"), date)
         );
     }
 }

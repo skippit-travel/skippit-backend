@@ -95,12 +95,15 @@ skippit:
     admin-url: /api/admin
     authentication-url: /authentication
   web:
-    domain: http://local.skippit.com
+    protocol: https
+    domain: local.skippit.com
     paths:
       verify-email: /auth/verify
       forgot-password-change: /auth/forgot/change
       newsletter-unsubscribe: /newsletter/unsubscribe
   nausys:
+    username: rest281@TTTTT
+    password: 8u1U4g8z
     scheduler:
       enabled: false
   messaging:

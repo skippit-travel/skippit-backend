@@ -98,7 +98,7 @@ public class SearchCrewSpecs {
                 var dateRoot = dateSubquery.from(AvailabilityDate.class);
                 dateSubquery.select(builder.literal(1));
                 dateSubquery.where(
-                    builder.equal(dateRoot.get("availability").get("crew").get("id"), root.get("id")),
+                    builder.equal(dateRoot.get("availability").get("product").get("id"), root.get("id")),
                     builder.equal(dateRoot.get("date"), date),
                     builder.greaterThan(dateRoot.get("amount"), 0)
                 );
@@ -116,10 +116,10 @@ public class SearchCrewSpecs {
      */
     public static Specification<Crew> hasNotBookingForDates(List<LocalDate> days) {
         return (root, query, builder) -> {
-            Path<Long> crewIdPath = root.get("availability").get("crew").get("id");
+            Path<Long> productIdPath = root.get("availability").get("product").get("id");
             List<Predicate> predicates = new ArrayList<>();
             for ( LocalDate date : days) {
-                Subquery<Integer> bookingSubquery = AvailabilityDateSpecification.getBookingSubqueryForDate(crewIdPath, query, builder, date);
+                Subquery<Integer> bookingSubquery = AvailabilityDateSpecification.getBookingSubqueryForDate(productIdPath, query, builder, date);
                 predicates.add(builder.not(builder.exists(bookingSubquery)));
             }
             return builder.and(predicates.toArray(Predicate[]::new));

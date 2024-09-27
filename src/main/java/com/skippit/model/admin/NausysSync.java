@@ -15,7 +15,7 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @Entity
 @Table(name = "skp_nausys_sync", indexes = {
-        @Index(columnList = "id", name = "nausys_sync_id_idx"),
+        @Index(columnList = "id", name = "skp_nausys_sync_id_idx"),
 })
 public class NausysSync extends BaseModel {
 

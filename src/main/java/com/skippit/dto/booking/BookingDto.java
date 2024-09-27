@@ -7,7 +7,7 @@ import com.skippit.dto.product.crew.CrewDto;
 import com.skippit.feature.messaging.ConversationDto;
 import com.skippit.model.book.BookStatus;
 import com.skippit.model.book.PaymentStatus;
-import com.skippit.model.general.Product;
+import com.skippit.model.product.ProductType;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -33,7 +33,7 @@ import java.time.LocalDateTime;
 public class BookingDto extends BaseModelDto {
 
 	private UserDto user;
-    private Product product;
+    private ProductType productType;
 	private BookStatus bookStatus;
     private PaymentStatus paymentStatus;
     private Boolean isHighSeason;

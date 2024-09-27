@@ -2,7 +2,7 @@ package com.skippit.rest.commons;
 
 import com.skippit.dto.area.AreaDto;
 import com.skippit.dto.area.AreaGroupDto;
-import com.skippit.dto.area.CountryDto;
+import com.skippit.dto.location.CountryDto;
 import com.skippit.dto.commons.CommonsDto;
 import com.skippit.dto.general.TagDto;
 import com.skippit.dto.language.LanguageDto;
@@ -11,7 +11,7 @@ import com.skippit.model.product.crew.CrewType;
 import com.skippit.model.base.Status;
 import com.skippit.service.area.AreaGroupService;
 import com.skippit.service.area.AreaService;
-import com.skippit.service.area.CountryService;
+import com.skippit.service.location.CountryService;
 import com.skippit.service.general.TagService;
 import com.skippit.service.language.LanguageService;
 import com.skippit.service.qualification.QualificationService;

@@ -1,6 +1,6 @@
 package com.skippit.model.settings;
 
-import com.skippit.model.area.Country;
+import com.skippit.model.location.Country;
 import com.skippit.model.base.BaseModel;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.product.crew.Crew;

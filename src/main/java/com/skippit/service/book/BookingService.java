@@ -62,7 +62,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
      */
 	public Page<BookingDto> findForUser(Long userId, PageFilters pageFilters, String quickFilter, @Nullable String[] sort) {
         LocalDate now = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
-        Specification<Booking> specs = Specification.where(BookingsSpecs.forCrewUser(userId));
+        Specification<Booking> specs = Specification.where(BookingsSpecs.forProductUser(userId));
         if ("pending".equals(quickFilter)) {
             specs = specs.and(BookingsSpecs.pendingApproval(now));
         }
@@ -83,11 +83,11 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
      * Retrieves an Optional<Order> for the given orderId and crewUserId.
      *
      * @param orderId    The ID of the order to retrieve
-     * @param crewUserId The ID of the crew user
+     * @param productUserId The ID of the crew user
      * @return Optional<Booking>
      */
-    public Optional<Booking> findByIdAndCrewUser(Long orderId, Long crewUserId) {
-        return getRepo().findByIdAndCrewUserId(orderId, crewUserId);
+    public Optional<Booking> findByIdAndProductUser(Long orderId, Long productUserId) {
+        return getRepo().findByIdAndProductUserId(orderId, productUserId);
     }
 
     /**
@@ -104,12 +104,11 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     /**
      * Updates the status of a booking.
      *
-     * @param userId    The ID of the user who requested the update
      * @param bookingId The ID of the booking to update
      * @param status    The updated status of the booking
      * @return The number of bookings updated (should be 1 or 0)
      */
-    public int updateBookingStatus(Long userId, Long bookingId, BookStatus status) {
-        return getRepo().updateBookingStatus(userId, bookingId, status);
+    public int updateBookingStatus(Long bookingId, BookStatus status) {
+        return getRepo().updateBookingStatus(bookingId, status);
     }
 }

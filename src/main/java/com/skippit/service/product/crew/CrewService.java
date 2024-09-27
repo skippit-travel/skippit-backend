@@ -116,7 +116,7 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
      */
     public Map<Long, Integer> getCompletedBookingCountsForCrews(List<Long> crewIds) {
         return bookingRepository
-            .getCompletedBookingCountsForCrews(crewIds, LocalDate.now(ZoneOffset.UTC))
+            .getCompletedBookingCountsForProducts(crewIds, LocalDate.now(ZoneOffset.UTC))
             .stream().collect(Collectors.toMap(
                     row -> ((Number) row[0]).longValue(),
                     row -> ((Number) row[1]).intValue()

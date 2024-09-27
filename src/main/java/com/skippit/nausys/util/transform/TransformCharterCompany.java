@@ -2,8 +2,9 @@ package com.skippit.nausys.util.transform;
 
 import com.skippit.dto.product.yacht.CharterCompanyDto;
 import com.skippit.model.base.Status;
-import com.skippit.model.product.yacht.CharterCompany;
+import com.skippit.nausys.model.CharterCompany;
 import com.skippit.nausys.dto.NAUSYS_RestCharterCompany;
+import com.skippit.nausys.util.transform.clone.TransformNssLocation;
 
 public class TransformCharterCompany {
 
@@ -34,7 +35,7 @@ public class TransformCharterCompany {
                 .web(dto.getWeb())
                 .email(dto.getEmail())
                 .pac(dto.getPac())
-                .country(TransformLocation.getCountry(dto.getCountryId()))
+                .country(TransformNssLocation.getCountry(dto.getCountryId()))
                 .build();
     }
 
@@ -53,7 +54,7 @@ public class TransformCharterCompany {
                 .web(company.getWeb())
                 .email(company.getEmail())
                 .pac(company.getPac())
-                .country(TransformLocation.toDto(company.getCountry()))
+                .country(TransformNssLocation.toDto(company.getCountry()))
                 .build();
     }
 }

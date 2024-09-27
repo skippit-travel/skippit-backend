@@ -6,6 +6,7 @@ import com.skippit.dto.area.AreaGroupDto;
 import com.skippit.dto.base.BaseModelDto;
 import com.skippit.dto.booking.OfferDto;
 import com.skippit.dto.file.FileDto;
+import com.skippit.dto.file.ImageDto;
 import com.skippit.dto.general.TagDto;
 import com.skippit.model.product.crew.CrewType;
 import com.skippit.model.language.Language;
@@ -37,7 +38,7 @@ public class CrewDto extends BaseModelDto {
 	private List<CrewQualificationDto> qualifications;
 	private List<TagDto> tags;
 	private FileDto cv;
-	private List<FileDto> galleryPhotos;
+	private List<ImageDto> galleryPhotos;
     private Integer completedTrips;
 	private Boolean requireApproval;
     private UserDto user;

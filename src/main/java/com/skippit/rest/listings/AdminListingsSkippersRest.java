@@ -1,12 +1,12 @@
 package com.skippit.rest.listings;
 
 import com.skippit.dto.product.crew.CrewListingDto;
+import com.skippit.model.base.Status;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
 import com.skippit.model.product.crew.Crew;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
-import com.skippit.model.base.Status;
 import com.skippit.service.file.SkippitFileService;
 import com.skippit.service.product.crew.CrewService;
 import com.skippit.transform.TransformFile;
@@ -21,7 +21,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * @author TnT
@@ -91,7 +90,7 @@ public class AdminListingsSkippersRest {
             dto.setIdPhotos(idPhotos
                     .stream()
                     .filter(file -> UploadType.IDENTITY_CARD.equals(file.getUploadType()))
-                    .map(TransformFile::toDto)
+                    .map(TransformFile::toImage)
                     .toList()
             );
         }

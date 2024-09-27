@@ -44,7 +44,7 @@ public class UploadRest {
 		this.errorService = errorService;
 	}
 
-	@GetMapping(value = "/images/{path1}/{path2}/{path3}/{filename}-{width}.**", produces = MediaType.IMAGE_JPEG_VALUE)
+	@GetMapping(value = "/images/{path1}/{path2}/{path3}/{filename}--{width}.**", produces = MediaType.IMAGE_JPEG_VALUE)
 	public ResponseEntity<Object> get(
 			@PathVariable String filename,
 			@PathVariable String width

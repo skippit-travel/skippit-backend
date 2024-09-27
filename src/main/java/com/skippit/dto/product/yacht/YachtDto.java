@@ -3,6 +3,7 @@ package com.skippit.dto.product.yacht;
 import com.skippit.dto.base.BaseModelDto;
 import com.skippit.dto.file.ImageDto;
 import com.skippit.dto.product.CharterBaseDto;
+import com.skippit.dto.location.LocationDto;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.SuperBuilder;
@@ -39,6 +40,8 @@ public class YachtDto extends BaseModelDto {
     private SailTypeDto sailType;
     private CharterCompanyDto company;
     private SteeringTypeDto steeringType;
+
+    private LocationDto location;
 
     private List<EquipmentDto> equipment;
     // TODO: possibly we don't need all prices but only for current date (or the searched date)

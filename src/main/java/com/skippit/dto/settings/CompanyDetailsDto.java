@@ -1,7 +1,7 @@
 package com.skippit.dto.settings;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.skippit.dto.area.CountryDto;
+import com.skippit.dto.location.CountryDto;
 import com.skippit.dto.base.BaseModelDto;
 import com.skippit.dto.file.FileDto;
 import com.skippit.dto.product.crew.PhoneDto;

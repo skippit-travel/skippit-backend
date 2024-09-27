@@ -4,22 +4,17 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.model.book.Offer;
-import com.skippit.model.general.Product;
-import com.skippit.model.product.crew.Crew;
-import com.skippit.service.availability.ProductAvailabilityFactory;
+import com.skippit.service.availability.GenericAvailabilityService;
 import com.skippit.service.book.CrewBookFacade;
-import com.skippit.service.product.crew.CrewService;
 import com.skippit.transform.booking.TransformOffer;
 import com.skippit.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 /**
  *
@@ -30,44 +25,35 @@ import java.util.Optional;
 @RequestMapping(value = "${skippit.rest.api-url}/availability")
 public class AvailabilityRest {
 
-    private final CrewService crewService;
     private final CrewBookFacade crewBookFacade;
+    private final GenericAvailabilityService genericAvailabilityService;
     private final ObjectMapper mapper = new ObjectMapper();
 
     /**
      * Constructor
      *
-     * @param crewService    CrewService
      * @param crewBookFacade SkipperBookingFacade
+     * @param genericAvailabilityService GenericAvailabilityService
      */
     @Autowired
-    public AvailabilityRest(CrewService crewService, CrewBookFacade crewBookFacade) {
-        this.crewService = crewService;
+    public AvailabilityRest(CrewBookFacade crewBookFacade, GenericAvailabilityService genericAvailabilityService) {
         this.crewBookFacade = crewBookFacade;
+        this.genericAvailabilityService = genericAvailabilityService;
     }
 
     /**
      * Get availabilities by crew
      *
-     * @param id The crew id
+     * @param productId The crew id
      * @return The response
      */
-    @GetMapping(params = {"crew"})
-    public ResponseEntity<List<LocalDate>> get(@RequestParam("crew") Long id) {
-
-        Optional<Crew> crew = crewService.getActiveById(id);
-        if (crew.isEmpty()) {
-            return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .build();
-        }
-
-        List<LocalDate> availabilityDates = ProductAvailabilityFactory.get(Product.CREW)
-                .fetchAvailability(crew.get().getId())
+    @GetMapping
+    public ResponseEntity<List<LocalDate>> get(@RequestParam("product") Long productId) {
+        List<LocalDate> availabilityDates = genericAvailabilityService
+                .fetchAvailability(productId)
                 .stream()
                 .map(AvailabilityDate::getDate)
                 .toList();
-
         return ResponseEntity.ok(availabilityDates);
     }
 

@@ -3,11 +3,17 @@ package com.skippit.service.product.yacht;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.filters.SearchFilters;
 import com.skippit.dto.product.yacht.YachtTeaserDto;
-import com.skippit.model.product.yacht.*;
-import com.skippit.nausys.util.transform.TransformYacht;
-import com.skippit.repository.product.yacht.*;
+import com.skippit.model.product.yacht.Yacht;
+import com.skippit.model.product.yacht.YachtEquipmentAssoc;
+import com.skippit.repository.product.yacht.YachtEquipmentAssocRepository;
+import com.skippit.repository.product.yacht.YachtRepository;
 import com.skippit.service.AbstractService;
 import com.skippit.specifications.base.BaseModelSpecs;
+import com.skippit.specifications.search.SearchYachtSpecs;
+import com.skippit.transform.product.yacht.TransformYacht;
+import com.skippit.utils.ActiveTimezones;
+import com.skippit.utils.DateUtils;
+import com.skippit.utils.RepositoryUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -17,96 +23,37 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
-import java.util.function.UnaryOperator;
+import java.time.LocalDate;
+import java.util.*;
+import java.util.stream.Collectors;
 
-@Service(YachtService.SPRING_KEY)
-public class YachtService extends AbstractService<Yacht, YachtRepository>  {
-    public static final String SPRING_KEY = "com.skippit.service.product.yacht.YachtService";
+@Service
+public class YachtService extends AbstractService<Yacht, YachtRepository> {
 
-    private final SailTypeRepository sailTypeRepository;
-    private final YachtPriceRepository yachtPriceRepository;
-    private final YachtSeasonRepository yachtSeasonRepository;
-    private final SteeringTypeRepository steeringTypeRepository;
-    private final YachtServicePriceRepository yachtServicePriceRepository;
     private final YachtEquipmentAssocRepository yachtEquipmentAssocRepository;
-    private final YachtAdditionalEquipmentPriceRepository yachtAdditionalEquipmentPriceRepository;
 
     /**
      * Constructor
      *
-     * @param repo                                    Entity repository extending AbstractRepository
-     * @param sailTypeRepository                      SailTypeRepository
-     * @param yachtPriceRepository                    YachtSeasonRepository
-     * @param yachtSeasonRepository                   YachtSeasonRepository
-     * @param steeringTypeRepository                  SteeringTypeRepository
-     * @param yachtServicePriceRepository             YachtEquipmentAssocRepository
-     * @param yachtEquipmentAssocRepository           YachtEquipmentAssocRepository
-     * @param yachtAdditionalEquipmentPriceRepository YachtAdditionalEquipmentPriceRepository
+     * @param yachtRepository YachtRepository
+     * @param yachtEquipmentAssocRepository YachtEquipmentAssocRepository
      */
     @Autowired
-    protected YachtService(
-            YachtRepository repo,
-            SailTypeRepository sailTypeRepository,
-            YachtPriceRepository yachtPriceRepository,
-            YachtSeasonRepository yachtSeasonRepository,
-            SteeringTypeRepository steeringTypeRepository,
-            YachtServicePriceRepository yachtServicePriceRepository,
-            YachtEquipmentAssocRepository yachtEquipmentAssocRepository,
-            YachtAdditionalEquipmentPriceRepository yachtAdditionalEquipmentPriceRepository
-    ) {
-        super(repo);
-        this.sailTypeRepository = sailTypeRepository;
-        this.yachtPriceRepository = yachtPriceRepository;
-        this.yachtSeasonRepository = yachtSeasonRepository;
-        this.steeringTypeRepository = steeringTypeRepository;
-        this.yachtServicePriceRepository = yachtServicePriceRepository;
+    public YachtService(YachtRepository yachtRepository, YachtEquipmentAssocRepository yachtEquipmentAssocRepository) {
+        super(yachtRepository);
         this.yachtEquipmentAssocRepository = yachtEquipmentAssocRepository;
-        this.yachtAdditionalEquipmentPriceRepository = yachtAdditionalEquipmentPriceRepository;
     }
 
-    public List<Yacht> saveYachts(List<Yacht> yachts) {
-
-        UnaryOperator<Yacht> fetchSailTypeReference = yacht -> yacht.toBuilder()
-            .sailType(yacht.getSailType().getId() != null
-                ? sailTypeRepository.getReferenceById(yacht.getSailType().getId())
-                : null
-            ).build();
-
-        UnaryOperator<Yacht> fetchSteeringTypeReference = yacht -> yacht.toBuilder()
-            .steeringType(yacht.getSteeringType().getId() != null
-                ? steeringTypeRepository.getReferenceById(yacht.getSteeringType().getId())
-                : null
-            ).build();
-
-        return getRepo().saveAll(
-            yachts.stream()
-                .map(fetchSailTypeReference)
-                .map(fetchSteeringTypeReference)
-                .toList()
-        );
+    public List<Yacht> findAllByExternalId(List<String> ids) {
+        return getRepo().findAllByExternalSourceIdIn(ids);
     }
 
-    public List<YachtEquipmentAssoc> saveEquipment(List<YachtEquipmentAssoc> equipmentAssocs) {
-        return yachtEquipmentAssocRepository.saveAll(equipmentAssocs);
+    public Yacht save(Yacht yacht) {
+        return getRepo().save(yacht);
     }
 
-    public List<YachtSeason> saveSeasons(List<YachtSeason> seasons) {
-        return yachtSeasonRepository.saveAll(seasons);
-    }
-
-    public List<YachtPrice> savePrices(List<YachtPrice> prices) {
-        return yachtPriceRepository.saveAll(prices);
-    }
-
-    public List<YachtServicePrice> saveServices(List<YachtServicePrice> services) {
-        return yachtServicePriceRepository.saveAll(services);
-    }
-
-    public List<YachtAdditionalEquipmentPrice> saveAdditionalEquipment(List<YachtAdditionalEquipmentPrice> additionalEquipments) {
-        return yachtAdditionalEquipmentPriceRepository.saveAll(additionalEquipments);
+    public List<Yacht> saveAll(List<Yacht> yachts) {
+        return getRepo().saveAll(yachts);
     }
 
     /**
@@ -118,16 +65,55 @@ public class YachtService extends AbstractService<Yacht, YachtRepository>  {
      */
     public Page<YachtTeaserDto> search(SearchFilters searchFilters, PageFilters pageFilters, @Nullable String[] sort) {
 
-        List<Sort.Order> orders = Arrays.stream(Optional.ofNullable(sort).orElse(new String[] {}))
-                .map(_sort -> _sort.split(":"))
-                .map(_sort -> new Sort.Order(Sort.Direction.valueOf(_sort[1]), _sort[0]))
-                .toList();
+        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
+        List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)
+                ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
+                : Collections.singletonList(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS));
 
-        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), Sort.by(orders));
         Specification<Yacht> specs = Specification.where(BaseModelSpecs.isActive());
+        if ( !days.isEmpty() ) {
+            specs = specs
+                    .and(SearchYachtSpecs.validateMinMaxDays(days.size()))
+                    .and(SearchYachtSpecs.isAvailableForDates(days))
+                    .and(SearchYachtSpecs.hasNotBookingForDates(days));
+        }
 
         return getRepo()
                 .findAll(specs, pageable)
                 .map(TransformYacht::toTeaser);
+    }
+
+    /**
+     * Find equipment by yacht IDs
+     *
+     * @param yachtIds List<Long> - List of yacht IDs to find equipment for
+     * @return Map<Long, List<Equipment>> - Map yacht IDs to equipment
+     */
+    public Map<Long, List<YachtEquipmentAssoc>> getEquipmentForYachtIds(List<Long> yachtIds) {
+        return yachtEquipmentAssocRepository.findAllByYachtIdIn(yachtIds)
+            .stream()
+            .collect(Collectors.groupingBy(
+                yachtEquipmentAssoc -> yachtEquipmentAssoc.getYacht().getId(),
+                Collectors.toList()
+            ));
+    }
+
+    /**
+     * Save equipment
+     *
+     * @param equipment List<YachtEquipmentAssoc> - List of equipment to save
+     * @return List<YachtEquipmentAssoc> - List of saved equipment
+     */
+    public List<YachtEquipmentAssoc> saveEquipment(List<YachtEquipmentAssoc> equipment) {
+        return yachtEquipmentAssocRepository.saveAll(equipment);
+    }
+
+    /**
+     * Delete equipment
+     *
+     * @param equipment List<YachtEquipmentAssoc> - List of equipment to delete
+     */
+    public void deleteEquipment(List<YachtEquipmentAssoc> equipment) {
+        yachtEquipmentAssocRepository.deleteAll(equipment);
     }
 }

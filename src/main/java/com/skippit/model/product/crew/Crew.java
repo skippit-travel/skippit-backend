@@ -3,15 +3,14 @@ package com.skippit.model.product.crew;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.skippit.model.area.AreaGroup;
-import com.skippit.model.availability.Availability;
-import com.skippit.model.base.BaseModel;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.general.Tag;
 import com.skippit.model.language.Language;
+import com.skippit.model.product.Product;
+import com.skippit.model.product.ProductType;
 import com.skippit.model.product.crew.assoc.CrewQualificationAssoc;
 import com.skippit.model.qualification.LicenceType;
 import com.skippit.model.settings.CompanyDetails;
-import com.skippit.model.user.User;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -31,16 +30,9 @@ import java.util.Set;
 @AllArgsConstructor
 @SuperBuilder(toBuilder = true)
 @Entity
-@Table(name = "skp_crew", indexes = {
-    @Index(columnList = "id", name = "crew_id_idx")
-})
-public class Crew extends BaseModel {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "skp_crew_generator")
-    @SequenceGenerator(name = "skp_crew_generator", sequenceName = "skp_crew_seq")
-    @Column(name = "id", insertable = false, updatable = false)
-    protected Long id;
+@Table(name = "skp_crew")
+@DiscriminatorValue(ProductType.SKIPPER_DISCRIMINATOR)
+public class Crew extends Product {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "step")
@@ -120,17 +112,6 @@ public class Crew extends BaseModel {
     @ManyToOne(fetch = FetchType.LAZY)
     private CompanyDetails company;
 
-	@ToString.Exclude
-	@EqualsAndHashCode.Exclude
-    @OneToOne(mappedBy = "crew")
-	private Availability availability;
-
-    @ToString.Exclude
-    @EqualsAndHashCode.Exclude
-    @JoinColumn(name = "user_fk")
-    @ManyToOne(fetch = FetchType.LAZY)
-    private User user;
-
 	@JsonProperty
 	@JsonInclude
 	@Override
@@ -151,7 +132,7 @@ public class Crew extends BaseModel {
      * @return User name
      */
     public String getName() {
-        return user.getName(false);
+        return getUser().getName(false);
     }
 
 	/**
@@ -160,7 +141,7 @@ public class Crew extends BaseModel {
 	 * @return User name
 	 */
 	public String getName(boolean getFullName) {
-		return user.getName(getFullName);
+		return getUser().getName(getFullName);
 	}
 
     /**
@@ -178,9 +159,9 @@ public class Crew extends BaseModel {
                 .languages(this.languages)
                 .areaGroups(this.areaGroups)
                 .tags(this.tags)
-                .availability(this.availability)
+                .availability(getAvailability())
                 .company(this.company)
-                .user(this.user)
+                .user(getUser())
                 .build();
     }
 }

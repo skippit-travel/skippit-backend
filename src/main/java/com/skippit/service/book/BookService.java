@@ -3,7 +3,7 @@ package com.skippit.service.book;
 import com.skippit.dto.booking.CreateBookingParams;
 import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.model.book.Offer;
-import com.skippit.model.general.Product;
+import com.skippit.model.product.ProductType;
 import com.skippit.model.book.Booking;
 import com.skippit.model.user.User;
 
@@ -14,7 +14,7 @@ import java.util.List;
  * @author TnT
  */
 public interface BookService {
-	List<Product> getTypes();
+	List<ProductType> getTypes();
 	Offer createOffer(List<AvailabilityDate> availabilities, List<LocalDate> days);
     Booking createBooking(User user, CreateBookingParams bookingParams);
 }

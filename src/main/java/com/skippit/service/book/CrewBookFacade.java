@@ -4,11 +4,11 @@ import com.skippit.dto.booking.CreateCrewBookingParams;
 import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.model.book.Booking;
 import com.skippit.model.book.Offer;
-import com.skippit.model.general.Product;
+import com.skippit.model.product.ProductType;
 import com.skippit.model.user.User;
-import com.skippit.service.availability.ProductAvailabilityFactory;
-import com.skippit.service.availability.ProductAvailabilityService;
+import com.skippit.service.availability.GenericAvailabilityService;
 import com.skippit.utils.ListUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -22,14 +22,18 @@ public class CrewBookFacade {
     public static final String SPRING_KEY = "com.skippit.service.book.CrewBookFacade";
 
     private final BookingService bookingService;
+    private final GenericAvailabilityService genericAvailabilityService;
 
     /**
      * Constructor
      *
      * @param bookingService OrderService
+     * @param genericAvailabilityService GenericAvailabilityService
      */
-    public CrewBookFacade(BookingService bookingService) {
+    @Autowired
+    public CrewBookFacade(BookingService bookingService, GenericAvailabilityService genericAvailabilityService) {
         this.bookingService = bookingService;
+        this.genericAvailabilityService = genericAvailabilityService;
     }
 
     /**
@@ -39,9 +43,8 @@ public class CrewBookFacade {
      * @return Offer
      */
     public Offer createOffer(Long crew, List<LocalDate> dates) {
-        ProductAvailabilityService availabilityService = ProductAvailabilityFactory.get(Product.SKIPPER);
-        BookService bookSkipperService = BookServiceFactory.get(Product.SKIPPER);
-        List<AvailabilityDate> availabilities = availabilityService.check(crew, dates);
+        BookService bookSkipperService = BookServiceFactory.get(ProductType.SKIPPER);
+        List<AvailabilityDate> availabilities = genericAvailabilityService.check(crew, dates);
         if ( ListUtils.isEmpty(availabilities) ) return null;
         return bookSkipperService.createOffer(availabilities, dates);
     }
@@ -56,10 +59,9 @@ public class CrewBookFacade {
      * @return Order
      */
     public Booking createBooking(User user, Long crew, Integer guests, List<LocalDate> dates) {
-        ProductAvailabilityService availabilityService = ProductAvailabilityFactory.get(Product.SKIPPER);
-        BookService bookSkipperService = BookServiceFactory.get(Product.SKIPPER);
+        BookService bookSkipperService = BookServiceFactory.get(ProductType.SKIPPER);
 
-        List<AvailabilityDate> availabilities = availabilityService.check(crew, dates);
+        List<AvailabilityDate> availabilities = genericAvailabilityService.check(crew, dates);
 
         CreateCrewBookingParams params = CreateCrewBookingParams.builder()
                 .crew(crew)

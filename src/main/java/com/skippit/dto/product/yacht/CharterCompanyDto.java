@@ -1,7 +1,7 @@
 package com.skippit.dto.product.yacht;
 
 import com.skippit.dto.base.BaseModelDto;
-import com.skippit.dto.product.CountryDto;
+import com.skippit.dto.location.CountryDto;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.SuperBuilder;

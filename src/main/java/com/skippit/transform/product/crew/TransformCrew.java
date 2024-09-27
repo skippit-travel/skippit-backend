@@ -1,22 +1,25 @@
 package com.skippit.transform.product.crew;
 
-import com.skippit.dto.product.crew.*;
-import com.skippit.model.book.Offer;
-import com.skippit.model.product.crew.Crew;
+import com.skippit.dto.product.crew.CrewDto;
+import com.skippit.dto.product.crew.CrewListingDto;
+import com.skippit.dto.product.crew.CrewListingTeaserDto;
+import com.skippit.dto.product.crew.CrewQualificationDto;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.base.Status;
+import com.skippit.model.book.Offer;
 import com.skippit.model.file.UploadType;
-import com.skippit.model.general.Product;
+import com.skippit.model.product.ProductType;
+import com.skippit.model.product.crew.Crew;
 import com.skippit.model.product.crew.CrewStep;
 import com.skippit.model.settings.CompanyDetails;
 import com.skippit.model.user.User;
-import com.skippit.service.book.BookServiceFactory;
 import com.skippit.service.book.BookService;
+import com.skippit.service.book.BookServiceFactory;
+import com.skippit.transform.TransformFile;
 import com.skippit.transform.TransformOptions;
+import com.skippit.transform.TransformPhone;
 import com.skippit.transform.TransformUser;
 import com.skippit.transform.area.TransformAreaGroup;
-import com.skippit.transform.TransformFile;
-import com.skippit.transform.TransformPhone;
 import com.skippit.transform.booking.TransformOffer;
 import com.skippit.transform.general.TransformTag;
 import com.skippit.transform.settings.TransformCompanyDetails;
@@ -120,7 +123,7 @@ public class TransformCrew {
                 .getPhotos()
                 .stream()
                 .findFirst()
-                .map(TransformFile::toDto)
+                .map(TransformFile::toImage)
                 .orElse(null)
         );
         if ( !ListUtils.isEmpty(ent.getQualifications()) ) {
@@ -153,7 +156,7 @@ public class TransformCrew {
             dto.setGalleryPhotos(ent.getFiles()
                     .stream()
                     .filter(file -> UploadType.GALLERY.equals(file.getUploadType()))
-                    .map(TransformFile::toDto)
+                    .map(TransformFile::toImage)
                     .toList()
             );
         }
@@ -180,7 +183,7 @@ public class TransformCrew {
             dto.setIdPhotos(ent.getFiles()
                     .stream()
                     .filter(file -> UploadType.IDENTITY_CARD.equals(file.getUploadType()))
-                    .map(TransformFile::toDto)
+                    .map(TransformFile::toImage)
                     .toList()
             );
         }
@@ -329,13 +332,13 @@ public class TransformCrew {
             ? skipper.getFiles()
                 .stream()
                 .filter(file -> UploadType.GALLERY.equals(file.getUploadType()))
-                .map(TransformFile::toDto)
+                .map(TransformFile::toImage)
                 .toList()
             : null;
 
         Offer offer = null;
         if (options.has("offer") && !ListUtils.isEmpty(days)) {
-            BookService bookSkipperService = BookServiceFactory.get(Product.SKIPPER);
+            BookService bookSkipperService = BookServiceFactory.get(ProductType.SKIPPER);
             var dates = Optional.ofNullable(skipper.getAvailability())
                     .map(Availability::getDates)
                     .orElse(null);
@@ -348,7 +351,7 @@ public class TransformCrew {
                 .id(options.has("id") ? skipper.getId() : null)
                 .status(options.has("status") ? skipper.getStatus() : null)
                 .insertedAt(options.has("insertedAt") ? skipper.getInsertedAt() : null)
-                .name(options.has("name") ? skipper.getUser().getName() : null)
+                .name(options.has("name") && skipper.getUser() != null ? skipper.getUser().getName() : null)
                 .bio(options.has("bio") ? skipper.getBio() : null)
                 .types(options.has("types") ? List.copyOf(skipper.getTypes()) : null)
                 .languages(options.has("languages") ? List.copyOf(skipper.getLanguages()) : null)

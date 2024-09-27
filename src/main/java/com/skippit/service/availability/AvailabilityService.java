@@ -8,7 +8,6 @@ import com.skippit.service.AbstractService;
 import com.skippit.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -42,11 +41,15 @@ public class AvailabilityService extends AbstractService<Availability, Availabil
         this.availabilityDateRepository = availabilityDateRepository;
     }
 
-    public Optional<Availability> findByCrewId(Long crewId) {
-        return getRepo().findByCrewId(crewId);
+    public Optional<Availability> findByProductId(Long productId) {
+        return getRepo().findByProductId(productId);
     }
 
-    public List<AvailabilityDate> findAllDates(@Nullable Specification<AvailabilityDate> specification) {
+    public List<Availability> findAllByProductIds(List<Long> productIds) {
+        return getRepo().findAllByProductIdIn(productIds);
+    }
+
+    public List<AvailabilityDate> findAllDates(Specification<AvailabilityDate> specification) {
         return availabilityDateRepository.findAll(specification);
     }
 
@@ -54,12 +57,12 @@ public class AvailabilityService extends AbstractService<Availability, Availabil
         return availabilityDateRepository.saveAll(dates);
     }
 
-    public void deleteDates(Long crewId, LocalDate startDate, LocalDate endDate) {
-        availabilityDateRepository.deleteAllByDateRange(crewId, startDate, endDate);
+    public void deleteDates(Long productId, LocalDate startDate, LocalDate endDate) {
+        availabilityDateRepository.deleteAllByDateRange(productId, startDate, endDate);
     }
 
-    public void deleteFutureDatesByCrew(Long crewId, String timezone) {
+    public void deleteFutureDatesByProduct(Long productId, String timezone) {
         LocalDate now = DateUtils.nowZoned(timezone);
-        availabilityDateRepository.deleteAllByAvailabilityCrewIdAndDateGreaterThanEqual(crewId, now);
+        availabilityDateRepository.deleteAllByAvailabilityProductIdAndDateGreaterThanEqual(productId, now);
     }
 }

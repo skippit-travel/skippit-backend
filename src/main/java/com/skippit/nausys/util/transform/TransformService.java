@@ -1,7 +1,7 @@
 package com.skippit.nausys.util.transform;
 
 import com.skippit.dto.product.yacht.ServiceDto;
-import com.skippit.model.product.yacht.ExtraService;
+import com.skippit.nausys.model.ExtraService;
 import com.skippit.nausys.dto.NAUSYS_RestService;
 
 public class TransformService {

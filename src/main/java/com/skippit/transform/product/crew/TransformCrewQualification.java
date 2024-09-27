@@ -26,7 +26,7 @@ public class TransformCrewQualification {
 				.id(ent.getId())
 				.qualification(TransformQualification.toDtoPublic(ent.getQualification()))
 				.other(ent.getOther())
-                .photo(ent.getPhoto() != null ? TransformFile.toDto(ent.getPhoto()) : null)
+                .photo(ent.getPhoto() != null ? TransformFile.toImage(ent.getPhoto()) : null)
 				.build();
 	}
 

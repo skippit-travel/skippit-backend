@@ -122,7 +122,7 @@ public class BusinessAvailabilityRest {
         availabilityService.deleteDates(crew.getId(), startDate, endDate);
 
         // Get the availability data for crew
-        Availability availability = availabilityService.findByCrewId(crew.getId())
+        Availability availability = availabilityService.findByProductId(crew.getId())
                 .orElseGet(() -> availabilityService.save(TransformAvailability.get(crew)));
 
         // Replace the deleted dates with the new ones
@@ -150,7 +150,7 @@ public class BusinessAvailabilityRest {
             return ResponseEntity.notFound().build();
         }
 
-        availabilityService.deleteFutureDatesByCrew(crew.getId(), ActiveTimezones.EUROPE_ATHENS);
+        availabilityService.deleteFutureDatesByProduct(crew.getId(), ActiveTimezones.EUROPE_ATHENS);
         return ResponseEntity.ok().build();
     }
 }

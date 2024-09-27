@@ -23,13 +23,13 @@ public interface AvailabilityDateRepository extends AbstractGenericRepository<Av
             "WHERE id IN (" +
                     "SELECT e.id FROM #{#entityName} e " +
                     "JOIN e.availability a " +
-                    "JOIN a.crew c " +
-                    "WHERE c.id = :crewId" +
+                    "JOIN a.product p " +
+                    "WHERE p.id = :productId" +
             ") " +
             "AND date >= :startDate " +
             "AND date <= :endDate"
     )
-    void deleteAllByDateRange(@Param("crewId") Long crewId, @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
+    void deleteAllByDateRange(@Param("productId") Long productId, @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 
-    void deleteAllByAvailabilityCrewIdAndDateGreaterThanEqual(Long id, LocalDate date);
+    void deleteAllByAvailabilityProductIdAndDateGreaterThanEqual(Long productId, LocalDate date);
 }

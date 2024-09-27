@@ -6,7 +6,9 @@ import com.skippit.model.base.Status;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
 import com.skippit.model.product.yacht.YachtImage;
+import com.skippit.nausys.model.NssYachtImage;
 import com.skippit.nausys.dto.NAUSYS_RestYachtPicture;
+import com.skippit.utils.Globals;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
@@ -66,44 +68,56 @@ public class TransformFile {
     }
 
     public static ImageDto toImage(SkippitFile file) {
+        if (file == null) return null;
         return ImageDto.builder()
                 .id(file.getId())
                 .alt(file.getAlt())
-                .src(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.ORIGINAL))
+                .uploadType(file.getUploadType())
+                .original(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.ORIGINAL))
+                .thumbnail(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.THUMBNAIL))
                 .small(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.SMALL))
                 .medium(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.MEDIUM))
                 .large(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.LARGE))
-                .thumbnail(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.THUMBNAIL))
                 .build();
     }
 
     public static ImageDto toImageFromNausys(String url) {
         return ImageDto.builder()
                 .alt("")
-                .src(url)
+                .uploadType(UploadType.GALLERY)
+                .original(url)
+                .thumbnail(url)
                 .small(url)
                 .medium(url)
                 .large(url)
-                .thumbnail(url)
                 .build();
     }
 
     public static String getImageUrl(String filename, SkippitFile.SIZE size) {
         if (filename == null) return null;
-        var pathToken = String.format("/images/%s", String.join("/", filename.split("", 3)));
+        var pathToken = String.format("/images/%s/%s/%s", filename.charAt(0), filename.charAt(1), filename.charAt(2));
         var sizeToken = (size != null && size.getWidth() != null)
-                ? String.format("-%s", size.getWidth())
+                ? String.format("--%s", size.getWidth())
                 : "";
         var extensionToken = ".jpg";
-        return String.format("%s/%s%s%s", filename, pathToken, sizeToken, extensionToken);
+        return String.format("%s://%s%s/%s%s%s", Globals.PROTOCOL, Globals.BASE_DOMAIN, pathToken, filename, sizeToken, extensionToken);
     }
 
     public static String getDocUrl(String filename) {
         return String.format("/docs/%s/%s.pdf", String.join("/", filename.split("", 3)), filename);
     }
 
-    public static YachtImage fromNausys(NAUSYS_RestYachtPicture image) {
-        return YachtImage.builder()
+    public static NssYachtImage toNssYachtImage(NAUSYS_RestYachtPicture image) {
+        return NssYachtImage.builder()
+                .src(image.getSrc())
+                .catalogPhoto(image.getCatalogPhoto())
+                .layoutPicture(image.getLayoutPicture())
+                .mainPicture(image.getMainPicture())
+                .build();
+    }
+
+    public static YachtImage toYachtImage(NAUSYS_RestYachtPicture image) {
+        return com.skippit.model.product.yacht.YachtImage.builder()
                 .src(image.getSrc())
                 .catalogPhoto(image.getCatalogPhoto())
                 .layoutPicture(image.getLayoutPicture())

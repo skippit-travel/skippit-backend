@@ -3,6 +3,7 @@ package com.skippit.dto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.dto.base.BaseModelDto;
 import com.skippit.dto.file.FileDto;
+import com.skippit.dto.file.ImageDto;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -25,7 +26,7 @@ public class UserDto extends BaseModelDto {
 	private String firstName;
 	private String lastName;
 	private String email;
-    private FileDto photo;
+    private ImageDto photo;
 	private List<RoleDto> roles;
 
 	/**

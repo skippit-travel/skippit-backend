@@ -1,6 +1,6 @@
 package com.skippit.dto.product.yacht;
 
-import com.skippit.model.product.yacht.OptionType;
+import com.skippit.nausys.model.OptionType;
 import lombok.Builder;
 import lombok.Data;
 

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.dto.area.AreaGroupDto;
 import com.skippit.dto.base.BaseModelDto;
 import com.skippit.dto.file.FileDto;
+import com.skippit.dto.file.ImageDto;
 import com.skippit.dto.general.TagDto;
 import com.skippit.dto.settings.CompanyDetailsDto;
 import com.skippit.model.language.Language;
@@ -82,10 +83,10 @@ public class CrewListingDto extends BaseModelDto {
     private List<TagDto> tags;
 
     @NotNull(message = "null", groups = { CrewCreateStep2Validation.class })
-    private FileDto userPhoto;
+    private ImageDto userPhoto;
 
     @NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class })
-	private List<FileDto> galleryPhotos;
+	private List<ImageDto> galleryPhotos;
     private Boolean requireApproval;
 
     @Valid
@@ -93,5 +94,5 @@ public class CrewListingDto extends BaseModelDto {
     private CompanyDetailsDto company;
 
     // Admin only
-    private List<FileDto> idPhotos;
+    private List<ImageDto> idPhotos;
 }

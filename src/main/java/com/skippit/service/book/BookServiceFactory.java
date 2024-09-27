@@ -1,6 +1,6 @@
 package com.skippit.service.book;
 
-import com.skippit.model.general.Product;
+import com.skippit.model.product.ProductType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -15,7 +15,7 @@ import java.util.Map;
 public class BookServiceFactory {
     public static final String SPRING_KEY = "com.skippit.service.book.BookServiceFactory";
 
-    private static final Map<Product, BookService> cache = new EnumMap<>(Product.class);
+    private static final Map<ProductType, BookService> cache = new EnumMap<>(ProductType.class);
 
     /**
      * Constructor
@@ -36,7 +36,7 @@ public class BookServiceFactory {
      * @param type The class of the service to get
      * @return The CheckAvailabilityService
      */
-    public static BookService get(Product type) {
+    public static BookService get(ProductType type) {
         return cache.get(type);
     }
 }

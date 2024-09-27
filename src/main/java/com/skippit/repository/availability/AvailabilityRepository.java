@@ -4,6 +4,7 @@ import com.skippit.model.availability.Availability;
 import com.skippit.repository.AbstractRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -13,5 +14,6 @@ import java.util.Optional;
  */
 @Repository
 public interface AvailabilityRepository extends AbstractRepository<Availability> {
-    Optional<Availability> findByCrewId(Long crewId);
+    Optional<Availability> findByProductId(Long productId);
+    List<Availability> findAllByProductIdIn(List<Long> productIds);
 }

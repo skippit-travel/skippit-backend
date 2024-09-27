@@ -7,7 +7,7 @@ import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.model.base.Status;
 import com.skippit.model.book.*;
-import com.skippit.model.general.Product;
+import com.skippit.model.product.ProductType;
 import com.skippit.model.product.crew.Crew;
 import com.skippit.model.user.User;
 import com.skippit.service.availability.AvailabilityService;
@@ -49,8 +49,8 @@ public class CrewBookService implements BookService {
     }
 
     @Override
-    public List<Product> getTypes() {
-        return Collections.singletonList(Product.SKIPPER);
+    public List<ProductType> getTypes() {
+        return Collections.singletonList(ProductType.SKIPPER);
     }
 
     /**
@@ -107,18 +107,18 @@ public class CrewBookService implements BookService {
 
         return Booking.builder()
                 .status(Status.ACTIVE)
-                .product(Product.SKIPPER)
+                .productType(ProductType.SKIPPER)
                 .bookStatus(BookStatus.APPROVAL_PENDING)
                 .paymentStatus(PaymentStatus.PAYMENT_PENDING)
                 .user(user)
-                .crew(crew)
+                .product(crew)
                 .from(from)
                 .to(to)
                 .guests(params.getGuests())
                 .offer(new com.skippit.model.book.Offer(amount, commission, vat, total))
                 .isHighSeason(BookingUtils.isHighSeason(from))
                 .requireApproval(
-                    availabilityService.findByCrewId(params.getCrew())
+                    availabilityService.findByProductId(params.getCrew())
                         .map(Availability::getRequireApproval)
                         .orElse(Boolean.TRUE)
                 )

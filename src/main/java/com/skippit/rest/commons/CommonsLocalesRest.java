@@ -25,7 +25,7 @@ public class CommonsLocalesRest {
 
 		List<Locale> locales = Arrays.asList(
 				Locale.ENGLISH,
-				new Locale("el")
+				Locale.of("el")
 		);
 
 		return ResponseEntity.ok(locales);

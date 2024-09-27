@@ -1,0 +1,25 @@
+-- TRUNCATE skp_product CASCADE;
+TRUNCATE skp_yacht_equipment_assoc CASCADE;
+TRUNCATE skp_yacht CASCADE;
+TRUNCATE ycht_model_mapping CASCADE;
+TRUNCATE ycht_model CASCADE;
+TRUNCATE ycht_category_mapping CASCADE;
+TRUNCATE ycht_category CASCADE;
+TRUNCATE ycht_builder_mapping CASCADE;
+TRUNCATE ycht_builder CASCADE;
+TRUNCATE ycht_sail_type_mapping CASCADE;
+TRUNCATE ycht_sail_type CASCADE;
+TRUNCATE ycht_steering_type_mapping CASCADE;
+TRUNCATE ycht_steering_type CASCADE;
+TRUNCATE ycht_equipment_mapping CASCADE;
+TRUNCATE ycht_equipment CASCADE;
+TRUNCATE ycht_equipment_category CASCADE;
+
+-- ALTER SEQUENCE skp_product_seq RESTART WITH 1;
+ALTER SEQUENCE ycht_model_seq RESTART WITH 1;
+ALTER SEQUENCE ycht_category_seq RESTART WITH 1;
+ALTER SEQUENCE ycht_builder_seq RESTART WITH 1;
+ALTER SEQUENCE ycht_sail_type_seq RESTART WITH 1;
+ALTER SEQUENCE ycht_steering_type_seq RESTART WITH 1;
+ALTER SEQUENCE ycht_equipment_seq RESTART WITH 1;
+ALTER SEQUENCE ycht_equipment_category_seq RESTART WITH 1;

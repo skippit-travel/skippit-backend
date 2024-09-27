@@ -207,7 +207,7 @@ public class BookingsRest {
      */
     @GetMapping("/{bookingId}/me-info")
     public ResponseEntity<UserInfoDto> getMeInfo(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        Optional<Booking> booking = bookingService.findByIdAndCrewUser(bookingId, user.getId());
+        Optional<Booking> booking = bookingService.findByIdAndProductUser(bookingId, user.getId());
         return ResponseEntity.ok(
             UserInfoDto.builder()
                 .isBusiness(booking.isPresent())
@@ -225,7 +225,7 @@ public class BookingsRest {
     @PutMapping("/{bookingId}/approve")
     public ResponseEntity<BookingDto> approve(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
         if (user.isAdmin() || user.isBusiness()) {
-            bookingService.updateBookingStatus(user.getId(), bookingId, BookStatus.APPROVED);
+            bookingService.updateBookingStatus(bookingId, BookStatus.APPROVED);
 
             try {
                 // Send the booking approve email
@@ -252,7 +252,7 @@ public class BookingsRest {
     @PutMapping("/{bookingId}/reject")
     public ResponseEntity<BookingDto> reject(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
         if (user.isAdmin() || user.isBusiness()) {
-            bookingService.updateBookingStatus(user.getId(), bookingId, BookStatus.REJECTED);
+            bookingService.updateBookingStatus(bookingId, BookStatus.REJECTED);
 
             try {
                 // Send the booking reject email
@@ -279,7 +279,7 @@ public class BookingsRest {
     @PutMapping("/{bookingId}/cancel")
     public ResponseEntity<BookingDto> cancel(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
         if (user.isAdmin() || user.isBusiness()) {
-            bookingService.updateBookingStatus(user.getId(), bookingId, BookStatus.CANCELED);
+            bookingService.updateBookingStatus(bookingId, BookStatus.CANCELED);
 
             try {
                 // Send the booking canceled email

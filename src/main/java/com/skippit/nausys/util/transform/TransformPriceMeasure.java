@@ -1,6 +1,6 @@
 package com.skippit.nausys.util.transform;
 
-import com.skippit.model.product.yacht.PriceMeasure;
+import com.skippit.nausys.model.PriceMeasure;
 import com.skippit.nausys.dto.NAUSYS_RestPriceMeasure;
 
 public class TransformPriceMeasure {

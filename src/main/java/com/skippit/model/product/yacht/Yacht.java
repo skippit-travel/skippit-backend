@@ -1,51 +1,36 @@
 package com.skippit.model.product.yacht;
 
-import com.skippit.model.base.BaseModel;
+import com.skippit.model.location.Location;
+import com.skippit.model.product.Product;
+import com.skippit.model.product.ProductType;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.Type;
 
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.List;
 
 @Getter
 @Setter
-@SuperBuilder(toBuilder = true)
+@SuperBuilder
 @NoArgsConstructor
-@AllArgsConstructor
 @Entity
-@Table(name = "nss_yacht", indexes = {
-//        @Index(columnList = "id", name = "yacht_id_idx"),
-        @Index(columnList = "nausys_id", name = "yacht_nausys_id_idx"),
-        @Index(columnList = "company_fk", name = "yacht_company_fk_idx"),
-        @Index(columnList = "base_fk", name = "yacht_base_fk_idx"),
-        @Index(columnList = "sail_type_fk", name = "yacht_sail_type_fk_idx"),
-        @Index(columnList = "steering_type_fk", name = "yacht_steering_type_fk_idx"),
-        @Index(columnList = "location_fk", name = "yacht_location_fk_idx"),
-        @Index(columnList = "model_fk", name = "yacht_model_fk_idx")
-})
-public class Yacht extends BaseModel {
+@Table(name = "skp_yacht")
+@DiscriminatorValue(ProductType.YACHT_DISCRIMINATOR)
+public class Yacht extends Product {
 
-//    @Id
-//    @Column
-//    @GeneratedValue(strategy = GenerationType.SEQUENCE)
-//    protected Long id;
-
-    @Id
-    @Column(name = "nausys_id")
-    private Long nausysId;
+    @Column
     private String name;
 
     //
     // Yacht Model properties
     // ======================
-
-    // aka draft
-    private Float draught;
+    private Float draught; // aka draft
     private Float enginePower;
     private Long genoaTypeId;
 
@@ -59,10 +44,16 @@ public class Yacht extends BaseModel {
     // End Yacht Model properties
     //
 
+    private LocalTime checkInTime;
+    private LocalTime checkOutTime;
+
     @Type(JsonType.class)
-    @Column(columnDefinition = "jsonb", name = "check_in_periods")
-    @Basic(fetch = FetchType.LAZY)
-    private List<YachtCheckInPeriods> checkInPeriods;
+    @Column(columnDefinition = "jsonb")
+    private List<DayOfWeek> checkInDays;
+
+    @Type(JsonType.class)
+    @Column(columnDefinition = "jsonb")
+    private List<DayOfWeek> checkOutDays;
 
     private String mainImage;
 
@@ -72,12 +63,8 @@ public class Yacht extends BaseModel {
     private List<YachtImage> images;
 
     @ManyToOne
-    @JoinColumn(name = "company_fk")
-    private CharterCompany company;
-
-    @ManyToOne
-    @JoinColumn(name = "base_fk")
-    private CharterBase base;
+    @JoinColumn(name = "model_fk")
+    private YachtModel model;
 
     @ManyToOne
     @JoinColumn(name = "sail_type_fk")
@@ -87,27 +74,15 @@ public class Yacht extends BaseModel {
     @JoinColumn(name = "steering_type_fk")
     private SteeringType steeringType;
 
-    @ManyToOne
-    @JoinColumn(name = "location_fk")
-    private Location location;
-
-    @ManyToOne
-    @JoinColumn(name = "model_fk")
-    private YachtModel model;
-
     @ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
     @JoinTable(
-            name = "nss_yacht_equipment_assoc",
-            joinColumns = @JoinColumn(name = "yacht_fk", referencedColumnName = "nausys_id"),
-            inverseJoinColumns = @JoinColumn(name = "equipment_fk", referencedColumnName = "nausys_id")
+        name = "skp_yacht_equipment_assoc",
+        joinColumns = @JoinColumn(name = "yacht_fk", referencedColumnName = "id"),
+        inverseJoinColumns = @JoinColumn(name = "equipment_fk", referencedColumnName = "id")
     )
     private List<Equipment> equipment;
 
-    @OneToMany(mappedBy = "yacht", fetch = FetchType.LAZY)
-    private List<YachtSeason> seasonSpecificData;
-
-    @Override
-    public Long getId() {
-        return nausysId;
-    }
+    @ManyToOne
+    @JoinColumn(name = "location_fk")
+    private Location location;
 }

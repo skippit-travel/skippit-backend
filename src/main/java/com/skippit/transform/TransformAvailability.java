@@ -3,6 +3,7 @@ package com.skippit.transform;
 import com.skippit.dto.availability.AvailabilityDto;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.base.Status;
+import com.skippit.model.product.Product;
 import com.skippit.model.product.crew.Crew;
 import com.skippit.utils.DateUtils;
 
@@ -23,6 +24,22 @@ public class TransformAvailability {
 	private TransformAvailability() {}
 
     /**
+     * Retrieves an Availability object with default values based on the provided Product.
+     *
+     * @param product the Product object
+     * @return Availability
+     */
+    public static Availability get(Long id, Product product) {
+        return Availability.builder()
+                .id(id)
+                .status(Status.AVAILABLE)
+                .product(product)
+                .requireApproval(true)
+                .dates(new HashSet<>())
+                .build();
+    }
+
+    /**
      * Retrieves an Availability object with default values based on the provided Crew.
      *
      * @param crew the Crew object
@@ -31,7 +48,7 @@ public class TransformAvailability {
     public static Availability get(Crew crew) {
         return Availability.builder()
                 .status(Status.AVAILABLE)
-                .crew(crew)
+                .product(crew)
                 .requireApproval(true)
                 .dates(new HashSet<>())
                 .build();
@@ -51,7 +68,7 @@ public class TransformAvailability {
 		ent.setMinDays(dto.getMinDays());
 		ent.setMaxDays(dto.getMaxDays());
 		ent.setRequireApproval(dto.getRequireApproval());
-		ent.setCrew(crew);
+		ent.setProduct(crew);
         ent.setDates(
             dto.getDates()
                 .stream()

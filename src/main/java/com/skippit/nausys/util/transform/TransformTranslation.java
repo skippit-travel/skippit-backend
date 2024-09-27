@@ -1,6 +1,6 @@
 package com.skippit.nausys.util.transform;
 
-import com.skippit.model.product.yacht.Translation;
+import com.skippit.model.base.Translation;
 import com.skippit.nausys.dto.NAUSYS_RestInternationalText;
 
 public class TransformTranslation {

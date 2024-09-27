@@ -1,6 +1,7 @@
 package com.skippit.model.product.yacht;
 
 import com.skippit.model.base.BaseModel;
+import com.skippit.model.base.Translation;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -16,15 +17,16 @@ import org.hibernate.annotations.Type;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "nss_steering_type", indexes = {
-//        @Index(columnList = "id", name = "yacht_id_idx"),
-        @Index(columnList = "nausys_id", name = "steering_type_nausys_id_idx")
+@Table(name = "ycht_steering_type", indexes = {
+    @Index(columnList = "id", name = "ycht_steering_type_id_idx")
 })
 public class SteeringType extends BaseModel {
 
     @Id
-    @Column(name = "nausys_id")
-    private Long nausysId;
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "ycht_steering_type_generator")
+    @SequenceGenerator(name = "ycht_steering_type_generator", sequenceName = "ycht_steering_type_seq")
+    @Column(name = "id", insertable = false, updatable = false)
+    private Long id;
 
     @Type(JsonType.class)
     @Column(columnDefinition = "jsonb")
@@ -33,6 +35,6 @@ public class SteeringType extends BaseModel {
 
     @Override
     public Long getId() {
-        return nausysId;
+        return id;
     }
 }

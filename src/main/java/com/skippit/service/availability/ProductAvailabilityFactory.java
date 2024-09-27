@@ -1,6 +1,6 @@
 package com.skippit.service.availability;
 
-import com.skippit.model.general.Product;
+import com.skippit.model.product.ProductType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -15,7 +15,7 @@ import java.util.Map;
 public class ProductAvailabilityFactory {
     public static final String SPRING_KEY = "com.skippit.service.availability.ProductAvailabilityFactory";
 
-    private static final Map<Product, ProductAvailabilityService> cache = new EnumMap<>(Product.class);
+    private static final Map<ProductType, ProductAvailabilityService> cache = new EnumMap<>(ProductType.class);
 
     /**
      * Constructor
@@ -36,7 +36,7 @@ public class ProductAvailabilityFactory {
      * @param type The class of the service to get
      * @return The ProductAvailabilityService
      */
-    public static ProductAvailabilityService get(Product type) {
+    public static ProductAvailabilityService get(ProductType type) {
         return cache.get(type);
     }
 }

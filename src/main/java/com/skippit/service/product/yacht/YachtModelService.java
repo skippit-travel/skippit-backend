@@ -1,62 +1,42 @@
 package com.skippit.service.product.yacht;
 
-import com.skippit.model.product.yacht.YachtBuilder;
-import com.skippit.model.product.yacht.YachtCategory;
+import com.skippit.model.product.BookingManagerSource;
 import com.skippit.model.product.yacht.YachtModel;
-import com.skippit.repository.product.yacht.YachtBuilderRepository;
-import com.skippit.repository.product.yacht.YachtCategoryRepository;
+import com.skippit.model.product.yacht.YachtModelMapping;
+import com.skippit.repository.product.yacht.YachtModelMappingRepository;
 import com.skippit.repository.product.yacht.YachtModelRepository;
 import com.skippit.service.AbstractService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.function.UnaryOperator;
+import java.util.Map;
+import java.util.stream.Collectors;
 
-@Service(YachtModelService.SPRING_KEY)
-public class YachtModelService extends AbstractService<YachtModel, YachtModelRepository>  {
-    public static final String SPRING_KEY = "com.skippit.service.product.yacht.YachtModelService";
-
-    private final YachtBuilderRepository builderRepository;
-    private final YachtCategoryRepository categoryRepository;
+@Service
+public class YachtModelService extends AbstractService<YachtModel, YachtModelRepository> {
+    private final YachtModelMappingRepository yachtModelMappingRepository;
 
     /**
      * Constructor
      *
-     * @param repo Entity repository extending AbstractRepository
-     * @param builderRepository YachtBuilderRepository
-     * @param categoryRepository YachtCategoryRepository
+     * @param yachtModelRepository YachtModelRepository
+     * @param yachtModelMappingRepository YachtModelMappingRepository
      */
     @Autowired
-    protected YachtModelService(
-            YachtModelRepository repo,
-            YachtBuilderRepository builderRepository,
-            YachtCategoryRepository categoryRepository
-    ) {
-        super(repo);
-        this.builderRepository = builderRepository;
-        this.categoryRepository = categoryRepository;
+    public YachtModelService(YachtModelRepository yachtModelRepository, YachtModelMappingRepository yachtModelMappingRepository) {
+        super(yachtModelRepository);
+        this.yachtModelMappingRepository = yachtModelMappingRepository;
     }
 
-    public List<YachtModel> saveModels(List<YachtModel> models) {
-
-        UnaryOperator<YachtModel> fetchReferences = model -> model.toBuilder()
-                .category(categoryRepository.getReferenceById(model.getCategory().getId()))
-                .builder(builderRepository.getReferenceById(model.getBuilder().getId()))
-                .build();
-
-        return getRepo().saveAll(
-                models.stream()
-                .map(fetchReferences)
-                .toList()
-        );
-    }
-
-    public List<YachtCategory> saveCategories(List<YachtCategory> categories) {
-        return categoryRepository.saveAll(categories);
-    }
-
-    public List<YachtBuilder> saveBuilders(List<YachtBuilder> builders) {
-        return builderRepository.saveAll(builders);
+    /**
+     * Retrieves a mapping of external sail type IDs to SailType objects based on the specified source.
+     *
+     * @param source BookingManagerSource - The source from which to retrieve sail type mappings.
+     * @return Map<Long, SailType>
+     */
+    public Map<Long, YachtModel> getMappings(BookingManagerSource source) {
+        return yachtModelMappingRepository.findAllBySource(source)
+                .stream()
+                .collect(Collectors.toMap(YachtModelMapping::getExternalModelId, YachtModelMapping::getModel));
     }
 }

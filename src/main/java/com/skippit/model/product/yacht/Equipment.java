@@ -2,6 +2,7 @@ package com.skippit.model.product.yacht;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.skippit.model.base.BaseModel;
+import com.skippit.model.base.Translation;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -17,20 +18,17 @@ import org.hibernate.annotations.Type;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "nss_equipment", indexes = {
-//        @Index(columnList = "id", name = "equipment_id_idx"),
-        @Index(columnList = "nausys_id", name = "equipment_nausysId_idx")
+@Table(name = "ycht_equipment", indexes = {
+    @Index(columnList = "id", name = "ycht_equipment_id_idx"),
+    @Index(columnList = "equipment_category_fk", name = "ycht_equipment_equipment_category_fk_idx")
 })
 public class Equipment extends BaseModel {
 
-//    @Id
-//    @Column
-//    @GeneratedValue(strategy = GenerationType.SEQUENCE)
-//    protected Long id;
-
     @Id
-    @Column(name = "nausys_id")
-    private Long nausysId;
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "ycht_equipment_generator")
+    @SequenceGenerator(name = "ycht_equipment_generator", sequenceName = "ycht_equipment_seq")
+    @Column(name = "id", insertable = false, updatable = false)
+    private Long id;
 
     @Type(JsonType.class)
     @Column(columnDefinition = "jsonb")
@@ -44,6 +42,6 @@ public class Equipment extends BaseModel {
     @Override
     @JsonIgnore
     public Long getId() {
-        return nausysId;
+        return id;
     }
 }

@@ -1,7 +1,7 @@
 package com.skippit.model.availability;
 
 import com.skippit.model.base.BaseModel;
-import com.skippit.model.product.crew.Crew;
+import com.skippit.model.product.Product;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -23,7 +23,7 @@ import java.util.Set;
 @Table(name = "skp_availability",
     indexes = {
         @Index(columnList = "id", name = "availability_id_idx"),
-        @Index(columnList = "crew_fk", name = "availability_crew_fk_idx")
+        @Index(columnList = "product_fk", name = "availability_product_fk_idx")
     })
 public class Availability extends BaseModel {
 
@@ -41,11 +41,11 @@ public class Availability extends BaseModel {
 	@Column(name = "require_approval")
 	private Boolean requireApproval = Boolean.TRUE;
 
-	@OneToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "crew_fk")
-	@ToString.Exclude
-	@EqualsAndHashCode.Exclude
-	private Crew crew;
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @OneToOne
+    @JoinColumn(name = "product_fk")
+    private Product product;
 
     @OneToMany(cascade = { CascadeType.DETACH }, fetch = FetchType.LAZY, mappedBy = "availability")
     private Set<AvailabilityDate> dates = new HashSet<>();
