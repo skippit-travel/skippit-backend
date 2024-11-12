@@ -16,3 +16,7 @@ psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < create_350_steering_type_and_mapp
 psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < create_360_equipment_category.sql
 psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < create_365_equipment_and_mapping.sql
 psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < create_370_yacht.sql
+
+psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < old_tables_100_alter.sql
+psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < old_tables_200_migrations.sql
+psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < old_tables_300_after_migration.sql

@@ -2,6 +2,10 @@ ALTER TABLE skp_country DROP COLUMN name;
 ALTER TABLE skp_country ADD COLUMN name jsonb;
 ALTER INDEX country_id_idx RENAME TO skp_country_id_idx;
 
+-- Create sequence for ID generation
+CREATE SEQUENCE skp_country_seq INCREMENT BY 50;
+ALTER SEQUENCE skp_country_seq RESTART WITH 50;
+
 CREATE TABLE skp_country_mapping (
      country_fk BIGINT NOT NULL,
      external_country_id BIGINT NOT NULL,

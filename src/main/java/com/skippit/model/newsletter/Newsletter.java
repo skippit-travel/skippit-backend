@@ -28,7 +28,8 @@ import java.util.List;
 public class Newsletter extends BaseModel {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "skp_newsletter_generator")
+    @SequenceGenerator(name = "skp_newsletter_generator", sequenceName = "skp_newsletter_seq")
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 

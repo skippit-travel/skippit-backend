@@ -15,7 +15,3 @@ psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < migrate_240_sail_type.sql
 psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < migrate_250_steering_type.sql
 psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < migrate_260_equipment_category.sql
 psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < migrate_265_equipment.sql
-
-psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < old_tables_100_alter.sql
-psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < old_tables_200_migrations.sql
-psql -h $PSQL_HOST -U $PSQL_USER -d $PSQL_DB < old_tables_300_after_migration.sql
