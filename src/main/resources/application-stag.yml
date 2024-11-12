@@ -106,13 +106,15 @@ skippit:
       forgot-password-change: /auth/forgot/change
       newsletter-unsubscribe: /newsletter/unsubscribe
   nausys:
-    username: rest281@TTTTT
-    password: 8u1U4g8z
     scheduler:
       enabled: false
   messaging:
     websocket:
       allowed-origins: 'https://stg.skippit.gr,https://stg.skippitravel.com,https://stg.skippitravel.gr'
+
+nausys:
+  username: rest281@TTTTT
+  password: 8u1U4g8z
 
 braintree:
   merchant-id: 23q4gcy4x4kht53t
