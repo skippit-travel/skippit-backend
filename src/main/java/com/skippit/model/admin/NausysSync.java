@@ -22,5 +22,14 @@ public class NausysSync extends BaseModel {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)
-    protected Long id;
+    private Long id;
+
+    @Enumerated(EnumType.STRING)
+    private NausysSyncType type;
+
+    public static NausysSync of(NausysSyncType type) {
+        return NausysSync.builder()
+                .type(type)
+                .build();
+    }
 }

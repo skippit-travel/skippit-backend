@@ -3,6 +3,7 @@ package com.skippit.nausys.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.model.admin.NausysSync;
+import com.skippit.model.admin.NausysSyncType;
 import com.skippit.nausys.CloneSyncService;
 import com.skippit.nausys.MigrateSyncService;
 import com.skippit.nausys.dto.*;
@@ -170,7 +171,7 @@ public class NausysFacade {
         logger.info("Finished seasons sync");
     }
 
-    public void syncYachts() {
+    public NausysSync syncYachts() {
         charterCompanyService.findAll()
                 .stream()
                 .map(CharterCompany::getId)
@@ -185,9 +186,10 @@ public class NausysFacade {
                 });
 
         logger.info("Finished yachts sync");
+        return nausysSyncService.logYachtsSync();
     }
 
-    public NausysSync sync() {
+    public NausysSync syncCommons() {
         syncCountries();
         syncRegions();
         syncLocations();
@@ -208,8 +210,15 @@ public class NausysFacade {
         syncCharterCompanies();
         syncCharterBases();
         syncSeasons();
-        syncYachts();
 
-        return nausysSyncService.logSync();
+        logger.info("Finished commons sync");
+        return nausysSyncService.logCommonsSync();
+    }
+
+    public NausysSync sync(NausysSyncType type) {
+        return switch (type) {
+            case COMMONS -> syncCommons();
+            case YACHTS -> syncYachts();
+        };
     }
 }

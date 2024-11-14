@@ -1,0 +1,1 @@
+ALTER TABLE skp_nausys_sync ADD COLUMN type VARCHAR(255);

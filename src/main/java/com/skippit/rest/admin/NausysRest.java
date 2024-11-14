@@ -1,7 +1,9 @@
 package com.skippit.rest.admin;
 
+import com.skippit.dto.admin.LastNausysSyncDto;
 import com.skippit.dto.base.BaseModelDto;
 import com.skippit.dto.validation.ErrorDto;
+import com.skippit.model.admin.NausysSyncType;
 import com.skippit.nausys.service.NausysFacade;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
@@ -13,10 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.io.Serializable;
 
@@ -50,24 +49,14 @@ public class NausysRest {
      * @return Serializable
      */
     @GetMapping("/sync")
-    public ResponseEntity<Serializable> getLastSynced(@CurrentUser AuthUser user) {
+    public ResponseEntity<LastNausysSyncDto> getLastSynced(@CurrentUser AuthUser user) {
         if ( !RestUtils.isAdmin(user) ) {
             logger.info("Forbidden action get last nausys synced");
-            ErrorDto error = errorService.getError("error.forbidden");
             return ResponseEntity
-                    .status(HttpStatus.FORBIDDEN)
-                    .body(error);
+                .status(HttpStatus.FORBIDDEN)
+                .build();
         }
-
-        var lastSync = nausysSyncService.getLastSync()
-                .map(nausysSync -> BaseModelDto.builder()
-                        .id(nausysSync.getId())
-                        .insertedAt(nausysSync.getInsertedAt())
-                        .build()
-                )
-                .orElse(null);
-
-        return ResponseEntity.ok(lastSync);
+        return ResponseEntity.ok(nausysSyncService.getLastSync());
     }
 
     /**
@@ -76,23 +65,20 @@ public class NausysRest {
      * @param user Logged in user
      * @return Serializable
      */
-    @PostMapping("/sync")
-    public ResponseEntity<Serializable> sync(@CurrentUser AuthUser user) {
+    @PostMapping("/sync/{type}")
+    public ResponseEntity<BaseModelDto> sync(@CurrentUser AuthUser user, @PathVariable String type) {
         if ( !RestUtils.isAdmin(user) ) {
             logger.info("Forbidden action sync nausys");
-            ErrorDto error = errorService.getError("error.forbidden");
             return ResponseEntity
-                    .status(HttpStatus.FORBIDDEN)
-                    .body(error);
+                .status(HttpStatus.FORBIDDEN)
+                .build();
         }
 
-        var nausysSync = nausysFacade.sync();
-        logger.info("Nausys catalogue synced");
-
+        var nausysSync = nausysFacade.sync(NausysSyncType.valueOf(type.toUpperCase()));
         var lastSync = BaseModelDto.builder()
-                .id(nausysSync.getId())
-                .insertedAt(nausysSync.getInsertedAt())
-                .build();
+            .id(nausysSync.getId())
+            .insertedAt(nausysSync.getInsertedAt())
+            .build();
 
         return ResponseEntity.ok(lastSync);
     }
