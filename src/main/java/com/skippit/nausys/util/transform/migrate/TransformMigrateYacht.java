@@ -16,6 +16,7 @@ import com.skippit.transform.TransformAvailabilityDate;
 import com.skippit.transform.TransformFile;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class TransformMigrateYacht {
@@ -72,10 +73,27 @@ public class TransformMigrateYacht {
                 .build();
     }
 
-    public static List<AvailabilityDate> toAvailabilityDates(NAUSYS_RestYacht nausysYacht, Availability availability) {
+    public static List<AvailabilityDate> toAvailabilityDates(NAUSYS_RestYacht nausysYacht, Availability availability, Map<Long, Map<Long, AvailabilityDate>> datesMap) {
         return nausysYacht.getSeasonSpecificData().stream()
                 .flatMap(season -> season.getPrices().stream())
-                .flatMap(price -> TransformAvailabilityDate.get(availability, price.getDateFrom(), price.getDateTo(), Math.round(price.getPrice() * 100), 0).stream())
+                .flatMap(price -> TransformAvailabilityDate.get(
+                        availability,
+                        price.getDateFrom(),
+                        price.getDateTo(),
+                        getAmount(price.getPrice(), price.getType()),
+                        0,
+                        datesMap.get(availability.getId())
+                ).stream())
                 .toList();
+    }
+
+    public static Integer getAmount(Float price, String type) {
+        if ("WEEKLY".equals(type)) {
+            return Math.round(price * 100 / 7);
+        }
+        else if ("DAILY".equals(type)) {
+            return Math.round(price * 100);
+        }
+        return Math.round(price * 100);
     }
 }

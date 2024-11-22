@@ -2,6 +2,7 @@ package com.skippit.service.availability;
 
 import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;
+import com.skippit.model.product.BookingManagerSource;
 import com.skippit.repository.availability.AvailabilityDateRepository;
 import com.skippit.repository.availability.AvailabilityRepository;
 import com.skippit.service.AbstractService;
@@ -57,6 +58,10 @@ public class AvailabilityService extends AbstractService<Availability, Availabil
         return availabilityDateRepository.saveAll(dates);
     }
 
+    public void deleteDates(List<Long> ids) {
+        availabilityDateRepository.deleteAllById(ids);
+    }
+
     public void deleteDates(Long productId, LocalDate startDate, LocalDate endDate) {
         availabilityDateRepository.deleteAllByDateRange(productId, startDate, endDate);
     }
@@ -64,5 +69,9 @@ public class AvailabilityService extends AbstractService<Availability, Availabil
     public void deleteFutureDatesByProduct(Long productId, String timezone) {
         LocalDate now = DateUtils.nowZoned(timezone);
         availabilityDateRepository.deleteAllByAvailabilityProductIdAndDateGreaterThanEqual(productId, now);
+    }
+
+    public void deleteDatesBySource(BookingManagerSource source) {
+        availabilityDateRepository.deleteAllByAvailabilityProductExternalSourceSource(source);
     }
 }

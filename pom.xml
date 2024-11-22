@@ -25,6 +25,7 @@
         <commons-validator.version>1.9.0</commons-validator.version>
         <hibernate-enhance-maven-plugin.version>6.5.2.Final</hibernate-enhance-maven-plugin.version>
         <google-libphonenumber.version>8.13.45</google-libphonenumber.version>
+        <project-reactor.version>3.7.0</project-reactor.version>
     </properties>
 
     <parent>
@@ -172,6 +173,13 @@
             <groupId>com.googlecode.libphonenumber</groupId>
             <artifactId>libphonenumber</artifactId>
             <version>${google-libphonenumber.version}</version>
+        </dependency>
+
+        <!-- Project Reactor Core Dependency -->
+        <dependency>
+            <groupId>io.projectreactor</groupId>
+            <artifactId>reactor-core</artifactId>
+            <version>${project-reactor.version}</version> <!-- Ensure the version is appropriate for your project -->
         </dependency>
 
 

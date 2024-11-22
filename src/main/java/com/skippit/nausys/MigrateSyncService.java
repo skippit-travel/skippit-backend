@@ -13,9 +13,13 @@ import com.skippit.service.availability.AvailabilityService;
 import com.skippit.service.location.LocationService;
 import com.skippit.service.product.yacht.*;
 import com.skippit.transform.TransformAvailability;
+import com.skippit.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import reactor.util.function.Tuple2;
+import reactor.util.function.Tuples;
 
+import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -136,11 +140,12 @@ public class MigrateSyncService {
         yachtService.deleteEquipment(yachtEquipmentToDelete);
         yachtService.saveEquipment(equipmentAssocs);
 
-        // For each yacht, create and save an availability
+        // Create a map with the old availabilities to preserve availability IDs
         Map<Long, Availability> oldAvailabilitiesMap = availabilityService.findAllByProductIds(yachts.stream().map(Yacht::getId).toList())
                 .stream()
                 .collect(Collectors.toMap(availability -> availability.getProduct().getId(), availability -> availability));
 
+        // For each yacht, create and save/update an availability
         List<Availability> availabilities = yachts
                 .stream()
                 // When an availability already exists for the yacht, set the local availability id
@@ -152,16 +157,41 @@ public class MigrateSyncService {
                 .toList();
         availabilities = availabilityService.save(availabilities);
 
-        // Transform and save the availability dates and prices
+        // Create a set of (nausysId, date) pairs from the incoming prices.
+        // This will be used to compare local availability, to calculate which AvailabilityDates to delete
+        Set<Tuple2<Long, LocalDate>> dateTupleSet = restYachts.stream()
+                .flatMap(nausysYacht -> nausysYacht.getSeasonSpecificData().stream().map(season -> Tuples.of(nausysYacht.getId(), season)))
+                .flatMap(nausysId_season -> nausysId_season.getT2().getPrices().stream().map(price -> Tuples.of(nausysId_season.getT1(), price)))
+                .flatMap(nausysId_date -> DateUtils.getDateRangeInclusive(nausysId_date.getT2().getDateFrom(), nausysId_date.getT2().getDateTo()).stream().map(date -> Tuples.of(nausysId_date.getT1(), date)))
+                .collect(Collectors.toSet());
+
+        // Compare incoming prices and calculate which availability dates to delete
+        List<Long> datesToDelete = availabilities.stream()
+                .flatMap(availability -> availability.getDates().stream())
+                .filter(date -> !dateTupleSet.contains(Tuples.of(Long.valueOf(date.getAvailability().getProduct().getExternalSource().getId()), date.getDate())))
+                .map(AvailabilityDate::getId)
+                .toList();
+        availabilityService.deleteDates(datesToDelete);
+
+        // Create a map with the updated availabilities to user their IDs in availability dates
         Map<Long, Availability> availabilityMap = availabilities
                 .stream()
                 .collect(Collectors.toMap(availability -> Long.valueOf(availability.getProduct().getExternalSource().getId()), availability -> availability));
 
+        // Create a map with the old dates to preserve date IDs
+        Map<Long, Map<Long, AvailabilityDate>> datesMap = availabilities.stream()
+                .flatMap(availability -> availability.getDates().stream())
+                .collect(Collectors.groupingBy(
+                        date -> date.getAvailability().getId(),
+                        Collectors.toMap(date -> date.getDate().toEpochDay(), date -> date)
+                ));
+
+        // Transform and save the availability dates and prices
         List<AvailabilityDate> dates = restYachts
                 .stream()
                 .flatMap(nausysYacht -> {
                     Availability availability = availabilityMap.get(nausysYacht.getId());
-                    return TransformMigrateYacht.toAvailabilityDates(nausysYacht, availability).stream();
+                    return TransformMigrateYacht.toAvailabilityDates(nausysYacht, availability, datesMap).stream();
                 })
                 .toList();
         availabilityService.saveDates(dates);

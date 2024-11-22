@@ -1,6 +1,7 @@
 package com.skippit.repository.availability;
 
 import com.skippit.model.availability.AvailabilityDate;
+import com.skippit.model.product.BookingManagerSource;
 import com.skippit.repository.AbstractGenericRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -32,4 +33,5 @@ public interface AvailabilityDateRepository extends AbstractGenericRepository<Av
     void deleteAllByDateRange(@Param("productId") Long productId, @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 
     void deleteAllByAvailabilityProductIdAndDateGreaterThanEqual(Long productId, LocalDate date);
+    void deleteAllByAvailabilityProductExternalSourceSource(BookingManagerSource source);
 }

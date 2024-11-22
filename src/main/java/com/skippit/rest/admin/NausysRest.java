@@ -2,13 +2,13 @@ package com.skippit.rest.admin;
 
 import com.skippit.dto.admin.LastNausysSyncDto;
 import com.skippit.dto.base.BaseModelDto;
-import com.skippit.dto.validation.ErrorDto;
 import com.skippit.model.admin.NausysSyncType;
+import com.skippit.model.product.BookingManagerSource;
 import com.skippit.nausys.service.NausysFacade;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.admin.NausysSyncService;
-import com.skippit.service.message.ErrorService;
+import com.skippit.service.availability.AvailabilityService;
 import com.skippit.utils.RestUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,29 +17,27 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.io.Serializable;
-
 @RestController
 @RequestMapping(value = "${skippit.rest.admin-url}/nausys")
 public class NausysRest {
     private final Logger logger = LoggerFactory.getLogger(NausysRest.class);
 
     private final NausysFacade nausysFacade;
-    private final ErrorService errorService;
     private final NausysSyncService nausysSyncService;
+    private final AvailabilityService availabilityService;
 
     /**
      * Constructor
      *
      * @param nausysFacade NausysFacade
-     * @param errorService ErrorService
      * @param nausysSyncService NausysSyncService
+     * @param availabilityService AvailabilityService
      */
     @Autowired
-    public NausysRest(NausysFacade nausysFacade, ErrorService errorService, NausysSyncService nausysSyncService) {
+    public NausysRest(NausysFacade nausysFacade, NausysSyncService nausysSyncService, AvailabilityService availabilityService) {
         this.nausysFacade = nausysFacade;
-        this.errorService = errorService;
         this.nausysSyncService = nausysSyncService;
+        this.availabilityService = availabilityService;
     }
 
     /**
@@ -81,5 +79,24 @@ public class NausysRest {
             .build();
 
         return ResponseEntity.ok(lastSync);
+    }
+
+    /**
+     * Deletes availability dates sourced from the Nausys booking manager.
+     *
+     * @param user AuthUser - The currently authenticated user
+     * @return ResponseEntity<Void>
+     */
+    @DeleteMapping("/availabilities")
+    public ResponseEntity<Void> deleteAvailabilities(@CurrentUser AuthUser user) {
+        if ( !RestUtils.isAdmin(user) ) {
+            logger.info("Forbidden action delete nausys availabilities");
+            return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .build();
+        }
+
+        availabilityService.deleteDatesBySource(BookingManagerSource.NAUSYS);
+        return ResponseEntity.ok().build();
     }
 }

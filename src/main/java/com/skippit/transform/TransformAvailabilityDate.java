@@ -8,6 +8,7 @@ import com.skippit.utils.booking.PricingUtils;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 public class TransformAvailabilityDate {
 
@@ -27,6 +28,26 @@ public class TransformAvailabilityDate {
                     .build()
                 )
                 .toList();
+    }
+
+    public static List<AvailabilityDate> get(Availability availability, LocalDate startDate, LocalDate endDate, Integer amount, Integer discount, Map<Long, AvailabilityDate> datesMap) {
+        return DateUtils.getDateRangeInclusive(startDate, endDate)
+                .stream()
+                .map(date -> AvailabilityDate.builder()
+                        .id(getDateId(date.toEpochDay(), datesMap))
+                        .date(date)
+                        .amount(amount)
+                        .discount(discount)
+                        .availability(availability)
+                        .build()
+                )
+                .toList();
+    }
+
+    private static Long getDateId(Long date, Map<Long, AvailabilityDate> map) {
+        if (map == null) return null;
+        else if (map.get(date) == null) return null;
+        else return map.get(date).getId();
     }
 
     public static AvailabilityDate fromDto(AvailabilityDateDto dto) {
