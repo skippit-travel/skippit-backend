@@ -1,7 +1,7 @@
 package com.skippit.service.book;
 
 import com.skippit.dto.booking.CreateBookingParams;
-import com.skippit.dto.booking.CreateCrewBookingParams;
+import com.skippit.dto.booking.CreateProductBookingParams;
 import com.skippit.feature.messaging.Conversation;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;
@@ -86,16 +86,16 @@ public class CrewBookService implements BookService {
      */
     @Override
     public Booking createBooking(User user, CreateBookingParams bookingParams) {
-        CreateCrewBookingParams params = (CreateCrewBookingParams) bookingParams;
+        CreateProductBookingParams params = (CreateProductBookingParams) bookingParams;
         if (
-                params.getCrew() == null ||
+                params.getProduct() == null ||
                 params.getGuests() == null || params.getGuests() < 1 ||
                 ListUtils.isEmpty(params.getAvailabilities()) ||
                 ListUtils.isEmpty(params.getDates())
         )
             return null;
 
-        Crew crew = crewService.findOne(params.getCrew());
+        Crew crew = crewService.findOne(params.getProduct());
         Integer amount = PricingUtils.calculatePriceForDates(params.getDates(), params.getAvailabilities());
         Integer commission = PricingUtils.calculateCommission(amount);
         Integer vat = PricingUtils.calculateVat(amount + commission);
@@ -118,7 +118,7 @@ public class CrewBookService implements BookService {
                 .offer(new com.skippit.model.book.Offer(amount, commission, vat, total))
                 .isHighSeason(BookingUtils.isHighSeason(from))
                 .requireApproval(
-                    availabilityService.findByProductId(params.getCrew())
+                    availabilityService.findByProductId(params.getProduct())
                         .map(Availability::getRequireApproval)
                         .orElse(Boolean.TRUE)
                 )

@@ -4,7 +4,9 @@ import com.skippit.dto.product.yacht.YachtDto;
 import com.skippit.dto.product.yacht.YachtTeaserDto;
 import com.skippit.model.product.yacht.Yacht;
 import com.skippit.transform.TransformFile;
+import com.skippit.transform.TransformOptions;
 import com.skippit.transform.location.TransformLocation;
+import com.skippit.transform.product.TransformProduct;
 
 import java.time.LocalDate;
 
@@ -14,6 +16,12 @@ public class TransformYacht {
      * Private constructor to hide the public implicit one
      */
     private TransformYacht() {}
+
+    public static final String[] TEASER = { "id", "name", "mainImage", "insertedAt" };
+    public static final String[] ALL = {
+            "id", "name", "draught", "enginePower", "fuelTank", "waterTank", "wc", "cabins", "berths", "maxPersons",
+            "checkInTime", "checkOutTime", "checkInDays", "checkOutDays", "model", "sailType", "steeringType", "location", "equipment", "images"
+    };
 
     public static Yacht get(Long id) {
         return Yacht.builder()
@@ -35,7 +43,15 @@ public class TransformYacht {
         return toDto(yacht, LocalDate.now(), LocalDate.now());
     }
 
+    public static YachtDto toDto(Yacht yacht, TransformOptions options) {
+        return toDto(yacht, LocalDate.now(), LocalDate.now(), options);
+    }
+
     public static YachtDto toDto(Yacht yacht, LocalDate from, LocalDate to) {
+        return toDto(yacht, from, to, TransformOptions.of(ALL));
+    }
+
+    public static YachtDto toDto(Yacht yacht, LocalDate from, LocalDate to, TransformOptions options) {
         LocalDate _from = from != null ? from : LocalDate.now();
         LocalDate _to = to != null ? to : LocalDate.now();
 
@@ -51,31 +67,31 @@ public class TransformYacht {
 //                .findFirst()
 //                .orElse(new YachtCheckInPeriods());
 
-        return YachtDto.builder()
-                .id(yacht.getId())
-                .name(yacht.getName())
-                .draught(yacht.getDraught())
-                .enginePower(yacht.getEnginePower())
-                .fuelTank(yacht.getFuelTank())
-                .waterTank(yacht.getWaterTank())
-                .wc(yacht.getWc())
-                .cabins(yacht.getCabins())
-                .berths(yacht.getBerths())
-                .maxPersons(yacht.getMaxPersons())
-                .checkInTime(yacht.getCheckInTime())
-                .checkOutTime(yacht.getCheckOutTime())
-                .checkInDays(yacht.getCheckInDays())
-                .checkOutDays(yacht.getCheckOutDays())
-                .model(TransformYachtModel.toDto(yacht.getModel()))
+        return ((YachtDto) TransformProduct.toDto(yacht, options)).toBuilder()
+                .name(options.has("name") ? yacht.getName() : null)
+                .draught(options.has("draught") ? yacht.getDraught() : null)
+                .enginePower(options.has("enginePower") ? yacht.getEnginePower() : null)
+                .fuelTank(options.has("fuelTank") ? yacht.getFuelTank() : null)
+                .waterTank(options.has("waterTank") ? yacht.getWaterTank() : null)
+                .wc(options.has("wc") ? yacht.getWc() : null)
+                .cabins(options.has("cabins") ? yacht.getCabins() : null)
+                .berths(options.has("berths") ? yacht.getBerths() : null)
+                .maxPersons(options.has("maxPersons") ? yacht.getMaxPersons() : null)
+                .checkInTime(options.has("checkInTime") ? yacht.getCheckInTime() : null)
+                .checkOutTime(options.has("checkOutTime") ? yacht.getCheckOutTime() : null)
+                .checkInDays(options.has("checkInDays") ? yacht.getCheckInDays() : null)
+                .checkOutDays(options.has("checkOutDays") ? yacht.getCheckOutDays() : null)
+                .model(options.has("model") ? TransformYachtModel.toDto(yacht.getModel()) : null)
 //                .base(TransformCharterBase.toDto(yacht.getBase()))
-                .sailType(TransformYachtTechnical.toDto(yacht.getSailType()))
-                .steeringType(TransformYachtTechnical.toDto(yacht.getSteeringType()))
+                .sailType(options.has("sailType") ? TransformYachtTechnical.toDto(yacht.getSailType()) : null)
+                .steeringType(options.has("steeringType") ? TransformYachtTechnical.toDto(yacht.getSteeringType()) : null)
 //                .charterCompany(TransformCharterCompany.toDto(yacht.getCompany()))
-                .location(TransformLocation.toDto(yacht.getLocation()))
-                .equipment(
+                .location(options.has("location") ? TransformLocation.toDto(yacht.getLocation()) : null)
+                .equipment(options.has("equipment") ?
                     yacht.getEquipment().stream()
                         .map(TransformEquipment::toDto)
                         .toList()
+                    : null
                 )
 //                .prices(
 //                        yacht.getSeasonSpecificData().get(0)
@@ -98,10 +114,12 @@ public class TransformYacht {
 //                                .map(TransformYacht::toDto)
 //                                .toList()
 //                )
-                .images(
+                .image(options.has("mainImage") ? TransformFile.toImageFromNausys(yacht.getMainImage()) : null)
+                .images(options.has("images") ?
                     yacht.getImages().stream()
                         .map(image -> TransformFile.toImageFromNausys(image.getSrc()))
                         .toList()
+                    : null
                 )
                 .build();
     }

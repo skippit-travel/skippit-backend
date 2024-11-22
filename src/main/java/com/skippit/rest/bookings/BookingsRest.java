@@ -8,22 +8,23 @@ import com.skippit.dto.product.crew.UserInfoDto;
 import com.skippit.feature.messaging.MessagingFacade;
 import com.skippit.model.book.BookStatus;
 import com.skippit.model.book.Booking;
+import com.skippit.model.product.Product;
 import com.skippit.model.product.crew.Crew;
 import com.skippit.model.user.User;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.admin.SkippitSettingsService;
 import com.skippit.service.book.CancellationFacade;
-import com.skippit.service.book.CrewBookFacade;
+import com.skippit.service.book.BookFacade;
 import com.skippit.service.email.EmailFacade;
 import com.skippit.service.book.BookingService;
+import com.skippit.service.product.ProductService;
 import com.skippit.service.product.crew.CrewService;
-import com.skippit.transform.TransformOptions;
 import com.skippit.transform.booking.TransformBooking;
 import com.skippit.transform.TransformUser;
 import com.skippit.transform.booking.TransformCancellation;
 import com.skippit.transform.booking.TransformOffer;
-import com.skippit.transform.product.crew.TransformCrew;
+import com.skippit.transform.product.TransformProduct;
 import com.skippit.utils.DateUtils;
 import com.skippit.utils.booking.BookingUtils;
 import org.slf4j.Logger;
@@ -52,8 +53,9 @@ public class BookingsRest {
 
     private final EmailFacade emailFacade;
     private final CrewService crewService;
+    private final ProductService productService;
     private final BookingService bookingService;
-    private final CrewBookFacade crewBookFacade;
+    private final BookFacade bookFacade;
     private final MessagingFacade messagingFacade;
     private final CancellationFacade cancellationFacade;
     private final SkippitSettingsService skippitSettingsService;
@@ -64,8 +66,9 @@ public class BookingsRest {
      *
      * @param emailFacade EmailFacade
      * @param crewService CrewService
+     * @param productService ProductService
      * @param bookingService BookingService
-     * @param crewBookFacade CrewBookFacade
+     * @param bookFacade CrewBookFacade
      * @param messagingFacade MessagingFacade
      * @param cancellationFacade CancellationFacade
      * @param skippitSettingsService SkippitSettingsService
@@ -74,16 +77,18 @@ public class BookingsRest {
     public BookingsRest(
             EmailFacade emailFacade,
             CrewService crewService,
+            ProductService productService,
             BookingService bookingService,
-            CrewBookFacade crewBookFacade,
+            BookFacade bookFacade,
             MessagingFacade messagingFacade,
             CancellationFacade cancellationFacade,
             SkippitSettingsService skippitSettingsService
     ) {
         this.emailFacade = emailFacade;
         this.crewService = crewService;
+        this.productService = productService;
         this.bookingService = bookingService;
-        this.crewBookFacade = crewBookFacade;
+        this.bookFacade = bookFacade;
         this.messagingFacade = messagingFacade;
         this.cancellationFacade = cancellationFacade;
         this.skippitSettingsService = skippitSettingsService;
@@ -91,14 +96,14 @@ public class BookingsRest {
 
     /**
      *
-     * @param crewId Crew to get
+     * @param productId Product to get
      * @param from Date from
      * @param to Date to
      * @return The response
      */
     @GetMapping("/overview")
     public ResponseEntity<ObjectNode> overview(
-            @RequestParam("crew") Long crewId,
+            @RequestParam("product") Long productId,
             @RequestParam("from")
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate from,
@@ -108,20 +113,21 @@ public class BookingsRest {
     ) {
 
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
-        Crew crew = crewService.getAvailableCrewForDates(crewId, dates);
-        if ( crew == null ) {
+        Product product = productService.getAvailableProductForDates(productId, dates);
+        if ( product == null ) {
             return ResponseEntity.notFound().build();
         }
 
-        var offer = crewBookFacade.createOffer(crewId, dates);
+        var productDto = TransformProduct.toTeaser(product);
+        var offer = bookFacade.createOffer(product.getDiscriminator(), productId, dates);
         var cancellation = cancellationFacade.create(from);
 
         ObjectNode response = mapper.createObjectNode()
-                .putPOJO("crew", TransformCrew.toDto(crew, TransformOptions.of(TransformCrew.SKIPPER_TEASER)))
+                .putPOJO("product", productDto)
                 .putPOJO("offer", TransformOffer.toDto(offer))
                 .putPOJO("cancellation", TransformCancellation.toDto(cancellation))
                 .put("isHighSeason", BookingUtils.isHighSeason(from))
-                .put("requireApproval", crew.getAvailability().getRequireApproval());
+                .put("requireApproval", product.getAvailability().getRequireApproval());
 
         return ResponseEntity.ok(response);
     }
@@ -152,7 +158,7 @@ public class BookingsRest {
         }
 
         // Create and save the booking
-        Booking booking = crewBookFacade.createBooking(user, dto.getCrew(), dto.getGuests(), dates);
+        Booking booking = bookFacade.createBooking(user, dto.getCrew(), dto.getGuests(), dates);
         if (booking == null) {
             return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)

@@ -1,9 +1,9 @@
 package com.skippit.dto.product.yacht;
 
-import com.skippit.dto.base.BaseModelDto;
 import com.skippit.dto.file.ImageDto;
-import com.skippit.dto.product.CharterBaseDto;
 import com.skippit.dto.location.LocationDto;
+import com.skippit.dto.product.CharterBaseDto;
+import com.skippit.dto.product.ProductDto;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.SuperBuilder;
@@ -15,7 +15,7 @@ import java.util.List;
 @Data
 @SuperBuilder(toBuilder = true)
 @EqualsAndHashCode(callSuper = true)
-public class YachtDto extends BaseModelDto {
+public class YachtDto extends ProductDto {
     private String name;
 
     private Float draught;
@@ -33,6 +33,7 @@ public class YachtDto extends BaseModelDto {
     private List<DayOfWeek> checkInDays;
     private List<DayOfWeek> checkOutDays;
 
+    private ImageDto image;
     private List<ImageDto> images;
 
     private YachtModelDto model;
@@ -44,6 +45,9 @@ public class YachtDto extends BaseModelDto {
     private LocationDto location;
 
     private List<EquipmentDto> equipment;
+
+
+
     // TODO: possibly we don't need all prices but only for current date (or the searched date)
     private List<YachtPriceDto> prices;
     private List<YachtOptionDto> extraServices;

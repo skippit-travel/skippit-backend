@@ -4,8 +4,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.model.book.Offer;
+import com.skippit.model.product.ProductType;
 import com.skippit.service.availability.GenericAvailabilityService;
-import com.skippit.service.book.CrewBookFacade;
+import com.skippit.service.book.BookFacade;
 import com.skippit.transform.booking.TransformOffer;
 import com.skippit.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,19 +26,19 @@ import java.util.List;
 @RequestMapping(value = "${skippit.rest.api-url}/availability")
 public class AvailabilityRest {
 
-    private final CrewBookFacade crewBookFacade;
+    private final BookFacade bookFacade;
     private final GenericAvailabilityService genericAvailabilityService;
     private final ObjectMapper mapper = new ObjectMapper();
 
     /**
      * Constructor
      *
-     * @param crewBookFacade SkipperBookingFacade
+     * @param bookFacade SkipperBookingFacade
      * @param genericAvailabilityService GenericAvailabilityService
      */
     @Autowired
-    public AvailabilityRest(CrewBookFacade crewBookFacade, GenericAvailabilityService genericAvailabilityService) {
-        this.crewBookFacade = crewBookFacade;
+    public AvailabilityRest(BookFacade bookFacade, GenericAvailabilityService genericAvailabilityService) {
+        this.bookFacade = bookFacade;
         this.genericAvailabilityService = genericAvailabilityService;
     }
 
@@ -76,7 +77,7 @@ public class AvailabilityRest {
             LocalDate to
     ) {
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
-        Offer offer = crewBookFacade.createOffer(id, dates);
+        Offer offer = bookFacade.createOffer(ProductType.SKIPPER, id, dates);
         ObjectNode response = mapper.createObjectNode()
                 .putPOJO("offer", TransformOffer.toDto(offer));
         return ResponseEntity.ok(response);

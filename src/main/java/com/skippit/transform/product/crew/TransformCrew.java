@@ -18,10 +18,10 @@ import com.skippit.service.book.BookServiceFactory;
 import com.skippit.transform.TransformFile;
 import com.skippit.transform.TransformOptions;
 import com.skippit.transform.TransformPhone;
-import com.skippit.transform.TransformUser;
 import com.skippit.transform.area.TransformAreaGroup;
 import com.skippit.transform.booking.TransformOffer;
 import com.skippit.transform.general.TransformTag;
+import com.skippit.transform.product.TransformProduct;
 import com.skippit.transform.settings.TransformCompanyDetails;
 import com.skippit.utils.ListUtils;
 import org.springframework.util.StringUtils;
@@ -346,11 +346,7 @@ public class TransformCrew {
             offer = bookSkipperService.createOffer(dates, days);
         }
 
-        return CrewDto
-                .builder()
-                .id(options.has("id") ? skipper.getId() : null)
-                .status(options.has("status") ? skipper.getStatus() : null)
-                .insertedAt(options.has("insertedAt") ? skipper.getInsertedAt() : null)
+        return ((CrewDto) TransformProduct.toDto(skipper, options)).toBuilder()
                 .name(options.has("name") && skipper.getUser() != null ? skipper.getUser().getName() : null)
                 .bio(options.has("bio") ? skipper.getBio() : null)
                 .types(options.has("types") ? List.copyOf(skipper.getTypes()) : null)
@@ -363,7 +359,6 @@ public class TransformCrew {
                 .tags(tags)
                 .cv(cv)
                 .galleryPhotos(galleryPhotos)
-                .user(TransformUser.toDto(skipper.getUser(), options.getObject("user")))
                 .offer(TransformOffer.toDto(offer))
                 .build();
     }
