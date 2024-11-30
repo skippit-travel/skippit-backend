@@ -27,7 +27,7 @@ public class TransformCountry {
                 .id(country.getId())
                 .iso(country.getIso())
                 // TODO: Receive locale in params and choose the correct text
-                .name(country.getName().get(Locale.ENGLISH))
+                .name(country.getName() != null ? country.getName().get(Locale.ENGLISH) : null)
                 .build();
     }
 }

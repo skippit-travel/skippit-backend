@@ -9,7 +9,7 @@ import lombok.experimental.SuperBuilder;
 
 @Getter
 @Setter
-@SuperBuilder
+@SuperBuilder(toBuilder = true)
 @RequiredArgsConstructor
 @Entity
 @DiscriminatorColumn(name = "discriminator")

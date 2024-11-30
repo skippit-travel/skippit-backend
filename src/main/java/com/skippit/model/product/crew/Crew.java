@@ -151,17 +151,6 @@ public class Crew extends Product {
      * @return Crew
      */
     public Crew copy() {
-        return this.toBuilder()
-                .types(this.types)
-                .licenceTypes(this.licenceTypes)
-                .qualifications(this.qualifications)
-                .files(this.files)
-                .languages(this.languages)
-                .areaGroups(this.areaGroups)
-                .tags(this.tags)
-                .availability(getAvailability())
-                .company(this.company)
-                .user(getUser())
-                .build();
+        return this.toBuilder().build();
     }
 }
