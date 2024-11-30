@@ -2,10 +2,15 @@ package com.skippit.model.product;
 
 import com.skippit.model.availability.Availability;
 import com.skippit.model.base.BaseModel;
+import com.skippit.model.file.SkippitFile;
 import com.skippit.model.user.User;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.SQLRestriction;
+
+import java.util.HashSet;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -39,4 +44,10 @@ public class Product extends BaseModel {
     @EqualsAndHashCode.Exclude
     @OneToOne(mappedBy = "product")
     private Availability availability;
+
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "product")
+    @SQLRestriction("status = 'ACTIVE'")
+    private Set<SkippitFile> files = new HashSet<>();
 }

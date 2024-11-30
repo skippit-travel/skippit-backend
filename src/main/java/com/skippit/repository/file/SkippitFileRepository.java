@@ -13,8 +13,8 @@ import java.util.List;
 @Repository
 public interface SkippitFileRepository extends AbstractRepository<SkippitFile> {
 	SkippitFile findOneByFilename(String filename);
-    List<SkippitFile> findAllByCrewIdAndUploadType(Long skipperId, UploadType uploadType);
+    List<SkippitFile> findAllByProductIdAndUploadType(Long skipperId, UploadType uploadType);
 	void deleteByUserDetailsId(Long id);
 	void deleteByIdAndUserDetailsId(Long id, Long user);
-	void deleteByIdAndCrewUserId(Long id, Long user);
+	void deleteByIdAndProductUserId(Long id, Long user);
 }

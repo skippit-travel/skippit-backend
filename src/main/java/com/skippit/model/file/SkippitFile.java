@@ -1,7 +1,7 @@
 package com.skippit.model.file;
 
-import com.skippit.model.product.crew.Crew;
 import com.skippit.model.base.BaseModel;
+import com.skippit.model.product.Product;
 import com.skippit.model.user.UserDetails;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -27,7 +27,7 @@ import java.util.Map;
 @Table(name = "skp_file", indexes = {
 	@Index(columnList = "id", name = "file_id_idx"),
 	@Index(columnList = "user_details_fk", name = "file_user_details_fk_idx"),
-	@Index(columnList = "crew_fk", name = "file_crew_fk_idx"),
+	@Index(columnList = "product_fk", name = "file_product_fk_idx"),
 })
 public class SkippitFile extends BaseModel {
 
@@ -67,9 +67,9 @@ public class SkippitFile extends BaseModel {
 	@JoinColumn(name = "user_details_fk")
 	private UserDetails userDetails;
 
-	@ManyToOne
-	@JoinColumn(name = "crew_fk")
-	private Crew crew;
+    @ManyToOne
+    @JoinColumn(name = "product_fk")
+    private Product product;
 
 	public static List<ContentType> getImagesTypes() {
 		return Arrays.asList(

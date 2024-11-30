@@ -30,8 +30,8 @@ public class SkippitFileService extends AbstractService<SkippitFile, SkippitFile
 		return getRepo().findOneByFilename(filename);
 	}
 
-    public List<SkippitFile> findIdPhotos(Long skipperId) {
-        return getRepo().findAllByCrewIdAndUploadType(skipperId, UploadType.IDENTITY_CARD);
+    public List<SkippitFile> findIdPhotos(Long productId) {
+        return getRepo().findAllByProductIdAndUploadType(productId, UploadType.IDENTITY_CARD);
     }
 
 	public void deleteByUser(Long id) {
@@ -40,6 +40,6 @@ public class SkippitFileService extends AbstractService<SkippitFile, SkippitFile
 
 	public void deleteForOwner(Long id, Long user) {
 		getRepo().deleteByIdAndUserDetailsId(id, user);
-		getRepo().deleteByIdAndCrewUserId(id, user);
+		getRepo().deleteByIdAndProductUserId(id, user);
 	}
 }

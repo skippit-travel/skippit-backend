@@ -3,7 +3,6 @@ package com.skippit.model.product.crew;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.skippit.model.area.AreaGroup;
-import com.skippit.model.file.SkippitFile;
 import com.skippit.model.general.Tag;
 import com.skippit.model.language.Language;
 import com.skippit.model.product.Product;
@@ -14,7 +13,6 @@ import com.skippit.model.settings.CompanyDetails;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -67,13 +65,6 @@ public class Crew extends Product {
 	@EqualsAndHashCode.Exclude
 	@OneToMany(mappedBy = "crew", cascade = CascadeType.ALL, orphanRemoval = true)
 	private Set<CrewQualificationAssoc> qualifications = new HashSet<>();
-
-    @Builder.Default
-	@ToString.Exclude
-	@EqualsAndHashCode.Exclude
-    @OneToMany(fetch = FetchType.LAZY, mappedBy = "crew")
-    @SQLRestriction("status = 'ACTIVE'")
-	private Set<SkippitFile> files = new HashSet<>();
 
     @Builder.Default
     @ToString.Exclude

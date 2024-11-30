@@ -1,23 +1,21 @@
 package com.skippit.service.file;
 
-import com.skippit.model.base.Status;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
-import com.skippit.model.product.crew.Crew;
 import com.skippit.service.product.crew.CrewService;
 import com.skippit.transform.TransformFile;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
 
 /**
  * @author TnT
  */
-@Service(UploadDatabaseCrewIDService.SPRING_KEY)
-public class UploadDatabaseCrewIDService implements UploadDatabaseService {
-	public static final String SPRING_KEY = "com.skippit.service.file.UploadDatabaseCrewIDService";
+@Service(UploadDatabaseSkipperService.SPRING_KEY)
+public class UploadDatabaseSkipperService implements UploadDatabaseService {
+	public static final String SPRING_KEY = "com.skippit.service.file.UploadDatabaseSkipperService";
 
 	private final CrewService crewService;
 	private final SkippitFileService skippitFileService;
@@ -28,14 +26,18 @@ public class UploadDatabaseCrewIDService implements UploadDatabaseService {
 	 * @param crewService CrewService
 	 * @param skippitFileService SkippitFileService
 	 */
-	public UploadDatabaseCrewIDService(CrewService crewService, SkippitFileService skippitFileService) {
+	public UploadDatabaseSkipperService(CrewService crewService, SkippitFileService skippitFileService) {
 		this.crewService = crewService;
 		this.skippitFileService = skippitFileService;
 	}
 
 	@Override
 	public List<UploadType> getUploadTypes() {
-		return Collections.singletonList(UploadType.IDENTITY_CARD);
+		return Arrays.asList(
+				UploadType.CV,
+				UploadType.QUALIFICATION,
+				UploadType.GALLERY
+		);
 	}
 
 	@Override
@@ -44,12 +46,11 @@ public class UploadDatabaseCrewIDService implements UploadDatabaseService {
 			UploadType uploadType,
 			MultipartFile file
 	) {
-		Crew crew = crewService.findOne(owner);
+        var skipper = crewService.findOne(owner);
 
 		// Create database entry
 		SkippitFile skippitFile = TransformFile.get(file, uploadType);
-        skippitFile.setStatus(Status.HIDDEN);
-		skippitFile.setCrew(crew);
+		skippitFile.setProduct(skipper);
 
 		// Save and return new file
 		return skippitFileService.save(skippitFile);
