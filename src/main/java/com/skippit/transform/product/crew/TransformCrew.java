@@ -75,7 +75,7 @@ public class TransformCrew {
                         .getPhotos()
                         .stream()
                         .findFirst()
-                        .map(TransformFile::toDto)
+                        .map(TransformFile::toImage)
                         .orElse(null)
                 )
                 .build();
