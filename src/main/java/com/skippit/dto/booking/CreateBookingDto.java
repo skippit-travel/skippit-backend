@@ -10,10 +10,10 @@ import java.time.LocalDate;
 
 @Data
 @Builder(toBuilder = true)
-public class CreateSkipperBookingDto {
+public class CreateBookingDto {
 
     @NotNull
-    private Long crew;
+    private Long product;
 
     @NotNull
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)

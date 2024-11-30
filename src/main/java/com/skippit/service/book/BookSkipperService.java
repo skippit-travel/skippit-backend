@@ -26,9 +26,9 @@ import java.util.List;
 /**
  * @author TnT
  */
-@Service(CrewBookService.SPRING_KEY)
-public class CrewBookService implements BookService {
-    public static final String SPRING_KEY = "com.skippit.service.book.CrewBookService";
+@Service(BookSkipperService.SPRING_KEY)
+public class BookSkipperService implements BookService {
+    public static final String SPRING_KEY = "com.skippit.service.book.BookSkipperService";
 
     private final CrewService crewService;
     private final CancellationFacade cancellationFacade;
@@ -42,7 +42,7 @@ public class CrewBookService implements BookService {
      * @param availabilityService AvailabilityService
      */
     @Autowired
-    public CrewBookService(CrewService crewService, CancellationFacade cancellationFacade, AvailabilityService availabilityService) {
+    public BookSkipperService(CrewService crewService, CancellationFacade cancellationFacade, AvailabilityService availabilityService) {
         this.crewService = crewService;
         this.cancellationFacade = cancellationFacade;
         this.availabilityService = availabilityService;
@@ -115,7 +115,7 @@ public class CrewBookService implements BookService {
                 .from(from)
                 .to(to)
                 .guests(params.getGuests())
-                .offer(new com.skippit.model.book.Offer(amount, commission, vat, total))
+                .offer(new Offer(amount, commission, vat, total))
                 .isHighSeason(BookingUtils.isHighSeason(from))
                 .requireApproval(
                     availabilityService.findByProductId(params.getProduct())
