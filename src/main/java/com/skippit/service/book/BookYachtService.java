@@ -122,7 +122,7 @@ public class BookYachtService implements BookService {
                         .map(Availability::getRequireApproval)
                         .orElse(Boolean.TRUE)
                 )
-                .conversation(Conversation.create(user, yacht.getUser()))
+//                .conversation(Conversation.create(user, yacht.getUser()))
                 .cancellation(cancellation)
                 .build();
     }

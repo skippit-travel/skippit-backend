@@ -29,10 +29,17 @@ public class SearchProductSpecs {
 	 */
 	private SearchProductSpecs() {}
 
-    public static Specification<Product> id(Long id) {
+    public static <T extends Product> Specification<T> id(Long id) {
         return (root, query, criteriaBuilder) -> {
             query.distinct(true);
             return criteriaBuilder.equal(root.get("id"), id);
+        };
+    }
+
+    public static <T extends Product> Specification<T> user(Long userId) {
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            return criteriaBuilder.equal(root.get("user").get("id"), userId);
         };
     }
 
@@ -77,7 +84,7 @@ public class SearchProductSpecs {
 		};
 	}
 
-	public static Specification<Product> validateMinMaxDays(Integer daysCount) {
+	public static <T extends Product> Specification<T> validateMinMaxDays(Integer daysCount) {
 		return (root, query, builder) -> AvailabilitySpecification
                 .validateMinMaxDays(root.get("availability"), daysCount)
                 .toPredicate(query.from(Availability.class), query, builder);
@@ -89,7 +96,7 @@ public class SearchProductSpecs {
      * @param days List<LocalDate>
      * @return Specification<Product>
      */
-    public static Specification<Product> isAvailableForDates(List<LocalDate> days) {
+    public static <T extends Product> Specification<T> isAvailableForDates(List<LocalDate> days) {
         return (root, query, builder) -> {
             List<Predicate> predicates = new ArrayList<>();
             for (LocalDate date : days) {
@@ -114,7 +121,7 @@ public class SearchProductSpecs {
      * @param days List<LocalDate>
      * @return Specification<Product>
      */
-    public static Specification<Product> hasNotBookingForDates(List<LocalDate> days) {
+    public static <T extends Product> Specification<T> hasNotBookingForDates(List<LocalDate> days) {
         return (root, query, builder) -> {
             Path<Long> productIdPath = root.get("availability").get("product").get("id");
             List<Predicate> predicates = new ArrayList<>();

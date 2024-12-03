@@ -9,7 +9,7 @@ import com.skippit.repository.product.yacht.YachtEquipmentAssocRepository;
 import com.skippit.repository.product.yacht.YachtRepository;
 import com.skippit.service.AbstractService;
 import com.skippit.specifications.base.BaseModelSpecs;
-import com.skippit.specifications.search.SearchYachtSpecs;
+import com.skippit.specifications.search.SearchProductSpecs;
 import com.skippit.transform.product.yacht.TransformYacht;
 import com.skippit.utils.ActiveTimezones;
 import com.skippit.utils.DateUtils;
@@ -18,13 +18,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -73,9 +74,9 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         Specification<Yacht> specs = Specification.where(BaseModelSpecs.isActive());
         if ( !days.isEmpty() ) {
             specs = specs
-                    .and(SearchYachtSpecs.validateMinMaxDays(days.size()))
-                    .and(SearchYachtSpecs.isAvailableForDates(days))
-                    .and(SearchYachtSpecs.hasNotBookingForDates(days));
+                    .and(SearchProductSpecs.validateMinMaxDays(days.size()))
+                    .and(SearchProductSpecs.isAvailableForDates(days))
+                    .and(SearchProductSpecs.hasNotBookingForDates(days));
         }
 
         return getRepo()

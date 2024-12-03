@@ -9,6 +9,7 @@ import com.skippit.feature.messaging.MessagingFacade;
 import com.skippit.model.book.BookStatus;
 import com.skippit.model.book.Booking;
 import com.skippit.model.product.Product;
+import com.skippit.model.product.ProductType;
 import com.skippit.model.user.User;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
@@ -25,6 +26,7 @@ import com.skippit.transform.booking.TransformOffer;
 import com.skippit.transform.product.TransformProduct;
 import com.skippit.utils.DateUtils;
 import com.skippit.utils.booking.BookingUtils;
+import com.skippit.utils.booking.BookingsRestError;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,9 +52,9 @@ public class BookingsRest {
     private final Logger logger = LoggerFactory.getLogger(BookingsRest.class);
 
     private final EmailFacade emailFacade;
+    private final BookFacade bookFacade;
     private final ProductService productService;
     private final BookingService bookingService;
-    private final BookFacade bookFacade;
     private final MessagingFacade messagingFacade;
     private final CancellationFacade cancellationFacade;
     private final SkippitSettingsService skippitSettingsService;
@@ -136,50 +138,70 @@ public class BookingsRest {
     public ResponseEntity<ObjectNode> create(@CurrentUser AuthUser authUser, @RequestBody @Validated CreateBookingDto dto) {
 
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(dto.getFrom(), dto.getTo());
-        User user = TransformUser.authToUser(authUser);
-        var product = productService.getAvailableProductForDates(dto.getProduct(), dates);
-        if ( product == null ) {
-            return ResponseEntity
-                    .notFound()
-                    .build();
-        }
+//        var product = productService.getAvailableProductForDates(dto.getProduct(), dates);
+//        if ( product == null ) {
+//            return ResponseEntity
+//                    .notFound()
+//                    .build();
+//        }
+//
+//        // If product owner is the same with currently logged-in user,
+//        // we cannot allow to book themselves
+//        var isTryingToBookSelf = user.getId().equals(
+//            Optional.ofNullable(product.getUser())
+//                .map(User::getId)
+//                .orElse(null)
+//        );
+//        if (isTryingToBookSelf) {
+//            return ResponseEntity
+//                    .status(HttpStatus.FORBIDDEN)
+//                    .build();
+//        }
 
-        // If crew user is the same with currently logged-in user,
-        // we cannot allow to book themselves
-        var isTryingToBookSelf = product.getUser().getId().equals(user.getId());
-        if (isTryingToBookSelf) {
-            return ResponseEntity
-                    .status(HttpStatus.FORBIDDEN)
-                    .build();
+        // Do before book checks
+        Optional<BookingsRestError> error = bookFacade.createBookingChecks(authUser.getId(), dto.getProduct(), dates);
+        if (error.isPresent()) {
+            if (error.filter(BookingsRestError.PRODUCT_NOT_AVAILABLE::equals).isPresent()) {
+                return ResponseEntity.notFound().build();
+            }
+            else if (error.filter(BookingsRestError.TRYING_TO_BOOK_SELF::equals).isPresent()) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            }
+            return ResponseEntity.internalServerError().build();
         }
 
         // Create and save the booking
-        Booking booking = bookFacade.createBooking(user, dto.getProduct(), dto.getGuests(), dates);
+        User user = TransformUser.authToUser(authUser);
+        ProductType type = productService.getType(dto.getProduct());
+        Booking booking = bookFacade.createBooking(type, user, dto.getProduct(), dto.getGuests(), dates);
         if (booking == null) {
             return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .build();
         }
 
         // Send the message
-        if (StringUtils.hasText(dto.getMessage())) {
+        if (StringUtils.hasText(dto.getMessage()) && booking.getConversation() != null) {
             messagingFacade.saveMessage(authUser.getId(), booking.getConversation().getId(), dto.getMessage());
         }
 
         try {
             // Send the request booking emails
             emailFacade.sendBookingRequestUser(authUser.getUsername());
-            emailFacade.sendBookingRequestBusiness(product.getUser().getCredentials().getEmail());
+            if (booking.getProduct().getUser() != null) {
+                emailFacade.sendBookingRequestBusiness(booking.getProduct().getUser().getCredentials().getEmail());
+            }
             logger.info("Booking request email sent to user: {}", authUser.getUsername());
         }
         catch (Exception e) {
             logger.error("Could not send email", e);
         }
 
+        // Prepare and send response
         ObjectNode response = mapper.createObjectNode();
         response.put("bookingId", booking.getId());
         response.put("skipPayment", skippitSettingsService.settings().getSkipPayment());
-        response.put("requireApproval", product.getAvailability().getRequireApproval());
+        response.put("requireApproval", booking.getProduct().getAvailability().getRequireApproval());
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(response);

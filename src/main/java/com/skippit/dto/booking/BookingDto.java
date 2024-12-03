@@ -3,7 +3,7 @@ package com.skippit.dto.booking;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.dto.UserDto;
 import com.skippit.dto.base.BaseModelDto;
-import com.skippit.dto.product.crew.CrewDto;
+import com.skippit.dto.product.ProductDto;
 import com.skippit.feature.messaging.ConversationDto;
 import com.skippit.model.book.BookStatus;
 import com.skippit.model.book.PaymentStatus;
@@ -40,7 +40,7 @@ public class BookingDto extends BaseModelDto {
 	private LocalDateTime insertedAt;
 
 	@NotNull
-	private CrewDto crew;
+	private ProductDto product;
 
 	@NotNull
 	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)

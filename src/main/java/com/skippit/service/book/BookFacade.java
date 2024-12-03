@@ -7,12 +7,15 @@ import com.skippit.model.book.Offer;
 import com.skippit.model.product.ProductType;
 import com.skippit.model.user.User;
 import com.skippit.service.availability.GenericAvailabilityService;
+import com.skippit.service.product.ProductService;
 import com.skippit.utils.ListUtils;
+import com.skippit.utils.booking.BookingsRestError;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * @author TnT
@@ -22,17 +25,20 @@ public class BookFacade {
     public static final String SPRING_KEY = "com.skippit.service.book.BookFacade";
 
     private final BookingService bookingService;
+    private final ProductService productService;
     private final GenericAvailabilityService genericAvailabilityService;
 
     /**
      * Constructor
      *
      * @param bookingService OrderService
+     * @param productService ProductService
      * @param genericAvailabilityService GenericAvailabilityService
      */
     @Autowired
-    public BookFacade(BookingService bookingService, GenericAvailabilityService genericAvailabilityService) {
+    public BookFacade(BookingService bookingService, ProductService productService, GenericAvailabilityService genericAvailabilityService) {
         this.bookingService = bookingService;
+        this.productService = productService;
         this.genericAvailabilityService = genericAvailabilityService;
     }
 
@@ -51,17 +57,30 @@ public class BookFacade {
         return bookSkipperService.createOffer(availabilities, dates);
     }
 
+    public Optional<BookingsRestError> createBookingChecks(Long userId, Long product, List<LocalDate> dates) {
+        var isProductAvailable = productService.isProductAvailable(product, dates);
+        if (!isProductAvailable) return Optional.of(BookingsRestError.PRODUCT_NOT_AVAILABLE);
+
+        // If product owner is the same with currently logged-in user,
+        // we cannot allow to book themselves
+        var isTryingToBookSelf = productService.isSelf(product, userId);
+        if (isTryingToBookSelf) return Optional.of(BookingsRestError.TRYING_TO_BOOK_SELF);
+
+        return Optional.empty();
+    }
+
     /**
      * Create and save a new booking
      *
+     * @param type ProductType
      * @param user Client user
      * @param product Product id to book
      * @param guests Number of guests
      * @param dates Dates to book
      * @return Order
      */
-    public Booking createBooking(User user, Long product, Integer guests, List<LocalDate> dates) {
-        BookService bookSkipperService = BookServiceFactory.get(ProductType.SKIPPER);
+    public Booking createBooking(ProductType type, User user, Long product, Integer guests, List<LocalDate> dates) {
+        BookService bookSkipperService = BookServiceFactory.get(type);
         List<AvailabilityDate> availabilities = genericAvailabilityService.check(product, dates);
         CreateProductBookingParams params = CreateProductBookingParams.builder()
                 .product(product)

@@ -11,6 +11,7 @@ import com.skippit.security.model.AuthUser;
 import com.skippit.service.AbstractService;
 import com.skippit.specifications.base.BaseModelSpecs;
 import com.skippit.specifications.search.SearchCrewSpecs;
+import com.skippit.specifications.search.SearchProductSpecs;
 import com.skippit.transform.TransformOptions;
 import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.utils.ActiveTimezones;
@@ -64,50 +65,6 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 		this.crewAssociationsService = crewAssociationsService;
     }
 
-	/**
-	 * Search profile listings
-	 *
-	 * @param searchFilters Search filters
-	 * @param pageFilters Page filters
-	 * @return Page<CrewDto>
-	 */
-	public Page<CrewDto> search(SearchFilters searchFilters, PageFilters pageFilters, @Nullable String[] sort) {
-
-        if (!DateUtils.isValidDateRange(searchFilters.getFrom(), searchFilters.getTo(), true)) {
-            return Page.empty();
-        }
-
-		Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
-		List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)
-                ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
-                : Collections.singletonList(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS));
-		Specification<Crew> specs = Specification.where(BaseModelSpecs.isActive());
-		if ( !ListUtils.isEmpty(searchFilters.getTypes()) ) {
-			specs = specs.and(SearchCrewSpecs.hasTypes(searchFilters.getTypes()));
-		}
-		if ( !ListUtils.isEmpty(searchFilters.getLicenceTypes()) ) {
-			specs = specs.and(SearchCrewSpecs.hasLicenceTypes(searchFilters.getLicenceTypes()));
-		}
-		if ( !ListUtils.isEmpty(searchFilters.getLanguages()) ) {
-			specs = specs.and(SearchCrewSpecs.speaks(searchFilters.getLanguages()));
-		}
-		if ( !ListUtils.isEmpty(searchFilters.getLocations()) ) {
-			specs = specs.and(SearchCrewSpecs.worksInArea(searchFilters.getLocations()));
-		}
-		if ( !days.isEmpty() ) {
-			specs = specs
-					.and(SearchCrewSpecs.validateMinMaxDays(days.size()))
-                    .and(SearchCrewSpecs.isAvailableForDates(days))
-                    .and(SearchCrewSpecs.hasNotBookingForDates(days));
-		}
-
-        Page<Crew> crews = getRepo().findAll(specs, pageable);
-        List<Long> crewIds = crews.map(Crew::getId).stream().toList();
-        Map<Long, Integer> completedBookings = getCompletedBookingCountsForCrews(crewIds);
-        TransformOptions options = TransformOptions.of("id", "name", "types", "user.photo", "completedTrips", "offer", "insertedAt");
-		return crews.map(crew -> TransformCrew.toDto(crew, days, completedBookings.get(crew.getId()), options));
-	}
-
     /**
      * Retrieves the completed booking counts for crews.
      *
@@ -130,23 +87,6 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 	 */
 	public Optional<Crew> getActiveById(Long id) {
 		return getRepo().findOneByIdAndStatus(id, Status.ACTIVE);
-	}
-
-	/**
-	 *
-	 * @param crewId Crew id to fetch
-	 * @param days Days to check availability
-	 * @return The business crew
-	 */
-	public Crew getAvailableCrewForDates(Long crewId, List<LocalDate> days) {
-
-		Specification<Crew> specs = Specification
-				.where(BaseModelSpecs.<Crew>isActive())
-				.and(BaseModelSpecs.withId(crewId))
-				.and(SearchCrewSpecs.isAvailableForDates(days));
-		Optional<Crew> crew = getRepo().findOne(specs);
-
-		return crew.orElse(null);
 	}
 
     /**
@@ -216,5 +156,49 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
      */
     public int deleteCrew(Long skipperId, Long userId) {
         return getRepo().markDeletedByIdAndUserId(skipperId, userId);
+    }
+
+    /**
+     * Search profile listings
+     *
+     * @param searchFilters Search filters
+     * @param pageFilters Page filters
+     * @return Page<CrewDto>
+     */
+    public Page<CrewDto> search(SearchFilters searchFilters, PageFilters pageFilters, @Nullable String[] sort) {
+
+        if (!DateUtils.isValidDateRange(searchFilters.getFrom(), searchFilters.getTo(), true)) {
+            return Page.empty();
+        }
+
+        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
+        List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)
+                ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
+                : Collections.singletonList(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS));
+        Specification<Crew> specs = Specification.where(BaseModelSpecs.isActive());
+        if ( !ListUtils.isEmpty(searchFilters.getTypes()) ) {
+            specs = specs.and(SearchCrewSpecs.hasTypes(searchFilters.getTypes()));
+        }
+        if ( !ListUtils.isEmpty(searchFilters.getLicenceTypes()) ) {
+            specs = specs.and(SearchCrewSpecs.hasLicenceTypes(searchFilters.getLicenceTypes()));
+        }
+        if ( !ListUtils.isEmpty(searchFilters.getLanguages()) ) {
+            specs = specs.and(SearchCrewSpecs.speaks(searchFilters.getLanguages()));
+        }
+        if ( !ListUtils.isEmpty(searchFilters.getLocations()) ) {
+            specs = specs.and(SearchCrewSpecs.worksInArea(searchFilters.getLocations()));
+        }
+        if ( !days.isEmpty() ) {
+            specs = specs
+                    .and(SearchProductSpecs.validateMinMaxDays(days.size()))
+                    .and(SearchProductSpecs.isAvailableForDates(days))
+                    .and(SearchProductSpecs.hasNotBookingForDates(days));
+        }
+
+        Page<Crew> crews = getRepo().findAll(specs, pageable);
+        List<Long> crewIds = crews.map(Crew::getId).stream().toList();
+        Map<Long, Integer> completedBookings = getCompletedBookingCountsForCrews(crewIds);
+        TransformOptions options = TransformOptions.of("id", "name", "types", "user.photo", "completedTrips", "offer", "insertedAt");
+        return crews.map(crew -> TransformCrew.toDto(crew, days, completedBookings.get(crew.getId()), options));
     }
 }
