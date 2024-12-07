@@ -5,6 +5,7 @@ import com.skippit.dto.UserDto;
 import com.skippit.dto.area.AreaGroupDto;
 import com.skippit.dto.booking.OfferDto;
 import com.skippit.dto.file.FileDto;
+import com.skippit.dto.file.IFileDto;
 import com.skippit.dto.file.ImageDto;
 import com.skippit.dto.general.TagDto;
 import com.skippit.dto.product.ProductDto;
@@ -37,7 +38,7 @@ public class CrewDto extends ProductDto {
 	private List<LicenceType> licenceTypes;
 	private List<CrewQualificationDto> qualifications;
 	private List<TagDto> tags;
-	private FileDto cv;
+	private IFileDto cv;
 	private List<ImageDto> galleryPhotos;
     private Integer completedTrips;
 	private Boolean requireApproval;

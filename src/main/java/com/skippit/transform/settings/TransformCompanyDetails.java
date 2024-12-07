@@ -1,7 +1,7 @@
 package com.skippit.transform.settings;
 
+import com.skippit.dto.file.ImageDto;
 import com.skippit.dto.location.CountryDto;
-import com.skippit.dto.file.FileDto;
 import com.skippit.dto.settings.CompanyDetailsDto;
 import com.skippit.model.base.Status;
 import com.skippit.model.file.SkippitFile;
@@ -72,7 +72,7 @@ public class TransformCompanyDetails {
                 .vatNumber(entity.getVatNumber())
                 .directorName(entity.getDirectorName())
                 .website(entity.getWebsite())
-                .logo(Optional.ofNullable(entity.getLogo()).map(TransformFile::toDto).orElse(null))
+                .logo(Optional.ofNullable(entity.getLogo()).map(TransformFile::toImage).orElse(null))
                 .build();
 	}
 
@@ -100,7 +100,7 @@ public class TransformCompanyDetails {
                 .vatCode(Optional.ofNullable(dto.getVatCode()).map(String::trim).orElse(null))
                 .vatNumber(Optional.ofNullable(dto.getVatNumber()).map(String::trim).orElse(null))
                 .directorName(Optional.ofNullable(dto.getDirectorName()).map(String::trim).orElse(null))
-                .logo(Optional.ofNullable(dto.getLogo()).map(FileDto::getId).map(TransformFile::get).orElse(null))
+                .logo(Optional.ofNullable(dto.getLogo()).map(ImageDto::getId).map(TransformFile::get).orElse(null))
 				.user(user)
 				.build();
 	}

@@ -20,7 +20,7 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder(toBuilder = true)
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public class FileDto extends BaseModelDto {
+public class FileDto extends BaseModelDto implements IFileDto {
     private String filename;
     private String alt;
     private UploadType uploadType;

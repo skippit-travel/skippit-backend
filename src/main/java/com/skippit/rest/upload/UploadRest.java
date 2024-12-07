@@ -105,6 +105,7 @@ public class UploadRest {
 
         Long mediaOwner = owner != null ? owner : user.getId();
 		SkippitFile skippitFile = uploadFacade.upload(mediaOwner, uploadType, file, mediaMeta);
+
 		return ResponseEntity
 				.status(HttpStatus.CREATED)
 				.body(TransformFile.toDto(skippitFile));

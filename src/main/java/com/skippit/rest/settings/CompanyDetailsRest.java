@@ -1,6 +1,6 @@
 package com.skippit.rest.settings;
 
-import com.skippit.dto.file.FileDto;
+import com.skippit.dto.file.IFileDto;
 import com.skippit.dto.settings.CompanyDetailsDto;
 import com.skippit.model.base.Status;
 import com.skippit.model.settings.CompanyDetails;
@@ -145,7 +145,7 @@ public class CompanyDetailsRest {
      * @throws IOException upload file exception
      */
     @PostMapping("/{id}/logo")
-    public ResponseEntity<FileDto> uploadLogo(
+    public ResponseEntity<IFileDto> uploadLogo(
             @PathVariable Long id,
             @RequestParam MultipartFile file,
             @RequestParam(required = false) String meta

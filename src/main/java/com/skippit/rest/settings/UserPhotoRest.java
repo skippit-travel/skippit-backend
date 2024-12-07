@@ -1,6 +1,6 @@
 package com.skippit.rest.settings;
 
-import com.skippit.dto.file.FileDto;
+import com.skippit.dto.file.ImageDto;
 import com.skippit.model.user.User;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
@@ -35,11 +35,11 @@ public class UserPhotoRest {
 	public ResponseEntity<Object> get(@CurrentUser AuthUser authUser) {
 		User user = userService.findOne(authUser.getId());
 
-		FileDto dto = user.getUserDetails().getPhotos()
+		ImageDto dto = user.getUserDetails().getPhotos()
 				.stream()
 				.findFirst()
-				.map(TransformFile::toDto)
-				.orElse(new FileDto());
+				.map(TransformFile::toImage)
+				.orElse(new ImageDto());
 
 		return ResponseEntity.ok(dto);
 	}

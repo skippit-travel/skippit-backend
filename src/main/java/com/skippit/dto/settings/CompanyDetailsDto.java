@@ -1,9 +1,9 @@
 package com.skippit.dto.settings;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.skippit.dto.location.CountryDto;
 import com.skippit.dto.base.BaseModelDto;
-import com.skippit.dto.file.FileDto;
+import com.skippit.dto.file.ImageDto;
+import com.skippit.dto.location.CountryDto;
 import com.skippit.dto.product.crew.PhoneDto;
 import com.skippit.validation.constraints.IsPhoneValid;
 import com.skippit.validation.groups.product.crew.CrewCreateStep4Validation;
@@ -69,5 +69,5 @@ public class CompanyDetailsDto extends BaseModelDto {
 
     private String website;
 
-    private FileDto logo;
+    private ImageDto logo;
 }

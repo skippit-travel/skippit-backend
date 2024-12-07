@@ -15,7 +15,7 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder(toBuilder = true)
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public class ImageDto extends BaseModelDto {
+public class ImageDto extends BaseModelDto implements IFileDto {
     private String alt;
     private String original;
     private String thumbnail;

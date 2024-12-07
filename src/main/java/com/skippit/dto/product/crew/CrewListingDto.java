@@ -3,7 +3,7 @@ package com.skippit.dto.product.crew;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.dto.area.AreaGroupDto;
 import com.skippit.dto.base.BaseModelDto;
-import com.skippit.dto.file.FileDto;
+import com.skippit.dto.file.IFileDto;
 import com.skippit.dto.file.ImageDto;
 import com.skippit.dto.general.TagDto;
 import com.skippit.dto.settings.CompanyDetailsDto;
@@ -79,7 +79,7 @@ public class CrewListingDto extends BaseModelDto {
 	@NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class, CrewEditAreasValidation.class })
 	private List<AreaGroupDto> areaGroups;
 
-	private FileDto cv;
+	private IFileDto cv;
     private List<TagDto> tags;
 
     @NotNull(message = "null", groups = { CrewCreateStep2Validation.class })

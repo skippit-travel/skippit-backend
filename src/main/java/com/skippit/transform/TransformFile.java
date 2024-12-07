@@ -1,6 +1,8 @@
 package com.skippit.transform;
 
+import com.skippit.dto.file.DocDto;
 import com.skippit.dto.file.FileDto;
+import com.skippit.dto.file.IFileDto;
 import com.skippit.dto.file.ImageDto;
 import com.skippit.model.base.Status;
 import com.skippit.model.file.SkippitFile;
@@ -52,12 +54,29 @@ public class TransformFile {
     }
 
     /**
+     * Converts a SkippitFile object into an appropriate IFileDto based on the content type.
+     *
+     * @param file SkippitFile
+     * @return IFileDto
+     */
+    public static IFileDto toDto(SkippitFile file) {
+        if (file == null) return null;
+        if (SkippitFile.getImagesTypes().contains(file.getContentType())) {
+            return TransformFile.toImage(file);
+        }
+        else if (SkippitFile.getDocumentTypes().contains(file.getContentType())) {
+            return TransformFile.toDocDto(file);
+        }
+        return TransformFile.toFileDto(file);
+    }
+
+    /**
      * Transform SkippitFile to FileDto
      *
      * @param ent File to be transformed
      * @return The transformed DTO
      */
-    public static FileDto toDto(SkippitFile ent) {
+    public static FileDto toFileDto(SkippitFile ent) {
         if (ent == null) return null;
         var dto = new FileDto();
         dto.setId(ent.getId());
@@ -67,6 +86,23 @@ public class TransformFile {
         return dto;
     }
 
+    /**
+     * Transforms a SkippitFile object into a DocDto object.
+     *
+     * @param file SkippitFile
+     * @return DocDto
+     */
+    public static DocDto toDocDto(SkippitFile file) {
+        if (file == null) return null;
+        return DocDto.builder().build();
+    }
+
+    /**
+     * Converts a SkippitFile object to an ImageDto object with the appropriate properties set.
+     *
+     * @param file SkippitFile
+     * @return ImageDto
+     */
     public static ImageDto toImage(SkippitFile file) {
         if (file == null) return null;
         return ImageDto.builder()
