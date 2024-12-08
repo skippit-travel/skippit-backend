@@ -28,4 +28,6 @@ public class SearchFilters implements Serializable {
 	private List<CrewType> types = new ArrayList<>();
 	private List<String> languages = new ArrayList<>();
 	private List<String> locations = new ArrayList<>();
+    private Integer priceFrom;
+    private Integer priceTo;
 }

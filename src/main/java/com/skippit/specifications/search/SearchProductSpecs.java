@@ -16,6 +16,7 @@ import org.springframework.data.jpa.domain.Specification;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  *
@@ -96,18 +97,23 @@ public class SearchProductSpecs {
      * @param days List<LocalDate>
      * @return Specification<Product>
      */
-    public static <T extends Product> Specification<T> isAvailableForDates(List<LocalDate> days) {
+    public static <T extends Product> Specification<T> isAvailableForDates(List<LocalDate> days, Integer priceFrom, Integer priceTo) {
         return (root, query, builder) -> {
             List<Predicate> predicates = new ArrayList<>();
             for (LocalDate date : days) {
                 query.distinct(true);
                 var dateSubquery = query.subquery(Integer.class);
                 var dateRoot = dateSubquery.from(AvailabilityDate.class);
+
+                List<Predicate> amountPredicates = new ArrayList<>();
+                amountPredicates.add(builder.greaterThanOrEqualTo(dateRoot.get("amount"), Objects.requireNonNullElse(priceFrom, 0)));
+                if (priceTo != null) amountPredicates.add(builder.lessThanOrEqualTo(dateRoot.get("amount"), priceTo));
+
                 dateSubquery.select(builder.literal(1));
                 dateSubquery.where(
                     builder.equal(dateRoot.get("availability").get("product").get("id"), root.get("id")),
                     builder.equal(dateRoot.get("date"), date),
-                    builder.greaterThan(dateRoot.get("amount"), 0)
+                    builder.and(amountPredicates.toArray(Predicate[]::new))
                 );
                 predicates.add(builder.exists(dateSubquery));
             }

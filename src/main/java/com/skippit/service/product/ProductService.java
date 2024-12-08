@@ -91,7 +91,7 @@ public class ProductService extends AbstractService<Product, ProductRepository> 
         return Specification.<Product>where(BaseModelSpecs.isActive())
             .and(BaseModelSpecs.withId(productId))
             .and(SearchProductSpecs.validateMinMaxDays(days.size()))
-            .and(SearchProductSpecs.isAvailableForDates(days))
+            .and(SearchProductSpecs.isAvailableForDates(days, null, null))
             .and(SearchProductSpecs.hasNotBookingForDates(days));
     }
 }

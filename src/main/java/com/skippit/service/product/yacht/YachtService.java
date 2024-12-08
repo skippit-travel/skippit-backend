@@ -75,7 +75,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         if ( !days.isEmpty() ) {
             specs = specs
                     .and(SearchProductSpecs.validateMinMaxDays(days.size()))
-                    .and(SearchProductSpecs.isAvailableForDates(days))
+                    .and(SearchProductSpecs.isAvailableForDates(days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()))
                     .and(SearchProductSpecs.hasNotBookingForDates(days));
         }
 
