@@ -7,8 +7,10 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface LocationMappingRepository extends JpaRepository<LocationMapping, Long>, JpaSpecificationExecutor<LocationMapping> {
     List<LocationMapping> findAllBySource(BookingManagerSource source);
+    Optional<LocationMapping> findBySourceAndLocationId(BookingManagerSource source, Long locationId);
 }

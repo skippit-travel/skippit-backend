@@ -2,25 +2,26 @@ package com.skippit.rest.commons;
 
 import com.skippit.dto.area.AreaDto;
 import com.skippit.dto.area.AreaGroupDto;
-import com.skippit.dto.location.CountryDto;
 import com.skippit.dto.commons.CommonsDto;
 import com.skippit.dto.general.TagDto;
 import com.skippit.dto.language.LanguageDto;
+import com.skippit.dto.location.CountryDto;
 import com.skippit.dto.qualification.QualificationDto;
-import com.skippit.model.product.crew.CrewType;
 import com.skippit.model.base.Status;
+import com.skippit.model.product.crew.CrewType;
 import com.skippit.service.area.AreaGroupService;
 import com.skippit.service.area.AreaService;
-import com.skippit.service.location.CountryService;
 import com.skippit.service.general.TagService;
 import com.skippit.service.language.LanguageService;
+import com.skippit.service.location.CountryService;
 import com.skippit.service.qualification.QualificationService;
+import com.skippit.transform.TransformLanguage;
 import com.skippit.transform.area.TransformArea;
 import com.skippit.transform.area.TransformAreaGroup;
-import com.skippit.transform.TransformLanguage;
 import com.skippit.transform.area.TransformCountry;
-import com.skippit.transform.product.crew.TransformQualification;
 import com.skippit.transform.general.TransformTag;
+import com.skippit.transform.product.crew.TransformQualification;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -56,6 +57,7 @@ public class CommonsRest {
 	 * @param areaGroupService AreaGroupService
 	 * @param qualificationService QualificationService
 	 */
+    @Autowired
 	public CommonsRest(
 			TagService tagService,
 			AreaService areaService,
@@ -117,6 +119,19 @@ public class CommonsRest {
 
     /**
      *
+     * @return All languages
+     */
+    @GetMapping(value = "/languages")
+    public ResponseEntity<List<LanguageDto>> getLanguages() {
+        List<LanguageDto> languages = languageService.findAllByStatus(Status.ACTIVE)
+                .stream()
+                .map(TransformLanguage::toDtoPublic)
+                .toList();
+        return ResponseEntity.ok(languages);
+    }
+
+    /**
+     *
      * @return All countries
      */
     @GetMapping(value = "/countries")
@@ -128,18 +143,6 @@ public class CommonsRest {
         return ResponseEntity.ok(countries);
     }
 
-	/**
-	 *
-	 * @return All languages
-	 */
-	@GetMapping(value = "/languages")
-	public ResponseEntity<List<LanguageDto>> getLanguages() {
-		List<LanguageDto> languages = languageService.findAllByStatus(Status.ACTIVE)
-				.stream()
-				.map(TransformLanguage::toDtoPublic)
-				.toList();
-		return ResponseEntity.ok(languages);
-	}
 
 	/**
 	 *

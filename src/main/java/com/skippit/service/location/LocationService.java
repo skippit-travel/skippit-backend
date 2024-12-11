@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -34,6 +35,28 @@ public class LocationService extends AbstractService<Location, LocationRepositor
 		super(repo);
         this.locationMappingRepository = locationMappingRepository;
 	}
+
+    /**
+     * Retrieves a LocationMapping entity based on the specified booking manager source
+     * and the external location ID.
+     *
+     * @param source BookingManagerSource
+     * @param externalLocationId Long
+     * @return LocationMapping
+     */
+    public Optional<LocationMapping> getMapping(BookingManagerSource source, Long externalLocationId) {
+        return locationMappingRepository.findBySourceAndLocationId(source, externalLocationId);
+    }
+
+    /**
+     * Saves the given LocationMapping entity to the database.
+     *
+     * @param mapping LocationMapping - The LocationMapping entity to be saved.
+     * @return LocationMapping
+     */
+    public LocationMapping saveMapping(LocationMapping mapping) {
+        return locationMappingRepository.save(mapping);
+    }
 
     /**
      * Retrieves a mapping of external location IDs to Location objects based on the specified source.

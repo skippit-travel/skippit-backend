@@ -9,7 +9,9 @@ import java.io.Serializable;
 
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
+@AllArgsConstructor
 @RequiredArgsConstructor
 @Entity
 @Table(name = "skp_location_mapping", indexes = {
@@ -21,7 +23,7 @@ public class LocationMapping {
     private ID id;
 
     @NonNull
-    @ManyToOne
+    @OneToOne
     @MapsId("locationFk")
     @JoinColumn(name = "location_fk")
     private Location location;
@@ -36,7 +38,10 @@ public class LocationMapping {
 
     @Getter
     @Setter
+    @Builder
     @Embeddable
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class ID implements Serializable {
 
         @Column(name = "location_fk")

@@ -143,6 +143,16 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
     }
 
     /**
+     * Returns a paginated list of all entities.
+     *
+     * @param var1 Pageable
+     * @return Page<T>
+     */
+    public Page<T> findAll(Pageable var1) {
+        return repo.findAll(var1);
+    }
+
+    /**
      *
      * @param var1 Specification<T>
      * @param var2 Pageable

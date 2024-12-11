@@ -42,6 +42,15 @@ public class NssLocationService {
     }
 
     /**
+     * Retrieves all NssLocation entities from the repository.
+     *
+     * @return List<NssLocation>
+     */
+    public List<NssLocation> getAll() {
+        return nssLocationRepository.findAll();
+    }
+
+    /**
      * Save countries
      *
      * @param countries List<NssCountry>

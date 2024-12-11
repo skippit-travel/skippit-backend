@@ -9,6 +9,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.Type;
 
 @Getter
@@ -40,6 +41,11 @@ public class Location extends BaseModel {
     @ManyToOne
     @JoinColumn(name = "region_fk")
     private Region region;
+
+    @OneToOne(mappedBy = "location")
+    @JoinColumn(insertable = false, updatable = false)
+    @SQLRestriction("source = 'NAUSYS")
+    private LocationMapping nausysMapping;
 
     @Override
     public Long getId() {
