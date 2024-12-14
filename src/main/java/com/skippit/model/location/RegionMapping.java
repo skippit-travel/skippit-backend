@@ -10,6 +10,7 @@ import java.io.Serializable;
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
 @RequiredArgsConstructor
 @Entity
 @Table(name = "skp_region_mapping", indexes = {
@@ -27,11 +28,12 @@ public class RegionMapping {
     private Region region;
 
     @NotNull
-    @Column(name = "external_region_id")
+    @Column(name = "external_region_id", insertable = false, updatable = false)
     private Long externalRegionId;
 
     @NotNull
     @Enumerated(EnumType.STRING)
+    @Column(name = "source", insertable = false, updatable = false)
     private BookingManagerSource source;
 
     @Getter
@@ -42,11 +44,10 @@ public class RegionMapping {
         @Column(name = "region_fk")
         private Long regionFk;
 
-        @Column(name = "external_region_id", insertable = false, updatable = false)
+        @Column(name = "external_region_id")
         private Long externalRegionId;
 
         @Enumerated(EnumType.STRING)
-        @Column(name = "source", insertable = false, updatable = false)
         private BookingManagerSource source;
     }
 }

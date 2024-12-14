@@ -13,4 +13,5 @@ import java.util.Optional;
 public interface LocationMappingRepository extends JpaRepository<LocationMapping, Long>, JpaSpecificationExecutor<LocationMapping> {
     List<LocationMapping> findAllBySource(BookingManagerSource source);
     Optional<LocationMapping> findBySourceAndLocationId(BookingManagerSource source, Long locationId);
+    void deleteByLocationId(Long locationId);
 }

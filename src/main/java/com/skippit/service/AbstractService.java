@@ -69,6 +69,15 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
         repo.markDeleted(id);
     }
 
+    /**
+     * Permanently deletes an entity with the specified id from the repository.
+     *
+     * @param id Long - The unique identifier of the entity to be deleted
+     */
+    public void hardDelete(Long id) {
+        repo.deleteById(id);
+    }
+
 	/**
 	 *
 	 * @param ids List<Long>
@@ -92,7 +101,7 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
      */
     public void deleteRecords(List<T> recs) {
 //        repo.delete(recs);
-        repo.markDeleted(recs.stream().map(BaseModel::getId).collect(Collectors.toList()));
+        repo.markDeleted(recs.stream().map(BaseModel::getId).toList());
     }
 
     /**

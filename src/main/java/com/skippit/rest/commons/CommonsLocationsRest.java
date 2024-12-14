@@ -2,15 +2,18 @@ package com.skippit.rest.commons;
 
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.location.AdminLocationDto;
-import com.skippit.dto.location.LocationMappingDto;
-import com.skippit.model.location.LocationMapping;
+import com.skippit.security.model.AuthUser;
+import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.location.LocationService;
 import com.skippit.transform.location.TransformLocation;
+import com.skippit.utils.RestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Locale;
@@ -47,40 +50,101 @@ public class CommonsLocationsRest {
         Pageable pageable = Pageable.unpaged();
 //        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
 //        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
-        return ResponseEntity.ok(locationService.findAll(pageable).map(location -> TransformLocation.toAdminDto(location, locale)));
+        return ResponseEntity.ok(locationService.findAll(pageable).map(TransformLocation::toAdminDto));
+    }
+
+    /**
+     * Handles the creation of a new location.
+     * Validates the user's admin status before allowing the operation.
+     * Converts the provided location data transfer object into a domain model, saves it,
+     * and creates a new mapping if necessary.
+     *
+     * @param user AuthUser - the currently authenticated user making the request
+     * @param adminLocation AdminLocationDto - the location data transfer object containing location information
+     * @return ResponseEntity<AdminLocationDto>
+     */
+    @PostMapping
+    public ResponseEntity<AdminLocationDto> postLocation(@CurrentUser AuthUser user, @RequestBody @Validated AdminLocationDto adminLocation) {
+        if ( !RestUtils.isAdmin(user) ) {
+            return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .build();
+        }
+
+        var region = locationService.getRegion(adminLocation.getRegion().getId());
+        if (region.isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        // Create the location
+        var location = TransformLocation.fromDto(adminLocation);
+        location.setRegion(region.get());
+        location = locationService.save(location);
+
+        // Create the mapping
+        if (adminLocation.getNausysLocationMapping() != null) {
+            var mapping = TransformLocation.newLocationMapping(
+                    location,
+                    adminLocation.getNausysLocationMapping().externalLocationId(),
+                    adminLocation.getNausysLocationMapping().source()
+            );
+            mapping = locationService.saveMapping(mapping);
+            location.setNausysMapping(mapping);
+        }
+
+        return ResponseEntity.ok(TransformLocation.toAdminDto(location));
     }
 
     /**
      * Updates the location information and its associated location mapping based on the provided location ID.
      * If a mapping does not exist, creates a new one with the provided details.
      *
+     * @param user AuthUser
      * @param locationId Long
-     * @param location AdminLocationDto
+     * @param adminLocation AdminLocationDto
      * @return ResponseEntity<AdminLocationDto>
      */
     @PutMapping("/{locationId}")
-    public ResponseEntity<AdminLocationDto> putLocation(@PathVariable Long locationId, @RequestBody AdminLocationDto location) {
-        var mappingDto = location.getNausysLocationMapping();
+    public ResponseEntity<AdminLocationDto> putLocation(@CurrentUser AuthUser user, @PathVariable Long locationId, @RequestBody @Validated AdminLocationDto adminLocation) {
+        if ( !RestUtils.isAdmin(user) ) {
+            return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .build();
+        }
+
+        // Update the location
+        var location = locationService.save(TransformLocation.fromDto(adminLocation));
+
+        // Update the nausys mapping
+        var mappingDto = adminLocation.getNausysLocationMapping();
         var mapping = locationService.getMapping(mappingDto.source(), locationId)
                 .map(m -> {
                     m.setExternalLocationId(mappingDto.externalLocationId());
                     return m;
                 })
-                .orElseGet(() -> {
-                    var id = LocationMapping.ID.builder()
-                        .locationFk(locationId)
-                        .externalLocationId(mappingDto.externalLocationId())
-                        .source(mappingDto.source())
-                        .build();
-
-                    return LocationMapping.builder()
-                        .id(id)
-                        .source(mappingDto.source())
-                        .externalLocationId(mappingDto.externalLocationId())
-                        .build();
-                });
+                .orElseGet(() -> TransformLocation.newLocationMapping(location, mappingDto.externalLocationId(), mappingDto.source()));
         mapping = locationService.saveMapping(mapping);
-        location.setNausysLocationMapping(new LocationMappingDto(mapping.getExternalLocationId(), mapping.getSource()));
-        return ResponseEntity.ok(location);
+        location.setNausysMapping(mapping);
+
+        return ResponseEntity.ok(TransformLocation.toAdminDto(location));
+    }
+
+    /**
+     * Deletes a location specified by its ID. This operation is restricted to users with admin privileges.
+     *
+     * @param user AuthUser
+     * @param locationId Long - the ID of the location to be deleted
+     * @return ResponseEntity<Void>
+     */
+    @DeleteMapping("/{locationId}")
+    public ResponseEntity<Void> deleteLocation(@CurrentUser AuthUser user, @PathVariable Long locationId) {
+        if ( !RestUtils.isAdmin(user) ) {
+            return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .build();
+        }
+        locationService.deleteMappings(locationId);
+        locationService.hardDelete(locationId);
+        return ResponseEntity.ok().build();
     }
 }

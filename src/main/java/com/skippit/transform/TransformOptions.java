@@ -57,6 +57,19 @@ public class TransformOptions {
     }
 
     /**
+     * Retrieves the provided value if the specified field exists in the current instance, otherwise returns null.
+     *
+     * @param <T>   The type of the value to be returned.
+     * @param field The field to check for existence.
+     * @param value The value to be returned if the field is present.
+     * @return The provided value if the field exists; otherwise, null.
+     */
+    public <T> T get(String field, T value) {
+        if ( this.has(field) ) return value;
+        return null;
+    }
+
+    /**
      * Retrieves a new instance of TransformOptions by filtering the fields based on the given prefix.
      *
      * @param prefix String

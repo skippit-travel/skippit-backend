@@ -1,12 +1,18 @@
 package com.skippit.service.location;
 
+import com.skippit.model.location.Country;
 import com.skippit.model.location.Location;
 import com.skippit.model.location.LocationMapping;
+import com.skippit.model.location.Region;
 import com.skippit.model.product.BookingManagerSource;
+import com.skippit.repository.location.CountryRepository;
 import com.skippit.repository.location.LocationMappingRepository;
 import com.skippit.repository.location.LocationRepository;
+import com.skippit.repository.location.RegionRepository;
 import com.skippit.service.AbstractService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
@@ -22,19 +28,70 @@ import java.util.stream.Collectors;
 public class LocationService extends AbstractService<Location, LocationRepository> {
 	public static final String SPRING_KEY = "com.skippit.service.location.LocationService";
 
+    private final RegionRepository regionRepository;
+    private final CountryRepository countryRepository;
     private final LocationMappingRepository locationMappingRepository;
 
 	/**
 	 * Constructor
 	 *
      * @param repo LocationRepository
-	 * @param locationMappingRepository LocationMappingRepository
-	 */
+     * @param regionRepository RegionRepository
+     * @param countryRepository CountryRepository
+     * @param locationMappingRepository LocationMappingRepository
+     */
 	@Autowired
-	public LocationService(LocationRepository repo, LocationMappingRepository locationMappingRepository) {
+	public LocationService(
+            LocationRepository repo,
+            RegionRepository regionRepository,
+            CountryRepository countryRepository,
+            LocationMappingRepository locationMappingRepository
+    ) {
 		super(repo);
+        this.regionRepository = regionRepository;
+        this.countryRepository = countryRepository;
         this.locationMappingRepository = locationMappingRepository;
 	}
+
+    /**
+     * Retrieves a Country entity by its ID.
+     *
+     * @param id Long - The ID of the Country to be retrieved.
+     * @return Optional<Country>
+     */
+    public Optional<Country> getCountry(Long id) {
+        return countryRepository.findById(id);
+    }
+
+    /**
+     * Retrieves a paginated list of all countries.
+     *
+     * @param pageable Pageable - The pageable object specifying the pagination configuration.
+     * @return Page<Country>
+     */
+    public Page<Country> findAllCountries(Pageable pageable) {
+        return countryRepository.findAll(pageable);
+    }
+
+    /**
+     * Retrieves a Region entity by its ID.
+     *
+     * @param id Long - The ID of the Region to be retrieved.
+     * @return Optional<Region>
+     */
+    public Optional<Region> getRegion(Long id) {
+        return regionRepository.findById(id);
+    }
+
+    /**
+     * Retrieves a paginated list of all regions.
+     *
+     * @param pageable Pageable - The pageable object specifying the pagination configuration.
+     * @return Page<Region>
+     */
+    public Page<Region> findAllRegions(Pageable pageable) {
+        return regionRepository.findAll(pageable);
+    }
 
     /**
      * Retrieves a LocationMapping entity based on the specified booking manager source
@@ -68,5 +125,14 @@ public class LocationService extends AbstractService<Location, LocationRepositor
         return locationMappingRepository.findAllBySource(source)
                 .stream()
                 .collect(Collectors.toMap(LocationMapping::getExternalLocationId, LocationMapping::getLocation));
+    }
+
+    /**
+     * Deletes all mappings associated with the specified location ID.
+     *
+     * @param locationId Long - ID of the location whose mappings are to be deleted.
+     */
+    public void deleteMappings(Long locationId) {
+        locationMappingRepository.deleteByLocationId(locationId);
     }
 }

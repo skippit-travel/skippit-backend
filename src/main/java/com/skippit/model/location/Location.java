@@ -38,7 +38,7 @@ public class Location extends BaseModel {
     private Float latitude;
     private Float longitude;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "region_fk")
     private Region region;
 

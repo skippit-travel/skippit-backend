@@ -1,5 +1,6 @@
 package com.skippit.model.base;
 
+import jakarta.validation.constraints.NotEmpty;
 import lombok.*;
 
 import java.io.Serializable;
@@ -12,6 +13,7 @@ import java.util.Locale;
 @AllArgsConstructor
 public class Translation implements Serializable {
     private String textDE;
+    @NotEmpty
     private String textEN;
     private String textHR;
     private String textIT;

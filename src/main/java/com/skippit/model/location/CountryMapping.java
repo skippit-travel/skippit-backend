@@ -10,6 +10,7 @@ import java.io.Serializable;
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
 @RequiredArgsConstructor
 @Entity
 @Table(name = "skp_country_mapping", indexes = {
@@ -27,11 +28,12 @@ public class CountryMapping {
     private Country country;
 
     @NotNull
-    @Column(name = "external_country_id")
+    @Column(name = "external_country_id", insertable = false, updatable = false)
     private Long externalCountryId;
 
     @NotNull
     @Enumerated(EnumType.STRING)
+    @Column(name = "source", insertable = false, updatable = false)
     private BookingManagerSource source;
 
     @Getter
@@ -42,11 +44,10 @@ public class CountryMapping {
         @Column(name = "country_fk")
         private Long countryFk;
 
-        @Column(name = "external_country_id", insertable = false, updatable = false)
+        @Column(name = "external_country_id")
         private Long externalCountryId;
 
         @Enumerated(EnumType.STRING)
-        @Column(name = "source", insertable = false, updatable = false)
         private BookingManagerSource source;
     }
 }

@@ -29,11 +29,12 @@ public class LocationMapping {
     private Location location;
 
     @NotNull
-    @Column(name = "external_location_id")
+    @Column(name = "external_location_id", insertable = false, updatable = false)
     private Long externalLocationId;
 
     @NotNull
     @Enumerated(EnumType.STRING)
+    @Column(name = "source", insertable = false, updatable = false)
     private BookingManagerSource source;
 
     @Getter
@@ -47,11 +48,10 @@ public class LocationMapping {
         @Column(name = "location_fk")
         private Long locationFk;
 
-        @Column(name = "external_location_id", insertable = false, updatable = false)
+        @Column(name = "external_location_id")
         private Long externalLocationId;
 
         @Enumerated(EnumType.STRING)
-        @Column(name = "source", insertable = false, updatable = false)
         private BookingManagerSource source;
     }
 }
