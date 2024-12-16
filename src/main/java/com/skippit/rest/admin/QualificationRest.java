@@ -4,7 +4,7 @@ import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.dto.qualification.QualificationDto;
 import com.skippit.dto.validation.ErrorDto;
-import com.skippit.dto.validation.ValidationErrorDto;
+import com.skippit.dto.validation.ValidationsDto;
 import com.skippit.model.qualification.Qualification;
 import com.skippit.service.message.ErrorService;
 import com.skippit.service.qualification.QualificationService;
@@ -57,7 +57,7 @@ public class QualificationRest {
 		if ( !RestUtils.isAdmin(user) ) {
 			return ResponseEntity
 					.status(HttpStatus.FORBIDDEN)
-					.body(new ValidationErrorDto(Collections.singletonList(errorService.getError("error.forbidden"))));
+					.body(new ValidationsDto(Collections.singletonList(errorService.getError("error.forbidden"))));
 		}
 
 		List<QualificationDto> qualifications = qualificationService.findAll()

@@ -54,6 +54,16 @@ public class LocationService extends AbstractService<Location, LocationRepositor
 	}
 
     /**
+     * Saves the given Country entity to the database.
+     *
+     * @param country Country - The Country entity to be saved.
+     * @return Country
+     */
+    public Country saveCountry(Country country) {
+        return countryRepository.save(country);
+    }
+
+    /**
      * Retrieves a Country entity by its ID.
      *
      * @param id Long - The ID of the Country to be retrieved.
@@ -74,6 +84,35 @@ public class LocationService extends AbstractService<Location, LocationRepositor
     }
 
     /**
+     * Checks if there are any regions associated with the specified country.
+     *
+     * @param countryId Long
+     * @return true
+     */
+    public boolean hasRegionsForCountry(Long countryId) {
+        return regionRepository.existsByCountryId(countryId);
+    }
+
+    /**
+     * Permanently deletes a country entry from the database given its unique identifier.
+     *
+     * @param id Long
+     */
+    public void hardDeleteCountry(Long id) {
+        countryRepository.deleteById(id);
+    }
+
+    /**
+     * Saves the given Region entity to the database.
+     *
+     * @param region Region - The Region entity to be saved.
+     * @return Region
+     */
+    public Region saveRegion(Region region) {
+        return regionRepository.save(region);
+    }
+
+    /**
      * Retrieves a Region entity by its ID.
      *
      * @param id Long - The ID of the Region to be retrieved.
@@ -91,6 +130,25 @@ public class LocationService extends AbstractService<Location, LocationRepositor
      */
     public Page<Region> findAllRegions(Pageable pageable) {
         return regionRepository.findAll(pageable);
+    }
+
+    /**
+     * Checks if there are locations available for the specified region.
+     *
+     * @param regionId Long
+     * @return true
+     */
+    public boolean hasLocationsForRegion(Long regionId) {
+        return getRepo().existsByRegionId(regionId);
+    }
+
+    /**
+     * Permanently deletes a region identified by its unique ID from the repository.
+     *
+     * @param id Long
+     */
+    public void hardDeleteRegion(Long id) {
+        regionRepository.deleteById(id);
     }
 
     /**

@@ -1,7 +1,10 @@
-package com.skippit.rest.commons;
+package com.skippit.rest.admin;
 
+import com.skippit.dto.RestResponse;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.location.AdminLocationDto;
+import com.skippit.dto.validation.ErrorDto;
+import com.skippit.dto.validation.ValidationsDto;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.location.LocationService;
@@ -13,14 +16,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Locale;
 
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/commons/locations")
-public class CommonsLocationsRest {
+@RequestMapping(value = "${skippit.rest.admin-url}/locations")
+public class AdminLocationsRest {
 
     private final LocationService locationService;
 
@@ -30,7 +32,7 @@ public class CommonsLocationsRest {
      * @param locationService LocationService
      */
     @Autowired
-    public CommonsLocationsRest(LocationService locationService) {
+    public AdminLocationsRest(LocationService locationService) {
         this.locationService = locationService;
     }
 
@@ -64,11 +66,16 @@ public class CommonsLocationsRest {
      * @return ResponseEntity<AdminLocationDto>
      */
     @PostMapping
-    public ResponseEntity<AdminLocationDto> postLocation(@CurrentUser AuthUser user, @RequestBody @Validated AdminLocationDto adminLocation) {
+    public ResponseEntity<RestResponse> postLocation(@CurrentUser AuthUser user, @RequestBody AdminLocationDto adminLocation) {
         if ( !RestUtils.isAdmin(user) ) {
             return ResponseEntity
                 .status(HttpStatus.FORBIDDEN)
                 .build();
+        }
+
+        var validations = validateLocation(adminLocation, false);
+        if (validations.hasErrors()) {
+            return ResponseEntity.badRequest().body(validations);
         }
 
         var region = locationService.getRegion(adminLocation.getRegion().getId());
@@ -105,11 +112,16 @@ public class CommonsLocationsRest {
      * @return ResponseEntity<AdminLocationDto>
      */
     @PutMapping("/{locationId}")
-    public ResponseEntity<AdminLocationDto> putLocation(@CurrentUser AuthUser user, @PathVariable Long locationId, @RequestBody @Validated AdminLocationDto adminLocation) {
+    public ResponseEntity<RestResponse> putLocation(@CurrentUser AuthUser user, @PathVariable Long locationId, @RequestBody AdminLocationDto adminLocation) {
         if ( !RestUtils.isAdmin(user) ) {
             return ResponseEntity
                 .status(HttpStatus.FORBIDDEN)
                 .build();
+        }
+
+        var validations = validateLocation(adminLocation, true);
+        if (validations.hasErrors()) {
+            return ResponseEntity.badRequest().body(validations);
         }
 
         // Update the location
@@ -146,5 +158,34 @@ public class CommonsLocationsRest {
         locationService.deleteMappings(locationId);
         locationService.hardDelete(locationId);
         return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Validates the provided admin location data and returns a collection of validation errors, if any.
+     *
+     * @param adminLocation AdminLocationDto
+     * @param isPut indicates whether the validation is for a PUT request
+     * @return ValidationsDto
+     */
+    private ValidationsDto validateLocation(AdminLocationDto adminLocation, boolean isPut) {
+        var validations = ValidationsDto.create();
+        if (isPut && adminLocation.getId() == null) {
+            validations.add(new ErrorDto("location.id.null", "id is required"));
+        }
+        if (adminLocation.getNameTranslations() == null || !StringUtils.hasText(adminLocation.getNameTranslations().getTextEN())) {
+            validations.add(new ErrorDto("location.nameTranslations.textEN.null", "nameTranslations.textEN is required"));
+        }
+        if (adminLocation.getRegion() == null || adminLocation.getRegion().getId() == null) {
+            validations.add(new ErrorDto("location.region.id.null", "region.id is required"));
+        }
+        if (adminLocation.getNausysLocationMapping() != null) {
+            if (adminLocation.getNausysLocationMapping().externalLocationId() == null) {
+                validations.add(new ErrorDto("location.nausysLocationMapping.externalLocationId.null", "nausysLocationMapping.externalLocationId is required"));
+            }
+            if (adminLocation.getNausysLocationMapping().source() == null) {
+                validations.add(new ErrorDto("location.nausysLocationMapping.source.null", "nausysLocationMapping.source is required"));
+            }
+        }
+        return validations;
     }
 }

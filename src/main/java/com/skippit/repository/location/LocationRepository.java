@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface LocationRepository extends AbstractRepository<Location> {
+    boolean existsByRegionId(Long regionId);
 }

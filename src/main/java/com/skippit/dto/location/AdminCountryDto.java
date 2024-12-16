@@ -1,8 +1,7 @@
 package com.skippit.dto.location;
 
+import com.skippit.dto.RestResponse;
 import com.skippit.model.base.Translation;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -14,9 +13,6 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
-public class AdminCountryDto extends CountryDto {
-
-    @Valid
-    @NotNull
+public class AdminCountryDto extends CountryDto implements RestResponse {
     private Translation nameTranslations;
 }

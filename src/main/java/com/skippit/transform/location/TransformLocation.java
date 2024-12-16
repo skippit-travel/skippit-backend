@@ -41,6 +41,21 @@ public class TransformLocation {
     }
 
     /**
+     * Converts an {@code AdminCountryDto} to a {@code Country} entity.
+     *
+     * @param dto AdminCountryDto - The {@code AdminCountryDto} containing the data to populate the {@code Country} entity.
+     * @return Country
+     */
+    public static Country fromDto(AdminCountryDto dto) {
+        return Country.builder()
+                .id(dto.getId())
+                .status(dto.getStatus())
+                .name(dto.getNameTranslations())
+                .iso(dto.getIso())
+                .build();
+    }
+
+    /**
      * Converts a {@code Country} entity to its corresponding {@code CountryDto} using the specified locale
      * and transformation options.
      *
@@ -111,6 +126,15 @@ public class TransformLocation {
     public static Region getRegion(Long id) {
         if (id == null) return null;
         return Region.builder().id(id).build();
+    }
+
+    public static Region fromDto(AdminRegionDto dto) {
+        return Region.builder()
+                .id(dto.getId())
+                .status(dto.getStatus())
+                .name(dto.getNameTranslations())
+                .country(dto.getCountry() != null ? TransformLocation.getCountry(dto.getCountry().getId()) : null)
+                .build();
     }
 
     /**

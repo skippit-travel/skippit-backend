@@ -1,7 +1,7 @@
 package com.skippit.config.rest;
 
 import com.skippit.dto.validation.ErrorDto;
-import com.skippit.dto.validation.ValidationErrorDto;
+import com.skippit.dto.validation.ValidationsDto;
 import com.skippit.service.message.ErrorService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  *
@@ -24,33 +23,45 @@ import java.util.stream.Collectors;
 @ControllerAdvice
 public class RestControllerValidationHandler {
 
-    @Autowired
-    private ErrorService errorService;
+    private final ErrorService errorService;
 
     /**
+     * Constructor
      *
-     * @param ex
-     * @return
+     * @param errorService ErrorService
+     */
+    @Autowired
+    public RestControllerValidationHandler(ErrorService errorService) {
+        this.errorService = errorService;
+    }
+
+    /**
+     * Handles validation errors stemming from method argument validation failures.
+     *
+     * @param ex MethodArgumentNotValidException
+     * @return ValidationErrorDto
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ResponseBody
-    public ValidationErrorDto processValidationError(MethodArgumentNotValidException ex) {
+    public ValidationsDto processValidationError(MethodArgumentNotValidException ex) {
         BindingResult result = ex.getBindingResult();
         List<FieldError> errors = result.getFieldErrors();
 
         List<ErrorDto> errorDtos = errors
                 .stream()
                 .map(this::processFieldError)
-                .collect(Collectors.toList());
+                .toList();
 
-        return new ValidationErrorDto(errorDtos);
+        return new ValidationsDto(errorDtos);
     }
 
     /**
+     * Processes a given FieldError by extracting its default message as an error code
+     * and retrieving the corresponding error message from the ErrorService.
      *
-     * @param error
-     * @return
+     * @param error FieldError - the FieldError object representing a validation error
+     * @return ErrorDto
      */
     private ErrorDto processFieldError(FieldError error) {
         String code = null;
