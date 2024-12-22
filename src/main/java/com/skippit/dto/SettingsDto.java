@@ -1,5 +1,6 @@
 package com.skippit.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.validation.groups.settings.EmailValidationGroup;
 import com.skippit.validation.groups.settings.NameValidationGroup;
 import com.skippit.validation.groups.settings.PasswordChangeValidationGroup;
@@ -16,6 +17,7 @@ import java.time.LocalDate;
  * @author TnT
  */
 @Data
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class SettingsDto {
 
     @NotEmpty(message = "error.email.empty", groups = EmailValidationGroup.class)
