@@ -1,8 +1,8 @@
 package com.skippit.service.book;
 
+import com.skippit.dto.booking.CreateBookingDto;
 import com.skippit.dto.booking.CreateBookingParams;
 import com.skippit.dto.booking.CreateProductBookingParams;
-import com.skippit.feature.messaging.Conversation;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.model.base.Status;
@@ -14,14 +14,16 @@ import com.skippit.service.availability.AvailabilityService;
 import com.skippit.service.product.yacht.YachtService;
 import com.skippit.utils.ListUtils;
 import com.skippit.utils.booking.BookingUtils;
+import com.skippit.utils.booking.BookingsRestError;
 import com.skippit.utils.booking.PricingUtils;
+import com.skippit.validation.groups.booking.CreateBookingYachtValidation;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
 
 /**
  * @author TnT
@@ -30,6 +32,7 @@ import java.util.List;
 public class BookYachtService implements BookService {
     public static final String SPRING_KEY = "com.skippit.service.book.BookYachtService";
 
+    private final Validator validator;
     private final YachtService yachtService;
     private final CancellationFacade cancellationFacade;
     private final AvailabilityService availabilityService;
@@ -37,12 +40,14 @@ public class BookYachtService implements BookService {
     /**
      * Constructor
      *
+     * @param validator Validator
      * @param yachtService YachtService
      * @param cancellationFacade CancellationFacade
      * @param availabilityService AvailabilityService
      */
     @Autowired
-    public BookYachtService(YachtService yachtService, CancellationFacade cancellationFacade, AvailabilityService availabilityService) {
+    public BookYachtService(Validator validator, YachtService yachtService, CancellationFacade cancellationFacade, AvailabilityService availabilityService) {
+        this.validator = validator;
         this.yachtService = yachtService;
         this.cancellationFacade = cancellationFacade;
         this.availabilityService = availabilityService;
@@ -51,6 +56,20 @@ public class BookYachtService implements BookService {
     @Override
     public List<ProductType> getTypes() {
         return Collections.singletonList(ProductType.YACHT);
+    }
+
+    /**
+     * Validates the given booking request against specific constraints.
+     *
+     * @param request the CreateBookingDto object containing the booking details to be validated
+     * @return an Optional containing a BookingsRestError if validation errors are found, or an empty Optional if the request is valid
+     */
+    public Optional<BookingsRestError> validate(CreateBookingDto request) {
+        Set<ConstraintViolation<CreateBookingDto>> violations = validator.validate(request, CreateBookingYachtValidation.class);
+        if (!violations.isEmpty()) {
+            return Optional.of(BookingsRestError.REQUEST_PARAMS_ERRORS);
+        }
+        return Optional.empty();
     }
 
     /**

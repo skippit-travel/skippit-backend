@@ -2,6 +2,7 @@ package com.skippit.model.book;
 
 import com.skippit.feature.messaging.Conversation;
 import com.skippit.model.base.BaseModel;
+import com.skippit.model.location.Location;
 import com.skippit.model.product.Product;
 import com.skippit.model.product.ProductType;
 import com.skippit.model.user.User;
@@ -55,6 +56,10 @@ public class Booking extends BaseModel {
 
     @Column(name = "guests")
     private Integer guests;
+
+    @ManyToOne
+    @JoinColumn(name = "departure_fk")
+    private Location departure;
 
     @Embedded
     private Offer offer = new Offer();

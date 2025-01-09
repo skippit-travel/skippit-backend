@@ -1,5 +1,7 @@
 package com.skippit.dto.booking;
 
+import com.skippit.validation.groups.booking.CreateBookingSkipperValidation;
+import com.skippit.validation.groups.booking.CreateBookingYachtValidation;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
@@ -12,20 +14,23 @@ import java.time.LocalDate;
 @Builder(toBuilder = true)
 public class CreateBookingDto {
 
-    @NotNull
+    @NotNull(groups = { CreateBookingSkipperValidation.class, CreateBookingYachtValidation.class })
     private Long product;
 
-    @NotNull
+    @NotNull(groups = { CreateBookingSkipperValidation.class, CreateBookingYachtValidation.class })
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate from;
 
-    @NotNull
+    @NotNull(groups = { CreateBookingSkipperValidation.class, CreateBookingYachtValidation.class })
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate to;
 
-    @NotNull
-    @Min(1)
+    @NotNull(groups = { CreateBookingSkipperValidation.class, CreateBookingYachtValidation.class })
+    @Min(value = 1, groups = { CreateBookingSkipperValidation.class, CreateBookingYachtValidation.class })
     private Integer guests;
+
+    @NotNull(groups = { CreateBookingSkipperValidation.class })
+    private Long departure;
 
     private String message;
 }

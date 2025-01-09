@@ -4,10 +4,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.dto.booking.BookingDto;
 import com.skippit.dto.booking.CreateBookingDto;
+import com.skippit.dto.location.LocationDto;
 import com.skippit.dto.product.crew.UserInfoDto;
 import com.skippit.feature.messaging.MessagingFacade;
 import com.skippit.model.book.BookStatus;
 import com.skippit.model.book.Booking;
+import com.skippit.model.book.OverviewParams;
 import com.skippit.model.product.Product;
 import com.skippit.model.product.ProductType;
 import com.skippit.model.user.User;
@@ -18,11 +20,13 @@ import com.skippit.service.book.BookFacade;
 import com.skippit.service.book.BookingService;
 import com.skippit.service.book.CancellationFacade;
 import com.skippit.service.email.EmailFacade;
+import com.skippit.service.location.LocationService;
 import com.skippit.service.product.ProductService;
 import com.skippit.transform.TransformUser;
 import com.skippit.transform.booking.TransformBooking;
 import com.skippit.transform.booking.TransformCancellation;
 import com.skippit.transform.booking.TransformOffer;
+import com.skippit.transform.location.TransformLocation;
 import com.skippit.transform.product.TransformProduct;
 import com.skippit.utils.DateUtils;
 import com.skippit.utils.booking.BookingUtils;
@@ -34,11 +38,11 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -56,6 +60,7 @@ public class BookingsRest {
     private final ProductService productService;
     private final BookingService bookingService;
     private final MessagingFacade messagingFacade;
+    private final LocationService locationService;
     private final CancellationFacade cancellationFacade;
     private final SkippitSettingsService skippitSettingsService;
     private final ObjectMapper mapper = new ObjectMapper();
@@ -68,6 +73,7 @@ public class BookingsRest {
      * @param productService ProductService
      * @param bookingService BookingService
      * @param messagingFacade MessagingFacade
+     * @param locationService LocationService
      * @param cancellationFacade CancellationFacade
      * @param skippitSettingsService SkippitSettingsService
      */
@@ -78,6 +84,7 @@ public class BookingsRest {
             ProductService productService,
             BookingService bookingService,
             MessagingFacade messagingFacade,
+            LocationService locationService,
             CancellationFacade cancellationFacade,
             SkippitSettingsService skippitSettingsService
     ) {
@@ -86,6 +93,7 @@ public class BookingsRest {
         this.productService = productService;
         this.bookingService = bookingService;
         this.messagingFacade = messagingFacade;
+        this.locationService = locationService;
         this.cancellationFacade = cancellationFacade;
         this.skippitSettingsService = skippitSettingsService;
     }
@@ -105,9 +113,13 @@ public class BookingsRest {
             LocalDate from,
             @RequestParam("to")
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate to
+            LocalDate to,
+            @RequestParam(required = false) Integer guests,
+            @RequestParam(required = false) Long departure,
+            @RequestParam(name = "locale", required = false) String localeString
     ) {
 
+        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
         Product product = productService.getAvailableProductForDates(productId, dates);
         if ( product == null ) {
@@ -117,11 +129,16 @@ public class BookingsRest {
         var productDto = TransformProduct.toTeaser(product);
         var offer = bookFacade.createOffer(product.getDiscriminator(), productId, dates);
         var cancellation = cancellationFacade.create(from);
+        LocationDto location = null;
+        if (departure != null) {
+            location = TransformLocation.toDto(locationService.findOne(departure), locale, TransformLocation.PUBLIC_LOCATION_OPTIONS);
+        }
 
         ObjectNode response = mapper.createObjectNode()
                 .putPOJO("product", productDto)
                 .putPOJO("offer", TransformOffer.toDto(offer))
                 .putPOJO("cancellation", TransformCancellation.toDto(cancellation))
+                .putPOJO("requestParams", new OverviewParams(from, to, guests, location))
                 .put("isHighSeason", BookingUtils.isHighSeason(from))
                 .put("requireApproval", product.getAvailability().getRequireApproval());
 
@@ -135,8 +152,9 @@ public class BookingsRest {
      * @return The response
      */
     @PostMapping
-    public ResponseEntity<ObjectNode> create(@CurrentUser AuthUser authUser, @RequestBody @Validated CreateBookingDto dto) {
+    public ResponseEntity<ObjectNode> create(@CurrentUser AuthUser authUser, @RequestBody CreateBookingDto dto) {
 
+        ProductType type = productService.getType(dto.getProduct());
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(dto.getFrom(), dto.getTo());
 //        var product = productService.getAvailableProductForDates(dto.getProduct(), dates);
 //        if ( product == null ) {
@@ -159,7 +177,7 @@ public class BookingsRest {
 //        }
 
         // Do before book checks
-        Optional<BookingsRestError> error = bookFacade.createBookingChecks(authUser.getId(), dto.getProduct(), dates);
+        Optional<BookingsRestError> error = bookFacade.createBookingChecks(type, authUser.getId(), dto, dates);
         if (error.isPresent()) {
             if (error.filter(BookingsRestError.PRODUCT_NOT_AVAILABLE::equals).isPresent()) {
                 return ResponseEntity.notFound().build();
@@ -167,13 +185,15 @@ public class BookingsRest {
             else if (error.filter(BookingsRestError.TRYING_TO_BOOK_SELF::equals).isPresent()) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
             }
+            else if (error.filter(BookingsRestError.REQUEST_PARAMS_ERRORS::equals).isPresent()) {
+                return ResponseEntity.badRequest().build();
+            }
             return ResponseEntity.internalServerError().build();
         }
 
         // Create and save the booking
         User user = TransformUser.authToUser(authUser);
-        ProductType type = productService.getType(dto.getProduct());
-        Booking booking = bookFacade.createBooking(type, user, dto.getProduct(), dto.getGuests(), dates);
+        Booking booking = bookFacade.createBooking(type, user, dto.getProduct(), dto.getGuests(), dto.getDeparture(), dates);
         if (booking == null) {
             return ResponseEntity
                     .status(HttpStatus.INTERNAL_SERVER_ERROR)

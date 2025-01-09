@@ -6,6 +6,7 @@ import com.skippit.dto.commons.CommonsDto;
 import com.skippit.dto.general.TagDto;
 import com.skippit.dto.language.LanguageDto;
 import com.skippit.dto.location.CountryDto;
+import com.skippit.dto.location.LocationDto;
 import com.skippit.dto.qualification.QualificationDto;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.crew.CrewType;
@@ -14,21 +15,27 @@ import com.skippit.service.area.AreaService;
 import com.skippit.service.general.TagService;
 import com.skippit.service.language.LanguageService;
 import com.skippit.service.location.CountryService;
+import com.skippit.service.location.LocationService;
 import com.skippit.service.qualification.QualificationService;
 import com.skippit.transform.TransformLanguage;
+import com.skippit.transform.TransformOptions;
 import com.skippit.transform.area.TransformArea;
 import com.skippit.transform.area.TransformAreaGroup;
 import com.skippit.transform.area.TransformCountry;
 import com.skippit.transform.general.TransformTag;
+import com.skippit.transform.location.TransformLocation;
 import com.skippit.transform.product.crew.TransformQualification;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -44,6 +51,7 @@ public class CommonsRest {
 	private final AreaService areaService;
     private final CountryService countryService;
 	private final LanguageService languageService;
+    private final LocationService locationService;
 	private final AreaGroupService areaGroupService;
 	private final QualificationService qualificationService;
 
@@ -54,6 +62,7 @@ public class CommonsRest {
      * @param areaService AreaService
      * @param countryService CountryService
 	 * @param languageService LanguageService
+     * @param locationService LocationService
 	 * @param areaGroupService AreaGroupService
 	 * @param qualificationService QualificationService
 	 */
@@ -63,6 +72,7 @@ public class CommonsRest {
 			AreaService areaService,
             CountryService countryService,
 			LanguageService languageService,
+            LocationService locationService,
 			AreaGroupService areaGroupService,
 			QualificationService qualificationService
 	) {
@@ -70,6 +80,7 @@ public class CommonsRest {
 		this.areaService = areaService;
         this.countryService = countryService;
 		this.languageService = languageService;
+        this.locationService = locationService;
 		this.areaGroupService = areaGroupService;
 		this.qualificationService = qualificationService;
 	}
@@ -189,4 +200,21 @@ public class CommonsRest {
 
 		return ResponseEntity.ok(tags);
 	}
+
+    /**
+     * Retrieves a list of active location details based on the provided locale.
+     *
+     * @param localeString optional query parameter for specifying the locale as a string.
+     *                     If not provided, the default locale will be set to English.
+     * @return List<LocationDto>
+     */
+    @GetMapping("/locations")
+    public ResponseEntity<List<LocationDto>> getLocations(@RequestParam(name = "locale", required = false) String localeString) {
+        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
+        List<LocationDto> locations = locationService.findAllByStatus(Status.ACTIVE)
+                .stream()
+                .map(location -> TransformLocation.toDto(location, locale, TransformOptions.of("id", "name")))
+                .toList();
+        return ResponseEntity.ok(locations);
+    }
 }

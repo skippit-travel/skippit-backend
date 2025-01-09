@@ -1,7 +1,8 @@
 package com.skippit.service.book;
 
+import com.skippit.dto.booking.CreateBookingDto;
 import com.skippit.dto.booking.CreateBookingParams;
-import com.skippit.dto.booking.CreateProductBookingParams;
+import com.skippit.dto.booking.CreateSkipperBookingParams;
 import com.skippit.feature.messaging.Conversation;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;
@@ -12,16 +13,19 @@ import com.skippit.model.product.crew.Crew;
 import com.skippit.model.user.User;
 import com.skippit.service.availability.AvailabilityService;
 import com.skippit.service.product.crew.CrewService;
+import com.skippit.transform.location.TransformLocation;
 import com.skippit.utils.ListUtils;
 import com.skippit.utils.booking.BookingUtils;
+import com.skippit.utils.booking.BookingsRestError;
 import com.skippit.utils.booking.PricingUtils;
+import com.skippit.validation.groups.booking.CreateBookingSkipperValidation;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
 
 /**
  * @author TnT
@@ -30,6 +34,7 @@ import java.util.List;
 public class BookSkipperService implements BookService {
     public static final String SPRING_KEY = "com.skippit.service.book.BookSkipperService";
 
+    private final Validator validator;
     private final CrewService crewService;
     private final CancellationFacade cancellationFacade;
     private final AvailabilityService availabilityService;
@@ -37,12 +42,14 @@ public class BookSkipperService implements BookService {
     /**
      * Constructor
      *
+     * @param validator Validator
      * @param crewService CrewService
      * @param cancellationFacade CancellationFacade
      * @param availabilityService AvailabilityService
      */
     @Autowired
-    public BookSkipperService(CrewService crewService, CancellationFacade cancellationFacade, AvailabilityService availabilityService) {
+    public BookSkipperService(Validator validator, CrewService crewService, CancellationFacade cancellationFacade, AvailabilityService availabilityService) {
+        this.validator = validator;
         this.crewService = crewService;
         this.cancellationFacade = cancellationFacade;
         this.availabilityService = availabilityService;
@@ -51,6 +58,23 @@ public class BookSkipperService implements BookService {
     @Override
     public List<ProductType> getTypes() {
         return Collections.singletonList(ProductType.SKIPPER);
+    }
+
+    /**
+     * Validates the given CreateBookingDto request object against specific validation constraints.
+     * If any constraint violations are found, returns an Optional containing the appropriate error.
+     * If no violations are found, returns an empty Optional.
+     *
+     * @param request the CreateBookingDto object to be validated
+     * @return an Optional containing BookingsRestError.REQUEST_PARAMS_ERRORS if validation fails,
+     *         or an empty Optional if the request is valid
+     */
+    public Optional<BookingsRestError> validate(CreateBookingDto request) {
+        Set<ConstraintViolation<CreateBookingDto>> violations = validator.validate(request, CreateBookingSkipperValidation.class);
+        if (!violations.isEmpty()) {
+            return Optional.of(BookingsRestError.REQUEST_PARAMS_ERRORS);
+        }
+        return Optional.empty();
     }
 
     /**
@@ -86,7 +110,7 @@ public class BookSkipperService implements BookService {
      */
     @Override
     public Booking createBooking(User user, CreateBookingParams bookingParams) {
-        CreateProductBookingParams params = (CreateProductBookingParams) bookingParams;
+        CreateSkipperBookingParams params = (CreateSkipperBookingParams) bookingParams;
         if (
                 params.getProduct() == null ||
                 params.getGuests() == null || params.getGuests() < 1 ||
@@ -115,6 +139,7 @@ public class BookSkipperService implements BookService {
                 .from(from)
                 .to(to)
                 .guests(params.getGuests())
+                .departure(TransformLocation.getLocation(params.getDeparture()))
                 .offer(new Offer(amount, commission, vat, total))
                 .isHighSeason(BookingUtils.isHighSeason(from))
                 .requireApproval(

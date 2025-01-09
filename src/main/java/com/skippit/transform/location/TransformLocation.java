@@ -199,6 +199,12 @@ public class TransformLocation {
     //                      START LOCATION
     // ----------------------------------------------------------
 
+    public static Location getLocation(Long id) {
+        return Location.builder()
+                .id(id)
+                .build();
+    }
+
     public static LocationMapping newLocationMapping(Location location, Long externalLocationId, BookingManagerSource source) {
         var mappingId = LocationMapping.ID.builder()
                 .locationFk(location.getId())
@@ -252,6 +258,7 @@ public class TransformLocation {
      * @return LocationDto
      */
     public static LocationDto toDto(Location location, Locale locale, TransformOptions options) {
+        if (location == null) return null;
         return populateLocationFields((LocationDto.LocationDtoBuilder) LocationDto.builder(), location, locale, options)
                 .build();
     }
