@@ -166,6 +166,22 @@ public class SkippersListingRest {
     }
 
     /**
+     * Retrieves the name of a skipper identified by the given skipperId if the current user is authorized.
+     *
+     * @param user the current authenticated user
+     * @param skipperId the ID of the skipper whose name is to be retrieved
+     * @return ResponseEntity<String>
+     */
+    @GetMapping("/{skipperId}/name")
+    public ResponseEntity<String> getName(@CurrentUser AuthUser user, @PathVariable Long skipperId) {
+        if (!skippersListingFacade.isOwner(user, skipperId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        var name = skippersListingFacade.getName(user.getId(), skipperId);
+        return ResponseEntity.ok(name);
+    }
+
+    /**
      * Add qualification to crew
      *
      * @param user Logged in user
@@ -206,6 +222,22 @@ public class SkippersListingRest {
         return ResponseEntity
                 .ok()
                 .build();
+    }
+
+    /**
+     * Retrieves the status of a skipper for the current user.
+     *
+     * @param user        The authenticated user requesting the skipper's status.
+     * @param skipperId   The unique identifier of the skipper whose status is being requested.
+     * @return ResponseEntity<Status>
+     */
+    @GetMapping("/{skipperId}/status")
+    public ResponseEntity<Status> getStatus(@CurrentUser AuthUser user, @PathVariable Long skipperId) {
+        if (!skippersListingFacade.isOwner(user, skipperId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        var status = skippersListingFacade.getStatus(user.getId(), skipperId);
+        return ResponseEntity.ok(status);
     }
 
     /**

@@ -16,6 +16,7 @@ import com.skippit.model.product.crew.Crew;
 import com.skippit.model.product.crew.CrewStep;
 import com.skippit.model.product.crew.assoc.CrewQualificationAssoc;
 import com.skippit.model.settings.CompanyDetails;
+import com.skippit.security.model.AuthUser;
 import com.skippit.service.availability.AvailabilityService;
 import com.skippit.service.file.UploadFacade;
 import com.skippit.service.product.ProductFacade;
@@ -91,6 +92,43 @@ public class SkippersListingFacade {
         this.availabilityService = availabilityService;
         this.companyDetailsService = companyDetailsService;
 	}
+
+    /**
+     * Determines if the specified user is the owner of a skipper identified by the skipperId.
+     *
+     * @param user the AuthUser object representing the user whose ownership status is to be verified
+     * @param skipperId the unique identifier of the skipper to check ownership against
+     * @return boolean
+     */
+    public boolean isOwner(AuthUser user, Long skipperId) {
+        return crewService.isOwner(user, skipperId);
+    }
+
+    /**
+     * Retrieves the status of a crew for a given user and crew ID.
+     *
+     * @param userId the unique identifier of the user
+     * @param crewId the unique identifier of the crew
+     * @return Status
+     */
+    public Status getStatus(Long userId, Long crewId) {
+        return crewService.findByUserAndCrew(userId, crewId)
+                .map(Crew::getStatus)
+                .orElse(null);
+    }
+
+    /**
+     * Retrieves the name of a crew member based on the given user ID and skipper ID.
+     *
+     * @param userId the ID of the user
+     * @param skipperId the ID of the skipper
+     * @return String
+     */
+    public String getName(Long userId, Long skipperId) {
+        return crewService.findByUserAndCrew(userId, skipperId)
+                .map(Crew::getName)
+                .orElse(null);
+    }
 
 	/**
 	 *
