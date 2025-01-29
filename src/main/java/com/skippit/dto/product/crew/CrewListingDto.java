@@ -6,6 +6,7 @@ import com.skippit.dto.base.BaseModelDto;
 import com.skippit.dto.file.IFileDto;
 import com.skippit.dto.file.ImageDto;
 import com.skippit.dto.general.TagDto;
+import com.skippit.dto.location.RegionDto;
 import com.skippit.dto.settings.CompanyDetailsDto;
 import com.skippit.model.language.Language;
 import com.skippit.model.product.crew.CrewStep;
@@ -76,7 +77,10 @@ public class CrewListingDto extends BaseModelDto {
 	@NotEmpty(message = "null", groups = { CrewCreateStep1Validation.class, CrewEditLanguagesValidation.class })
 	private List<Language> languages;
 
-	@NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class, CrewEditAreasValidation.class })
+    @NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class, CrewEditRegionsValidation.class })
+    private List<RegionDto> regions;
+
+//	@NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class, CrewEditRegionsValidation.class })
 	private List<AreaGroupDto> areaGroups;
 
 	private IFileDto cv;

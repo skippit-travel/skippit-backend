@@ -14,5 +14,6 @@ import lombok.experimental.SuperBuilder;
 @EqualsAndHashCode(callSuper = true)
 public class CountryDto extends BaseModelDto {
     private String iso;
+    private String code;
     private String name;
 }

@@ -115,7 +115,8 @@ public class BookingsRest {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate to,
             @RequestParam(required = false) Integer guests,
-            @RequestParam(required = false) Long departure,
+//            @RequestParam(required = false) Long departure,
+            @RequestParam(required = false) String departure,
             @RequestParam(name = "locale", required = false) String localeString
     ) {
 
@@ -131,7 +132,9 @@ public class BookingsRest {
         var cancellation = cancellationFacade.create(from);
         LocationDto location = null;
         if (departure != null) {
-            location = TransformLocation.toDto(locationService.findOne(departure), locale, TransformLocation.PUBLIC_LOCATION_OPTIONS);
+            location = locationService.findLocationByCode(departure)
+                    .map(loc -> TransformLocation.toDto(loc, locale, TransformLocation.PUBLIC_LOCATION_OPTIONS))
+                    .orElse(null);
         }
 
         ObjectNode response = mapper.createObjectNode()

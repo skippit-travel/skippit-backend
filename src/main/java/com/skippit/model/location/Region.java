@@ -1,15 +1,17 @@
 package com.skippit.model.location;
 
+import com.skippit.model.area.Area;
 import com.skippit.model.base.BaseModel;
 import com.skippit.model.base.Translation;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.Type;
+import org.hibernate.annotations.Where;
+
+import java.util.Set;
 
 @Getter
 @Setter
@@ -29,6 +31,8 @@ public class Region extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
+    private String code;
+
     @Type(JsonType.class)
     @Column(columnDefinition = "jsonb")
     @Basic(fetch = FetchType.LAZY)
@@ -37,6 +41,11 @@ public class Region extends BaseModel {
     @ManyToOne
     @JoinColumn(name = "country_fk")
     private Country country;
+
+    @ToString.Exclude
+    @SQLRestriction("status = 'ACTIVE'")
+    @OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "region")
+    private Set<Location> locations;
 
     @Override
     public Long getId() {

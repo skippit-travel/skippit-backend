@@ -1,5 +1,6 @@
 package com.skippit.service.location;
 
+import com.skippit.model.base.Status;
 import com.skippit.model.location.Country;
 import com.skippit.model.location.Location;
 import com.skippit.model.location.LocationMapping;
@@ -15,6 +16,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -133,6 +135,15 @@ public class LocationService extends AbstractService<Location, LocationRepositor
     }
 
     /**
+     * Retrieves a list of all regions that are currently active.
+     *
+     * @return List<Region>
+     */
+    public List<Region> findAllActiveRegions() {
+        return regionRepository.findAllByStatus(Status.ACTIVE);
+    }
+
+    /**
      * Checks if there are locations available for the specified region.
      *
      * @param regionId Long
@@ -149,6 +160,25 @@ public class LocationService extends AbstractService<Location, LocationRepositor
      */
     public void hardDeleteRegion(Long id) {
         regionRepository.deleteById(id);
+    }
+
+    /**
+     * Finds a location by its unique code.
+     *
+     * @param code the unique identifier code of the location to be retrieved
+     * @return Optional<Location>
+     */
+    public Optional<Location> findLocationByCode(String code) {
+        return getRepo().findOneByCode(code);
+    }
+
+    /**
+     * Retrieves a list of all active locations from the repository.
+     *
+     * @return List<Location>
+     */
+    public List<Location> findAllActiveLocations() {
+        return getRepo().findAllByStatus(Status.ACTIVE);
     }
 
     /**

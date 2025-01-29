@@ -12,9 +12,10 @@ import java.util.Locale;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Translation implements Serializable {
-    private String textDE;
     @NotEmpty
     private String textEN;
+    private String textEL;
+    private String textDE;
     private String textHR;
     private String textIT;
     private String textSI;
@@ -28,6 +29,7 @@ public class Translation implements Serializable {
 
     public String get(Locale locale) {
         return switch (locale.getLanguage()) {
+            case "el" -> textEL;
             case "de" -> textDE;
             case "hr" -> textHR;
             case "it" -> textIT;

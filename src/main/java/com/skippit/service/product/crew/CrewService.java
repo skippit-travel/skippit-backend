@@ -186,7 +186,8 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
             specs = specs.and(SearchCrewSpecs.speaks(searchFilters.getLanguages()));
         }
         if ( !ListUtils.isEmpty(searchFilters.getLocations()) ) {
-            specs = specs.and(SearchCrewSpecs.worksInArea(searchFilters.getLocations()));
+//            specs = specs.and(SearchCrewSpecs.worksInArea(searchFilters.getLocations()));
+            specs = specs.and(SearchCrewSpecs.worksInRegionOrLocation(searchFilters.getLocations()));
         }
         if ( !days.isEmpty() ) {
             specs = specs

@@ -13,6 +13,7 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
 public class LocationDto extends BaseModelDto {
+    private String code;
     private String name;
     private Float latitude;
     private Float longitude;

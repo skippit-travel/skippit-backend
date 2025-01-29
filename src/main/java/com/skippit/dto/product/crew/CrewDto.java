@@ -8,6 +8,7 @@ import com.skippit.dto.file.FileDto;
 import com.skippit.dto.file.IFileDto;
 import com.skippit.dto.file.ImageDto;
 import com.skippit.dto.general.TagDto;
+import com.skippit.dto.location.RegionDto;
 import com.skippit.dto.product.ProductDto;
 import com.skippit.model.product.crew.CrewType;
 import com.skippit.model.language.Language;
@@ -34,6 +35,7 @@ public class CrewDto extends ProductDto {
 	private String bio;
 	private List<CrewType> types;
 	private List<Language> languages;
+    private List<RegionDto> regions;
 	private List<AreaGroupDto> areaGroups;
 	private List<LicenceType> licenceTypes;
 	private List<CrewQualificationDto> qualifications;

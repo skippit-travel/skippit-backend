@@ -7,6 +7,7 @@ import com.skippit.dto.general.TagDto;
 import com.skippit.dto.language.LanguageDto;
 import com.skippit.dto.location.CountryDto;
 import com.skippit.dto.location.LocationDto;
+import com.skippit.dto.location.RegionDto;
 import com.skippit.dto.qualification.QualificationDto;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.crew.CrewType;
@@ -21,7 +22,6 @@ import com.skippit.transform.TransformLanguage;
 import com.skippit.transform.TransformOptions;
 import com.skippit.transform.area.TransformArea;
 import com.skippit.transform.area.TransformAreaGroup;
-import com.skippit.transform.area.TransformCountry;
 import com.skippit.transform.general.TransformTag;
 import com.skippit.transform.location.TransformLocation;
 import com.skippit.transform.product.crew.TransformQualification;
@@ -90,11 +90,33 @@ public class CommonsRest {
 	 * @return All commons vocabularies
 	 */
 	@GetMapping
-	public ResponseEntity<CommonsDto> get() {
+	public ResponseEntity<CommonsDto> get(@RequestParam(name = "locale", required = false) String localeString) {
+        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
+
 		CommonsDto commons = new CommonsDto();
 		commons.setCrewTypes(Arrays.asList(CrewType.SKIPPER, CrewType.DECKHAND, CrewType.HOSTESS));
 		commons.setQualifications(qualificationService.findAllByStatus(Status.ACTIVE).stream().map(TransformQualification::toDtoPublic).toList());
-        commons.setCountries(countryService.findAllByStatus(Status.ACTIVE).stream().map(TransformCountry::toDto).toList());
+        commons.setCountries(
+            countryService
+                .findAllByStatus(Status.ACTIVE)
+                .stream()
+                .map(country -> TransformLocation.toDto(country, locale, TransformLocation.PUBLIC_COUNTRY_OPTIONS))
+                .toList()
+        );
+        commons.setRegions(
+            locationService
+                .findAllActiveRegions()
+                .stream()
+                .map(region -> TransformLocation.toDto(region, locale, TransformLocation.PUBLIC_REGION_OPTIONS))
+                .toList()
+        );
+        commons.setLocations(
+            locationService
+                .findAllActiveLocations()
+                .stream()
+                .map(location -> TransformLocation.toDto(location, locale, TransformLocation.PUBLIC_LOCATION_OPTIONS))
+                .toList()
+        );
 		commons.setLanguages(languageService.findAllByStatus(Status.ACTIVE).stream().map(TransformLanguage::toDtoPublic).toList());
 		commons.setAreaGroups(areaGroupService.findAllByStatus(Status.ACTIVE).stream().map(TransformAreaGroup::toDtoPublic).toList());
 		commons.setTags(tagService.findAllByStatus(Status.ACTIVE).stream().map(TransformTag::toDto).toList());
@@ -146,14 +168,46 @@ public class CommonsRest {
      * @return All countries
      */
     @GetMapping(value = "/countries")
-    public ResponseEntity<List<CountryDto>> getCountries() {
+    public ResponseEntity<List<CountryDto>> getCountries(@RequestParam(name = "locale", required = false) String localeString) {
+        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
         List<CountryDto> countries = countryService.findAllByStatus(Status.ACTIVE)
                 .stream()
-                .map(TransformCountry::toDto)
+                .map(country -> TransformLocation.toDto(country, locale, TransformLocation.PUBLIC_COUNTRY_OPTIONS))
                 .toList();
         return ResponseEntity.ok(countries);
     }
 
+    /**
+     * Retrieves the list of all active regions and transforms them into RegionDto objects.
+     *
+     * @return ResponseEntity<List<RegionDto>>
+     */
+    @GetMapping(value = "/regions")
+    public ResponseEntity<List<RegionDto>> getRegions(@RequestParam(name = "locale", required = false) String localeString) {
+        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
+        List<RegionDto> regions = locationService.findAllActiveRegions()
+                .stream()
+                .map(region -> TransformLocation.toDto(region, locale, TransformLocation.PUBLIC_REGION_OPTIONS))
+                .toList();
+        return ResponseEntity.ok(regions);
+    }
+
+    /**
+     * Retrieves a list of active location details based on the provided locale.
+     *
+     * @param localeString optional query parameter for specifying the locale as a string.
+     *                     If not provided, the default locale will be set to English.
+     * @return List<LocationDto>
+     */
+    @GetMapping("/locations")
+    public ResponseEntity<List<LocationDto>> getLocations(@RequestParam(name = "locale", required = false) String localeString) {
+        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
+        List<LocationDto> locations = locationService.findAllActiveLocations()
+                .stream()
+                .map(location -> TransformLocation.toDto(location, locale, TransformOptions.of("id", "code", "name")))
+                .toList();
+        return ResponseEntity.ok(locations);
+    }
 
 	/**
 	 *
@@ -200,21 +254,4 @@ public class CommonsRest {
 
 		return ResponseEntity.ok(tags);
 	}
-
-    /**
-     * Retrieves a list of active location details based on the provided locale.
-     *
-     * @param localeString optional query parameter for specifying the locale as a string.
-     *                     If not provided, the default locale will be set to English.
-     * @return List<LocationDto>
-     */
-    @GetMapping("/locations")
-    public ResponseEntity<List<LocationDto>> getLocations(@RequestParam(name = "locale", required = false) String localeString) {
-        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
-        List<LocationDto> locations = locationService.findAllByStatus(Status.ACTIVE)
-                .stream()
-                .map(location -> TransformLocation.toDto(location, locale, TransformOptions.of("id", "name")))
-                .toList();
-        return ResponseEntity.ok(locations);
-    }
 }

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.dto.area.AreaGroupDto;
 import com.skippit.dto.file.MediaMetadata;
 import com.skippit.dto.general.TagDto;
+import com.skippit.dto.location.RegionDto;
 import com.skippit.dto.product.crew.CrewListingDto;
 import com.skippit.dto.product.crew.CrewListingTeaserDto;
 import com.skippit.dto.product.crew.PhoneDto;
@@ -27,6 +28,7 @@ import com.skippit.transform.TransformAvailability;
 import com.skippit.transform.TransformPhone;
 import com.skippit.transform.area.TransformAreaGroup;
 import com.skippit.transform.general.TransformTag;
+import com.skippit.transform.location.TransformLocation;
 import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.transform.product.crew.TransformQualification;
 import com.skippit.transform.settings.TransformCompanyDetails;
@@ -472,6 +474,7 @@ public class SkippersListingFacade {
 	 * @param crewId Crew id
      * @param userId User id
 	 * @param languages List of languages
+     * @return boolean
 	 */
 	public boolean editLanguages(Long crewId, Long userId, List<Language> languages) {
         if (ListUtils.isEmpty(languages)) return false;
@@ -483,12 +486,37 @@ public class SkippersListingFacade {
                 .isPresent();
 	}
 
+    /**
+     * Updates the regions associated with a crew member, identified by the given crew ID and user ID.
+     * If the provided list of regions is empty or if no matching crew member is found, the operation will not proceed.
+     *
+     * @param crewId the unique identifier of the crew
+     * @param userId the unique identifier of the user
+     * @param regions a list of RegionDto objects representing the new regions to associate with the crew member
+     * @return boolean
+     */
+    public boolean editRegions(Long crewId, Long userId, List<RegionDto> regions) {
+        if (ListUtils.isEmpty(regions)) return false;
+        return crewService.findByUserAndCrew(userId, crewId)
+                .map(skipper -> {
+                    skipper.setRegions(
+                        regions
+                            .stream()
+                            .map(TransformLocation::fromDto)
+                            .collect(Collectors.toSet())
+                    );
+                    return crewService.save(skipper);
+                })
+                .isPresent();
+    }
+
 	/**
 	 * Edit working areas
 	 *
      * @param crewId Crew id
 	 * @param userId User id
 	 * @param areas List of area groups
+     * @return boolean
 	 */
 	public boolean editAreas(Long crewId, Long userId, List<AreaGroupDto> areas) {
         if (ListUtils.isEmpty(areas)) return false;

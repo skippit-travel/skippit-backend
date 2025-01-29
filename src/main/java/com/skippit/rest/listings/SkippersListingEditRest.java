@@ -60,14 +60,15 @@ public class SkippersListingEditRest {
         return ResponseEntity.ok().build();
 	}
 
-	@PutMapping("/areas")
-	public ResponseEntity<Serializable> editAreas(
+	@PutMapping("/regions")
+	public ResponseEntity<Serializable> editRegions(
 			@CurrentUser AuthUser authUser,
             @PathVariable Long id,
-			@RequestBody @Validated(CrewEditAreasValidation.class) CrewListingDto dto
+			@RequestBody @Validated(CrewEditRegionsValidation.class) CrewListingDto dto
 	) {
 		logger.info("Edit crew working areas, user id: {}", authUser.getId());
-        boolean didSave = skippersListingFacade.editAreas(id, authUser.getId(), dto.getAreaGroups());
+//        boolean didSave = skippersListingFacade.editAreas(id, authUser.getId(), dto.getAreaGroups());
+        boolean didSave = skippersListingFacade.editRegions(id, authUser.getId(), dto.getRegions());
         if (!didSave) {
             return ResponseEntity.badRequest().build();
         }

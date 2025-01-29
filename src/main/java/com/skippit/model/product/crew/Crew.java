@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.skippit.model.area.AreaGroup;
 import com.skippit.model.general.Tag;
 import com.skippit.model.language.Language;
+import com.skippit.model.location.Region;
 import com.skippit.model.product.Product;
 import com.skippit.model.product.ProductType;
 import com.skippit.model.product.crew.assoc.CrewQualificationAssoc;
@@ -87,6 +88,17 @@ public class Crew extends Product {
 			inverseJoinColumns = @JoinColumn(name = "area_group_fk", referencedColumnName = "id")
 	)
 	private Set<AreaGroup> areaGroups = new HashSet<>();
+
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "skp_crew_region_assoc",
+            joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
+            inverseJoinColumns = @JoinColumn(name = "region_fk", referencedColumnName = "id")
+    )
+    private Set<Region> regions = new HashSet<>();
 
     @Builder.Default
     @ToString.Exclude

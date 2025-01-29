@@ -30,6 +30,7 @@ public class Country extends BaseModel {
     protected Long id;
 
     private String iso;
+    private String code;
 
     @Type(JsonType.class)
     @Column(columnDefinition = "jsonb")

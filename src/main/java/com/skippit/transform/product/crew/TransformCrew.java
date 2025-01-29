@@ -21,6 +21,7 @@ import com.skippit.transform.TransformPhone;
 import com.skippit.transform.area.TransformAreaGroup;
 import com.skippit.transform.booking.TransformOffer;
 import com.skippit.transform.general.TransformTag;
+import com.skippit.transform.location.TransformLocation;
 import com.skippit.transform.product.TransformProduct;
 import com.skippit.transform.settings.TransformCompanyDetails;
 import com.skippit.utils.ListUtils;
@@ -43,7 +44,7 @@ public class TransformCrew {
     public static final String[] SKIPPER_TEASER = { "id", "name", "types", "user.id", "user.photo", "insertedAt" };
     public static final String[] SKIPPER_PROFILE = {
             "id", "status", "insertedAt", "name", "bio", "types",
-            "languages", "completedTrips", "requireApproval", "areaGroups", "licenceTypes",
+            "languages", "completedTrips", "requireApproval", "regions", "areaGroups", "licenceTypes",
             "qualifications", "tags", "cv", "user.photo", "galleryPhotos"
     };
 
@@ -138,6 +139,14 @@ public class TransformCrew {
         if ( !ListUtils.isEmpty(ent.getLanguages()) ) {
             dto.setLanguages(new ArrayList<>(ent.getLanguages()));
         }
+        if ( !ListUtils.isEmpty(ent.getRegions()) ) {
+            dto.setRegions(
+                ent.getRegions()
+                    .stream()
+                    .map(region -> TransformLocation.toDto(region, Locale.ENGLISH, TransformOptions.of("id", "code", "name")))
+                    .toList()
+            );
+        }
         if ( !ListUtils.isEmpty(ent.getAreaGroups()) ) {
             dto.setAreaGroups(ent.getAreaGroups()
                     .stream()
@@ -229,6 +238,15 @@ public class TransformCrew {
             crew.setQualifications(Collections.emptySet());
         }
 
+        if ( !ListUtils.isEmpty(dto.getRegions()) ) {
+            crew.setRegions(
+                dto.getRegions()
+                    .stream()
+                    .map(TransformLocation::fromDto)
+                    .collect(Collectors.toSet())
+            );
+        }
+
         if ( !ListUtils.isEmpty(dto.getAreaGroups()) ) {
             crew.setAreaGroups(
                 dto.getAreaGroups()
@@ -293,15 +311,25 @@ public class TransformCrew {
     public static CrewDto toDto(Crew skipper, List<LocalDate> days, Integer completedTrips, TransformOptions options) {
         if (skipper == null) return null;
 
+//        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
+        Locale locale = Locale.ENGLISH;
+
         var requireApproval = (options.has("requireApproval") && skipper.getAvailability() != null)
             ? skipper.getAvailability().getRequireApproval()
             : null;
 
+        var regions = options.has("regions")
+            ? skipper.getRegions()
+                .stream()
+                .map(region -> TransformLocation.toDto(region, locale, TransformLocation.PUBLIC_REGION_OPTIONS))
+                .toList()
+            : null;
+
         var areaGroups = options.has("areaGroups")
             ? skipper.getAreaGroups()
-                    .stream()
-                    .map(TransformAreaGroup::toDtoPublic)
-                    .toList()
+                .stream()
+                .map(TransformAreaGroup::toDtoPublic)
+                .toList()
             : null;
 
         var qualifications = options.has("qualifications")
@@ -353,6 +381,7 @@ public class TransformCrew {
                 .languages(options.has("languages") ? List.copyOf(skipper.getLanguages()) : null)
                 .completedTrips(options.has("completedTrips") ? completedTrips : null)
                 .requireApproval(requireApproval)
+                .regions(regions)
                 .areaGroups(areaGroups)
                 .licenceTypes(options.has("licenceTypes") ? List.copyOf(skipper.getLicenceTypes()) : null)
                 .qualifications(qualifications)

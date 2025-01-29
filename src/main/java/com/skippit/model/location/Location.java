@@ -30,6 +30,8 @@ public class Location extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
+    private String code;
+
     @Type(JsonType.class)
     @Column(columnDefinition = "jsonb")
     @Basic(fetch = FetchType.LAZY)

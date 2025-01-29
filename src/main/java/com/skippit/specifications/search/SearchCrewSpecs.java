@@ -3,6 +3,8 @@ package com.skippit.specifications.search;
 import com.skippit.model.area.Area;
 import com.skippit.model.area.AreaGroup;
 import com.skippit.model.language.Language;
+import com.skippit.model.location.Location;
+import com.skippit.model.location.Region;
 import com.skippit.model.product.crew.Crew;
 import com.skippit.model.product.crew.CrewType;
 import com.skippit.model.qualification.LicenceType;
@@ -71,4 +73,17 @@ public class SearchCrewSpecs {
 			return areasJoin.<String>get("code").in(areas);
 		};
 	}
+
+    public static Specification<Crew> worksInRegionOrLocation(List<String> locations) {
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            Join<Crew, Region> regionsJoin = root.join("regions", JoinType.LEFT);
+            Join<Region, Location> locationsJoin = regionsJoin.join("locations", JoinType.LEFT);
+//            return locationsJoin.<String>get("code").in(locations);
+            return criteriaBuilder.or(
+                regionsJoin.<String>get("code").in(locations),
+                locationsJoin.<String>get("code").in(locations)
+            );
+        };
+    }
 }

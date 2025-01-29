@@ -2,6 +2,7 @@ package com.skippit.service.product.crew;
 
 import com.skippit.repository.product.crew.assoc.CrewAreaGroupAssocRepository;
 import com.skippit.repository.product.crew.assoc.CrewLanguageAssocRepository;
+import com.skippit.repository.product.crew.assoc.CrewRegionAssocRepository;
 import com.skippit.repository.product.crew.assoc.CrewTypeAssocRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +24,7 @@ public class CrewAssociationsService {
 	private final Logger logger = LoggerFactory.getLogger(CrewAssociationsService.class);
 
 	private final CrewTypeAssocRepository crewTypeAssocRepo;
+    private final CrewRegionAssocRepository crewRegionAssocRepo;
 	private final CrewLanguageAssocRepository crewLanguageAssocRepo;
 	private final CrewAreaGroupAssocRepository crewAreaGroupAssocRepo;
 
@@ -30,16 +32,19 @@ public class CrewAssociationsService {
 	 * Constructor
 	 *
 	 * @param crewTypeAssocRepo CrewTypeAssocRepository
+     * @param crewRegionAssocRepo CrewRegionAssocRepository
 	 * @param crewLanguageAssocRepo CrewLanguageAssocRepository
 	 * @param crewAreaGroupAssocRepo CrewAreaGroupAssocRepository
 	 */
 	@Autowired
 	public CrewAssociationsService(
 			CrewTypeAssocRepository crewTypeAssocRepo,
+            CrewRegionAssocRepository crewRegionAssocRepo,
 			CrewLanguageAssocRepository crewLanguageAssocRepo,
 			CrewAreaGroupAssocRepository crewAreaGroupAssocRepo
 	) {
 		this.crewTypeAssocRepo = crewTypeAssocRepo;
+        this.crewRegionAssocRepo = crewRegionAssocRepo;
 		this.crewLanguageAssocRepo = crewLanguageAssocRepo;
 		this.crewAreaGroupAssocRepo = crewAreaGroupAssocRepo;
 	}
@@ -51,6 +56,7 @@ public class CrewAssociationsService {
 	 */
 	public void deleteAssociations(Long crew) {
 		crewTypeAssocRepo.deleteAllByCrewId(crew);
+        crewRegionAssocRepo.deleteAllByCrewId(crew);
 		crewLanguageAssocRepo.deleteAllByCrewId(crew);
 		crewAreaGroupAssocRepo.deleteAllByCrewId(crew);
 	}

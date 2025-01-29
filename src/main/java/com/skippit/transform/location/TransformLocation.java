@@ -17,12 +17,12 @@ public class TransformLocation {
      */
     private TransformLocation() {}
 
-    public static final TransformOptions ADMIN_COUNTRY_OPTIONS = TransformOptions.of("id", "status", "name", "iso");
-    public static final TransformOptions PUBLIC_COUNTRY_OPTIONS = TransformOptions.of("id", "name", "iso");
-    public static final TransformOptions ADMIN_REGION_OPTIONS = TransformOptions.of("id", "status", "name", "country");
-    public static final TransformOptions PUBLIC_REGION_OPTIONS = TransformOptions.of("id", "name", "country");
-    public static final TransformOptions ADMIN_LOCATION_OPTIONS = TransformOptions.of("id", "status", "name", "latitude", "longitude", "region");
-    public static final TransformOptions PUBLIC_LOCATION_OPTIONS = TransformOptions.of("id", "name", "latitude", "longitude", "region");
+    public static final TransformOptions ADMIN_COUNTRY_OPTIONS = TransformOptions.of("id", "status", "code", "name", "iso");
+    public static final TransformOptions PUBLIC_COUNTRY_OPTIONS = TransformOptions.of("id", "code", "name", "iso");
+    public static final TransformOptions ADMIN_REGION_OPTIONS = TransformOptions.of("id", "status", "code", "name", "country");
+    public static final TransformOptions PUBLIC_REGION_OPTIONS = TransformOptions.of("id", "code", "name", "country");
+    public static final TransformOptions ADMIN_LOCATION_OPTIONS = TransformOptions.of("id", "status", "code", "name", "latitude", "longitude", "region");
+    public static final TransformOptions PUBLIC_LOCATION_OPTIONS = TransformOptions.of("id", "code", "name", "latitude", "longitude", "region");
 
     // ==========================================================
     //                      START COUNTRY
@@ -50,6 +50,7 @@ public class TransformLocation {
         return Country.builder()
                 .id(dto.getId())
                 .status(dto.getStatus())
+                .code(dto.getCode())
                 .name(dto.getNameTranslations())
                 .iso(dto.getIso())
                 .build();
@@ -105,6 +106,7 @@ public class TransformLocation {
         return builder
                 .id(options.get("id", country.getId()))
                 .status(options.get("status", country.getStatus()))
+                .code(options.get("code", country.getCode()))
                 .name(options.get("name", country.getName().get(locale)))
                 .iso(options.get("iso", country.getIso()));
     }
@@ -128,12 +130,33 @@ public class TransformLocation {
         return Region.builder().id(id).build();
     }
 
+    /**
+     * Converts an instance of {@code AdminRegionDto} to a {@code Region} entity.
+     *
+     * @param dto The {@code AdminRegionDto} containing data to populate the {@code Region} entity.
+     * @return Region
+     */
     public static Region fromDto(AdminRegionDto dto) {
         return Region.builder()
                 .id(dto.getId())
                 .status(dto.getStatus())
+                .code(dto.getCode())
                 .name(dto.getNameTranslations())
                 .country(dto.getCountry() != null ? TransformLocation.getCountry(dto.getCountry().getId()) : null)
+                .build();
+    }
+
+    /**
+     * Converts a {@code RegionDto} instance to a {@code Region} entity.
+     *
+     * @param dto The {@code RegionDto} containing the data to populate the {@code Region} entity. Must not be null.
+     * @return Region
+     */
+    public static Region fromDto(RegionDto dto) {
+        return Region.builder()
+                .id(dto.getId())
+                .status(dto.getStatus())
+                .code(dto.getCode())
                 .build();
     }
 
@@ -186,7 +209,8 @@ public class TransformLocation {
         return builder
                 .id(options.get("id", region.getId()))
                 .status(options.get("status", region.getStatus()))
-                .name(options.get("name", region.getName().get(locale)))
+                .code(options.get("code", region.getCode()))
+                .name(options.get("name", region.getName() != null ? region.getName().get(locale) : null))
                 .country(options.get("country", TransformLocation.toDto(region.getCountry(), locale, TransformLocation.PUBLIC_COUNTRY_OPTIONS)));
     }
 
@@ -231,6 +255,7 @@ public class TransformLocation {
         return Location.builder()
                 .id(dto.getId())
                 .status(dto.getStatus())
+                .code(dto.getCode())
                 .name(dto.getNameTranslations())
                 .latitude(dto.getLatitude())
                 .longitude(dto.getLongitude())
@@ -301,7 +326,8 @@ public class TransformLocation {
         return builder
                 .id(options.get("id", location.getId()))
                 .status(options.get("status", location.getStatus()))
-                .name(options.get("name", location.getName().get(locale)))
+                .code(options.get("code", location.getCode()))
+                .name(options.get("name", location.getName() != null ? location.getName().get(locale) : null))
                 .latitude(options.get("latitude", location.getLatitude()))
                 .longitude(options.get("longitude", location.getLongitude()))
                 .region(options.get("region", TransformLocation.toDto(location.getRegion(), locale, TransformLocation.PUBLIC_REGION_OPTIONS)));
