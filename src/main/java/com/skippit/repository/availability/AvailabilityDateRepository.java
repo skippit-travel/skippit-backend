@@ -5,6 +5,7 @@ import com.skippit.model.product.BookingManagerSource;
 import com.skippit.repository.AbstractGenericRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.querydsl.QuerydslPredicateExecutor;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -16,7 +17,7 @@ import java.time.LocalDate;
  *
  */
 @Repository
-public interface AvailabilityDateRepository extends AbstractGenericRepository<AvailabilityDate> {
+public interface AvailabilityDateRepository extends AbstractGenericRepository<AvailabilityDate>, QuerydslPredicateExecutor<AvailabilityDate> {
 
     @Modifying
     @Query(value =

@@ -1,11 +1,15 @@
 package com.skippit.specifications.search;
 
+import com.querydsl.core.types.dsl.BooleanExpression;
+import com.querydsl.jpa.JPAExpressions;
 import com.skippit.model.area.Area;
 import com.skippit.model.area.AreaGroup;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;
+import com.skippit.model.availability.QAvailabilityDate;
 import com.skippit.model.language.Language;
 import com.skippit.model.product.Product;
+import com.skippit.model.product.QProduct;
 import com.skippit.model.product.crew.CrewType;
 import com.skippit.model.qualification.LicenceType;
 import com.skippit.specifications.availability.AvailabilityDateSpecification;
@@ -119,6 +123,35 @@ public class SearchProductSpecs {
             }
             return builder.and(predicates.toArray(Predicate[]::new));
         };
+    }
+
+    public static BooleanExpression isAvailableForDates(QProduct product, List<LocalDate> days, Integer priceFrom, Integer priceTo) {
+        QAvailabilityDate dateRoot = QAvailabilityDate.availabilityDate; // QueryDSL metamodel for AvailabilityDate
+
+        BooleanExpression overallPredicate = null;
+
+        for (LocalDate date : days) {
+            // Base subquery
+            BooleanExpression amountPredicate = dateRoot.amount.goe(Objects.requireNonNullElse(priceFrom, 0)); // amount >= priceFrom
+            if (priceTo != null) {
+                amountPredicate = amountPredicate.and(dateRoot.amount.loe(priceTo)); // amount <= priceTo
+            }
+
+            // Subquery: Check for the existence of availability date for the given product and date
+            BooleanExpression dateSubquery = JPAExpressions.selectOne()
+                    .from(dateRoot)
+                    .where(
+                            dateRoot.availability.product.id.eq(product.id), // Match product id
+                            dateRoot.date.eq(date), // Match the specific date
+                            amountPredicate // Apply amount filters
+                    )
+                    .exists(); // Exists clause
+
+            // Combine subqueries for all dates
+            overallPredicate = (overallPredicate == null) ? dateSubquery : overallPredicate.and(dateSubquery);
+        }
+
+        return overallPredicate; // Combine all date predicates (AND)
     }
 
     /**

@@ -1,14 +1,26 @@
 package com.skippit.service.product.crew;
 
+import com.querydsl.core.BooleanBuilder;
+import com.querydsl.core.types.Order;
+import com.querydsl.core.types.OrderSpecifier;
+import com.querydsl.core.types.SubQueryExpression;
+import com.querydsl.core.types.dsl.Expressions;
+import com.querydsl.core.types.dsl.PathBuilderFactory;
+import com.querydsl.jpa.JPAExpressions;
+import com.querydsl.jpa.impl.JPAQuery;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.filters.SearchFilters;
 import com.skippit.dto.product.crew.CrewDto;
+import com.skippit.model.availability.QAvailabilityDate;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.crew.Crew;
+import com.skippit.model.product.crew.QCrew;
 import com.skippit.repository.book.BookingRepository;
 import com.skippit.repository.product.crew.CrewRepository;
 import com.skippit.security.model.AuthUser;
 import com.skippit.service.AbstractService;
+import com.skippit.specifications.BookingSpecification;
+import com.skippit.specifications.availability.AvailabilitySpecification;
 import com.skippit.specifications.base.BaseModelSpecs;
 import com.skippit.specifications.search.SearchCrewSpecs;
 import com.skippit.specifications.search.SearchProductSpecs;
@@ -18,22 +30,23 @@ import com.skippit.utils.ActiveTimezones;
 import com.skippit.utils.DateUtils;
 import com.skippit.utils.ListUtils;
 import com.skippit.utils.RepositoryUtils;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.support.Querydsl;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -43,6 +56,9 @@ import java.util.stream.Collectors;
 public class CrewService extends AbstractService<Crew, CrewRepository> {
 	public static final String SPRING_KEY = "com.skippit.service.crew.CrewService";
 	private final Logger logger = LoggerFactory.getLogger(CrewService.class);
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private final BookingRepository bookingRepository;
 	private final CrewAssociationsService crewAssociationsService;
@@ -159,13 +175,123 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
     }
 
     /**
+     * Searches for crew members based on the provided search filters, pagination settings,
+     * and sorting criteria. Returns a paginated result set of crew details.
+     *
+     * @param searchFilters the filters to apply for the search, including types, licence types, languages,
+     *                      locations, and date ranges
+     * @param pageFilters the pagination settings, including the page number and page size
+     * @param sortArray an array of sorting criteria, with each entry specified in the format "property:direction"
+     *                  where "property" is the field to sort by and "direction" is either "ASC" or "DESC"
+     * @return Page<CrewDto>
+     */
+    public Page<CrewDto> search(SearchFilters searchFilters, PageFilters pageFilters, String[] sortArray) {
+
+        if (!DateUtils.isValidDateRange(searchFilters.getFrom(), searchFilters.getTo(), true)) {
+            return Page.empty();
+        }
+
+//        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sortArray));
+        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
+        List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)
+                ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
+                : Collections.singletonList(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS));
+
+        QCrew crew = QCrew.crew;
+        BooleanBuilder predicate = new BooleanBuilder(); // Use BooleanBuilder to construct dynamic predicates
+        predicate.and(crew.status.eq(Status.ACTIVE));
+
+        if (!ListUtils.isEmpty(searchFilters.getTypes())) {
+            predicate.and(crew.types.any().in(searchFilters.getTypes())); // SearchCrewSpecs.hasTypes()
+        }
+        if (!ListUtils.isEmpty(searchFilters.getLicenceTypes())) {
+            predicate.and(crew.licenceTypes.any().in(searchFilters.getLicenceTypes())); // SearchCrewSpecs.hasLicenceTypes()
+        }
+        if (!ListUtils.isEmpty(searchFilters.getLanguages())) {
+            predicate.and(crew.languages.any().code.in(searchFilters.getLanguages()));
+        }
+        if (!ListUtils.isEmpty(searchFilters.getLocations())) {
+            BooleanBuilder regionFilters = new BooleanBuilder()
+                .or(crew.regions.any().code.in(searchFilters.getLocations()))
+                .or(crew.regions.any().locations.any().code.in(searchFilters.getLocations()));
+            predicate.and(regionFilters);
+        }
+        if (!days.isEmpty()) {
+            predicate.and(AvailabilitySpecification.validateMinMaxDays(crew.availability, days.size()));
+            predicate.and(SearchProductSpecs.isAvailableForDates(crew._super, days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
+            predicate.and(BookingSpecification.hasNotBookingForDates(crew._super, days));
+        }
+
+        // Calculate sorting
+        QCrew qCrew = QCrew.crew;
+        List<OrderSpecifier<?>> orderSpecifiers = new ArrayList<>();
+        for (String sort : sortArray) {
+            String[] parts = sort.split(":");
+
+            String property = parts[0].trim();
+            Order direction = parts[1].trim().equalsIgnoreCase("ASC") ? Order.ASC : Order.DESC;
+
+            if (property.equals("insertedAt")) {
+                orderSpecifiers.add(new OrderSpecifier<>(direction, qCrew.insertedAt));
+            }
+            else if (property.equals("price")) {
+                QAvailabilityDate qAvailabilityDate = QAvailabilityDate.availabilityDate;
+
+                BooleanBuilder wherePredicates = new BooleanBuilder();
+                wherePredicates.and(qAvailabilityDate.availability.product.id.eq(qCrew.id));
+                wherePredicates.and(
+                    days.stream()
+                        .map(qAvailabilityDate.date::eq)
+                        .reduce(new BooleanBuilder(), BooleanBuilder::or, BooleanBuilder::or)
+                );
+
+                SubQueryExpression<Integer> totalPriceSubquery = JPAExpressions
+                        .select(qAvailabilityDate.amount.sum())
+                        .from(qAvailabilityDate)
+                        .where(wherePredicates);
+
+                orderSpecifiers.add(new OrderSpecifier<>(
+                        direction,
+                        Expressions.numberTemplate(Integer.class, "({0})", totalPriceSubquery),
+                        OrderSpecifier.NullHandling.NullsLast
+                ));
+            }
+        }
+
+        // Do the query
+        JPAQuery<Crew> query = new JPAQuery<>(entityManager);
+        query.select(crew)
+                .from(crew)
+                .where(predicate)
+                .orderBy(orderSpecifiers.toArray(new OrderSpecifier[0])) // Add sorting
+                .offset(pageable.getOffset()) // Add pagination
+                .limit(pageable.getPageSize()); // Add pagination
+
+        Querydsl querydsl = new Querydsl(entityManager, (new PathBuilderFactory()).create(Crew.class));
+        long total = querydsl.applyPagination(pageable, query).fetchCount();
+
+        List<Crew> resultList = query.fetch();
+
+        List<Long> crewIds = resultList.stream().map(Crew::getId).toList();
+        Map<Long, Integer> completedBookings = getCompletedBookingCountsForCrews(crewIds);
+        TransformOptions options = TransformOptions.of("id", "name", "types", "user.photo", "completedTrips", "offer", "insertedAt");
+
+        List<CrewDto> dtoList = resultList.stream()
+                .map(product -> TransformCrew.toDto(product, days, completedBookings.get(product.getId()), options))
+                .toList();
+
+        return new PageImpl<>(dtoList, pageable, total);
+    }
+
+    /**
      * Search profile listings
      *
      * @param searchFilters Search filters
      * @param pageFilters Page filters
      * @return Page<CrewDto>
      */
-    public Page<CrewDto> search(SearchFilters searchFilters, PageFilters pageFilters, @Nullable String[] sort) {
+    @Deprecated
+    public Page<CrewDto> searchOld(SearchFilters searchFilters, PageFilters pageFilters, @Nullable String[] sort) {
 
         if (!DateUtils.isValidDateRange(searchFilters.getFrom(), searchFilters.getTo(), true)) {
             return Page.empty();
@@ -196,7 +322,11 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
                     .and(SearchProductSpecs.hasNotBookingForDates(days));
         }
 
+//        specs.and(SearchProductSpecs.withComputedPriceSorting(Sort.Direction.ASC));
+
         Page<Crew> crews = getRepo().findAll(specs, pageable);
+//        Page<Crew> crews = findWithSort(specs, pageable);
+
         List<Long> crewIds = crews.map(Crew::getId).stream().toList();
         Map<Long, Integer> completedBookings = getCompletedBookingCountsForCrews(crewIds);
         TransformOptions options = TransformOptions.of("id", "name", "types", "user.photo", "completedTrips", "offer", "insertedAt");
