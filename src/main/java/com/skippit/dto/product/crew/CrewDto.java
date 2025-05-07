@@ -1,17 +1,15 @@
 package com.skippit.dto.product.crew;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.skippit.dto.UserDto;
 import com.skippit.dto.area.AreaGroupDto;
 import com.skippit.dto.booking.OfferDto;
-import com.skippit.dto.file.FileDto;
 import com.skippit.dto.file.IFileDto;
 import com.skippit.dto.file.ImageDto;
 import com.skippit.dto.general.TagDto;
 import com.skippit.dto.location.RegionDto;
 import com.skippit.dto.product.ProductDto;
-import com.skippit.model.product.crew.CrewType;
 import com.skippit.model.language.Language;
+import com.skippit.model.product.crew.CrewType;
 import com.skippit.model.qualification.LicenceType;
 import lombok.AllArgsConstructor;
 import lombok.Data;

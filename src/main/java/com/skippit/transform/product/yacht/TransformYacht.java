@@ -2,13 +2,22 @@ package com.skippit.transform.product.yacht;
 
 import com.skippit.dto.product.yacht.YachtDto;
 import com.skippit.dto.product.yacht.YachtTeaserDto;
+import com.skippit.model.availability.Availability;
+import com.skippit.model.book.Offer;
+import com.skippit.model.product.ProductType;
 import com.skippit.model.product.yacht.Yacht;
+import com.skippit.service.book.BookService;
+import com.skippit.service.book.BookServiceFactory;
 import com.skippit.transform.TransformFile;
 import com.skippit.transform.TransformOptions;
+import com.skippit.transform.booking.TransformOffer;
 import com.skippit.transform.location.TransformLocation;
 import com.skippit.transform.product.TransformProduct;
+import com.skippit.utils.ListUtils;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
 public class TransformYacht {
 
@@ -29,13 +38,24 @@ public class TransformYacht {
                 .build();
     }
 
-    public static YachtTeaserDto toTeaser(Yacht yacht) {
+    public static YachtTeaserDto toTeaser(Yacht yacht, List<LocalDate> days) {
+        Offer offer = null;
+        if (!ListUtils.isEmpty(days)) {
+            BookService bookSkipperService = BookServiceFactory.get(ProductType.YACHT);
+            var dates = Optional.ofNullable(yacht.getAvailability())
+                    .map(Availability::getDates)
+                    .orElse(null);
+
+            offer = bookSkipperService.createOffer(dates, days);
+        }
+
         return YachtTeaserDto.builder()
                 .id(yacht.getId())
                 .name(yacht.getName())
                 .image(TransformFile.toImageFromNausys(yacht.getMainImage()))
 //                .base(TransformCharterBase.toDto(yacht.getBase()))
                 .insertedAt(yacht.getInsertedAt())
+                .offer(TransformOffer.toDto(offer))
                 .build();
     }
 

@@ -69,6 +69,7 @@ public class SearchRest {
             @RequestParam(defaultValue = "insertedAt:ASC") String[] sort
     ) {
         Page<YachtTeaserDto> yachts = yachtService.search(searchFilters, pageFilters, sort);
+//        Page<YachtTeaserDto> yachts = yachtService.searchOld(searchFilters, pageFilters, sort);
         return ResponseEntity.ok(yachts);
     }
 }

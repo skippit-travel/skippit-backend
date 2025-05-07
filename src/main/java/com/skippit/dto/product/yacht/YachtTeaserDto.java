@@ -1,6 +1,7 @@
 package com.skippit.dto.product.yacht;
 
 import com.skippit.dto.base.BaseModelDto;
+import com.skippit.dto.booking.OfferDto;
 import com.skippit.dto.file.ImageDto;
 import com.skippit.dto.product.CharterBaseDto;
 import lombok.Data;
@@ -14,4 +15,5 @@ public class YachtTeaserDto extends BaseModelDto {
     private String name;
     private ImageDto image;
     private CharterBaseDto base;
+    private OfferDto offer;
 }
