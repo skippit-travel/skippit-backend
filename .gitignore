@@ -3,6 +3,9 @@ application-local.properties
 application-local.properties.bak
 /target/
 /docker_images
+dev_setup/.env
+dev_setup/nginx/uploads
+dev_setup/postgresql/data
 # !.mvn/wrapper/maven-wrapper.jar
 
 ### STS ###
