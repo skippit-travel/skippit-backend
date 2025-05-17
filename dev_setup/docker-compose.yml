@@ -1,31 +1,26 @@
 services:
   postgresql:
-    image: skippit/postgres
+    image: postgres:12.15-alpine3.18
     container_name: skippit-postgres
-    env_file: .env.local
-    build:
-      context: ./postgresql
-      args:
-        POSTGRES_DB: $POSTGRES_DB
     ports:
       - '5432:5432'
     volumes:
       - ./postgresql/data:/var/lib/postgresql/data
+      - ./postgresql/${POSTGRES_DB:-skippit}.sql:/docker-entrypoint-initdb.d/${POSTGRES_DB:-skippit}.sql
     environment:
-      POSTGRES_DB: $POSTGRES_DB
-      POSTGRES_USER: $POSTGRES_USER
-      POSTGRES_PASSWORD: $POSTGRES_PASSWORD
+      POSTGRES_DB: ${POSTGRES_DB:-skippit}
+      POSTGRES_USER: ${POSTGRES_USER:-skippit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skippit}
 
   nginx:
     image: skippit/nginx
     container_name: skippit-nginx
-    env_file: .env.local
     build:
       context: ./nginx
     volumes:
-      - $UPLOADS_PATH:/web-pub/uploads
-      - $SSL_CERTIFICATE:/.ssh/local.skippit.com.pem
-      - $SSL_CERTIFICATE_KEY:/.ssh/local.skippit.com-key.pem
+      - ${UPLOADS_PATH:-./nginx/uploads}:/web-pub/uploads
+      - ${SSL_CERTIFICATE:-~/.ssh/skippit/local.skippit.com.pem}:/.ssh/local.skippit.com.pem
+      - ${SSL_CERTIFICATE_KEY:-~/.ssh/skippit/local.skippit.com-key.pem}:/.ssh/local.skippit.com-key.pem
     ports:
       - '80:80'
       - '443:443'
