@@ -1,0 +1,59 @@
+# Deployment portability
+
+Status: proposed; planning only. Implementation requires explicit approval.
+
+## Objective
+
+Move Skippit between compatible hosts without editing application source or rebuilding images for destination-specific settings. Moving data remains an explicit operation. Free hosting is a possible destination, not an architectural requirement.
+
+Target: portable Next.js and Spring images, configurable PostgreSQL and S3-compatible file storage, replaceable email delivery, and explicitly managed background work. Support a single VM, separate container hosts, and managed services through configuration. Split-service hosting is an option, not a requirement; PostgreSQL may be containerized on the same VM or managed externally. Nginx may route traffic and terminate HTTPS but must not implement required application behavior.
+
+## Scope and constraints
+
+- Keep Next.js, Spring Boot, PostgreSQL, and existing product behavior.
+- Support one Spring web instance initially. Live chat requires persistent connections; multiple web replicas and a shared chat broker are out of scope.
+- No Kubernetes, framework rewrite, or conversion to short-lived functions.
+- No provider selection or account provisioning is implied by these plans.
+- Do not alter running services, remote databases, or existing uncommitted work without separate permission.
+- Plans describe the intended final behavior, not authorization to implement.
+
+## Plan structure
+
+Use this document in skippit-back as the cross-repository index. Each child is an independently approved implementation scope. Backend plans belong here; frontend plans belong in skippit-web. skippit-hosting owns only the follow-up to update automated VM provisioning. Use the child plan slug for its implementation branch. Record coordinated commits and prerequisite versions in linked plans.
+
+| Order | Backend plan | Frontend counterpart | Depends on |
+| --- | --- | --- | --- |
+| 1 | [Runtime configuration](2026-09-08-portable-runtime-configuration.md) | [Runtime configuration](../../skippit-web/.plans/2026-09-08-portable-frontend-configuration.md) | Agree public configuration contract together |
+| 2 | [Database](2026-09-08-portable-database.md) | None | 1 for integration |
+| 3 | [Object storage](2026-09-08-portable-object-storage.md) | [Media integration](../../skippit-web/.plans/2026-09-08-portable-frontend-media.md) | 1; 2 if schema changes |
+| 4 | [Routing/authentication](2026-09-08-independent-service-routing.md) | [API/auth/chat integration](../../skippit-web/.plans/2026-09-08-portable-frontend-services.md) | 1; 3 for complete media checks |
+| 5 | [Background work/email](2026-09-08-portable-background-work.md) | None | 1, 2 |
+| 6 | [Portability verification](2026-09-08-portable-deployment-verification.md) | Participate in end-to-end checks | 1–5 |
+| Follow-up | [Update VM provisioning](../../skippit-hosting/.plans/2026-09-08-update-portable-vm-provisioning.md) | No application changes owned by hosting | Stable application contracts from 1–5; final VM verification after update |
+
+Recommended execution is sequential for one developer. Settle shared contracts before implementing the corresponding backend/frontend changes. Database and storage discovery can proceed independently; background work can follow database work independently of routing. These are task boundaries, not a request to spawn agents.
+
+The verification plan defines the acceptance procedure and portable image contract. The hosting follow-up owns the single-VM deployment definition and Ansible implementation. Finish the VM acceptance checks after that follow-up; no circular implementation dependency is intended.
+
+## Decisions
+
+Agreed direction: prioritize portability over minimizing refactoring; standard protocols and runtime configuration; externally stored persistent data.
+
+Proposed defaults to confirm when approving the affected child:
+
+- Flyway for tracked SQL migrations.
+- Support same-origin proxy routing and configurable direct Spring API/chat addresses; neither deployment topology is mandatory.
+- Generate the existing finite set of image variants during upload, with a migration for existing files.
+- Use a separate invocation of the backend image for batch tasks; choose delivery guarantees for email after inspecting callers.
+
+Do not silently resolve a decision that changes existing behavior. Amend the affected plan and obtain agreement before implementing that change.
+
+## Completion gate
+
+Deploy the exact same application image digests to two approved isolated environments: one single-VM deployment and one independently hosted service arrangement, with different addresses and data services. No source edits or image rebuilds between them. Verify fresh installation and migration of a copy of existing data, then exercise registration, login/refresh/logout, social callbacks, password reset, uploads and all image variants, authorized document access, chat/reconnection, email, and enabled jobs. Restart application containers and verify persistent data and recoverable work survive.
+
+Measure startup time, peak memory during image processing/synchronization, database size, object storage, and traffic before judging free-tier suitability. Document remaining host requirements and limits. Do not claim production migration or compatibility with an untested provider.
+
+## Rollout
+
+Implement and verify in isolated environments first. Preserve the current deployment until a separately approved cutover. Each data migration needs a rehearsed rollback and a consistent database/file snapshot. Production cutover, DNS changes, publishing images, pushes, and PRs require separate authorization.
