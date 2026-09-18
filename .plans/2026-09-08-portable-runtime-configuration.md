@@ -1,6 +1,6 @@
 # Portable runtime configuration
 
-Status: implemented, verification in progress. Branch: `feature/portable-runtime-configuration`.
+Status: implemented and verified locally; awaiting review. Branch: `feature/portable-runtime-configuration`.
 
 [Umbrella plan](2026-09-08-deployment-portability.md)
 
@@ -62,13 +62,20 @@ Frontend public names (`SKIPPIT_PUBLIC_API_URL`, `SKIPPIT_PUBLIC_CHAT_URL`, `SKI
 
 ## Verification (2026-09-18)
 
-- `./mvnw -DskipTests clean package` succeeds; the jar contains only `application.yml` and `application-dev.yml` from tracked resources (`application-local.yml` is excluded from images through `.dockerignore`).
-- Frontend contract verified together with the frontend plan.
-- Pending: run the same jar/image with two isolated database/configuration sets and confirm the effective destination through an application request (needs approval to start throwaway PostgreSQL containers and build the image).
+- `./mvnw -DskipTests clean package` succeeds. `docker compose build` produced `skippit/back` locally; its jar contains `application.yml`, `application-dev.yml` and (pending deletion) `application-prod.yml`. No keystores, no local profile, no env files.
+- The same image ran twice against two throwaway PostgreSQL containers seeded from `dev_setup/postgresql/skippit.sql`, with one row changed in the second database. Requests confirmed the effective destination per container:
+  - `GET /api/commons/languages` returned "English" from container A and "English (database B)" from container B.
+  - CORS preflights: A allowed only `https://one.example.test`; B allowed `https://two.example.test` and `https://www.two.example.test` (from `SKIPPIT_CORS_ALLOWED_ORIGINS`) and rejected A's origin with 403.
+  - `POST /authentication/revoke` set the refresh cookie with `Domain=one.example.test` and `Domain=two.example.test` respectively.
+  - Container B listened on `SERVER_PORT=9090`.
+- Logs appeared in `docker logs`; the containers had no `/web-pub` directory and no volume mounted, so no writable persistent application volume is needed.
+- Found during verification: the ScribeJava client refuses empty keys, so the Facebook, Twitter and Google key/secret pairs are required for startup. `.env.example` marks them required. Not changed: making social login optional would be a behaviour change.
+- Frontend contract verified together with the frontend plan (same variable names, same-origin and separately hosted addresses both representable).
+- Throwaway containers, network and temporary files were removed afterwards.
 
 ## Outstanding
 
 - `application-prod.yml` still exists in the working tree because it carries an uncommitted local edit; delete it after approval.
-- Unit tests were not run: the only test is a full context load that needs a database.
+- Unit tests were not run: the only test is a full context load that needs a database. The image-based run above covers context loading.
 - The CI workflow still deploys `feature/*` pushes to staging; that behaviour is unchanged and outside this plan.
 
