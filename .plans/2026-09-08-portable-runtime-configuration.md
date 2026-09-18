@@ -1,6 +1,6 @@
 # Portable runtime configuration
 
-Status: proposed. Branch: `portable-runtime-configuration`.
+Status: implemented, verification in progress. Branch: `feature/portable-runtime-configuration`.
 
 [Umbrella plan](2026-09-08-deployment-portability.md)
 
@@ -26,3 +26,49 @@ Spring profiles embed destination settings and default to local. Next.js Docker 
 ## Rollback
 
 Keep prior image references and configuration available. No database/file migration in this plan.
+
+## Decisions taken (2026-09-18)
+
+- Destination profile files `application-prod.yml`, `application-stag.yml`, `application-heroku.yml`, the unused keystores, `Procfile` and `system.properties` are removed. `application-dev.yml` keeps non-confidential local defaults and reads secrets from the environment.
+- Deploy steps supply configuration with `--env-file /web-pub/<env>/back.env` created by the operator on the server. One image `back:<version>` replaces the staging/production pair.
+- Logs go to standard output; `LOGGING_FILE_NAME` remains an optional native override.
+- The unused `spring.security.oauth2.resourceserver.jwt.jwk-set-uri` setting was dropped (no resource-server dependency exists).
+
+## Configuration contract
+
+Defined in `src/main/resources/application.yml`; documented with required/optional status in `.env.example`. Names shared with the frontend carry the same value in both images: `SKIPPIT_FACEBOOK_APP_ID`.
+
+| Area | Variables | Secret |
+| --- | --- | --- |
+| Database | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `SPRING_JPA_HIBERNATE_DDL_AUTO` | password |
+| Public web address | `SKIPPIT_WEB_PROTOCOL`, `SKIPPIT_WEB_DOMAIN` | no |
+| Origins | `SKIPPIT_CORS_ALLOWED_ORIGINS`, `SKIPPIT_CORS_ALLOWED_ORIGIN_PATTERNS`, `SKIPPIT_WS_ALLOWED_ORIGINS` (default: web address) | no |
+| Authentication | `SKIPPIT_JWT_SECRET`, `SKIPPIT_JWT_TOKEN_VALIDITY_SECONDS`, `SKIPPIT_REFRESH_TOKEN_VALIDITY_SECONDS`, `SKIPPIT_REFRESH_COOKIE_SECURE` | JWT secret |
+| Listening port / logs | `SERVER_PORT`, `LOGGING_FILE_NAME` (optional) | no |
+| File storage | `SKIPPIT_UPLOAD_DOCS_PATH`, `SKIPPIT_UPLOAD_IMAGES_PATH` (object storage plan replaces) | no |
+| Email | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `SKIPPIT_MAIL_SMTP_AUTH`, `SKIPPIT_MAIL_SMTP_STARTTLS`, `SKIPPIT_EMAIL_NOREPLY` | password |
+| Social callbacks | `SKIPPIT_FACEBOOK_APP_ID/APP_SECRET/CALLBACK`, `SKIPPIT_TWITTER_CONSUMER_KEY/CONSUMER_SECRET/LOGIN_CALLBACK/LINK_CALLBACK`, `SKIPPIT_GOOGLE_CLIENT_ID/CLIENT_SECRET/LOGIN_CALLBACK/LINK_CALLBACK` (callbacks default to the web address) | secrets |
+| Payments | `SKIPPIT_BRAINTREE_MERCHANT_ID/PUBLIC_KEY/PRIVATE_KEY` | private key |
+| Jobs | `SKIPPIT_NAUSYS_USERNAME/PASSWORD`, `SKIPPIT_NAUSYS_SCHEDULER_ENABLED` | password |
+| First install | `SKIPPIT_INIT_DATABASE`, `SKIPPIT_INIT_DUMMY` | no |
+
+Frontend public names (`SKIPPIT_PUBLIC_API_URL`, `SKIPPIT_PUBLIC_CHAT_URL`, `SKIPPIT_PUBLIC_MEDIA_URL`, ...) are defined in the frontend plan.
+
+## Operator actions before merge
+
+- Rotate every credential that was committed in the removed profile files and in the previous `application-dev.yml`: production and staging database passwords, SendGrid API key, JWT secrets, Facebook app secrets (both apps), Twitter consumer secrets, Google client secrets (both), Braintree private key, Nausys password, and the Heroku database credentials if that database still exists. Values remain in git history (last version at commit `552e4c9`).
+- Create `/web-pub/staging/back.env` and `/web-pub/production/back.env` on the VM from `.env.example`, using the non-secret values of the removed profiles (domains, app ids, CORS origins) and the rotated secrets. Container logs now come from `docker logs`; the `/web-pub/<env>/logs` mounts are no longer used.
+- Developers: copy the new `application-dev.yml` to `application-local.yml` and fill in their secrets.
+
+## Verification (2026-09-18)
+
+- `./mvnw -DskipTests clean package` succeeds; the jar contains only `application.yml` and `application-dev.yml` from tracked resources (`application-local.yml` is excluded from images through `.dockerignore`).
+- Frontend contract verified together with the frontend plan.
+- Pending: run the same jar/image with two isolated database/configuration sets and confirm the effective destination through an application request (needs approval to start throwaway PostgreSQL containers and build the image).
+
+## Outstanding
+
+- `application-prod.yml` still exists in the working tree because it carries an uncommitted local edit; delete it after approval.
+- Unit tests were not run: the only test is a full context load that needs a database.
+- The CI workflow still deploys `feature/*` pushes to staging; that behaviour is unchanged and outside this plan.
+

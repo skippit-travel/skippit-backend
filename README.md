@@ -18,38 +18,26 @@
 
 ## Configurations
 
-1. Copy and rename `application-dev.yml` to `application-local.yml`
-2. Setup in `application-local.yml` credentials to database (if you are using the docker provided you can leave this as is)
+All deployment-dependent settings are read from environment variables, with
+defaults declared in `src/main/resources/application.yml`. `.env.example`
+lists every variable, what it does and whether it is required.
 
-    ```properties
-    spring.datasource.url=jdbc:postgresql://localhost:5432/skippit
-    spring.datasource.username=skippit
-    spring.datasource.password=skippit
-    ```
+For local development:
 
-3. Setup local paths for uploads
-    1. Create upload directories
-    ```bash
-    mkdir -p /<path_on_your_system>/uploads/docs
-    mkdir -p /<path_on_your_system>/uploads/images
-    ```
-    2. Set the paths in `application-local.yml`
-    ```properties
-    skippit.paths.upload.docs=/<path_on_your_system>/uploads/docs
-    skippit.paths.upload.images=/<path_on_your_system>/uploads/images
-    ```
-
-4. Setup email server credentials (optional)
-
-    ```properties
-    # ===============================
-    # =    SMTP EMAIL
-    # ===============================
-    spring.mail.host=localhost
-    spring.mail.username=mailUser
-    spring.mail.password=mailPass
-    spring.mail.port=9999
-    ```
+1. Copy `application-dev.yml` to `application-local.yml` (gitignored; `local`
+   is the default active profile).
+2. Adjust the database credentials if you are not using the provided docker
+   postgres.
+3. Create the upload directories and set their paths in `application-local.yml`
+   ```bash
+   mkdir -p /<path_on_your_system>/uploads/docs
+   mkdir -p /<path_on_your_system>/uploads/images
+   ```
+4. Fill in the secrets you need (JWT secret, social apps, Braintree, Nausys)
+   either in `application-local.yml` or as environment variables named as in
+   `.env.example`. Never commit them.
+5. Email server credentials are optional; the dev defaults point at a local
+   fake SMTP server on port 9999.
 
 ## Initialize databases
 
@@ -81,35 +69,28 @@ password: skippit
 
 # Build & Deploy
 
+The image contains no environment-specific files. Supply the configuration at
+start time with `--env-file` (see `.env.example`).
+
 ## Build with Docker
 
 ```bash
 docker compose build
 ```
 
-## Deploy with Docker
-
-Staging
+## Run with Docker
 
 ```bash
 docker run \
-  --name skippit-back-staging -d \
-  --publish 8081:8080 \
-  --add-host=host.docker.internal:host-gateway \
-  -v /web-pub/staging/logs:/web-pub/logs \
-  -v /web-pub/staging/uploads:/web-pub/uploads \
-  -e SPRING_PROFILES_ACTIVE=stag \
-  skippit/back:latest
-```
-
-Production
-
-```bash
-docker run \
-  --name skippit-back-production -d \
-  --publish 8080:8080 \
-  --add-host=host.docker.internal:host-gateway \
-  -v /web-pub/production/logs:/web-pub/logs \
+  --name skippit-back -d \
+  --publish 127.0.0.1:8080:8080 \
+  --env-file /web-pub/production/back.env \
   -v /web-pub/production/uploads:/web-pub/uploads \
   skippit/back:latest
 ```
+
+Use `--add-host=host.docker.internal:host-gateway` and
+`SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/skippit`
+when PostgreSQL runs on the same VM outside Docker.
+
+Logs go to standard output; read them with `docker logs skippit-back`.
