@@ -1,41 +1,40 @@
 #
-# Runtime configuration contract.
+# Shared defaults. Profiles override the non-sensitive values of a known
+# environment (application-stag.yml, application-prod.yml); developers use the
+# gitignored application-local.yml, the default active profile.
 #
-# Every deployment-dependent value is read from an environment variable with a
-# safe default. The image contains no destination-specific settings. See
-# .env.example for the variable descriptions and which ones are required.
-#
-# Developers keep local overrides in the gitignored application-local.yml
-# (the default active profile). application-dev.yml holds sample local values.
+# Secrets are never stored here. Supply them as environment variables using
+# Spring's own names, which always win over these files (see .env.example).
+# A new destination needs no profile: set everything through the environment.
 #
 spring:
   profiles:
     active: local
   datasource:
     driver-class-name: org.postgresql.Driver
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/skippit}
-    username: ${SPRING_DATASOURCE_USERNAME:skippit}
-    password: ${SPRING_DATASOURCE_PASSWORD:skippit}
+    url: jdbc:postgresql://localhost:5432/skippit
+    username: skippit
+    password:
   jpa:
     database: default
     show-sql: false
     generate-ddl: false
     hibernate:
-      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:none}
+      ddl-auto: none
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
   mail:
-    host: ${SPRING_MAIL_HOST:localhost}
-    port: ${SPRING_MAIL_PORT:25}
-    username: ${SPRING_MAIL_USERNAME:}
-    password: ${SPRING_MAIL_PASSWORD:}
+    host: localhost
+    port: 25
+    username:
+    password:
     properties:
       mail:
         smtp:
-          auth: ${SKIPPIT_MAIL_SMTP_AUTH:true}
+          auth: true
           starttls:
-            enable: ${SKIPPIT_MAIL_SMTP_STARTTLS:true}
+            enable: true
   servlet:
     multipart:
       max-file-size: 10240KB
@@ -47,7 +46,7 @@ spring:
     allow-bean-definition-overriding: true # we need this to override the spring's token endpoints
 
 server:
-  port: ${SERVER_PORT:8080}
+  port: 8080
 
 logging:
   level:
@@ -57,21 +56,21 @@ logging:
 
 skippit:
   initialize:
-    database: ${SKIPPIT_INIT_DATABASE:false}
-    dummy: ${SKIPPIT_INIT_DUMMY:false}
-  # Public address of the frontend. Emails, cookies and the default social
-  # callbacks are built from it.
+    database: false
+    dummy: false
+  # Public address of the frontend. Emails, the refresh-token cookie and the
+  # default origins and social callbacks below are built from it.
   web:
-    protocol: ${SKIPPIT_WEB_PROTOCOL:https}
-    domain: ${SKIPPIT_WEB_DOMAIN:localhost}
+    protocol: https
+    domain: localhost
     paths:
       verify-email: /auth/verify
       forgot-password-change: /auth/forgot/change
       newsletter-unsubscribe: /newsletter/unsubscribe
   security:
     cors:
-      allowed-origins: ${SKIPPIT_CORS_ALLOWED_ORIGINS:${skippit.web.protocol}://${skippit.web.domain}}
-      allowed-origin-patterns: ${SKIPPIT_CORS_ALLOWED_ORIGIN_PATTERNS:}
+      allowed-origins: ${skippit.web.protocol}://${skippit.web.domain}
+      allowed-origin-patterns:
       allowed-methods: '*'
       allowed-headers: '*'
       exposed-headers: 'Authorization,Link,X-Total-Count,X-SkippitApp-alert,X-SkippitApp-error,X-SkippitApp-params'
@@ -79,34 +78,35 @@ skippit:
       max-age: 1800
     authentication:
       jwt:
-        # Base64 encoded, at least 256 bits (`openssl rand -base64 64`)
-        base64-secret: ${SKIPPIT_JWT_SECRET:}
-        jwt-token-validity-in-seconds: ${SKIPPIT_JWT_TOKEN_VALIDITY_SECONDS:600}
-        refresh-token-validity-in-seconds: ${SKIPPIT_REFRESH_TOKEN_VALIDITY_SECONDS:604800}
+        # Secret. Base64 encoded, at least 256 bits (`openssl rand -base64 64`)
+        base64-secret:
+        jwt-token-validity-in-seconds: 600
+        refresh-token-validity-in-seconds: 604800
         refresh-token-cookie:
-          secure: ${SKIPPIT_REFRESH_COOKIE_SECURE:true}
+          secure: true
           http-only: true
+    # The app-secret / consumer-secret values are secrets.
     provider:
       facebook:
-        app-id: ${SKIPPIT_FACEBOOK_APP_ID:}
-        app-secret: ${SKIPPIT_FACEBOOK_APP_SECRET:}
-        callback: ${SKIPPIT_FACEBOOK_CALLBACK:${skippit.web.protocol}://${skippit.web.domain}}
+        app-id:
+        app-secret:
+        callback: ${skippit.web.protocol}://${skippit.web.domain}
       twitter:
-        consumer-key: ${SKIPPIT_TWITTER_CONSUMER_KEY:}
-        consumer-secret: ${SKIPPIT_TWITTER_CONSUMER_SECRET:}
-        login-callback: ${SKIPPIT_TWITTER_LOGIN_CALLBACK:${skippit.web.protocol}://${skippit.web.domain}/auth/login/twitter}
-        link-callback: ${SKIPPIT_TWITTER_LINK_CALLBACK:${skippit.web.protocol}://${skippit.web.domain}/auth/link/twitter}
+        consumer-key: Yxve5K45Gttl2Vgan5Ht5l9xU
+        consumer-secret:
+        login-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/login/twitter
+        link-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/link/twitter
       google:
-        consumer-id: ${SKIPPIT_GOOGLE_CLIENT_ID:}
-        consumer-secret: ${SKIPPIT_GOOGLE_CLIENT_SECRET:}
-        login-callback: ${SKIPPIT_GOOGLE_LOGIN_CALLBACK:${skippit.web.protocol}://${skippit.web.domain}/auth/login/google}
-        link-callback: ${SKIPPIT_GOOGLE_LINK_CALLBACK:${skippit.web.protocol}://${skippit.web.domain}/auth/link/google}
+        consumer-id:
+        consumer-secret:
+        login-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/login/google
+        link-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/link/google
   paths:
     upload:
-      docs: ${SKIPPIT_UPLOAD_DOCS_PATH:/web-pub/uploads/docs}
-      images: ${SKIPPIT_UPLOAD_IMAGES_PATH:/web-pub/uploads/images}
+      docs: /web-pub/uploads/docs
+      images: /web-pub/uploads/images
   email:
-    noreply: ${SKIPPIT_EMAIL_NOREPLY:Skippit <noreply@localhost>}
+    noreply: Skippit <noreply@skippit.gr>
   rest:
     oauth-url: /oauth
     api-url: /api
@@ -114,16 +114,18 @@ skippit:
     authentication-url: /authentication
   nausys:
     scheduler:
-      enabled: ${SKIPPIT_NAUSYS_SCHEDULER_ENABLED:false}
+      enabled: false
   messaging:
     websocket:
-      allowed-origins: ${SKIPPIT_WS_ALLOWED_ORIGINS:${skippit.security.cors.allowed-origins}}
+      allowed-origins: ${skippit.security.cors.allowed-origins}
 
 nausys:
-  username: ${SKIPPIT_NAUSYS_USERNAME:}
-  password: ${SKIPPIT_NAUSYS_PASSWORD:}
+  username: rest281@TTTTT
+  # Secret
+  password:
 
 braintree:
-  merchant-id: ${SKIPPIT_BRAINTREE_MERCHANT_ID:}
-  public-key: ${SKIPPIT_BRAINTREE_PUBLIC_KEY:}
-  private-key: ${SKIPPIT_BRAINTREE_PRIVATE_KEY:}
+  merchant-id: 23q4gcy4x4kht53t
+  public-key: xq2v4dxrz2yvcv5x
+  # Secret
+  private-key:

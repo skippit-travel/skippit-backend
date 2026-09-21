@@ -1,0 +1,21 @@
+# Non-sensitive staging values. Secrets come from the environment.
+spring:
+  datasource:
+    url: jdbc:postgresql://host.docker.internal:5432/skippit_stag
+    username: skippit_stag
+  mail:
+    host: smtp.sendgrid.net
+    port: 587
+    username: apikey
+
+skippit:
+  web:
+    domain: stg.skippit.gr
+  security:
+    cors:
+      allowed-origins: 'https://stg.skippit.gr,https://stg.skippitravel.com,https://stg.skippitravel.gr'
+    provider:
+      facebook:
+        app-id: 2610008309296258
+      google:
+        consumer-id: 180476404263-e70hnhu5hprieqag3qnbvs55sm3aq12l.apps.googleusercontent.com

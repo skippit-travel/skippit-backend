@@ -18,9 +18,10 @@
 
 ## Configurations
 
-All deployment-dependent settings are read from environment variables, with
-defaults declared in `src/main/resources/application.yml`. `.env.example`
-lists every variable, what it does and whether it is required.
+`application.yml` holds the shared defaults. `application-stag.yml` and
+`application-prod.yml` hold the non-sensitive values of those environments.
+Secrets are never committed: supply them as environment variables using
+Spring's own names, which always win over the yml files (see `.env.example`).
 
 For local development:
 
@@ -33,11 +34,9 @@ For local development:
    mkdir -p /<path_on_your_system>/uploads/docs
    mkdir -p /<path_on_your_system>/uploads/images
    ```
-4. Fill in the secrets you need (JWT secret, social apps, Braintree, Nausys)
-   either in `application-local.yml` or as environment variables named as in
-   `.env.example`. Never commit them.
-5. Email server credentials are optional; the dev defaults point at a local
-   fake SMTP server on port 9999.
+4. Add the secrets listed at the top of `application-dev.yml` to
+   `application-local.yml`. The JWT secret and the three social secrets are
+   required for startup.
 
 ## Initialize databases
 
@@ -69,8 +68,8 @@ password: skippit
 
 # Build & Deploy
 
-The image contains no environment-specific files. Supply the configuration at
-start time with `--env-file` (see `.env.example`).
+One image serves every environment. The profile selects the non-sensitive
+values and the env file supplies the secrets (see `.env.example`).
 
 ## Build with Docker
 
@@ -82,15 +81,16 @@ docker compose build
 
 ```bash
 docker run \
-  --name skippit-back -d \
+  --name skippit-back-production -d \
   --publish 127.0.0.1:8080:8080 \
+  --add-host=host.docker.internal:host-gateway \
+  -e SPRING_PROFILES_ACTIVE=prod \
   --env-file /web-pub/production/back.env \
   -v /web-pub/production/uploads:/web-pub/uploads \
   skippit/back:latest
 ```
 
-Use `--add-host=host.docker.internal:host-gateway` and
-`SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/skippit`
-when PostgreSQL runs on the same VM outside Docker.
+Staging uses `SPRING_PROFILES_ACTIVE=stag`, port 8081 and `/web-pub/staging`.
+A new destination needs no profile: put every value in the env file.
 
-Logs go to standard output; read them with `docker logs skippit-back`.
+Logs go to standard output; read them with `docker logs <container>`.

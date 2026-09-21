@@ -1,8 +1,9 @@
 #
-# Local development overrides on top of application.yml.
-#
-# Copy to application-local.yml (gitignored, the default active profile) and
-# fill in the secrets. Values here must stay non-confidential.
+# Local development values. Copy to application-local.yml (gitignored, the
+# default active profile) and add the secrets you need there:
+#   skippit.security.authentication.jwt.base64-secret
+#   skippit.security.provider.{facebook.app-secret,twitter.consumer-secret,google.consumer-secret}
+#   nausys.password, braintree.private-key
 #
 logging:
   level:
@@ -12,58 +13,31 @@ logging:
 
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/skippit
-    username: skippit
     password: skippit
   jpa:
     generate-ddl: true
     hibernate:
       ddl-auto: update
   mail:
-    host: localhost
     port: 9999
     username: mailUser
     password: mailPass
 
 skippit:
   web:
-    protocol: https
     domain: local.skippit.com
   security:
     cors:
       allowed-origins: 'https://local.skippit.com,https://localhost:3000,http://localhost:3000'
       # Enable CORS when running in GitHub Codespaces
       allowed-origin-patterns: 'https://*.githubpreview.dev'
-    authentication:
-      jwt:
-        # Generate one with `openssl rand -base64 64`
-        base64-secret: ${SKIPPIT_JWT_SECRET:}
     provider:
       facebook:
-        app-id: ${SKIPPIT_FACEBOOK_APP_ID:}
-        app-secret: ${SKIPPIT_FACEBOOK_APP_SECRET:}
+        app-id: 924575568367239
         callback: http://local.skippit.com
-      twitter:
-        consumer-key: ${SKIPPIT_TWITTER_CONSUMER_KEY:}
-        consumer-secret: ${SKIPPIT_TWITTER_CONSUMER_SECRET:}
       google:
-        consumer-id: ${SKIPPIT_GOOGLE_CLIENT_ID:}
-        consumer-secret: ${SKIPPIT_GOOGLE_CLIENT_SECRET:}
+        consumer-id: 917568365304-lsl48p07l8hn6pkdv2apmmfcke42uv4l.apps.googleusercontent.com
   paths:
     upload:
       docs: /home/thanos/Devel/deploy/skippit/docs
       images: /home/thanos/Devel/deploy/skippit/images
-  email:
-    noreply: Skippit <noreply@skippit.gr>
-  messaging:
-    websocket:
-      allowed-origins: 'https://local.skippit.com,https://localhost:3000,http://localhost:3000'
-
-nausys:
-  username: ${SKIPPIT_NAUSYS_USERNAME:}
-  password: ${SKIPPIT_NAUSYS_PASSWORD:}
-
-braintree:
-  merchant-id: ${SKIPPIT_BRAINTREE_MERCHANT_ID:}
-  public-key: ${SKIPPIT_BRAINTREE_PUBLIC_KEY:}
-  private-key: ${SKIPPIT_BRAINTREE_PRIVATE_KEY:}

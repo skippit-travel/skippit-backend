@@ -11,7 +11,7 @@ Spring profiles embed destination settings and default to local. Next.js Docker 
 ## Work
 
 1. Inventory settings and consumers without copying credentials into documentation. Define the configuration contract: database, storage, public frontend/API/chat/media addresses, cookies, social callbacks, email, jobs, listening port, and logs. Define which are public and which are secrets.
-2. Consolidate Spring deployment settings into runtime environment configuration; keep useful local defaults separate. Send deployed logs to standard output. Preserve configuration behavior until its owning child changes it.
+2. Consolidate Spring deployment settings: shared defaults, non-sensitive profile values per known environment, secrets from the runtime environment; keep useful local defaults separate. Send deployed logs to standard output. Preserve configuration behavior until its owning child changes it.
 3. Agree the public configuration names and semantics with the [frontend configuration plan](../../skippit-web/.plans/2026-09-08-portable-frontend-configuration.md). That plan owns Next.js runtime loading, browser consumers, and frontend packaging.
 4. Ensure application images contain no environment credential files. Review actual confidential credentials currently in source; record any required rotation as an operator action, never print values.
 5. Provide sanitized configuration examples and descriptions of required versus optional values. Route implementation and storage behavior remain in their own plans.
@@ -27,55 +27,56 @@ Spring profiles embed destination settings and default to local. Next.js Docker 
 
 Keep prior image references and configuration available. No database/file migration in this plan.
 
-## Decisions taken (2026-09-18)
+## Decisions taken (2026-09-18, revised 2026-09-21)
 
-- Destination profile files `application-prod.yml`, `application-stag.yml`, `application-heroku.yml`, the unused keystores, `Procfile` and `system.properties` are removed. `application-dev.yml` keeps non-confidential local defaults and reads secrets from the environment.
-- Deploy steps supply configuration with `--env-file /web-pub/<env>/back.env` created by the operator on the server. One image `back:<version>` replaces the staging/production pair.
-- Logs go to standard output; `LOGGING_FILE_NAME` remains an optional native override.
-- The unused `spring.security.oauth2.resourceserver.jwt.jwk-set-uri` setting was dropped (no resource-server dependency exists).
+- `application.yml` holds plain shared defaults. `application-stag.yml` and `application-prod.yml` hold only the non-sensitive values of those environments (database address and user, mail host, web domain, origins, social app ids). `application-dev.yml` holds non-confidential local values. No file contains a secret.
+- Configuration from the environment uses Spring's own names (property in upper case, dots to underscores, dashes removed). There are no custom variable names and no placeholders for them, so an environment variable always wins over any yml value. A new destination runs without a profile and sets everything through the environment.
+- Origins, websocket origins and social callbacks default to the web address (`skippit.web.protocol` and `skippit.web.domain`).
+- Deploy steps pass the profile name and `--env-file /web-pub/<env>/back.env`, which the operator creates on the server with the secrets. One image `back:<version>` replaces the staging/production pair.
+- Logs go to standard output; `LOGGING_FILE_NAME` remains an optional override.
+- Removed: `application-heroku.yml`, the unused keystores, `Procfile`, `system.properties`, and the unused `jwk-set-uri` setting (no resource-server dependency exists).
+- Fixed while rewriting the production origins: a missing comma had merged `https://www.skippit.gr` and `https://skippitravel.com` into one invalid origin.
+- Credential rotation is deferred by the owner's decision: the site has no real users yet. The previously committed secrets remain in git history.
 
 ## Configuration contract
 
-Defined in `src/main/resources/application.yml`; documented with required/optional status in `.env.example`. Names shared with the frontend carry the same value in both images: `SKIPPIT_FACEBOOK_APP_ID`.
+`.env.example` lists the variables. Frontend public names are defined in the frontend plan; the Facebook app id must carry the same value in both.
 
-| Area | Variables | Secret |
+| Area | Properties | Supplied by |
 | --- | --- | --- |
-| Database | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `SPRING_JPA_HIBERNATE_DDL_AUTO` | password |
-| Public web address | `SKIPPIT_WEB_PROTOCOL`, `SKIPPIT_WEB_DOMAIN` | no |
-| Origins | `SKIPPIT_CORS_ALLOWED_ORIGINS`, `SKIPPIT_CORS_ALLOWED_ORIGIN_PATTERNS`, `SKIPPIT_WS_ALLOWED_ORIGINS` (default: web address) | no |
-| Authentication | `SKIPPIT_JWT_SECRET`, `SKIPPIT_JWT_TOKEN_VALIDITY_SECONDS`, `SKIPPIT_REFRESH_TOKEN_VALIDITY_SECONDS`, `SKIPPIT_REFRESH_COOKIE_SECURE` | JWT secret |
-| Listening port / logs | `SERVER_PORT`, `LOGGING_FILE_NAME` (optional) | no |
-| File storage | `SKIPPIT_UPLOAD_DOCS_PATH`, `SKIPPIT_UPLOAD_IMAGES_PATH` (object storage plan replaces) | no |
-| Email | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `SKIPPIT_MAIL_SMTP_AUTH`, `SKIPPIT_MAIL_SMTP_STARTTLS`, `SKIPPIT_EMAIL_NOREPLY` | password |
-| Social callbacks | `SKIPPIT_FACEBOOK_APP_ID/APP_SECRET/CALLBACK`, `SKIPPIT_TWITTER_CONSUMER_KEY/CONSUMER_SECRET/LOGIN_CALLBACK/LINK_CALLBACK`, `SKIPPIT_GOOGLE_CLIENT_ID/CLIENT_SECRET/LOGIN_CALLBACK/LINK_CALLBACK` (callbacks default to the web address) | secrets |
-| Payments | `SKIPPIT_BRAINTREE_MERCHANT_ID/PUBLIC_KEY/PRIVATE_KEY` | private key |
-| Jobs | `SKIPPIT_NAUSYS_USERNAME/PASSWORD`, `SKIPPIT_NAUSYS_SCHEDULER_ENABLED` | password |
-| First install | `SKIPPIT_INIT_DATABASE`, `SKIPPIT_INIT_DUMMY` | no |
-
-Frontend public names (`SKIPPIT_PUBLIC_API_URL`, `SKIPPIT_PUBLIC_CHAT_URL`, `SKIPPIT_PUBLIC_MEDIA_URL`, ...) are defined in the frontend plan.
+| Database | `spring.datasource.url`, `.username` | profile or environment |
+| Database password | `spring.datasource.password` | environment (secret, required) |
+| Public web address | `skippit.web.protocol`, `skippit.web.domain` | profile or environment |
+| Origins | `skippit.security.cors.allowed-origins`, `.allowed-origin-patterns`, `skippit.messaging.websocket.allowed-origins` | default from web address, profile or environment |
+| JWT secret | `skippit.security.authentication.jwt.base64-secret` | environment (secret, required) |
+| Token validity, cookie flags | `skippit.security.authentication.jwt.*` | shared default |
+| Social ids and callbacks | `skippit.security.provider.*.app-id / consumer-id / consumer-key / *callback` | shared default or profile |
+| Social secrets | `skippit.security.provider.{facebook.app-secret, twitter.consumer-secret, google.consumer-secret}` | environment (secret, required: the OAuth library refuses empty values at startup) |
+| Listening port, logs | `server.port`, `logging.file.name` | shared default or environment |
+| File storage | `skippit.paths.upload.docs`, `.images` (object storage plan replaces) | shared default |
+| Email | `spring.mail.host`, `.port`, `.username`, `skippit.email.noreply` | shared default or profile |
+| Email password | `spring.mail.password` | environment (secret, optional) |
+| Payments | `braintree.merchant-id`, `.public-key` shared; `braintree.private-key` | environment (secret, optional) |
+| Jobs | `nausys.username`, `skippit.nausys.scheduler.enabled` shared; `nausys.password` | environment (secret, optional) |
+| First install | `skippit.initialize.database`, `.dummy` | environment |
 
 ## Operator actions before merge
 
-- Rotate every credential that was committed in the removed profile files and in the previous `application-dev.yml`: production and staging database passwords, SendGrid API key, JWT secrets, Facebook app secrets (both apps), Twitter consumer secrets, Google client secrets (both), Braintree private key, Nausys password, and the Heroku database credentials if that database still exists. Values remain in git history (last version at commit `552e4c9`).
-- Create `/web-pub/staging/back.env` and `/web-pub/production/back.env` on the VM from `.env.example`, using the non-secret values of the removed profiles (domains, app ids, CORS origins) and the rotated secrets. Container logs now come from `docker logs`; the `/web-pub/<env>/logs` mounts are no longer used.
-- Developers: copy the new `application-dev.yml` to `application-local.yml` and fill in their secrets.
+- Create `/web-pub/staging/back.env` and `/web-pub/production/back.env` on the VM from `.env.example` with the secrets of each environment (current values are in git history, last at commit `9f05b9a`). The `/web-pub/<env>/logs` mounts are no longer used; read logs with `docker logs`.
+- Developers: copy the new `application-dev.yml` to `application-local.yml` and add their secrets.
 
-## Verification (2026-09-18)
+## Verification (2026-09-21)
 
-- `./mvnw -DskipTests clean package` succeeds. `docker compose build` produced `skippit/back` locally; its jar contains `application.yml`, `application-dev.yml` and (pending deletion) `application-prod.yml`. No keystores, no local profile, no env files.
-- The same image ran twice against two throwaway PostgreSQL containers seeded from `dev_setup/postgresql/skippit.sql`, with one row changed in the second database. Requests confirmed the effective destination per container:
-  - `GET /api/commons/languages` returned "English" from container A and "English (database B)" from container B.
-  - CORS preflights: A allowed only `https://one.example.test`; B allowed `https://two.example.test` and `https://www.two.example.test` (from `SKIPPIT_CORS_ALLOWED_ORIGINS`) and rejected A's origin with 403.
-  - `POST /authentication/revoke` set the refresh cookie with `Domain=one.example.test` and `Domain=two.example.test` respectively.
-  - Container B listened on `SERVER_PORT=9090`.
-- Logs appeared in `docker logs`; the containers had no `/web-pub` directory and no volume mounted, so no writable persistent application volume is needed.
-- Found during verification: the ScribeJava client refuses empty keys, so the Facebook, Twitter and Google key/secret pairs are required for startup. `.env.example` marks them required. Not changed: making social login optional would be a behaviour change.
-- Frontend contract verified together with the frontend plan (same variable names, same-origin and separately hosted addresses both representable).
+- `docker compose build` produced `skippit/back` locally. Its jar contains `application.yml` and the dev, stag and prod profiles. No keystores, no local profile, no env file, and no secret value; the only passwords are the local dev database and fake mail server defaults.
+- The same image ran twice against two throwaway PostgreSQL containers seeded from `dev_setup/postgresql/skippit.sql`, with one row changed in the second database.
+  - Container A: `stag` profile plus an env file with the secrets, a database address and `SKIPPIT_SECURITY_CORS_ALLOWEDORIGINS`. It read database A, allowed only the overriding origin (the profile's `https://stg.skippit.gr` got 403), and set the refresh cookie with `Domain=stg.skippit.gr` from the profile. Environment values win over profile values; untouched profile values stay.
+  - Container B: no profile, everything from the env file, `SERVER_PORT=9090`. It returned "English (database B)", allowed only `https://two.example.test` (derived from the web domain), and set `Domain=two.example.test`.
+  - Both started, so the native names also resolve for the social secrets read through `Environment.getProperty`.
+- Logs appeared in `docker logs`; no volume was mounted, so no writable persistent application volume is needed.
+- Frontend contract verified together with the frontend plan.
 - Throwaway containers, network and temporary files were removed afterwards.
 
 ## Outstanding
 
-- `application-prod.yml` still exists in the working tree because it carries an uncommitted local edit; delete it after approval.
-- Unit tests were not run: the only test is a full context load that needs a database. The image-based run above covers context loading.
-- The CI workflow still deploys `feature/*` pushes to staging; that behaviour is unchanged and outside this plan.
-
+- Unit tests were not run: the only test is a full context load that needs a database. The image-based run covers context loading.
+- The CI workflow still deploys `feature/*` pushes to staging; unchanged and outside this plan. The branch is therefore not pushed until the env files exist on the server or the owner says otherwise.
