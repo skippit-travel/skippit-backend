@@ -50,7 +50,7 @@ Agreed direction: prioritize portability over minimizing refactoring; standard p
 
 Proposed defaults to confirm when approving the affected child:
 
-- Flyway for tracked SQL migrations.
+- Confirmed 2026-09-21: Flyway for tracked SQL migrations, and PostgreSQL 18 as the target version everywhere. Details in the database plan.
 - Support same-origin proxy routing and configurable direct Spring API/chat addresses; neither deployment topology is mandatory.
 - Generate the existing finite set of image variants during upload, with a migration for existing files.
 - Use a separate invocation of the backend image for batch tasks; choose delivery guarantees for email after inspecting callers.
