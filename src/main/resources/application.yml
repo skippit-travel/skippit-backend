@@ -18,12 +18,16 @@ spring:
   jpa:
     database: default
     show-sql: false
-    generate-ddl: false
     hibernate:
-      ddl-auto: none
+      ddl-auto: validate
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+    # Reference data includes email bodies with ${...} Thymeleaf placeholders.
+    placeholder-replacement: false
   mail:
     host: localhost
     port: 25
