@@ -1,6 +1,6 @@
 # Portable runtime configuration
 
-Status: implemented and verified locally; awaiting review. Branch: `feature/portable-runtime-configuration`.
+Status: implemented and verified locally; awaiting review. Branch: `refactor/portable-runtime-configuration`.
 
 [Umbrella plan](2026-09-08-deployment-portability.md)
 
@@ -60,7 +60,7 @@ Keep prior image references and configuration available. No database/file migrat
 | Jobs | `nausys.username`, `skippit.nausys.scheduler.enabled` shared; `nausys.password` | environment (secret, optional) |
 | First install | `skippit.initialize.database`, `.dummy` | environment |
 
-## Operator actions before merge
+## Operator actions before the parent branch is merged
 
 - Create `/web-pub/staging/back.env` and `/web-pub/production/back.env` on the VM from `.env.example` with the secrets of each environment (current values are in git history, last at commit `9f05b9a`). The `/web-pub/<env>/logs` mounts are no longer used; read logs with `docker logs`.
 - Developers: copy the new `application-dev.yml` to `application-local.yml` and add their secrets.
@@ -79,4 +79,4 @@ Keep prior image references and configuration available. No database/file migrat
 ## Outstanding
 
 - Unit tests were not run: the only test is a full context load that needs a database. The image-based run covers context loading.
-- The CI workflow still deploys `feature/*` pushes to staging; unchanged and outside this plan. The branch is therefore not pushed until the env files exist on the server or the owner says otherwise.
+- The env files from the operator actions are needed only when the parent branch is merged into `develop` or `master` (see Branching in the umbrella plan).

@@ -1,6 +1,6 @@
 # Portable object storage
 
-Status: proposed. Branch: `portable-object-storage`.
+Status: proposed. Branch: `refactor/portable-object-storage`.
 
 [Umbrella plan](2026-09-08-deployment-portability.md)
 

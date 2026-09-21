@@ -1,6 +1,6 @@
 # Portable database
 
-Status: proposed. Branch: `portable-database`.
+Status: proposed. Branch: `refactor/portable-database`.
 
 [Umbrella plan](2026-09-08-deployment-portability.md)
 

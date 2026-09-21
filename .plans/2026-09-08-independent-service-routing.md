@@ -1,6 +1,6 @@
 # Independent service routing and authentication
 
-Status: proposed. Branch: `independent-service-routing`.
+Status: proposed. Branch: `refactor/independent-service-routing`.
 
 [Umbrella plan](2026-09-08-deployment-portability.md)
 

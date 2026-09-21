@@ -1,6 +1,6 @@
 # Portable deployment and verification
 
-Status: proposed. Branch: `portable-deployment-verification`.
+Status: proposed. Branch: `refactor/portable-deployment-verification`.
 
 [Umbrella plan](2026-09-08-deployment-portability.md)
 

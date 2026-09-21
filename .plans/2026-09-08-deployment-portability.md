@@ -19,7 +19,7 @@ Target: portable Next.js and Spring images, configurable PostgreSQL and S3-compa
 
 ## Plan structure
 
-Use this document in skippit-back as the cross-repository index. Each child is an independently approved implementation scope. Backend plans belong here; frontend plans belong in skippit-web. skippit-hosting owns only the follow-up to update automated VM provisioning. Use the child plan slug for its implementation branch. Record coordinated commits and prerequisite versions in linked plans.
+Use this document in skippit-back as the cross-repository index. Each child is an independently approved implementation scope. Backend plans belong here; frontend plans belong in skippit-web. skippit-hosting owns only the follow-up to update automated VM provisioning. Record coordinated commits and prerequisite versions in linked plans.
 
 | Order | Backend plan | Frontend counterpart | Depends on |
 | --- | --- | --- | --- |
@@ -34,6 +34,15 @@ Use this document in skippit-back as the cross-repository index. Each child is a
 Recommended execution is sequential for one developer. Settle shared contracts before implementing the corresponding backend/frontend changes. Database and storage discovery can proceed independently; background work can follow database work independently of routing. These are task boundaries, not a request to spawn agents.
 
 The verification plan defines the acceptance procedure and portable image contract. The hosting follow-up owns the single-VM deployment definition and Ansible implementation. Finish the VM acceptance checks after that follow-up; no circular implementation dependency is intended.
+
+## Branching
+
+This work does not follow the usual one-branch-per-task flow, because it spans many phases that must land together.
+
+- Each repository has one parent branch, `refactor/deployment-portability`, created from `develop`. It collects the finished phases and is not merged anywhere until the whole portability work is done.
+- Each phase gets its own branch from the parent, named `refactor/<child plan slug>`, for example `refactor/portable-database`. Its pull request targets the parent branch and is squash-merged there by the owner. The next phase starts from the updated parent.
+- The prefix is `refactor/` on purpose: the build-and-deploy workflows react to pushes on `master`, `develop` and `feature/*`, and to pull requests that target them. Branches under `refactor/` can be pushed and reviewed without triggering a build or a deployment. The consequence is that phase pull requests get no automatic build; local verification recorded in the child plan is the check.
+- When every phase is merged into the parent, the owner merges the parent into `develop` and `master`. That first merge deploys with the new workflows, so the server-side env files from the runtime configuration plans must exist before it.
 
 ## Decisions
 
@@ -56,4 +65,4 @@ Measure startup time, peak memory during image processing/synchronization, datab
 
 ## Rollout
 
-Implement and verify in isolated environments first. Preserve the current deployment until a separately approved cutover. Each data migration needs a rehearsed rollback and a consistent database/file snapshot. Production cutover, DNS changes, publishing images, pushes, and PRs require separate authorization.
+Implement and verify in isolated environments first. Preserve the current deployment until a separately approved cutover. Each data migration needs a rehearsed rollback and a consistent database/file snapshot. Pushing `refactor/` branches and opening phase pull requests is expected. Merging into `develop` or `master`, production cutover, DNS changes and publishing images require separate authorization.
