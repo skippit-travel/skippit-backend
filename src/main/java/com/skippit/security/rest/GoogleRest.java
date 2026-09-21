@@ -97,7 +97,7 @@ public class GoogleRest {
         if ( googleResponse.getCode() != 200 ) {
             return ResponseEntity
                     .status(HttpStatus.NOT_FOUND)
-                    .body(AuthenticationError.of("social.twitter.user.not.found"));
+                    .body(AuthenticationError.of("social.google.user.not.found"));
         }
 
         ObjectMapper mapper = new ObjectMapper();
