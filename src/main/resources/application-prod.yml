@@ -76,7 +76,7 @@ skippit:
       facebook:
         app-id: 2610008309296258
         app-secret: 658acd38d9b6790b7f53671b2d771c33
-        callback: https://skippitravel.com
+        callback: https://skippit.gr
       twitter:
         consumer-key: Yxve5K45Gttl2Vgan5Ht5l9xU
         consumer-secret: GQjPWE0iYdRLudeyet8eyukXKDcSExRjwCt8V60QT9Pghovfyo
