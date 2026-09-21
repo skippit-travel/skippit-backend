@@ -1,6 +1,6 @@
 # Portable background work and email
 
-Status: proposed. Branch: `portable-background-work`.
+Status: proposed. Branch: `refactor/portable-background-work`.
 
 [Umbrella plan](2026-09-08-deployment-portability.md)
 

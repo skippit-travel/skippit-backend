@@ -1,3 +1,131 @@
+#
+# Shared defaults. Profiles override the non-sensitive values of a known
+# environment (application-stag.yml, application-prod.yml); developers use the
+# gitignored application-local.yml, the default active profile.
+#
+# Secrets are never stored here. Supply them as environment variables using
+# Spring's own names, which always win over these files (see .env.example).
+# A new destination needs no profile: set everything through the environment.
+#
 spring:
   profiles:
     active: local
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://localhost:5432/skippit
+    username: skippit
+    password:
+  jpa:
+    database: default
+    show-sql: false
+    generate-ddl: false
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  mail:
+    host: localhost
+    port: 25
+    username:
+    password:
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+  servlet:
+    multipart:
+      max-file-size: 10240KB
+      max-request-size: 10240KB
+  jackson:
+    serialization:
+      write_dates_as_timestamps: false
+  main:
+    allow-bean-definition-overriding: true # we need this to override the spring's token endpoints
+
+server:
+  port: 8080
+
+logging:
+  level:
+    org:
+      springframework:
+        security: INFO
+
+skippit:
+  initialize:
+    database: false
+    dummy: false
+  # Public address of the frontend. Emails, the refresh-token cookie and the
+  # default origins and social callbacks below are built from it.
+  web:
+    protocol: https
+    domain: localhost
+    paths:
+      verify-email: /auth/verify
+      forgot-password-change: /auth/forgot/change
+      newsletter-unsubscribe: /newsletter/unsubscribe
+  security:
+    cors:
+      allowed-origins: ${skippit.web.protocol}://${skippit.web.domain}
+      allowed-origin-patterns:
+      allowed-methods: '*'
+      allowed-headers: '*'
+      exposed-headers: 'Authorization,Link,X-Total-Count,X-SkippitApp-alert,X-SkippitApp-error,X-SkippitApp-params'
+      allow-credentials: true
+      max-age: 1800
+    authentication:
+      jwt:
+        # Secret. Base64 encoded, at least 256 bits (`openssl rand -base64 64`)
+        base64-secret:
+        jwt-token-validity-in-seconds: 600
+        refresh-token-validity-in-seconds: 604800
+        refresh-token-cookie:
+          secure: true
+          http-only: true
+    # The app-secret / consumer-secret values are secrets.
+    provider:
+      facebook:
+        app-id:
+        app-secret:
+        callback: ${skippit.web.protocol}://${skippit.web.domain}
+      twitter:
+        consumer-key: Yxve5K45Gttl2Vgan5Ht5l9xU
+        consumer-secret:
+        login-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/login/twitter
+        link-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/link/twitter
+      google:
+        consumer-id:
+        consumer-secret:
+        login-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/login/google
+        link-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/link/google
+  paths:
+    upload:
+      docs: /web-pub/uploads/docs
+      images: /web-pub/uploads/images
+  email:
+    noreply: Skippit <noreply@skippit.gr>
+  rest:
+    oauth-url: /oauth
+    api-url: /api
+    admin-url: /api/admin
+    authentication-url: /authentication
+  nausys:
+    scheduler:
+      enabled: false
+  messaging:
+    websocket:
+      allowed-origins: ${skippit.security.cors.allowed-origins}
+
+nausys:
+  username: rest281@TTTTT
+  # Secret
+  password:
+
+braintree:
+  merchant-id: 23q4gcy4x4kht53t
+  public-key: xq2v4dxrz2yvcv5x
+  # Secret
+  private-key:

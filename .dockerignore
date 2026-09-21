@@ -1,0 +1,11 @@
+target/
+src/main/resources/application-local.yml
+.env
+.env.*
+!.env.example
+.git/
+.idea/
+.plans/
+releases/
+docker_images/
+dev_setup/

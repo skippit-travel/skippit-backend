@@ -1,122 +1,21 @@
-logging:
-  file:
-    name: /web-pub/logs/skippit.log
-  level:
-    org:
-      springframework:
-        security: INFO
-
-server:
-  port: 8080
-
+# Non-sensitive staging values. Secrets come from the environment.
 spring:
   datasource:
-    driver-class-name: org.postgresql.Driver
     url: jdbc:postgresql://host.docker.internal:5432/skippit_stag
     username: skippit_stag
-    password: '!UVMC#tx#jO0M4R8Gm'
-  jpa:
-    database: default
-    show-sql: false
-    generate-ddl: false
-    hibernate:
-      ddl-auto: none
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
   mail:
     host: smtp.sendgrid.net
-    username: apikey
-    password: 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
     port: 587
-    properties:
-      mail:
-        smtp:
-          auth: true
-          starttls:
-            enable: true
-  servlet:
-    multipart:
-      max-file-size: 10240KB
-      max-request-size: 10240KB
-  jackson:
-    serialization:
-      write_dates_as_timestamps: false
-  main:
-    allow-bean-definition-overriding: true # we need this to override the spring's token endpoints
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          jwk-set-uri: http://localhost:8081/.well-known/jwks.json
+    username: apikey
 
 skippit:
-  initialize:
-    database: false
-    dummy: false
+  web:
+    domain: stg.skippit.gr
   security:
     cors:
       allowed-origins: 'https://stg.skippit.gr,https://stg.skippitravel.com,https://stg.skippitravel.gr'
-      allowed-origin-patterns:
-      allowed-methods: '*'
-      allowed-headers: '*'
-      exposed-headers: 'Authorization,Link,X-Total-Count,X-SkippitApp-alert,X-SkippitApp-error,X-SkippitApp-params'
-      allow-credentials: true
-      max-age: 1800
-    authentication:
-      jwt:
-        # This token must be encoded using Base64 and be at least 256 bits long (you can type `openssl rand -base64 64` on your command line to generate a 512 bits one)
-        base64-secret: bG9zc2V2ZXJtYWduZXRjYXN0bGVzb2Z0bGVhZGVyc29uZ2Z1bmhlcmRkaWFncmFtYnJlYWR0cmFjZWhpZGRlbmtleWNvbXBhbnlhY3R1YWxjb3JyZWN0c2hvdXRzdGFnZWNvbW1vbmFyZWxvdGFyb3VuZHNlcGFyYXRlc3R1ZGllZHN5bGxhYmxldGl0bGVnbGFzc3N5bWJvbHRoZW1zZWx2ZXNqdWRnZXNwaXJpdGNoYXJhY3RlcmlzdGljc21pbGVhYm9hcmRncmFpbmtpdGNoZW5nb3RzdG9uZXdvbmRlcmZ1bGxlbGVjdHJpY29uY2VhZGplY3RpdmVwbGFubmluZ2x1Y2t5bm90YWNjb3JkaW5nYmVpbmdzaGlydHRocm9hdGZhbW91c21pc3Npbmd3ZWlnaGZpbmVwbHVzZGlmZmVybWFzc2FnZW5hdGlvbmhhbGZkcml2ZW5zdHJpcGFib3ZlY2FuYWxzdG9tYWNobGlmdGR1c3R3aGVlbHVwd2FyZGhlYXZ5Y2hvc2VuZGllY29tbXVuaXR5ZGVlcGx5bmVhcmVzdGJyZWFrZGF3bnVuZGVybGluZWxvYWRjaGlja2Vud29ydGhsb29rZGlyZWN0bWlsa2NvdXJ0YXRtb3NwaGVyZXRob3VnaHRkaXNlYXNlaWRlYXBsYW5laHU=
-        jwt-token-validity-in-seconds: 600
-        refresh-token-validity-in-seconds: 604800
-        refresh-token-cookie:
-          secure: true
-          http-only: true
     provider:
       facebook:
         app-id: 2610008309296258
-        app-secret: 658acd38d9b6790b7f53671b2d771c33
-        callback: https://stg.skippit.gr
-      twitter:
-        consumer-key: Yxve5K45Gttl2Vgan5Ht5l9xU
-        consumer-secret: GQjPWE0iYdRLudeyet8eyukXKDcSExRjwCt8V60QT9Pghovfyo
-        login-callback: https://stg.skippit.gr/auth/login/twitter
-        link-callback: https://stg.skippit.gr/auth/link/twitter
       google:
         consumer-id: 180476404263-e70hnhu5hprieqag3qnbvs55sm3aq12l.apps.googleusercontent.com
-        consumer-secret: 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
-        login-callback: https://stg.skippit.gr/auth/login/google
-        link-callback: https://stg.skippit.gr/auth/link/google
-  paths:
-    upload:
-      docs: /web-pub/uploads/docs
-      images: /web-pub/uploads/images
-  email:
-    noreply: Skippit <noreply@skippit.gr>
-  rest:
-    oauth-url: /oauth
-    api-url: /api
-    admin-url: /api/admin
-    authentication-url: /authentication
-  web:
-    protocol: https
-    domain: stg.skippit.gr
-    paths:
-      verify-email: /auth/verify
-      forgot-password-change: /auth/forgot/change
-      newsletter-unsubscribe: /newsletter/unsubscribe
-  nausys:
-    scheduler:
-      enabled: false
-  messaging:
-    websocket:
-      allowed-origins: 'https://stg.skippit.gr,https://stg.skippitravel.com,https://stg.skippitravel.gr'
-
-nausys:
-  username: rest281@TTTTT
-  password: 8u1U4g8z
-
-braintree:
-  merchant-id: 23q4gcy4x4kht53t
-  public-key: xq2v4dxrz2yvcv5x
-  private-key: b950acc24903bd2f1791627eb2120c86

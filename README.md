@@ -18,38 +18,25 @@
 
 ## Configurations
 
-1. Copy and rename `application-dev.yml` to `application-local.yml`
-2. Setup in `application-local.yml` credentials to database (if you are using the docker provided you can leave this as is)
+`application.yml` holds the shared defaults. `application-stag.yml` and
+`application-prod.yml` hold the non-sensitive values of those environments.
+Secrets are never committed: supply them as environment variables using
+Spring's own names, which always win over the yml files (see `.env.example`).
 
-    ```properties
-    spring.datasource.url=jdbc:postgresql://localhost:5432/skippit
-    spring.datasource.username=skippit
-    spring.datasource.password=skippit
-    ```
+For local development:
 
-3. Setup local paths for uploads
-    1. Create upload directories
-    ```bash
-    mkdir -p /<path_on_your_system>/uploads/docs
-    mkdir -p /<path_on_your_system>/uploads/images
-    ```
-    2. Set the paths in `application-local.yml`
-    ```properties
-    skippit.paths.upload.docs=/<path_on_your_system>/uploads/docs
-    skippit.paths.upload.images=/<path_on_your_system>/uploads/images
-    ```
-
-4. Setup email server credentials (optional)
-
-    ```properties
-    # ===============================
-    # =    SMTP EMAIL
-    # ===============================
-    spring.mail.host=localhost
-    spring.mail.username=mailUser
-    spring.mail.password=mailPass
-    spring.mail.port=9999
-    ```
+1. Copy `application-dev.yml` to `application-local.yml` (gitignored; `local`
+   is the default active profile).
+2. Adjust the database credentials if you are not using the provided docker
+   postgres.
+3. Create the upload directories and set their paths in `application-local.yml`
+   ```bash
+   mkdir -p /<path_on_your_system>/uploads/docs
+   mkdir -p /<path_on_your_system>/uploads/images
+   ```
+4. Add the secrets listed at the top of `application-dev.yml` to
+   `application-local.yml`. The JWT secret and the three social secrets are
+   required for startup.
 
 ## Initialize databases
 
@@ -81,35 +68,29 @@ password: skippit
 
 # Build & Deploy
 
+One image serves every environment. The profile selects the non-sensitive
+values and the env file supplies the secrets (see `.env.example`).
+
 ## Build with Docker
 
 ```bash
 docker compose build
 ```
 
-## Deploy with Docker
-
-Staging
-
-```bash
-docker run \
-  --name skippit-back-staging -d \
-  --publish 8081:8080 \
-  --add-host=host.docker.internal:host-gateway \
-  -v /web-pub/staging/logs:/web-pub/logs \
-  -v /web-pub/staging/uploads:/web-pub/uploads \
-  -e SPRING_PROFILES_ACTIVE=stag \
-  skippit/back:latest
-```
-
-Production
+## Run with Docker
 
 ```bash
 docker run \
   --name skippit-back-production -d \
-  --publish 8080:8080 \
+  --publish 127.0.0.1:8080:8080 \
   --add-host=host.docker.internal:host-gateway \
-  -v /web-pub/production/logs:/web-pub/logs \
+  -e SPRING_PROFILES_ACTIVE=prod \
+  --env-file /web-pub/production/back.env \
   -v /web-pub/production/uploads:/web-pub/uploads \
   skippit/back:latest
 ```
+
+Staging uses `SPRING_PROFILES_ACTIVE=stag`, port 8081 and `/web-pub/staging`.
+A new destination needs no profile: put every value in the env file.
+
+Logs go to standard output; read them with `docker logs <container>`.
