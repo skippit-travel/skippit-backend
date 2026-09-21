@@ -1,6 +1,6 @@
 # Portable database
 
-Status: ready for implementation; implementation requires explicit approval. Branch: `refactor/portable-database`.
+Status: implemented on `refactor/portable-database`. Acceptance checks below were run locally on 2026-09-21. Not merged.
 
 [Umbrella plan](2026-09-08-deployment-portability.md). No frontend counterpart. Builds on the [runtime configuration](2026-09-08-portable-runtime-configuration.md) already merged into the parent branch.
 
@@ -94,6 +94,35 @@ All checks run locally in throwaway `postgres:18-alpine` containers. The rehears
 ## Rollback
 
 Restore the backup into the previous PostgreSQL version and run the matching previous image. Adoption scripts run in a single transaction, so a failure leaves the restored copy unchanged. No reverse SQL is promised for future migrations.
+
+## Results (2026-09-21)
+
+Flyway stays on the version Spring Boot 3.3.1 manages, **10.10.0**. It warns that PostgreSQL 18.6 is newer than the PostgreSQL 16 it was tested with, then migrates. The warning is the case the plan accepts, so `flyway.version` was not overridden.
+
+`spring.flyway.placeholder-replacement` is false. The email bodies contain Thymeleaf `${...}` text, and Flyway otherwise refuses to parse them.
+
+`V2__reference_data.sql` does not load `skp_payout_option`. The five staging rows are bank accounts with `user_fk` set (users 8 and 10), so they are not vocabulary and a fresh database has no user to satisfy the foreign key. Adopted staging keeps those rows. This is the one departure from the literal export list.
+
+`adopt-production.sql` also converts `nss_yacht_category.name` from `varchar` to `jsonb`. The schema diff found this fourth column in addition to the three bytea columns. The production backup has zero rows in that table.
+
+Production adoption changes one row count: `skp_product` goes from 0 to 24, one row per `skp_crew`. Every other table matches the backup. Staging row counts are unchanged. Extra columns and sequences the model does not know were not dropped. `ycht_model_mapping_idx` is declared on `yacht_model_fk`, which is not a column, so Hibernate never creates it; the baseline creates the staging index on `model_fk`.
+
+Baselining writes one `flyway_schema_history` row, type `BASELINE`, version 2. Versions 1 and 2 are then treated as applied and are not executed.
+
+`InitializeDatabase` only creates the development test accounts. Flyway already loaded the reference rows, and the old initializer inserted those same ids again.
+
+A copy of `application-dev.yml` made before this change still sets `ddl-auto: update`. Remove `generate-ddl` and `ddl-auto` from `application-local.yml` so local startup validates, as deployed environments do.
+
+### Verification
+
+All of this used throwaway `postgres:18-alpine` containers and the image `skippit/back:phase2`, built from this branch. The dump checksums matched the plan (`1338ef2d…e9f617`, `48a97f3a…796c92`). Local copies were deleted after the rehearsals. No server database was opened and nothing on the server was changed.
+
+- Fresh database: Flyway applied versions 1 and 2, Hibernate validation passed, the application started. Register returned 201, login 200, `GET /api/commons/languages` 200 (8 active of 9 seeded; 1 is `DISABLED`), `GET /api/search/crew` 200, authenticated `GET /api/bookings/1` 404.
+- Restart: Flyway logged `Schema "public" is up to date. No migration necessary.` History and the user row count were unchanged.
+- Broken `V3` (`SELECT 1/0` after an added column): the application exited, the column was absent, and history still contained only versions 1 and 2. Removing the file and starting again reported nothing to migrate.
+- Adopt staging: validation passed after baselining at version 2. Every table's row count matched the backup. A copied booking received id 1206, above the previous maximum 1107. `GET /api/commons/languages` returned 200.
+- Adopt production: validation passed after the same baseline. `skp_product` is the only count that changed. All 24 crew rows have a product row and all 6 bookings point at a product. A copied booking received id 56, above the previous maximum 6.
+- Portability: the same image, with only datasource environment variables changed, migrated an empty database on a second PostgreSQL 18 container and `GET /api/commons/languages` returned 200.
 
 ## Out of scope
 

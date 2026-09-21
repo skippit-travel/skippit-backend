@@ -1,16 +1,20 @@
 services:
   postgresql:
-    image: postgres:12.15-alpine3.18
+    image: postgres:18-alpine
     container_name: skippit-postgres
     ports:
       - '5432:5432'
     volumes:
-      - ./postgresql/data:/var/lib/postgresql/data
-      - ./postgresql/${POSTGRES_DB:-skippit}.sql:/docker-entrypoint-initdb.d/${POSTGRES_DB:-skippit}.sql
+      - skippit-postgres:/var/lib/postgresql
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-skippit}
       POSTGRES_USER: ${POSTGRES_USER:-skippit}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skippit}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-skippit} -d ${POSTGRES_DB:-skippit}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   nginx:
     image: skippit/nginx
@@ -34,3 +38,6 @@ services:
 #      - '8025:9025'
 #      - '8080:9080'
 #      - '8081:9091'
+
+volumes:
+  skippit-postgres:
