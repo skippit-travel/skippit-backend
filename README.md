@@ -254,6 +254,13 @@ docker exec skippit-phase3-db createdb -U skippit skippit_b
 timeout 240 env SKIPPIT_STORAGE_TESTS=true TEST_STORAGE_ENDPOINT=http://127.0.0.1:19001 TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:55433/skippit_b ./mvnw -q clean -Dtest=MediaProcessorTest,StorageIntegrationTest test
 ```
 
+To verify previously stored media in a new Spring process before stopping the
+services, run:
+
+```sh
+timeout 240 env SKIPPIT_STORAGE_TESTS=true TEST_STORAGE_RESTART=true ./mvnw -q clean -Dtest=StorageIntegrationTest#persistedMediaSurvivesBackendRestart test
+```
+
 Results are in `target/surefire-reports`. The tests save synthetic media/DTOs in
 `.plans/scratch/` for local visual checks. After inspecting results, stop only
 these disposable services:

@@ -1,6 +1,6 @@
 # Portable object storage
 
-Status: implementation in progress. Branch: `refactor/portable-object-storage-phase-3`.
+Status: implemented and verified locally; provider cutover remains pending. Branch: `refactor/portable-object-storage-phase-3`.
 
 [Umbrella plan](2026-09-08-deployment-portability.md)
 
@@ -54,4 +54,46 @@ public objects pending retry; the README documents this operational limit.
 object against a SHA-256 manifest. README owns the exact configuration, migration,
 old-link cutover, deletion retry, and rollback steps. No provider is selected.
 
-Verification is pending. No production services or data have been touched.
+PR: https://github.com/skippit-travel/skippit-backend/pull/5. Implementation and tests
+are committed through `c7225a6`; frontend implementation is `1321816` in PR #35.
+
+## Verification (2026-09-22)
+
+- `timeout 240 env SKIPPIT_STORAGE_TESTS=true ./mvnw -q clean -Dtest=MediaProcessorTest,StorageIntegrationTest test`:
+  11 processor/DTO tests and 4 integration tests passed. Real authenticated HTTP
+  uploads covered CV, user photo, gallery, company logo, qualification, and identity
+  card. All returned originals/variants downloaded anonymously. PDF/DOC/DOCX bytes
+  and URL extensions, JPEG rotation, PNG white-background conversion, ownership,
+  failed-write rollback/cleanup, cascade deletion, deletion rollback, and retry
+  after a simulated outage were checked. Identity-card status stayed HIDDEN.
+- Repeated the same tests with `TEST_STORAGE_ENDPOINT=http://127.0.0.1:19001`
+  and `TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:55433/skippit_b`: all passed.
+  Both endpoints were isolated MinIO instances using path-style addressing.
+  This does not claim a second provider or virtual-host addressing was tested.
+- `timeout 240 env SKIPPIT_STORAGE_TESTS=true TEST_STORAGE_RESTART=true ./mvnw -q clean -Dtest=StorageIntegrationTest#persistedMediaSurvivesBackendRestart test`:
+  passed in a fresh Spring process against the first persisted data set. No upload
+  volume was configured; stored originals and variants remained readable.
+- Backfilled a frozen synthetic snapshot (7 records, 31 objects) into a separate
+  bucket on the second endpoint. Kept some legacy single-dash variants and removed
+  others to exercise generation. Backfill, verification in a fresh JVM, and repeat
+  backfill produced identical manifests; all 31 URLs passed anonymous HTTP reads.
+  An empty source snapshot failed with every missing original reported. Explicit
+  deletion-queue draining succeeded. Commands/configuration are in README.
+- Frontend component screenshots were compared with the parent implementation.
+  Original storage URLs rendered pixel-identically; migrated originals/variants
+  also loaded through Next's image resizer and direct document links worked.
+- Backend compile passes. Maven's pre-existing obsolete APT processor diagnostic
+  remains; clean builds complete successfully. The new SDK uses its JDK HTTP
+  adapter to avoid the Apache HTTP version conflict with Spring Boot 3.3.1.
+
+## Remaining acceptance at provider cutover
+
+No real storage hostname/provider, production snapshot, production migration,
+old-origin redirect, or external Nausys download was tested. The owner will add
+selected storage hosts to the frontend allowlist and rebuild later. These local
+checks used a fixture-only allowlist for the isolated endpoints, not a production
+frontend image. Provider/CDN permissions, chosen addressing mode, old bookmarks,
+and a representative real-data rehearsal remain required before deployment.
+No production services or data have been touched. Temporary test services were
+stopped after verification. The README records outage and interrupted-upload
+cleanup limits; public deletion can be delayed while its persisted retry is pending.
