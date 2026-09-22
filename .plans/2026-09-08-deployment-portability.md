@@ -34,7 +34,7 @@ Use this document in skippit-back as the cross-repository index. Each child is a
 
 Recommended execution is sequential for one developer. Settle shared contracts before implementing the corresponding backend/frontend changes. Database and storage discovery can proceed independently; background work can follow database work independently of routing. These are task boundaries, not a request to spawn agents.
 
-The verification plan defines the acceptance procedure and portable image contract. The hosting follow-up owns the single-VM deployment definition and Ansible implementation. Finish the VM acceptance checks after that follow-up; no circular implementation dependency is intended.
+Phase 4 defines the HTTP localhost and two HTTPS routing fixtures; phase 6 reuses that evidence and adds real independently hosted deployment targets. The verification plan defines the acceptance procedure and portable image contract. The hosting follow-up owns the single-VM deployment definition and Ansible implementation. Finish the VM acceptance checks after that follow-up; no circular implementation dependency is intended.
 
 ## Phase status
 
@@ -72,7 +72,7 @@ domain, such as `skippit.gr` and `api.skippit.gr`. Services may use different
 hosting providers that support those custom hostnames. Arbitrary unrelated
 frontend/backend provider domains are outside this phase. The backend routing
 and frontend services plans now specify the cookie/request-protection contract,
-callback wiring, actual UI chat reconnection, and verification procedure.
+callback wiring, actual UI chat reconnection, canonical alias redirects, restricted public ingress, and verification procedure shared with phase 6 and the hosting follow-up.
 Application implementation still requires explicit approval; no production or
 provider acceptance is implied by completed preparation.
 
@@ -82,6 +82,12 @@ Proposed defaults to confirm when approving the affected child:
 - Use a separate invocation of the backend image for batch tasks; choose delivery guarantees for email after inspecting callers.
 
 Do not silently resolve a decision that changes existing behavior. Amend the affected plan and obtain agreement before implementing that change.
+
+## First deployment gate for phase 4
+
+The shared cookie default becomes host-only with SameSite=Lax. Existing prod/stag profiles explicitly retain Domain=`skippit.gr` / `stg.skippit.gr`, omitted SameSite, Secure/HttpOnly true, path `/`, and the seven-day refresh lifetime on the first parent deployment. Audit operator env-file precedence so this is not silently overridden. Migration of those environments to host-only cookies or a separate API address is a later separately approved cutover, including legacy-cookie cleanup.
+
+Before an authorized parent merge triggers deployment, matching frontend/backend images and env files, complete authentication/chat routing, canonical alias redirects and certificates, exact canonical origin lists, upload limits and private management ingress must be prepared and verified in an approved environment. The hosting follow-up owns permanent VM configuration; phase 4 owns a disposable test edge so application verification does not wait for provisioning. Completing phase-4 code does not waive this release gate or authorize live changes.
 
 ## Completion gate
 
