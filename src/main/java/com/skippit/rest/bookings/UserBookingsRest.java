@@ -1,5 +1,7 @@
 package com.skippit.rest.bookings;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.dto.booking.BookingDto;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.security.model.AuthUser;
@@ -25,6 +27,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/user/bookings")
 public class UserBookingsRest {
+    private final MediaUrls mediaUrls;
+
 
     private final BookingService bookingService;
 
@@ -34,7 +38,8 @@ public class UserBookingsRest {
      * @param bookingService OrderService
      */
     @Autowired
-    public UserBookingsRest(BookingService bookingService) {
+    public UserBookingsRest(BookingService bookingService, MediaUrls mediaUrls) {
+        this.mediaUrls = mediaUrls;
         this.bookingService = bookingService;
     }
 
@@ -54,7 +59,7 @@ public class UserBookingsRest {
     ) {
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
         Page<BookingDto> orders = bookingService.findForUser(user.getId(), pageable)
-                .map(TransformBooking::toDto);
+                .map(mediaItem -> TransformBooking.toDto(mediaItem, mediaUrls));
         return ResponseEntity.ok(orders);
     }
 }

@@ -131,15 +131,5 @@ public class SkippitFile extends BaseModel {
 			this.width = width;
 		}
 
-		private static final Map<Integer, SIZE> lookup = new HashMap<>();
-		static {
-			for(SIZE size : SIZE.values()) {
-				lookup.put(size.getWidth(), size);
-			}
-		}
-
-		public static SIZE get(String width) {
-			return lookup.get(Integer.valueOf(width));
-		}
 	}
 }

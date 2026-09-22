@@ -60,13 +60,13 @@ public class TransformFile {
      * @param file SkippitFile
      * @return IFileDto
      */
-    public static IFileDto toDto(SkippitFile file) {
+    public static IFileDto toDto(SkippitFile file, MediaUrls mediaUrls) {
         if (file == null) return null;
         if (SkippitFile.getImagesTypes().contains(file.getContentType())) {
-            return TransformFile.toImage(file);
+            return TransformFile.toImage(file, mediaUrls);
         }
         else if (SkippitFile.getDocumentTypes().contains(file.getContentType())) {
-            return TransformFile.toDocDto(file);
+            return TransformFile.toDocDto(file, mediaUrls);
         }
         return TransformFile.toFileDto(file);
     }
@@ -93,14 +93,14 @@ public class TransformFile {
      * @param file SkippitFile
      * @return DocDto
      */
-    public static DocDto toDocDto(SkippitFile file) {
+    public static DocDto toDocDto(SkippitFile file, MediaUrls mediaUrls) {
         if (file == null) return null;
         return DocDto.builder()
                 .id(file.getId())
                 .filename(file.getFilename())
                 .alt(file.getAlt())
                 .uploadType(file.getUploadType())
-                .url(MediaUrls.url(MediaKeys.key(file.getFilename(), file.getContentType(), SkippitFile.SIZE.ORIGINAL)))
+                .url(mediaUrls.url(MediaKeys.key(file.getFilename(), file.getContentType(), SkippitFile.SIZE.ORIGINAL)))
                 .build();
     }
 
@@ -110,17 +110,17 @@ public class TransformFile {
      * @param file SkippitFile
      * @return ImageDto
      */
-    public static ImageDto toImage(SkippitFile file) {
+    public static ImageDto toImage(SkippitFile file, MediaUrls mediaUrls) {
         if (file == null) return null;
         return ImageDto.builder()
                 .id(file.getId())
                 .alt(file.getAlt())
                 .uploadType(file.getUploadType())
-                .original(TransformFile.getImageUrl(file, SkippitFile.SIZE.ORIGINAL))
-                .thumbnail(TransformFile.getImageUrl(file, SkippitFile.SIZE.THUMBNAIL))
-                .small(TransformFile.getImageUrl(file, SkippitFile.SIZE.SMALL))
-                .medium(TransformFile.getImageUrl(file, SkippitFile.SIZE.MEDIUM))
-                .large(TransformFile.getImageUrl(file, SkippitFile.SIZE.LARGE))
+                .original(TransformFile.getImageUrl(file, SkippitFile.SIZE.ORIGINAL, mediaUrls))
+                .thumbnail(TransformFile.getImageUrl(file, SkippitFile.SIZE.THUMBNAIL, mediaUrls))
+                .small(TransformFile.getImageUrl(file, SkippitFile.SIZE.SMALL, mediaUrls))
+                .medium(TransformFile.getImageUrl(file, SkippitFile.SIZE.MEDIUM, mediaUrls))
+                .large(TransformFile.getImageUrl(file, SkippitFile.SIZE.LARGE, mediaUrls))
                 .build();
     }
 
@@ -136,8 +136,8 @@ public class TransformFile {
                 .build();
     }
 
-    private static String getImageUrl(SkippitFile file, SkippitFile.SIZE size) {
-        return MediaUrls.url(MediaKeys.key(file.getFilename(), file.getContentType(), size));
+    private static String getImageUrl(SkippitFile file, SkippitFile.SIZE size, MediaUrls mediaUrls) {
+        return mediaUrls.url(MediaKeys.key(file.getFilename(), file.getContentType(), size));
     }
 
     public static NssYachtImage toNssYachtImage(NAUSYS_RestYachtPicture image) {

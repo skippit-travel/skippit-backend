@@ -1,5 +1,7 @@
 package com.skippit.rest.upload;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
@@ -25,6 +27,8 @@ import java.util.List;
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/media")
 public class UploadRest {
+    private final MediaUrls mediaUrls;
+
 
 	private final UploadFacade uploadFacade;
 	private final ErrorService errorService;
@@ -36,7 +40,8 @@ public class UploadRest {
 	 * @param errorService ErrorMessageService
 	 */
 	@Autowired
-	public UploadRest(UploadFacade uploadFacade, ErrorService errorService) {
+	public UploadRest(UploadFacade uploadFacade, ErrorService errorService, MediaUrls mediaUrls) {
+        this.mediaUrls = mediaUrls;
 		this.uploadFacade = uploadFacade;
 		this.errorService = errorService;
 	}
@@ -84,7 +89,7 @@ public class UploadRest {
 
 		return ResponseEntity
 				.status(HttpStatus.CREATED)
-				.body(TransformFile.toDto(skippitFile));
+				.body(TransformFile.toDto(skippitFile, mediaUrls));
 	}
 
 	/**

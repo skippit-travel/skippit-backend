@@ -1,5 +1,7 @@
 package com.skippit.transform;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.dto.RoleDto;
 import com.skippit.dto.SettingsDto;
 import com.skippit.dto.UserDto;
@@ -135,7 +137,7 @@ public class TransformUser {
      * @param options TransformOptions
      * @return UserDto
      */
-    public static UserDto toDto(User user, TransformOptions options) {
+    public static UserDto toDto(User user, TransformOptions options, MediaUrls mediaUrls) {
         if (user == null) return null;
 
         ImageDto photo = TransformFile.toImage(
@@ -144,7 +146,7 @@ public class TransformUser {
                 .stream()
                 .findFirst()
                 .orElse(null)
-        );
+        , mediaUrls);
 
         List<RoleDto> roles = (options.has("roles") && !ListUtils.isEmpty(user.getRoles()))
                 ? user.getRoles().stream().map(TransformRole::toDto).toList()

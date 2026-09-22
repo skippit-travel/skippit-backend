@@ -1,5 +1,7 @@
 package com.skippit.transform.product.yacht;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.dto.product.yacht.YachtDto;
 import com.skippit.dto.product.yacht.YachtTeaserDto;
 import com.skippit.model.availability.Availability;
@@ -59,19 +61,19 @@ public class TransformYacht {
                 .build();
     }
 
-    public static YachtDto toDto(Yacht yacht) {
-        return toDto(yacht, LocalDate.now(), LocalDate.now());
+    public static YachtDto toDto(Yacht yacht, MediaUrls mediaUrls) {
+        return toDto(yacht, LocalDate.now(), LocalDate.now(), mediaUrls);
     }
 
-    public static YachtDto toDto(Yacht yacht, TransformOptions options) {
-        return toDto(yacht, LocalDate.now(), LocalDate.now(), options);
+    public static YachtDto toDto(Yacht yacht, TransformOptions options, MediaUrls mediaUrls) {
+        return toDto(yacht, LocalDate.now(), LocalDate.now(), options, mediaUrls);
     }
 
-    public static YachtDto toDto(Yacht yacht, LocalDate from, LocalDate to) {
-        return toDto(yacht, from, to, TransformOptions.of(ALL));
+    public static YachtDto toDto(Yacht yacht, LocalDate from, LocalDate to, MediaUrls mediaUrls) {
+        return toDto(yacht, from, to, TransformOptions.of(ALL), mediaUrls);
     }
 
-    public static YachtDto toDto(Yacht yacht, LocalDate from, LocalDate to, TransformOptions options) {
+    public static YachtDto toDto(Yacht yacht, LocalDate from, LocalDate to, TransformOptions options, MediaUrls mediaUrls) {
         LocalDate _from = from != null ? from : LocalDate.now();
         LocalDate _to = to != null ? to : LocalDate.now();
 
@@ -87,7 +89,7 @@ public class TransformYacht {
 //                .findFirst()
 //                .orElse(new YachtCheckInPeriods());
 
-        return ((YachtDto) TransformProduct.toDto(yacht, options)).toBuilder()
+        return ((YachtDto) TransformProduct.toDto(yacht, options, mediaUrls)).toBuilder()
                 .name(options.has("name") ? yacht.getName() : null)
                 .draught(options.has("draught") ? yacht.getDraught() : null)
                 .enginePower(options.has("enginePower") ? yacht.getEnginePower() : null)

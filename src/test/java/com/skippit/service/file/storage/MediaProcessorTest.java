@@ -74,15 +74,26 @@ class MediaProcessorTest {
     void documentsKeepTheirBytesAndActualExtension(SkippitFile.ContentType type) throws Exception {
         var properties = new StorageProperties();
         properties.setPublicUrl("https://media.example.test/bucket/");
-        new MediaUrls(properties);
+        var mediaUrls = new MediaUrls(properties);
         byte[] input = new byte[]{1, 2, 3};
         var file = TransformFile.get(new MockMultipartFile("file", "cv" + type.getExtension(), type.getType(), input), UploadType.CV);
         var result = processor.prepare(file, input, null);
         String key = MediaKeys.key(file.getFilename(), type, SkippitFile.SIZE.ORIGINAL);
         assertThat(result).containsOnlyKeys(key);
         assertThat(result.get(key)).isEqualTo(input);
-        assertThat(TransformFile.toDocDto(file).getUrl()).isEqualTo("https://media.example.test/bucket/" + key);
-        assertThat(TransformFile.toDocDto(file).getFilename()).isEqualTo(file.getFilename());
+        assertThat(TransformFile.toDocDto(file, mediaUrls).getUrl()).isEqualTo("https://media.example.test/bucket/" + key);
+        assertThat(TransformFile.toDocDto(file, mediaUrls).getFilename()).isEqualTo(file.getFilename());
+    }
+
+    @Test
+    void mediaUrlInstancesCannotOverwriteEachOther() {
+        var properties = new StorageProperties();
+        properties.setPublicUrl("https://first.example/media/");
+        var first = new MediaUrls(properties);
+        properties.setPublicUrl("https://second.example/bucket");
+        var second = new MediaUrls(properties);
+        assertThat(first.url("images/photo.jpg")).isEqualTo("https://first.example/media/images/photo.jpg");
+        assertThat(second.url("images/photo.jpg")).isEqualTo("https://second.example/bucket/images/photo.jpg");
     }
 
     @Test

@@ -5,7 +5,7 @@ import java.net.URI;
 
 @Component
 public class MediaUrls {
-    private static String publicUrl;
+    private final String publicUrl;
 
     public MediaUrls(StorageProperties properties) {
         String value = properties.getPublicUrl();
@@ -21,8 +21,7 @@ public class MediaUrls {
         publicUrl = value.replaceAll("/+$", "");
     }
 
-    public static String url(String key) {
-        if (publicUrl == null) throw new IllegalStateException("Media URL configuration is not initialized");
+    public String url(String key) {
         return publicUrl + "/" + key;
     }
 }

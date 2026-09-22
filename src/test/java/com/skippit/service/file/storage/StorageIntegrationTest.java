@@ -65,11 +65,13 @@ class StorageIntegrationTest {
     @Autowired TestRestTemplate rest;
     @Autowired TokenProvider tokens;
     @SpyBean S3ObjectStorage storage;
+    @SpyBean MediaProcessor processor;
+    @Autowired javax.sql.DataSource dataSource;
     @MockBean CustomUserDetailsService users;
 
     @BeforeEach
     void setup() {
-        reset(storage);
+        reset(storage, processor);
         try {
             client.headBucket(r -> r.bucket("phase3"));
         } catch (software.amazon.awssdk.services.s3.model.NoSuchBucketException exception) {
@@ -159,6 +161,80 @@ class StorageIntegrationTest {
         assertThat(files.existsById(previous.getId())).isTrue();
         assertThat(storage.get(MediaKeys.key(previous.getFilename(), previous.getContentType(), SkippitFile.SIZE.ORIGINAL))).isNotEmpty();
         assertThat(jdbc.queryForObject("select count(*) from skp_storage_deletion where filename = ?", Integer.class, previous.getFilename())).isZero();
+    }
+
+    @Test
+    void logoDeleteEndpointClearsReferenceAndDeletesObjects() throws Exception {
+        var file = uploads.upload(-301L, UploadType.COMPANY_LOGO,
+                new MockMultipartFile("file", "photo.jpg", "image/jpeg", MediaProcessorTest.image("jpg")), null);
+        var company = companies.save(CompanyDetails.builder().logo(file).build());
+        var headers = new HttpHeaders();
+        headers.setBearerAuth(tokens.createToken(new UsernamePasswordAuthenticationToken(authUser(), "", authUser().getAuthorities()), false));
+        var response = rest.exchange("/api/companies/" + company.getId() + "/logo", HttpMethod.DELETE,
+                new HttpEntity<>(headers), String.class);
+        assertThat(response.getStatusCode()).as(response.toString()).isEqualTo(HttpStatus.OK);
+        assertThat(companies.findOne(company.getId()).getLogo()).isNull();
+        assertThat(files.existsById(file.getId())).isFalse();
+        for (String key : MediaKeys.keys(file.getFilename(), file.getContentType())) {
+            assertThatThrownBy(() -> storage.get(key)).isInstanceOf(NoSuchKeyException.class);
+        }
+        companies.hardDelete(company.getId());
+    }
+
+    @Test
+    void processingAndStorageWritesDoNotHoldDatabaseTransactions() throws Exception {
+        doAnswer(invocation -> {
+            assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.hasResource(dataSource)).isFalse();
+            return invocation.callRealMethod();
+        }).when(processor).prepare(any(), any(), any());
+        doAnswer(invocation -> {
+            assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.hasResource(dataSource)).isFalse();
+            return invocation.callRealMethod();
+        }).when(storage).put(anyString(), any(), anyString());
+        var file = uploads.upload(-301L, UploadType.GALLERY,
+                new MockMultipartFile("file", "photo.jpg", "image/jpeg", MediaProcessorTest.image("jpg")), null);
+        verify(processor).prepare(any(), any(), any());
+        verify(storage, times(5)).put(anyString(), any(), anyString());
+        uploads.delete(authUser(), file.getId());
+    }
+
+    @Test
+    void databaseFailurePreservesPreviousPhotoAndRemovesNewObjects() throws Exception {
+        var previous = uploads.upload(-301L, UploadType.USER,
+                new MockMultipartFile("file", "photo.jpg", "image/jpeg", MediaProcessorTest.image("jpg")), null);
+        long count = files.count();
+        var keys = client.listObjectsV2(r -> r.bucket("phase3")).contents().stream()
+                .map(software.amazon.awssdk.services.s3.model.S3Object::key).sorted().toList();
+        assertThatThrownBy(() -> uploads.upload(-301L, UploadType.USER,
+                new MockMultipartFile("file", "x".repeat(300) + ".jpg", "image/jpeg", MediaProcessorTest.image("jpg")), null))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThat(files.count()).isEqualTo(count);
+        assertThat(files.existsById(previous.getId())).isTrue();
+        assertThat(client.listObjectsV2(r -> r.bucket("phase3")).contents().stream()
+                .map(software.amazon.awssdk.services.s3.model.S3Object::key).sorted().toList()).isEqualTo(keys);
+    }
+
+    @Test
+    void manualDrainCommitsEachFileAndContinuesPastBadRows() throws Exception {
+        for (String filename : List.of("aaa-drain", "ccc-drain")) {
+            storage.put(MediaKeys.key(filename, SkippitFile.ContentType.PDF, SkippitFile.SIZE.ORIGINAL), new byte[]{1}, "application/pdf");
+            jdbc.update("insert into skp_storage_deletion(filename, content_type) values (?, 'PDF')", filename);
+        }
+        jdbc.update("insert into skp_storage_deletion(filename, content_type) values ('bbb-bad', 'INVALID')");
+        try (var connection = dataSource.getConnection()) {
+            assertThatThrownBy(() -> StorageTool.drainDeletions(connection, storage))
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("1 failed files");
+            for (String filename : List.of("aaa-drain", "ccc-drain")) {
+                assertThat(jdbc.queryForObject("select count(*) from skp_storage_deletion where filename = ?", Integer.class, filename)).isZero();
+                assertThatThrownBy(() -> storage.get(MediaKeys.key(filename, SkippitFile.ContentType.PDF, SkippitFile.SIZE.ORIGINAL)))
+                        .isInstanceOf(NoSuchKeyException.class);
+            }
+            assertThat(jdbc.queryForObject("select count(*) from skp_storage_deletion where filename = 'bbb-bad'", Integer.class)).isEqualTo(1);
+        } finally {
+            jdbc.update("delete from skp_storage_deletion where filename = 'bbb-bad'");
+        }
     }
 
     @Test

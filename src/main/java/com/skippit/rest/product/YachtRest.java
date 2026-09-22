@@ -1,5 +1,7 @@
 package com.skippit.rest.product;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.dto.product.yacht.YachtDto;
 import com.skippit.model.product.yacht.Yacht;
 import com.skippit.service.product.yacht.YachtService;
@@ -14,6 +16,8 @@ import java.time.LocalDate;
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/product/yachts")
 public class YachtRest {
+    private final MediaUrls mediaUrls;
+
 
     private final YachtService yachtService;
 
@@ -23,7 +27,8 @@ public class YachtRest {
      * @param yachtService YachtService
      */
     @Autowired
-    public YachtRest(YachtService yachtService) {
+    public YachtRest(YachtService yachtService, MediaUrls mediaUrls) {
+        this.mediaUrls = mediaUrls;
         this.yachtService = yachtService;
     }
 
@@ -39,6 +44,6 @@ public class YachtRest {
     ) {
         Yacht yacht = yachtService.findOne(id);
         if (yacht == null) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(TransformYacht.toDto(yacht, from, to));
+        return ResponseEntity.ok(TransformYacht.toDto(yacht, from, to, mediaUrls));
     }
 }

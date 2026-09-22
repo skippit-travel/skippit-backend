@@ -3,9 +3,7 @@ package com.skippit.service.file;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
 import com.skippit.service.product.crew.CrewService;
-import com.skippit.transform.TransformFile;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Arrays;
 import java.util.List;
@@ -43,13 +41,10 @@ public class UploadDatabaseSkipperService implements UploadDatabaseService {
 	@Override
 	public SkippitFile writeToDatabase(
 			Long owner,
-			UploadType uploadType,
-			MultipartFile file
+			SkippitFile skippitFile
 	) {
         var skipper = crewService.findOne(owner);
 
-		// Create database entry
-		SkippitFile skippitFile = TransformFile.get(file, uploadType);
 		skippitFile.setProduct(skipper);
 
 		// Save and return new file

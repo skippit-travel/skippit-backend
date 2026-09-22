@@ -27,27 +27,13 @@ public final class StorageTool {
         properties.setSecretKey(System.getenv("SKIPPIT_STORAGE_SECRETKEY"));
         properties.setPathStyle(Boolean.parseBoolean(System.getenv().getOrDefault("SKIPPIT_STORAGE_PATHSTYLE", "true")));
         properties.setPublicUrl(required("SKIPPIT_STORAGE_PUBLICURL"));
-        new MediaUrls(properties);
+        var mediaUrls = new MediaUrls(properties);
         try (var client = new StorageConfiguration().s3Client(properties);
              var connection = DriverManager.getConnection(required("SPRING_DATASOURCE_URL"),
                      required("SPRING_DATASOURCE_USERNAME"), required("SPRING_DATASOURCE_PASSWORD"))) {
             var storage = new S3ObjectStorage(client, properties);
             if (args[0].equals("drain-deletions")) {
-                connection.setAutoCommit(false);
-                try (var statement = connection.createStatement();
-                     var rows = statement.executeQuery("select filename, content_type from skp_storage_deletion for update")) {
-                    while (rows.next()) {
-                        for (String key : MediaKeys.keys(rows.getString(1), SkippitFile.ContentType.valueOf(rows.getString(2)))) {
-                            storage.delete(key);
-                        }
-                        try (var delete = connection.prepareStatement("delete from skp_storage_deletion where filename = ?")) {
-                            delete.setString(1, rows.getString(1));
-                            delete.executeUpdate();
-                        }
-                    }
-                }
-                connection.commit();
-                System.out.println("Deletion queue drained.");
+                drainDeletions(connection, storage);
                 return;
             }
             Path root = Path.of(args[1]).toRealPath();
@@ -85,7 +71,7 @@ public final class StorageTool {
                             }
                             String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
                             manifest.printf("%d\t%s\t%s\t%s\t%d\t%s\t%s%n", file.getId(), file.getUploadType(), source,
-                                    object.getKey(), bytes.length, sha, MediaUrls.url(object.getKey()));
+                                    object.getKey(), bytes.length, sha, mediaUrls.url(object.getKey()));
                             objects++;
                         }
                         records++;
@@ -99,6 +85,41 @@ public final class StorageTool {
             System.out.printf("Verified records=%d objects=%d failedRecords=%d%n", records, objects, failures);
             if (failures > 0) throw new IllegalStateException("Migration incomplete; resolve every failed record before cutover");
         }
+    }
+
+    static void drainDeletions(java.sql.Connection connection, S3ObjectStorage storage) throws java.sql.SQLException {
+        var filenames = new java.util.ArrayList<String>();
+        try (var statement = connection.createStatement();
+             var rows = statement.executeQuery("select filename from skp_storage_deletion order by filename")) {
+            while (rows.next()) filenames.add(rows.getString(1));
+        }
+        int failures = 0;
+        connection.setAutoCommit(false);
+        for (String filename : filenames) {
+            try {
+                try (var select = connection.prepareStatement("select content_type from skp_storage_deletion where filename = ? for update")) {
+                    select.setString(1, filename);
+                    try (var row = select.executeQuery()) {
+                        if (row.next()) {
+                            for (String key : MediaKeys.keys(filename, SkippitFile.ContentType.valueOf(row.getString(1)))) {
+                                storage.delete(key);
+                            }
+                        }
+                    }
+                }
+                try (var delete = connection.prepareStatement("delete from skp_storage_deletion where filename = ?")) {
+                    delete.setString(1, filename);
+                    delete.executeUpdate();
+                }
+                connection.commit();
+            } catch (RuntimeException | java.sql.SQLException exception) {
+                connection.rollback();
+                failures++;
+                System.err.println("Deletion remains pending for " + filename + ": " + exception.getMessage());
+            }
+        }
+        if (failures > 0) throw new IllegalStateException("Deletion queue has " + failures + " failed files; retry after resolving them");
+        System.out.println("Deletion queue drained.");
     }
 
     private static String required(String name) {

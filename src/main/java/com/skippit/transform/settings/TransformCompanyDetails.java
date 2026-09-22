@@ -1,5 +1,7 @@
 package com.skippit.transform.settings;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.dto.file.ImageDto;
 import com.skippit.dto.location.CountryDto;
 import com.skippit.dto.settings.CompanyDetailsDto;
@@ -54,7 +56,7 @@ public class TransformCompanyDetails {
 	 * @param entity The entity to be transformed
 	 * @return The transformed dto
 	 */
-	public static CompanyDetailsDto toDto(CompanyDetails entity) {
+	public static CompanyDetailsDto toDto(CompanyDetails entity, MediaUrls mediaUrls) {
 		return CompanyDetailsDto.builder()
 				.id(entity.getId())
                 .status(entity.getStatus())
@@ -72,7 +74,7 @@ public class TransformCompanyDetails {
                 .vatNumber(entity.getVatNumber())
                 .directorName(entity.getDirectorName())
                 .website(entity.getWebsite())
-                .logo(Optional.ofNullable(entity.getLogo()).map(TransformFile::toImage).orElse(null))
+                .logo(Optional.ofNullable(entity.getLogo()).map(mediaItem -> TransformFile.toImage(mediaItem, mediaUrls)).orElse(null))
                 .build();
 	}
 

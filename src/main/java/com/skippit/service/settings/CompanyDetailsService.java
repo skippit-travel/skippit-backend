@@ -1,5 +1,7 @@
 package com.skippit.service.settings;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.dto.settings.CompanyDetailsDto;
 import com.skippit.model.base.Status;
 import com.skippit.model.settings.CompanyDetails;
@@ -24,6 +26,8 @@ import java.util.Optional;
  */
 @Service(CompanyDetailsService.SPRING_KEY)
 public class CompanyDetailsService extends AbstractService<CompanyDetails, CompanyDetailsRepository> {
+    private final MediaUrls mediaUrls;
+
 	public static final String SPRING_KEY = "com.skippit.service.settings.CompanyDetailsService";
 	private final Logger logger = LoggerFactory.getLogger(CompanyDetailsService.class);
 
@@ -33,8 +37,9 @@ public class CompanyDetailsService extends AbstractService<CompanyDetails, Compa
 	 * @param repo CompanyDetailsRepository
 	 */
 	@Autowired
-	public CompanyDetailsService(CompanyDetailsRepository repo) {
+	public CompanyDetailsService(CompanyDetailsRepository repo, MediaUrls mediaUrls) {
 		super(repo);
+        this.mediaUrls = mediaUrls;
 	}
 
     /**
@@ -72,6 +77,6 @@ public class CompanyDetailsService extends AbstractService<CompanyDetails, Compa
         CompanyDetails company = TransformCompanyDetails.fromDto(dto, user);
         company.setStatus(Status.ACTIVE);
         company = getRepo().save(company);
-		return TransformCompanyDetails.toDto(company);
+		return TransformCompanyDetails.toDto(company, mediaUrls);
 	}
 }

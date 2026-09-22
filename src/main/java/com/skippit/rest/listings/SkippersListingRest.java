@@ -1,5 +1,7 @@
 package com.skippit.rest.listings;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.dto.filters.PageFilters;
@@ -37,6 +39,8 @@ import java.util.Set;
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/business/listings/skippers")
 public class SkippersListingRest {
+    private final MediaUrls mediaUrls;
+
 	private final Logger logger = LoggerFactory.getLogger(SkippersListingRest.class);
 
 	private final SkippersListingFacade skippersListingFacade;
@@ -47,7 +51,8 @@ public class SkippersListingRest {
      * @param skippersListingFacade CrewListingFacade
      */
     @Autowired
-	public SkippersListingRest(SkippersListingFacade skippersListingFacade) {
+	public SkippersListingRest(SkippersListingFacade skippersListingFacade, MediaUrls mediaUrls) {
+        this.mediaUrls = mediaUrls;
 		this.skippersListingFacade = skippersListingFacade;
 	}
 
@@ -92,7 +97,7 @@ public class SkippersListingRest {
 	@GetMapping("/{crewId}")
 	public ResponseEntity<ObjectNode> get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
         Crew crew = skippersListingFacade.get(user.getId(), crewId);
-        CrewListingDto values = TransformCrew.toListingDto(crew);
+        CrewListingDto values = TransformCrew.toListingDto(crew, mediaUrls);
         ObjectNode errors = skippersListingFacade.validate(values);
 		return ResponseEntity.ok(
             new ObjectMapper()
@@ -117,7 +122,7 @@ public class SkippersListingRest {
 	) {
 		logger.info("Save profile, user id: {}", authUser.getId());
         return skippersListingFacade.saveDraft(authUser.getId(), crewId, dto)
-            .map(TransformCrew::toListingDto)
+            .map(mediaItem -> TransformCrew.toListingDto(mediaItem, mediaUrls))
             .map(values -> {
                 ObjectNode errors = skippersListingFacade.validate(values);
                 return new ObjectMapper()
@@ -204,7 +209,7 @@ public class SkippersListingRest {
         Set<CrewQualificationAssoc> qualifications = skippersListingFacade.addQualification(user.getId(), crewId, file, meta, qualification, other);
         return ResponseEntity.ok(
             qualifications.stream()
-                .map(TransformCrewQualification::toDto)
+                .map(mediaItem -> TransformCrewQualification.toDto(mediaItem, mediaUrls))
                 .toList()
         );
     }

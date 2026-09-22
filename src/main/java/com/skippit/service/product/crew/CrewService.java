@@ -1,5 +1,7 @@
 package com.skippit.service.product.crew;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.types.Order;
 import com.querydsl.core.types.OrderSpecifier;
@@ -54,6 +56,8 @@ import java.util.stream.Collectors;
  */
 @Service(CrewService.SPRING_KEY)
 public class CrewService extends AbstractService<Crew, CrewRepository> {
+    private final MediaUrls mediaUrls;
+
 	public static final String SPRING_KEY = "com.skippit.service.crew.CrewService";
 	private final Logger logger = LoggerFactory.getLogger(CrewService.class);
 
@@ -75,8 +79,9 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 	public CrewService(
 			CrewRepository repo,
             BookingRepository bookingRepository,
-			CrewAssociationsService crewAssociationsService) {
+			CrewAssociationsService crewAssociationsService, MediaUrls mediaUrls) {
 		super(repo);
+        this.mediaUrls = mediaUrls;
         this.bookingRepository = bookingRepository;
 		this.crewAssociationsService = crewAssociationsService;
     }
@@ -277,7 +282,7 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
         TransformOptions options = TransformOptions.of("id", "name", "types", "user.photo", "completedTrips", "offer", "insertedAt");
 
         List<CrewDto> dtoList = resultList.stream()
-                .map(product -> TransformCrew.toDto(product, days, completedBookings.get(product.getId()), options))
+                .map(product -> TransformCrew.toDto(product, days, completedBookings.get(product.getId()), options, mediaUrls))
                 .toList();
 
         return new PageImpl<>(dtoList, pageable, total);
@@ -330,6 +335,6 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
         List<Long> crewIds = crews.map(Crew::getId).stream().toList();
         Map<Long, Integer> completedBookings = getCompletedBookingCountsForCrews(crewIds);
         TransformOptions options = TransformOptions.of("id", "name", "types", "user.photo", "completedTrips", "offer", "insertedAt");
-        return crews.map(crew -> TransformCrew.toDto(crew, days, completedBookings.get(crew.getId()), options));
+        return crews.map(crew -> TransformCrew.toDto(crew, days, completedBookings.get(crew.getId()), options, mediaUrls));
     }
 }

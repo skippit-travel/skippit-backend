@@ -1,5 +1,7 @@
 package com.skippit.rest.settings;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.dto.file.IFileDto;
 import com.skippit.dto.settings.CompanyDetailsDto;
 import com.skippit.model.base.Status;
@@ -29,6 +31,8 @@ import java.util.List;
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/companies")
 public class CompanyDetailsRest {
+    private final MediaUrls mediaUrls;
+
 
     private final SkippersListingFacade skippersListingFacade;
     private final CompanyDetailsFacade companyDetailsFacade;
@@ -46,7 +50,8 @@ public class CompanyDetailsRest {
             SkippersListingFacade skippersListingFacade,
             CompanyDetailsFacade companyDetailsFacade,
             CompanyDetailsService companyDetailsService
-    ) {
+    , MediaUrls mediaUrls) {
+        this.mediaUrls = mediaUrls;
         this.skippersListingFacade = skippersListingFacade;
         this.companyDetailsFacade = companyDetailsFacade;
         this.companyDetailsService = companyDetailsService;
@@ -57,7 +62,7 @@ public class CompanyDetailsRest {
         var companies = companyDetailsService
             .getAllForUser(user.getId(), status)
             .stream()
-            .map(TransformCompanyDetails::toDto)
+            .map(mediaItem -> TransformCompanyDetails.toDto(mediaItem, mediaUrls))
             .toList();
 
         return ResponseEntity.ok(companies);
@@ -66,7 +71,7 @@ public class CompanyDetailsRest {
     @GetMapping("/{id}")
     public ResponseEntity<CompanyDetailsDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
         return companyDetailsService.findOneByIdAndUserId(id, user.getId())
-                .map(TransformCompanyDetails::toDto)
+                .map(mediaItem -> TransformCompanyDetails.toDto(mediaItem, mediaUrls))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -132,7 +137,7 @@ public class CompanyDetailsRest {
     ) throws IOException {
         CompanyDetails company = companyDetailsFacade.createCompanyAndUploadLogo(user.getId(), file, meta);
         if (crewId != null) skippersListingFacade.addCompany(crewId, company);
-        return ResponseEntity.ok(TransformCompanyDetails.toDto(company));
+        return ResponseEntity.ok(TransformCompanyDetails.toDto(company, mediaUrls));
     }
 
     /**
@@ -151,7 +156,7 @@ public class CompanyDetailsRest {
             @RequestParam(required = false) String meta
     ) throws IOException {
         CompanyDetails companyDetails = companyDetailsFacade.uploadLogo(id, file, meta);
-        return ResponseEntity.ok(TransformFile.toDto(companyDetails.getLogo()));
+        return ResponseEntity.ok(TransformFile.toDto(companyDetails.getLogo(), mediaUrls));
     }
 
     /**

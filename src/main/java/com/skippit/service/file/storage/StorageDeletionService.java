@@ -9,9 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class StorageDeletionService {
     private final JdbcTemplate jdbc;
-    private final ObjectStorage storage;
+    private final S3ObjectStorage storage;
 
-    public StorageDeletionService(JdbcTemplate jdbc, ObjectStorage storage) {
+    public StorageDeletionService(JdbcTemplate jdbc, S3ObjectStorage storage) {
         this.jdbc = jdbc;
         this.storage = storage;
     }

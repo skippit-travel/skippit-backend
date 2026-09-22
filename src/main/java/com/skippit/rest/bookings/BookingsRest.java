@@ -1,5 +1,7 @@
 package com.skippit.rest.bookings;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.dto.booking.BookingDto;
@@ -53,6 +55,8 @@ import java.util.Optional;
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/bookings")
 public class BookingsRest {
+    private final MediaUrls mediaUrls;
+
     private final Logger logger = LoggerFactory.getLogger(BookingsRest.class);
 
     private final EmailFacade emailFacade;
@@ -87,7 +91,8 @@ public class BookingsRest {
             LocationService locationService,
             CancellationFacade cancellationFacade,
             SkippitSettingsService skippitSettingsService
-    ) {
+    , MediaUrls mediaUrls) {
+        this.mediaUrls = mediaUrls;
         this.emailFacade = emailFacade;
         this.bookFacade = bookFacade;
         this.productService = productService;
@@ -127,7 +132,7 @@ public class BookingsRest {
             return ResponseEntity.notFound().build();
         }
 
-        var productDto = TransformProduct.toTeaser(product);
+        var productDto = TransformProduct.toTeaser(product, mediaUrls);
         var offer = bookFacade.createOffer(product.getDiscriminator(), productId, dates);
         var cancellation = cancellationFacade.create(from);
         LocationDto location = null;
@@ -240,7 +245,7 @@ public class BookingsRest {
     @GetMapping("/{bookingId}")
     public ResponseEntity<BookingDto> get(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
         Optional<Booking> booking = bookingService.findByIdForUser(bookingId, user.getId());
-        return booking.map(TransformBooking::toBookingDetails)
+        return booking.map(mediaItem -> TransformBooking.toBookingDetails(mediaItem, mediaUrls))
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -284,7 +289,7 @@ public class BookingsRest {
                 e.printStackTrace();
             }
 
-            return ResponseEntity.ok(TransformBooking.toDto(bookingService.findOne(bookingId)));
+            return ResponseEntity.ok(TransformBooking.toDto(bookingService.findOne(bookingId), mediaUrls));
         }
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
     }
@@ -311,7 +316,7 @@ public class BookingsRest {
                 e.printStackTrace();
             }
 
-            return ResponseEntity.ok(TransformBooking.toDto(bookingService.findOne(bookingId)));
+            return ResponseEntity.ok(TransformBooking.toDto(bookingService.findOne(bookingId), mediaUrls));
         }
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
     }
@@ -338,7 +343,7 @@ public class BookingsRest {
                 e.printStackTrace();
             }
 
-            return ResponseEntity.ok(TransformBooking.toDto(bookingService.findOne(bookingId)));
+            return ResponseEntity.ok(TransformBooking.toDto(bookingService.findOne(bookingId), mediaUrls));
         }
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
     }

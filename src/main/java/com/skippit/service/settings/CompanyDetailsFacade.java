@@ -85,7 +85,6 @@ public class CompanyDetailsFacade {
      */
     public void deleteLogo(Long companyId) {
         CompanyDetails company = companyDetailsService.findOne(companyId);
-        uploadFacade.delete(company.getLogo().getId());
         company.setLogo(null);
         companyDetailsService.save(company);
     }

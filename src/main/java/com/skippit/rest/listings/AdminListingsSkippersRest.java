@@ -1,5 +1,7 @@
 package com.skippit.rest.listings;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.dto.product.crew.CrewListingDto;
 import com.skippit.model.base.Status;
 import com.skippit.model.file.SkippitFile;
@@ -28,6 +30,8 @@ import java.util.List;
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/admin/listings/skippers")
 public class AdminListingsSkippersRest {
+    private final MediaUrls mediaUrls;
+
 	private final Logger logger = LoggerFactory.getLogger(AdminListingsSkippersRest.class);
 
 	private final CrewService crewService;
@@ -40,7 +44,8 @@ public class AdminListingsSkippersRest {
      * @param fileService SkippitFileService
 	 */
 	@Autowired
-	public AdminListingsSkippersRest(CrewService crewService, SkippitFileService fileService) {
+	public AdminListingsSkippersRest(CrewService crewService, SkippitFileService fileService, MediaUrls mediaUrls) {
+        this.mediaUrls = mediaUrls;
 		this.crewService = crewService;
         this.fileService = fileService;
 	}
@@ -85,12 +90,12 @@ public class AdminListingsSkippersRest {
         Crew crew = crewService.findOne(skipperId);
         List<SkippitFile> idPhotos = fileService.findIdPhotos(skipperId);
 
-        CrewListingDto dto = TransformCrew.toAdminListingDto(crew);
+        CrewListingDto dto = TransformCrew.toAdminListingDto(crew, mediaUrls);
         if (!ListUtils.isEmpty(idPhotos)) {
             dto.setIdPhotos(idPhotos
                     .stream()
                     .filter(file -> UploadType.IDENTITY_CARD.equals(file.getUploadType()))
-                    .map(TransformFile::toImage)
+                    .map(mediaItem -> TransformFile.toImage(mediaItem, mediaUrls))
                     .toList()
             );
         }

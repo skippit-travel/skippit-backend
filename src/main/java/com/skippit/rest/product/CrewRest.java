@@ -1,5 +1,7 @@
 package com.skippit.rest.product;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.dto.product.crew.CrewDto;
 import com.skippit.dto.product.crew.UserInfoDto;
 import com.skippit.model.base.Status;
@@ -24,6 +26,8 @@ import java.util.Collections;
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/product/crew")
 public class CrewRest {
+    private final MediaUrls mediaUrls;
+
 
 	private final CrewService crewService;
 
@@ -33,7 +37,8 @@ public class CrewRest {
 	 * @param crewService CrewService
 	 */
 	@Autowired
-	public CrewRest(CrewService crewService) {
+	public CrewRest(CrewService crewService, MediaUrls mediaUrls) {
+        this.mediaUrls = mediaUrls;
 		this.crewService = crewService;
 	}
 
@@ -54,7 +59,7 @@ public class CrewRest {
 
         var completedTrips = crewService.getCompletedBookingCountsForCrews(Collections.singletonList(crew.getId())).get(crew.getId());
         var options = TransformOptions.of(TransformCrew.SKIPPER_PROFILE);
-        var skipper = TransformCrew.toDto(crew, completedTrips, options);
+        var skipper = TransformCrew.toDto(crew, completedTrips, options, mediaUrls);
 
 		if (crew.anyStatus(Status.ACTIVE)) {
 			return ResponseEntity.ok(skipper);

@@ -1,14 +1,11 @@
 package com.skippit.service.file;
 
-import com.skippit.security.model.AuthUser;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
 import com.skippit.model.user.User;
 import com.skippit.service.user.UserService;
-import com.skippit.transform.TransformFile;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Collections;
 import java.util.List;
@@ -43,15 +40,12 @@ public class UploadDatabaseUserService implements UploadDatabaseService {
 	@Override
 	public SkippitFile writeToDatabase(
 			Long owner,
-			UploadType uploadType,
-			MultipartFile file
+			SkippitFile skippitFile
 	) {
 
 		skippitFileService.deleteByUser(owner);
 		User user = userService.findOne(owner);
 
-		// Create database entry
-		SkippitFile skippitFile = TransformFile.get(file, uploadType);
 		skippitFile.setUserDetails(user.getUserDetails());
 
 		// Save and return new file
