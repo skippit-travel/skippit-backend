@@ -88,6 +88,22 @@ class StorageIntegrationTest {
     }
 
     @Test
+    @EnabledIfEnvironmentVariable(named = "TEST_STORAGE_RESTART", matches = "true")
+    void persistedMediaSurvivesBackendRestart() throws Exception {
+        var persisted = files.findAll();
+        assertThat(persisted).isNotEmpty();
+        for (var file : persisted) {
+            for (String key : MediaKeys.keys(file.getFilename(), file.getContentType())) {
+                var response = HttpClient.newHttpClient().send(
+                        HttpRequest.newBuilder(URI.create(properties.getPublicUrl() + "/" + key)).build(),
+                        HttpResponse.BodyHandlers.ofByteArray());
+                assertThat(response.statusCode()).isEqualTo(200);
+                assertThat(response.body()).isEqualTo(storage.get(key));
+            }
+        }
+    }
+
+    @Test
     void realHttpUploadsEveryCategoryAndAnonymousDownloadsAllSizes() throws Exception {
         for (UploadType type : UploadType.values()) {
             byte[] bytes = type == UploadType.CV ? "%PDF-1.4\nphase3".getBytes() : MediaProcessorTest.image("png");
