@@ -66,10 +66,19 @@ Confirmed for object storage on 2026-09-22. Details are in the [object storage](
 - Deleting a file row also deletes the stored objects.
 - Next's image resizer stays. Storage hostnames are baked into `images.remotePatterns` at frontend build time.
 
+Confirmed for phase 4 during preparation on 2026-09-23: support same-origin
+routing and separate HTTPS frontend/backend addresses under one controlled
+domain, such as `skippit.gr` and `api.skippit.gr`. Services may use different
+hosting providers that support those custom hostnames. Arbitrary unrelated
+frontend/backend provider domains are outside this phase. The backend routing
+and frontend services plans now specify the cookie/request-protection contract,
+callback wiring, actual UI chat reconnection, and verification procedure.
+Application implementation still requires explicit approval; no production or
+provider acceptance is implied by completed preparation.
+
 Proposed defaults to confirm when approving the affected child:
 
 - Flyway for tracked SQL migrations.
-- Support same-origin proxy routing and configurable direct Spring API/chat addresses; neither deployment topology is mandatory.
 - Use a separate invocation of the backend image for batch tasks; choose delivery guarantees for email after inspecting callers.
 
 Do not silently resolve a decision that changes existing behavior. Amend the affected plan and obtain agreement before implementing that change.
