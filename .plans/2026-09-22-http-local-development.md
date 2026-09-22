@@ -1,6 +1,6 @@
 # Phase 3a: Local development without Nginx or certificates
 
-Status: implementation in progress; approved 2026-09-22. Live acceptance pending.
+Status: implemented; local verification completed 2026-09-22 with the limits below.
 Implementation branch: `refactor/http-local-development`, from the updated
 `refactor/deployment-portability` parent after phase 3 merges.
 
@@ -118,9 +118,54 @@ and accepted/rejected origins for API/authentication/OAuth routes).
 lists only postgresql, minio, and minio-init. `git diff --check` passed.
 An initial Maven run without clean failed on stale generated QueryDSL files;
 the clean run above passed. No app servers or containers were running at discovery.
-Permission to start isolated verification services was requested under the user's
-local-environment rules; no services have been started pending that answer.
+The user authorized temporary isolated verification services on 2026-09-22.
 Provider registrations and personal local configuration/secrets remain untouched.
 Google documents HTTP localhost support; X OAuth 1.0a localhost support and
 Facebook JavaScript SDK HTTP support remain unverified. See README for sources
 and manual setup steps. No production/provider acceptance is claimed.
+
+## Live verification (2026-09-22)
+
+Used Compose project `skippit-phase3a`, with a scratch copy of local Compose that
+omits the fixed PostgreSQL container name and binds PostgreSQL to localhost:55433.
+Project-prefixed named volumes isolated all data. MinIO used the documented
+localhost:9000/9001 ports, Next used 3000, and Spring used 8080. Spring ran the
+committed dev template with disposable JWT/provider credentials, SMTP auth/TLS
+disabled for a localhost:9999 capture server, and database initialization on its
+first start only. Personal configuration files and remote services were untouched.
+
+- `timeout 90 node .plans/scratch/phase3a-auth.cjs` in skippit-web completed all
+  assertions for registration, login, HTTP/host-only/HttpOnly/SameSite=Lax cookies,
+  rejection of a token after its 15-second test expiry, refresh, logout cookie
+  clearing, untrusted-Origin rejection, and Google callback URL generation.
+  The harness was terminated by its timeout after assertions completed.
+- SMTP capture showed the verification link used HTTP localhost:3000. Browser
+  navigation completed verification. Reset capture found a pre-existing mismatch:
+  the seeded template expects `changePasswordLink`, while EmailFacade supplied
+  `resetLink`. The facade and focused test now use the template's parameter.
+  A repeated capture and browser reset through that link both passed.
+- `timeout 120 node .plans/scratch/phase3a-media.cjs` passed multipart uploads for
+  USER, CV, GALLERY, COMPANY_LOGO, QUALIFICATION, and IDENTITY_CARD through Next.
+  All direct URLs and all five image variants through `/_next/image` returned 200.
+  Replacing a user image removed the previous objects (404).
+- `timeout 60 node .plans/scratch/phase3a-chat.cjs` passed messages and replies
+  between two real registered users over WebSocket and forced SockJS xhr-polling.
+  `phase3a-reconnect.cjs` kept a client running while Spring restarted; reconnection
+  and subsequent message delivery passed.
+- Forced recreation with `docker compose -p skippit-phase3a -f
+  .plans/scratch/phase3a-compose.yml up -d --force-recreate` preserved user/file row
+  counts and stored image/document downloads. This proves test-volume retention;
+  no personal phase-3 volume was opened or changed.
+- Browser login, profile-photo upload/deletion, email verification and password
+  reset passed. Next's hot-reload WebSocket connected. Frontend plan records the
+  screenshot comparison. Other upload forms were not driven individually.
+- The seven focused backend tests passed after the reset-link correction. Maven's
+  repeated compile issue also affects `test spring-boot:run` in one invocation;
+  run tests separately, then `./mvnw clean spring-boot:run`. README now documents
+  the clean startup command. The inherited seeded accounts did not accept the
+  README's `skippit` password; verification used newly registered test accounts.
+
+All task-started Spring/Next/baseline Next/SMTP processes were stopped and the
+isolated Compose project was brought down without deleting volumes. Real social
+login/linking remains unverified: no provider secrets or registrations were used.
+No production build, production cutover, or real SMTP delivery is claimed.

@@ -59,7 +59,7 @@ entry, Nginx, or Node certificate configuration are required.
    to retain the existing PostgreSQL and MinIO volumes. Do not use `down -v`.
 2. Start Spring from your IDE with profile `local`, or in a terminal:
    ```bash
-   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+   ./mvnw clean spring-boot:run -Dspring-boot.run.profiles=local
    ```
 3. From `../skippit-web`, follow its README to create `.env.local`, then run:
    ```bash
@@ -141,7 +141,11 @@ Start the services using [Local services](#local-services) above.
 
 The first start of the application applies the baseline schema and the reference data (roles, languages, qualifications, tags, areas, email templates). Countries, regions, locations and the Nausys tables are filled by synchronisation, not by the migration.
 
-To create the development test accounts, set `skippit.initialize.database=true` for that first start, then set it back to `false`. The accounts use password `skippit`:
+For authentication checks, create a local account through **Signup** at
+`http://localhost:3000`. To create the legacy development seed accounts, set
+`skippit.initialize.database=true` for the first start, then set it back to
+`false`. The previously documented `skippit` password failed verification; do
+not rely on these seed accounts for login checks:
 
 ```
 thanos.tourik@gmail.com              admin
