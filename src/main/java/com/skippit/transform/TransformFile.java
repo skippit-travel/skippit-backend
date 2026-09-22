@@ -116,11 +116,11 @@ public class TransformFile {
                 .id(file.getId())
                 .alt(file.getAlt())
                 .uploadType(file.getUploadType())
-                .original(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.ORIGINAL))
-                .thumbnail(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.THUMBNAIL))
-                .small(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.SMALL))
-                .medium(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.MEDIUM))
-                .large(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.LARGE))
+                .original(TransformFile.getImageUrl(file, SkippitFile.SIZE.ORIGINAL))
+                .thumbnail(TransformFile.getImageUrl(file, SkippitFile.SIZE.THUMBNAIL))
+                .small(TransformFile.getImageUrl(file, SkippitFile.SIZE.SMALL))
+                .medium(TransformFile.getImageUrl(file, SkippitFile.SIZE.MEDIUM))
+                .large(TransformFile.getImageUrl(file, SkippitFile.SIZE.LARGE))
                 .build();
     }
 
@@ -136,9 +136,8 @@ public class TransformFile {
                 .build();
     }
 
-    public static String getImageUrl(String filename, SkippitFile.SIZE size) {
-        if (filename == null) return null;
-        return MediaUrls.url(MediaKeys.key(filename, SkippitFile.ContentType.JPEG, size));
+    private static String getImageUrl(SkippitFile file, SkippitFile.SIZE size) {
+        return MediaUrls.url(MediaKeys.key(file.getFilename(), file.getContentType(), size));
     }
 
     public static NssYachtImage toNssYachtImage(NAUSYS_RestYachtPicture image) {

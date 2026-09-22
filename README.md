@@ -225,3 +225,39 @@ legacy `-<width>` filenames where necessary. Reconcile deletions as well. Restor
 only the pre-cutover upload directory loses new uploads. Restore the matching old
 frontend/backend, database, and file snapshot only when losing post-snapshot writes
 has been explicitly accepted. Do not drop the deletion queue during an outage.
+
+### Focused verification
+
+Unit checks need no services:
+
+```sh
+timeout 240 ./mvnw -q clean -Dtest=MediaProcessorTest test
+```
+
+The opt-in integration checks start a Spring server on a random port and expect
+**disposable local services**. They insert fixtures and change the test bucket's
+public-read policy. From the repository, with Docker available and ports
+55433, 19000, and 19001 free, create those services:
+
+```sh
+docker run -d --rm --name skippit-phase3-db -e POSTGRES_PASSWORD=phase3-test -e POSTGRES_USER=skippit -e POSTGRES_DB=skippit -p 127.0.0.1:55433:5432 postgres:18-alpine
+docker run -d --rm --name skippit-phase3-s3-a -e MINIO_ROOT_USER=phase3test -e MINIO_ROOT_PASSWORD=phase3-test-secret -p 127.0.0.1:19000:9000 minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+docker run -d --rm --name skippit-phase3-s3-b -e MINIO_ROOT_USER=phase3test -e MINIO_ROOT_PASSWORD=phase3-test-secret -p 127.0.0.1:19001:9000 minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+docker exec skippit-phase3-db pg_isready -U skippit
+```
+
+Wait until `pg_isready` reports accepting connections, then run:
+
+```sh
+timeout 240 env SKIPPIT_STORAGE_TESTS=true ./mvnw -q clean -Dtest=MediaProcessorTest,StorageIntegrationTest test
+docker exec skippit-phase3-db createdb -U skippit skippit_b
+timeout 240 env SKIPPIT_STORAGE_TESTS=true TEST_STORAGE_ENDPOINT=http://127.0.0.1:19001 TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:55433/skippit_b ./mvnw -q clean -Dtest=MediaProcessorTest,StorageIntegrationTest test
+```
+
+Results are in `target/surefire-reports`. The tests save synthetic media/DTOs in
+`.plans/scratch/` for local visual checks. After inspecting results, stop only
+these disposable services:
+
+```sh
+docker stop skippit-phase3-db skippit-phase3-s3-a skippit-phase3-s3-b
+```
