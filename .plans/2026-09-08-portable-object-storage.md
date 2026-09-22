@@ -114,3 +114,16 @@ and a representative real-data rehearsal remain required before deployment.
 No production services or data have been touched. Temporary test services were
 stopped after verification. The README records outage and interrupted-upload
 cleanup limits; public deletion can be delayed while its persisted retry is pending.
+
+## Local Compose media integration
+
+Local Compose runs persistent MinIO and an idempotent bucket initializer. The
+initializer creates `skippit-media` and permits anonymous downloads before Nginx
+starts. Nginx serves `/media/` from that bucket under the existing HTTPS
+`local.skippit.com` origin. Host-run Spring uses localhost:9000; development
+credentials and matching storage values live in the local configuration template.
+Remove legacy upload mounts and disk/fallback routes. Existing local configuration
+files are updated manually without replacing their secrets. Document certificate
+trust for Next, setup, persistence, and shutdown. Production storage selection is
+unchanged. Isolated Compose startup, public media, persistence, and Next resizing
+verification are pending.

@@ -2,14 +2,14 @@
 - [Prerequisites](#prerequisites)
 - [Installation instructions](#installation-instructions)
     - [Configurations](#configurations)
-    - [Initialize Databases](#initialize-databases)
+    - [Local services](#local-services)
 - [Build & Deploy](#build--deploy)
   - [Build with Docker](#build-with-docker)
   - [Deploy with Docker](#deploy-with-docker)
 
 
 # Prerequisites
-- JDK 17
+- JDK 21
 - PostgreSQL 18 (or the PostgreSQL 18 container in `dev_setup`)
 - Maven 3 (or you can use the maven wrapper provided)
 
@@ -25,18 +25,72 @@ Spring's own names, which always win over the yml files (see `.env.example`).
 
 For local development:
 
-1. Copy `application-dev.yml` to `application-local.yml` (gitignored; `local`
-   is the default active profile).
-2. Adjust the database credentials if you are not using the provided docker
-   postgres.
-3. Create the upload directories and set their paths in `application-local.yml`
+1. From the backend repository, copy the local configuration if it does not exist:
    ```bash
-   mkdir -p /<path_on_your_system>/uploads/docs
-   mkdir -p /<path_on_your_system>/uploads/images
+   cp -n src/main/resources/application-dev.yml src/main/resources/application-local.yml
    ```
-4. Add the secrets listed at the top of `application-dev.yml` to
+   If you already have `application-local.yml`, copy the `skippit.storage` block
+   from `application-dev.yml` into its existing `skippit` section. Remove the old
+   filesystem upload-path settings. Keep your other local values and secrets.
+2. Adjust the database credentials if you are not using the provided PostgreSQL.
+3. Add the secrets listed at the top of `application-dev.yml` to
    `application-local.yml`. The JWT secret and the three social secrets are
    required for startup.
+
+## Local services
+
+Run Spring and Next on your host (normally from your IDE), with PostgreSQL,
+MinIO, and the HTTPS Nginx proxy in Compose. Install Docker Compose and
+[mkcert](https://github.com/FiloSottile/mkcert#installation) first. From the
+backend repository:
+
+1. Add `127.0.0.1 local.skippit.com` to `/etc/hosts` if it is not already present.
+2. Create a trusted local certificate if you do not already have one:
+   ```bash
+   mkcert -install
+   mkdir -p ~/.ssh/skippit
+   mkcert -cert-file ~/.ssh/skippit/local.skippit.com.pem -key-file ~/.ssh/skippit/local.skippit.com-key.pem local.skippit.com
+   ```
+3. Start the services:
+   ```bash
+   docker compose -f dev_setup/docker-compose.yml up -d --build
+   docker compose -f dev_setup/docker-compose.yml ps -a
+   docker compose -f dev_setup/docker-compose.yml logs minio-init
+   ```
+   `minio-init` should exit with code 0. It creates `skippit-media` and enables
+   anonymous downloads. Re-running it preserves existing objects. Nginx waits
+   for it to succeed. PostgreSQL and MinIO data persist in named volumes.
+4. Run Spring on port 8080 using the `local` profile. In the frontend repository,
+   configure `.env.local` as described in its README, then run:
+   ```bash
+   NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem" yarn dev
+   ```
+   The extra CA certificate lets Next's server trust local HTTPS when resizing
+   images. For an IDE launch, set the same environment variable to the absolute
+   `rootCA.pem` path before starting Node.
+5. Open `https://local.skippit.com`. Upload a company logo or profile photo and
+   check its page. Returned media URLs start with
+   `https://local.skippit.com/media/`; Nginx reads them directly from MinIO.
+   Next already allows this hostname. No upload directory is needed.
+
+The host-side S3 endpoint is `http://localhost:9000`, region `us-east-1`, bucket
+`skippit-media`, access key `skippit-local`, and secret key `skippit-local-secret`.
+These are disposable local credentials, also used in `application-dev.yml`.
+The MinIO console is at `http://localhost:9001` with the same login. Both MinIO
+ports bind only to localhost. This setup is for host-run application servers;
+a backend container needs a reachable S3 endpoint instead of `localhost:9000`.
+
+Stop the infrastructure without deleting its data:
+
+```bash
+docker compose -f dev_setup/docker-compose.yml down
+```
+
+Stop Spring and Next in your IDE or terminal separately. Do not use `down -v`
+unless you intend to delete the local database and media. Existing disk uploads
+are not imported automatically; use the snapshot transfer procedure below if
+those files need to be retained. Old PostgreSQL 12 directories are not used by
+this PostgreSQL 18 setup; preserve them until their data is migrated or disposable.
 
 ## Database
 
@@ -55,17 +109,7 @@ SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE=10
 
 ### Local development
 
-If you still have the old PostgreSQL 12 data directory, remove it once:
-
-```bash
-sudo rm -rf dev_setup/postgresql/data
-```
-
-Change to `dev_setup` and run:
-
-```bash
-docker compose --env-file .env.local up -d
-```
+Start the services using [Local services](#local-services) above.
 
 The first start of the application applies the baseline schema and the reference data (roles, languages, qualifications, tags, areas, email templates). Countries, regions, locations and the Nausys tables are filled by synchronisation, not by the migration.
 
@@ -129,7 +173,6 @@ docker run \
   --add-host=host.docker.internal:host-gateway \
   -e SPRING_PROFILES_ACTIVE=prod \
   --env-file /web-pub/production/back.env \
-  -v /web-pub/production/uploads:/web-pub/uploads \
   skippit/back:latest
 ```
 
@@ -146,7 +189,8 @@ Configure `SKIPPIT_STORAGE_ENDPOINT`, `REGION`, `BUCKET`, `ACCESSKEY`, `SECRETKE
 use the AWS SDK default credential chain. The bucket must already exist. Grant
 the backend PutObject, GetObject, and DeleteObject, and allow anonymous GetObject
 on the public delivery endpoint. Bucket policies/CDN setup remain operator work.
-The application does not provision buckets or change access policies.
+The application does not provision buckets or change access policies. Local
+Compose provisions its MinIO bucket through the separate `minio-init` service.
 
 Uploads store the processed original plus 160, 320, 960, and 1440 pixel bounding-box
 variants before opening a short database transaction to save the row and replace
