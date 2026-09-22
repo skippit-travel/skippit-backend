@@ -77,7 +77,7 @@ public class EmailFacade {
 
         Map<String, Object> params = new HashMap<>();
         params.put("firstName", firstName);
-        params.put("resetLink", origin + forgotPasswordChange + "?token=" + token);
+        params.put("changePasswordLink", origin + forgotPasswordChange + "?token=" + token);
         emailService.send(noreply, email, template, params);
     }
 

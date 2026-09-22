@@ -25,7 +25,7 @@ class EmailFacadeTest {
         verify(delivery).send(anyString(), anyString(), isNull(), eq(Map.of(
                 "name", "Test", "confirmationLink", "http://localhost:3000/auth/verify/verify-token")));
         verify(delivery).send(anyString(), anyString(), isNull(), eq(Map.of(
-                "firstName", "Test", "resetLink", "http://localhost:3000/auth/forgot/change?token=reset-token")));
+                "firstName", "Test", "changePasswordLink", "http://localhost:3000/auth/forgot/change?token=reset-token")));
         verify(delivery).send(anyString(), anyString(), isNull(), eq(Map.of(
                 "unsubscribeLink", "http://localhost:3000/newsletter/unsubscribe?token=unsubscribe-token")));
     }
