@@ -125,5 +125,22 @@ credentials and matching storage values live in the local configuration template
 Remove legacy upload mounts and disk/fallback routes. Existing local configuration
 files are updated manually without replacing their secrets. Document certificate
 trust for Next, setup, persistence, and shutdown. Production storage selection is
-unchanged. Isolated Compose startup, public media, persistence, and Next resizing
-verification are pending.
+unchanged. Both MinIO images are pinned by digest; registry pulls succeeded.
+
+Verified in a separate Compose project with fresh volumes, isolated ports, and a
+temporary TLS certificate. A scratch copy of the existing integration fixture
+loaded `application-dev.yml` storage values, overriding only the S3 port; it did
+not create the bucket or its policy. Eight integration tests passed (the optional
+restart test was skipped), including real HTTP uploads for all six categories,
+anonymous HTTPS downloads, logo deletion, and cleanup failures. The upload test
+was rerun to refresh browser fixtures after replacement tests removed old media.
+Anonymous PUT returned 403. Nginx configuration validation passed.
+
+Compose down/up without deleting volumes reran initialization successfully.
+The fresh-JVM persisted-media check passed after container recreation, comparing
+all stored objects to public downloads. Next used the committed image allowlist:
+eight images resized successfully, the CV returned 200, and there were no browser
+page errors. Screenshot `.plans/scratch/media-local-compose.png` in the frontend
+matches the prior product UI; only the development indicator differs. Test logs
+and the adapted fixture are under `.plans/scratch/local-compose/`. All task-started
+services and isolated volumes were removed; unrelated services were untouched.
