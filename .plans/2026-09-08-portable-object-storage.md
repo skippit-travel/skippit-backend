@@ -1,6 +1,6 @@
 # Portable object storage
 
-Status: implemented and verified locally; provider cutover remains pending. Branch: `refactor/portable-object-storage-phase-3`.
+Status: merged into `refactor/deployment-portability` on 2026-09-22 via [PR #5](https://github.com/skippit-travel/skippit-backend/pull/5). Implemented and verified locally; provider cutover remains pending.
 
 [Umbrella plan](2026-09-08-deployment-portability.md)
 

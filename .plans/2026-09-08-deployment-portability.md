@@ -35,6 +35,16 @@ Recommended execution is sequential for one developer. Settle shared contracts b
 
 The verification plan defines the acceptance procedure and portable image contract. The hosting follow-up owns the single-VM deployment definition and Ansible implementation. Finish the VM acceptance checks after that follow-up; no circular implementation dependency is intended.
 
+## Phase status
+
+Phase 3 (object storage and frontend media) merged into both
+`refactor/deployment-portability` parents on 2026-09-22:
+[backend PR #5](https://github.com/skippit-travel/skippit-backend/pull/5) and
+[frontend PR #35](https://github.com/skippit-travel/skippit-web/pull/35).
+Local MinIO integration and local verification are complete. Production storage
+hostname selection, provider verification, and cutover remain pending; this merge
+does not deploy to staging or production.
+
 ## Branching
 
 This work does not follow the usual one-branch-per-task flow, because it spans many phases that must land together.
