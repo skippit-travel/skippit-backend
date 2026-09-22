@@ -45,23 +45,6 @@ services:
         mc mb --ignore-existing local/skippit-media
         mc anonymous set download local/skippit-media
 
-  nginx:
-    image: skippit/nginx
-    depends_on:
-      minio-init:
-        condition: service_completed_successfully
-    container_name: skippit-nginx
-    build:
-      context: ./nginx
-    volumes:
-      - ${SSL_CERTIFICATE:-~/.ssh/skippit/local.skippit.com.pem}:/.ssh/local.skippit.com.pem
-      - ${SSL_CERTIFICATE_KEY:-~/.ssh/skippit/local.skippit.com-key.pem}:/.ssh/local.skippit.com-key.pem
-    ports:
-      - '80:80'
-      - '443:443'
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-
 #  fake-smtp:
 #    image: gessnerfl/fake-smtp-server:latest
 #    container_name: skippit-fake-smtp

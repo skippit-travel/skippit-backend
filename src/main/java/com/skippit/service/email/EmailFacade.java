@@ -24,8 +24,8 @@ public class EmailFacade {
     @Value("${skippit.email.noreply}")
     private String noreply;
 
-    @Value("${skippit.web.domain}")
-    private String domain;
+    @Value("${skippit.web.protocol}://${skippit.web.domain}")
+    private String origin;
 
     @Value("${skippit.web.paths.verify-email}")
     private String registerConfirmationPath;
@@ -59,7 +59,7 @@ public class EmailFacade {
 
         Map<String, Object> params = new HashMap<>();
         params.put("name", name);
-        params.put("confirmationLink", domain + registerConfirmationPath + "/" + token);
+        params.put("confirmationLink", origin + registerConfirmationPath + "/" + token);
 
         emailService.send(noreply, email, template, params);
     }
@@ -77,7 +77,7 @@ public class EmailFacade {
 
         Map<String, Object> params = new HashMap<>();
         params.put("firstName", firstName);
-        params.put("resetLink", domain + forgotPasswordChange + "?token=" + token);
+        params.put("resetLink", origin + forgotPasswordChange + "?token=" + token);
         emailService.send(noreply, email, template, params);
     }
 
@@ -100,7 +100,7 @@ public class EmailFacade {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.NEWSLETTER_SUBSCRIBE);
 
         Map<String, Object> params = new HashMap<>();
-        params.put("unsubscribeLink", domain + newsLetterUnsubscribePath + "?token=" + unsubscribeToken);
+        params.put("unsubscribeLink", origin + newsLetterUnsubscribePath + "?token=" + unsubscribeToken);
         emailService.send(noreply, email, template, params);
     }
 

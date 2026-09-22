@@ -28,6 +28,9 @@ public class AccessTokenUtils {
 	private static Boolean httpOnly;
 
     @Setter
+    private static String sameSite;
+
+    @Setter
     @Getter
     private static JwtParser jwtParser;
 
@@ -49,9 +52,10 @@ public class AccessTokenUtils {
                 .getEpochSecond();
 
         Cookie cookie = new Cookie(AuthenticationConstants.COOKIE_REFRESH_TOKEN, refreshToken.getToken());
-        cookie.setDomain(domain);
+        if (domain != null && !domain.isBlank()) cookie.setDomain(domain);
         cookie.setSecure(secure);
         cookie.setHttpOnly(httpOnly);
+        if (sameSite != null && !sameSite.isBlank()) cookie.setAttribute("SameSite", sameSite);
         cookie.setMaxAge(refreshCookieExpiration);
         // We used to have issues with CustomTokenEndpoint being ignored and not working.
         // The problem was that the path was set to something else than "/"
@@ -66,9 +70,10 @@ public class AccessTokenUtils {
 	public static void removeRefreshTokenCookie(HttpServletResponse response) {
 		// Set the refresh_token cookie to the response with 0 expiration
 		Cookie cookie = new Cookie(AuthenticationConstants.COOKIE_REFRESH_TOKEN, "");
-		cookie.setDomain(domain);
+		if (domain != null && !domain.isBlank()) cookie.setDomain(domain);
 		cookie.setSecure(secure);
 		cookie.setHttpOnly(httpOnly);
+        if (sameSite != null && !sameSite.isBlank()) cookie.setAttribute("SameSite", sameSite);
 		cookie.setMaxAge(0);
 		cookie.setPath("/");
 		response.addCookie(cookie);

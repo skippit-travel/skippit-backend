@@ -23,74 +23,102 @@
 Secrets are never committed: supply them as environment variables using
 Spring's own names, which always win over the yml files (see `.env.example`).
 
-For local development:
+For local development, from this repository:
 
-1. From the backend repository, copy the local configuration if it does not exist:
+1. Create your private configuration only if it does not exist:
    ```bash
    cp -n src/main/resources/application-dev.yml src/main/resources/application-local.yml
    ```
-   If you already have `application-local.yml`, copy the `skippit.storage` block
-   from `application-dev.yml` into its existing `skippit` section. Remove the old
-   filesystem upload-path settings. Keep your other local values and secrets.
-2. Adjust the database credentials if you are not using the provided PostgreSQL.
-3. Add the secrets listed at the top of `application-dev.yml` to
-   `application-local.yml`. The JWT secret and the three social secrets are
-   required for startup.
+2. Add your JWT base64 secret and social provider secrets to that file, using
+   the keys listed at the top of `application-dev.yml`. Generate a JWT secret
+   with `openssl rand -base64 64`. Never commit the private file.
+3. When upgrading an existing file, keep its secrets and database settings.
+   Copy the `storage`, `web`, and `security.cors` blocks from
+   `application-dev.yml`. Under `security.authentication.jwt`, copy its
+   `refresh-token-cookie` block. Set the Facebook callback to
+   `http://localhost:3000`. Remove old explicit Google/Twitter callback URLs
+   so the shared defaults use the new origin. Remove old filesystem upload paths.
+   Local cookies have no Domain, use Path=/, HttpOnly and SameSite=Lax, and
+   are not Secure. Shared production defaults still use Secure cookies.
 
 ## Local services
 
-Run Spring and Next on your host (normally from your IDE), with PostgreSQL,
-MinIO, and the HTTPS Nginx proxy in Compose. Install Docker Compose and
-[mkcert](https://github.com/FiloSottile/mkcert#installation) first. From the
-backend repository:
+Install Docker with Compose, JDK 21, Node.js and Yarn 4.3.1. Spring and Next run
+on your host; Compose runs PostgreSQL and MinIO. No certificates, hosts-file
+entry, Nginx, or Node certificate configuration are required.
 
-1. Add `127.0.0.1 local.skippit.com` to `/etc/hosts` if it is not already present.
-2. Create a trusted local certificate if you do not already have one:
+1. Start infrastructure from this backend directory:
    ```bash
-   mkcert -install
-   mkdir -p ~/.ssh/skippit
-   mkcert -cert-file ~/.ssh/skippit/local.skippit.com.pem -key-file ~/.ssh/skippit/local.skippit.com-key.pem local.skippit.com
-   ```
-3. Start the services:
-   ```bash
-   docker compose -f dev_setup/docker-compose.yml up -d --build
+   docker compose -f dev_setup/docker-compose.yml up -d --remove-orphans
    docker compose -f dev_setup/docker-compose.yml ps -a
    docker compose -f dev_setup/docker-compose.yml logs minio-init
    ```
-   `minio-init` should exit with code 0. It creates `skippit-media` and enables
-   anonymous downloads. Re-running it preserves existing objects. Nginx waits
-   for it to succeed. PostgreSQL and MinIO data persist in named volumes.
-4. Run Spring on port 8080 using the `local` profile. In the frontend repository,
-   configure `.env.local` as described in its README, then run:
+   `minio-init` must exit with code 0. It creates the bucket and enables public
+   downloads without deleting objects. `--remove-orphans` removes the old local
+   Nginx container when upgrading. Keep the same Compose directory/project name
+   to retain the existing PostgreSQL and MinIO volumes. Do not use `down -v`.
+2. Start Spring from your IDE with profile `local`, or in a terminal:
    ```bash
-   NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem" yarn dev
+   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
    ```
-   The extra CA certificate lets Next's server trust local HTTPS when resizing
-   images. For an IDE launch, set the same environment variable to the absolute
-   `rootCA.pem` path before starting Node.
-5. Open `https://local.skippit.com`. Upload a company logo or profile photo and
-   check its page. Returned media URLs start with
-   `https://local.skippit.com/media/`; Nginx reads them directly from MinIO.
-   Next already allows this hostname. No upload directory is needed.
+3. From `../skippit-web`, follow its README to create `.env.local`, then run:
+   ```bash
+   yarn install --immutable
+   yarn dev
+   ```
+4. Open `http://localhost:3000`. Always use localhost, including callbacks;
+   switching the browser to 127.0.0.1 changes its cookies and stored login state.
+   Next forwards `/api`, `/authentication`, `/oauth`, and `/chat` to Spring at
+   `http://localhost:8080`, including WebSocket and SockJS requests.
 
-The host-side S3 endpoint is `http://localhost:9000`, region `us-east-1`, bucket
-`skippit-media`, access key `skippit-local`, and secret key `skippit-local-secret`.
-These are disposable local credentials, also used in `application-dev.yml`.
-The MinIO console is at `http://localhost:9001` with the same login. Both MinIO
-ports bind only to localhost. This setup is for host-run application servers;
-a backend container needs a reachable S3 endpoint instead of `localhost:9000`.
+PostgreSQL uses port 5432. MinIO serves S3 and public media on
+`http://localhost:9000`; its console is `http://localhost:9001`. Both MinIO ports
+are loopback-bound. The bucket is `skippit-media`, region `us-east-1`, access key
+`skippit-local`, secret key `skippit-local-secret`. Returned media URLs start
+with `http://localhost:9000/skippit-media/`. Images use Next's resizer; documents
+open directly. No media passes through the API proxy.
 
-Stop the infrastructure without deleting its data:
+Stop Spring/Next with Ctrl+C or the IDE stop button. Stop infrastructure with:
 
 ```bash
 docker compose -f dev_setup/docker-compose.yml down
 ```
 
-Stop Spring and Next in your IDE or terminal separately. Do not use `down -v`
-unless you intend to delete the local database and media. Existing disk uploads
-are not imported automatically; use the snapshot transfer procedure below if
-those files need to be retained. Old PostgreSQL 12 directories are not used by
-this PostgreSQL 18 setup; preserve them until their data is migrated or disposable.
+Named volumes preserve database rows and media. Personal certificates and trust
+settings can remain installed; remove `NODE_EXTRA_CA_CERTS` from the Next launch
+configuration. Existing disk uploads require the snapshot transfer procedure below.
+
+### Local social provider setup
+
+Use separate development registrations; do not change production registrations.
+Callback pages belong to Next, which sends the returned credentials to Spring.
+
+- Google: in Google Cloud Console, open **Google Auth Platform → Clients**,
+  select your development **Web application** client, add
+  `http://localhost:3000/auth/login/google` and
+  `http://localhost:3000/auth/link/google` under **Authorized redirect URIs**, and
+  save. Under **Audience**, add your test users if the app is in Testing. Copy
+  the client ID and secret into the local `google.consumer-id` and
+  `google.consumer-secret` settings. Google explicitly permits HTTP localhost
+  redirects: https://developers.google.com/identity/protocols/oauth2/web-server.
+- X/Twitter: the application uses OAuth 1.0a. In your development app's **User
+  authentication settings**, register `/auth/login/twitter` and
+  `/auth/link/twitter` at `http://localhost:3000`, if accepted by the console.
+  Store its consumer key and secret only in local backend configuration. X
+  requires registered callbacks, but its current OAuth 1.0a documentation does
+  not establish localhost acceptance. Provider verification remains pending:
+  https://docs.x.com/fundamentals/authentication/oauth-1-0a/obtaining-user-access-tokens.
+- Facebook: the frontend uses the JavaScript SDK popup, not a Next callback
+  page. In a development app, configure the Website Site URL as
+  `http://localhost:3000/`, enable JavaScript SDK login and add localhost to its
+  allowed domains if supported. Set the same app ID in backend configuration and
+  frontend `SKIPPIT_FACEBOOK_APP_ID`; keep the secret only in the backend.
+  Meta documentation was rate-limited during this change, so HTTP localhost
+  support is unverified: https://developers.facebook.com/docs/facebook-login/web/.
+
+If a provider rejects HTTP localhost, stop and agree a separate approach; do not
+switch to 127.0.0.1, restore certificates, or silently disable the provider.
+Provider-console registrations and real social authentication are manual checks.
 
 ## Database
 
