@@ -149,7 +149,9 @@ on the public delivery endpoint. Bucket policies/CDN setup remain operator work.
 The application does not provision buckets or change access policies.
 
 Uploads store the processed original plus 160, 320, 960, and 1440 pixel bounding-box
-variants before committing their database row. JPEG orientation and PNG-to-JPEG
+variants before opening a short database transaction to save the row and replace
+any previous user photo. Image processing and S3 writes do not occupy a database
+transaction or connection. JPEG orientation and PNG-to-JPEG
 conversion (white background) preserve the existing processing rules. PNG metadata
 rotation remains unchanged from the old implementation. Documents retain their
 PDF, DOC, or DOCX bytes and extension. Image DTOs keep their existing URL fields;
@@ -168,6 +170,8 @@ successful HTTP deletion means the row was removed, while public objects can
 remain accessible until retry succeeds. Inspect with
 `SELECT * FROM skp_storage_deletion ORDER BY queued_at;` and retry with the command
 below. Direct SQL deletion also queues work but requires that command to drain it.
+The drain command locks and commits one filename at a time. Failed files remain
+queued while other files continue; any failure gives the command a nonzero exit.
 No periodic scheduler is enabled by this phase. Run the drain command after a
 restart or outage. Deletes are idempotent; concurrent drainers lock queue rows.
 
@@ -213,8 +217,9 @@ your shell. Do not commit a filled-in environment file.
 5. Reopen traffic only after upload, download, variants, deletion, and restart
    checks succeed. Preserve snapshots and manifests until cutover acceptance.
 
-An interrupted upload rolls back its row and attempts cleanup of every possible
-key. A process killed before cleanup, or an unavailable object store, can leave
+A failed S3 write or database save attempts cleanup of every possible new key.
+A failed replacement leaves the previous photo and objects intact. Image processing
+finishes before any writes. A process killed before cleanup, or an unavailable object store, can leave
 unreferenced objects. Compare bucket keys with the manifest/current file keys and
 pending deletions before removing those objects; do not blindly delete a bucket.
 Database and S3 operations are not a distributed transaction.

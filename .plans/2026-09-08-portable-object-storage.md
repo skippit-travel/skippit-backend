@@ -44,10 +44,12 @@ Started from parent commit `82e362a` (includes database phase 2). Frontend count
 `refactor/portable-frontend-media-phase-3`, based on `6267a34`. Both PRs target
 `refactor/deployment-portability` and must be deployed together.
 
-S3 SDK 2.x replaces local upload storage. All variants are generated before the
-upload transaction commits. Document responses carry an absolute URL with their
+S3 SDK 2.x replaces local upload storage. Image processing and all S3 writes finish
+before a short database transaction saves the row and replaces the previous photo.
+Write/save failures clean up new objects without removing the previous photo. Document responses carry an absolute URL with their
 real extension. Flyway V3 persists pending deletions, including cascades; cleanup
-runs after commit and an explicit tool retries failures. Failed cleanup can leave
+runs after commit and an explicit tool retries failures, committing each filename
+independently and continuing past failed rows. Failed cleanup can leave
 public objects pending retry; the README documents this operational limit.
 
 `scripts/storage-tool.sh` transfers/backfills frozen snapshots and verifies every
@@ -55,19 +57,34 @@ object against a SHA-256 manifest. README owns the exact configuration, migratio
 old-link cutover, deletion retry, and rollback steps. No provider is selected.
 
 PR: https://github.com/skippit-travel/skippit-backend/pull/5. Implementation and tests
-are committed through `c7225a6`; frontend implementation is `1321816` in PR #35.
+are committed through `a68635e`; frontend implementation is `785dd0f` in PR #35.
+
+Media URL configuration is an immutable instance passed explicitly through the
+response transforms, including nested user/product/booking/chat media. Tests cannot
+replace another context's URL base. The single S3 implementation is injected directly.
+Logo removal clears the company reference and relies on orphan removal. Unused file
+delete overrides, the id-only upload deletion method, and the obsolete size lookup
+are removed; owner-restricted deletion still deletes file rows.
 
 ## Verification (2026-09-22)
 
 - `timeout 240 env SKIPPIT_STORAGE_TESTS=true ./mvnw -q clean -Dtest=MediaProcessorTest,StorageIntegrationTest test`:
-  11 processor/DTO tests and 4 integration tests passed. Real authenticated HTTP
+  Latest run: 12 processor/DTO tests and 8 integration tests passed (20 total;
+  the separately invoked restart check is excluded from the ordinary run). Real authenticated HTTP
   uploads covered CV, user photo, gallery, company logo, qualification, and identity
   card. All returned originals/variants downloaded anonymously. PDF/DOC/DOCX bytes
   and URL extensions, JPEG rotation, PNG white-background conversion, ownership,
   failed-write rollback/cleanup, cascade deletion, deletion rollback, and retry
   after a simulated outage were checked. Identity-card status stayed HIDDEN.
+  Added real logo DELETE coverage; it removes the reference, row, and objects.
+  A database constraint failure after all S3 writes preserved the old photo and
+  removed new objects. Processing and writes asserted no active transaction or
+  bound database connection. A bad deletion row between two valid rows remained
+  queued while both valid rows committed. Independent URL instances retained
+  their own bases.
 - Repeated the same tests with `TEST_STORAGE_ENDPOINT=http://127.0.0.1:19001`
-  and `TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:55433/skippit_b`: all passed.
+  and `TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:55433/skippit_b`: the initial
+  15-test suite passed. The latest focused fixes ran on the first endpoint.
   Both endpoints were isolated MinIO instances using path-style addressing.
   This does not claim a second provider or virtual-host addressing was tested.
 - `timeout 240 env SKIPPIT_STORAGE_TESTS=true TEST_STORAGE_RESTART=true ./mvnw -q clean -Dtest=StorageIntegrationTest#persistedMediaSurvivesBackendRestart test`:
