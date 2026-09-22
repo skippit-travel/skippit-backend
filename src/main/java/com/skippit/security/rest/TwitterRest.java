@@ -106,6 +106,12 @@ public class TwitterRest {
     public ResponseEntity<AuthenticationResponse> login(@RequestBody TwitterDto dto, HttpServletResponse response)
             throws InterruptedException, ExecutionException, IOException
     {
+        if ( !matchesRequestToken(dto) ) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(AuthenticationError.of("social.twitter.token.mismatch"));
+        }
+
         JsonNode twitterUser = callTwitter(twitterLoginService, dto);
         if ( twitterUser.get("id") == null ) {
             return ResponseEntity
@@ -141,7 +147,11 @@ public class TwitterRest {
                     .body("");
         }
 
-        JsonNode twitterUser = callTwitter(twitterLoginService, dto);
+        if ( !matchesRequestToken(dto) ) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("social.twitter.token.mismatch");
+        }
+
+        JsonNode twitterUser = callTwitter(twitterLinkService, dto);
         if ( twitterUser.get("id") == null ) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("social.twitter.user.not.found");
         }
@@ -163,6 +173,16 @@ public class TwitterRest {
 
         userService.updateUserSocialDetails(authUser.getUsername(), email, socialId, AuthProvider.TWITTER);
         return ResponseEntity.ok("");
+    }
+
+    /**
+     * The callback must return the request token this browser attempt started with
+     *
+     * @param dto Twitter sign in details
+     * @return true if the returned oauth_token is the stored request token
+     */
+    private boolean matchesRequestToken(TwitterDto dto) {
+        return dto.getToken() != null && dto.getToken().equals(dto.getOauthToken());
     }
 
     /**

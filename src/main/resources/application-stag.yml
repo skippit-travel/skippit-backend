@@ -13,7 +13,17 @@ skippit:
     domain: stg.skippit.gr
   security:
     cors:
-      allowed-origins: 'https://stg.skippit.gr,https://stg.skippitravel.com,https://stg.skippitravel.gr'
+      # The canonical frontend only. Aliases redirect at the edge before the app loads.
+      allowed-origins: 'https://stg.skippit.gr'
+    authentication:
+      jwt:
+        # Legacy cookie kept for the first portable deployment. Operator env files must not
+        # override these; moving to host-only cookies is a separately approved cutover.
+        refresh-token-cookie:
+          domain: stg.skippit.gr
+          same-site: ''
+          secure: true
+          http-only: true
     provider:
       facebook:
         app-id: 2610008309296258

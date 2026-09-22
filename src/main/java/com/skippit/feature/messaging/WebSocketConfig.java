@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
+import org.springframework.messaging.MessageDeliveryException;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.messaging.simp.stomp.StompCommand;
@@ -23,6 +24,7 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 @Configuration
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
+    private static final String BEARER_PREFIX = "Bearer ";
     private final Logger logger = LoggerFactory.getLogger(WebSocketConfig.class);
     private final TokenProvider tokenProvider;
 
@@ -65,12 +67,15 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
             @Override
             public org.springframework.messaging.Message<?> preSend(@NonNull Message<?> message, @NonNull MessageChannel channel) {
                 StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
-
-                assert accessor != null;
-                if (StompCommand.CONNECT.equals(accessor.getCommand())) {
+                if (accessor != null && StompCommand.CONNECT.equals(accessor.getCommand())) {
                     String authorizationHeader = accessor.getFirstNativeHeader("Authorization");
-                    assert authorizationHeader != null;
-                    String token = authorizationHeader.substring(7);
+                    if (authorizationHeader == null || !authorizationHeader.startsWith(BEARER_PREFIX)) {
+                        throw new MessageDeliveryException(message, "Missing chat bearer token");
+                    }
+                    String token = authorizationHeader.substring(BEARER_PREFIX.length());
+                    if (!tokenProvider.validateToken(token)) {
+                        throw new MessageDeliveryException(message, "Invalid chat bearer token");
+                    }
                     accessor.setUser(tokenProvider.getAuthentication(token));
                 }
 

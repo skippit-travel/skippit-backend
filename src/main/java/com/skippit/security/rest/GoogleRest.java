@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.concurrent.ExecutionException;
+import java.util.regex.Pattern;
 
 /**
  * Google Authentication rest endpoints
@@ -34,6 +35,8 @@ import java.util.concurrent.ExecutionException;
 @RestController
 @RequestMapping(value = "${skippit.rest.authentication-url}/google")
 public class GoogleRest {
+
+    private static final Pattern STATE_PATTERN = Pattern.compile("[A-Za-z0-9_-]{43}");
 
     private final UserService userService;
     private final AuthenticationService authenticationService;
@@ -64,16 +67,23 @@ public class GoogleRest {
     /**
      * Get the Google authentication server url
      *
+     * @param context "login" or "link"
+     * @param state Browser-generated value that Google returns to the callback page (32 random bytes, base64url)
      * @return The authentication url
      */
     @PostMapping("/url")
-    public ResponseEntity<Object> url(@RequestParam(value = "context") String context) {
+    public ResponseEntity<Object> url(@RequestParam(value = "context") String context, @RequestParam(value = "state", required = false) String state) {
 
+        if ( state == null || !STATE_PATTERN.matcher(state).matches() ) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body("oauth.google.error.state.invalid");
+        }
         if ( "login".equals(context) ) {
-            return ResponseEntity.ok(googleLoginService.getAuthorizationUrl());
+            return ResponseEntity.ok(googleLoginService.getAuthorizationUrl(state));
         }
         else if ( "link".equals(context) ) {
-            return ResponseEntity.ok(googleLinkService.getAuthorizationUrl());
+            return ResponseEntity.ok(googleLinkService.getAuthorizationUrl(state));
         }
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
@@ -129,7 +139,7 @@ public class GoogleRest {
                     .body("");
         }
 
-        Response googleResponse = callGoogle(googleLoginService, googleDto.getAuthenticationCode());
+        Response googleResponse = callGoogle(googleLinkService, googleDto.getAuthenticationCode());
         if ( googleResponse.getCode() != 200 ) {
             return ResponseEntity
                     .status(HttpStatus.NOT_FOUND)
