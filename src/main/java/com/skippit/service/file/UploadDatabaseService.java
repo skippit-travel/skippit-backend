@@ -2,7 +2,6 @@ package com.skippit.service.file;
 
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -11,5 +10,5 @@ import java.util.List;
  */
 interface UploadDatabaseService {
 	List<UploadType> getUploadTypes();
-	SkippitFile writeToDatabase(Long owner, UploadType uploadType, MultipartFile file);
+	SkippitFile writeToDatabase(Long owner, SkippitFile skippitFile);
 }

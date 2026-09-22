@@ -1,5 +1,7 @@
 package com.skippit.feature.messaging;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.model.user.User;
 import com.skippit.service.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +12,8 @@ import java.util.Optional;
 
 @Service(MessagingFacade.SPRING_KEY)
 public class MessagingFacade {
+    private final MediaUrls mediaUrls;
+
     public static final String SPRING_KEY = "com.skippit.feature.messaging.MessagingFacade";
 
     private final UserService userService;
@@ -22,7 +26,8 @@ public class MessagingFacade {
      * @param messagingService MessagingService
      */
     @Autowired
-    public MessagingFacade(UserService userService, MessagingService messagingService) {
+    public MessagingFacade(UserService userService, MessagingService messagingService, MediaUrls mediaUrls) {
+        this.mediaUrls = mediaUrls;
         this.userService = userService;
         this.messagingService = messagingService;
     }
@@ -43,6 +48,6 @@ public class MessagingFacade {
         conversation = messagingService.save(conversation);
         message.setConversation(conversation);
 
-        return TransformMessage.toDto(message);
+        return TransformMessage.toDto(message, mediaUrls);
     }
 }

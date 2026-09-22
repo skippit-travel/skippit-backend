@@ -1,5 +1,7 @@
 package com.skippit.service.listing;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.dto.area.AreaGroupDto;
@@ -54,6 +56,8 @@ import java.util.stream.Collectors;
  */
 @Service(SkippersListingFacade.SPRING_KEY)
 public class SkippersListingFacade {
+    private final MediaUrls mediaUrls;
+
 	public static final String SPRING_KEY = "com.skippit.service.listing.SkippersListingFacade";
 	private final Logger logger = LoggerFactory.getLogger(SkippersListingFacade.class);
 
@@ -85,7 +89,8 @@ public class SkippersListingFacade {
             ProductFacade productFacade,
             AvailabilityService availabilityService,
             CompanyDetailsService companyDetailsService
-	) {
+	, MediaUrls mediaUrls) {
+        this.mediaUrls = mediaUrls;
 		this.validator = validator;
         this.userFacade = userFacade;
 		this.crewService = crewService;
@@ -151,7 +156,7 @@ public class SkippersListingFacade {
      */
     public Page<CrewListingTeaserDto> getListings(Long userId, Pageable pageable) {
         return crewService.findAllByUser(userId, pageable)
-                .map(TransformCrew::toListingTeaserDto);
+                .map(mediaItem -> TransformCrew.toListingTeaserDto(mediaItem, mediaUrls));
     }
 
     /**
@@ -307,7 +312,7 @@ public class SkippersListingFacade {
                     .put("status", "wrong state of status");
         }
 
-        CrewListingDto values = TransformCrew.toListingDto(crew);
+        CrewListingDto values = TransformCrew.toListingDto(crew, mediaUrls);
         ObjectNode errors = validate(values);
         if (!errors.isEmpty()) return errors;
 

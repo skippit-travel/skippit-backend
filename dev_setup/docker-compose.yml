@@ -16,13 +16,44 @@ services:
       timeout: 5s
       retries: 5
 
+  minio:
+    image: minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
+    command: server /data --console-address ':9001'
+    environment:
+      MINIO_ROOT_USER: skippit-local
+      MINIO_ROOT_PASSWORD: skippit-local-secret
+    ports:
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
+    volumes:
+      - skippit-minio:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio-init:
+    image: minio/mc@sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: ['/bin/sh', '-ec']
+    command:
+      - |
+        mc alias set local http://minio:9000 skippit-local skippit-local-secret
+        mc mb --ignore-existing local/skippit-media
+        mc anonymous set download local/skippit-media
+
   nginx:
     image: skippit/nginx
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
     container_name: skippit-nginx
     build:
       context: ./nginx
     volumes:
-      - ${UPLOADS_PATH:-./nginx/uploads}:/web-pub/uploads
       - ${SSL_CERTIFICATE:-~/.ssh/skippit/local.skippit.com.pem}:/.ssh/local.skippit.com.pem
       - ${SSL_CERTIFICATE_KEY:-~/.ssh/skippit/local.skippit.com-key.pem}:/.ssh/local.skippit.com-key.pem
     ports:
@@ -41,3 +72,4 @@ services:
 
 volumes:
   skippit-postgres:
+  skippit-minio:

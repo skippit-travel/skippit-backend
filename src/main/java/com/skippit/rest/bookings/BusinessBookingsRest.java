@@ -1,5 +1,7 @@
 package com.skippit.rest.bookings;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.dto.booking.BookingDto;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.model.book.Booking;
@@ -24,6 +26,8 @@ import java.util.Optional;
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/business/bookings")
 public class BusinessBookingsRest {
+    private final MediaUrls mediaUrls;
+
 
 	private final BookingService bookingService;
 
@@ -33,7 +37,8 @@ public class BusinessBookingsRest {
 	 * @param bookingService OrderService
 	 */
 	@Autowired
-	public BusinessBookingsRest(BookingService bookingService) {
+	public BusinessBookingsRest(BookingService bookingService, MediaUrls mediaUrls) {
+        this.mediaUrls = mediaUrls;
 		this.bookingService = bookingService;
 	}
 
@@ -66,7 +71,7 @@ public class BusinessBookingsRest {
     @GetMapping("/{id}")
     public ResponseEntity<BookingDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
         Optional<Booking> order = bookingService.findByIdAndProductUser(id, user.getId());
-        return order.map(TransformBooking::toBookingDetails)
+        return order.map(mediaItem -> TransformBooking.toBookingDetails(mediaItem, mediaUrls))
             .map(ResponseEntity::ok)
             .orElseGet(() -> ResponseEntity.notFound().build());
     }

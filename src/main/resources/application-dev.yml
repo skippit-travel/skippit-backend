@@ -20,6 +20,14 @@ spring:
     password: mailPass
 
 skippit:
+  storage:
+    endpoint: http://localhost:9000
+    region: us-east-1
+    bucket: skippit-media
+    access-key: skippit-local
+    secret-key: skippit-local-secret
+    path-style: true
+    public-url: https://local.skippit.com/media
   web:
     domain: local.skippit.com
   security:
@@ -33,7 +41,3 @@ skippit:
         callback: http://local.skippit.com
       google:
         consumer-id: 917568365304-lsl48p07l8hn6pkdv2apmmfcke42uv4l.apps.googleusercontent.com
-  paths:
-    upload:
-      docs: /home/thanos/Devel/deploy/skippit/docs
-      images: /home/thanos/Devel/deploy/skippit/images

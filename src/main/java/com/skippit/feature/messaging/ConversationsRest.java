@@ -1,5 +1,7 @@
 package com.skippit.feature.messaging;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
@@ -20,6 +22,8 @@ import java.time.ZonedDateTime;
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/conversations")
 public class ConversationsRest {
+    private final MediaUrls mediaUrls;
+
 
     private final MessagingService messagingService;
     private final SimpMessagingTemplate messagingTemplate;
@@ -31,7 +35,8 @@ public class ConversationsRest {
      * @param messagingTemplate SimpMessagingTemplate
      */
     @Autowired
-    public ConversationsRest(MessagingService messagingService, SimpMessagingTemplate messagingTemplate) {
+    public ConversationsRest(MessagingService messagingService, SimpMessagingTemplate messagingTemplate, MediaUrls mediaUrls) {
+        this.mediaUrls = mediaUrls;
         this.messagingService = messagingService;
         this.messagingTemplate = messagingTemplate;
     }
@@ -49,14 +54,14 @@ public class ConversationsRest {
         );
         return ResponseEntity.ok(
             messagingService.getConversations(user.getId(), pageable)
-                .map(TransformConversation::toDto)
+                .map(mediaItem -> TransformConversation.toDto(mediaItem, mediaUrls))
         );
     }
 
     @GetMapping("/{conversationId}")
     public ResponseEntity<ConversationDto> getConversation(@CurrentUser AuthUser user, @PathVariable Long conversationId) {
         return messagingService.getConversation(conversationId, user.getId())
-                .map(TransformConversation::toDto)
+                .map(mediaItem -> TransformConversation.toDto(mediaItem, mediaUrls))
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
     }
@@ -69,7 +74,7 @@ public class ConversationsRest {
         if (didUpdate > 0) {
             messagingService.getConversation(conversationId, user.getId())
                 .map(Conversation::getLastMessage)
-                .map(TransformMessage::toDto)
+                .map(mediaItem -> TransformMessage.toDto(mediaItem, mediaUrls))
                 .ifPresent(message -> messagingTemplate.convertAndSend("/topic/conversations/" + conversationId + "/messages/updates", message));
         }
 
@@ -109,7 +114,7 @@ public class ConversationsRest {
 
         return ResponseEntity.ok(
             messagingService.getMessagesForConversation(conversationId, pagePageable, cursor)
-                .map(TransformMessage::toDto)
+                .map(mediaItem -> TransformMessage.toDto(mediaItem, mediaUrls))
         );
     }
 

@@ -1,5 +1,7 @@
 package com.skippit.service.book;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.booking.BookingDto;
 import com.skippit.model.book.BookStatus;
@@ -29,6 +31,8 @@ import java.util.Optional;
  */
 @Service
 public class BookingService extends AbstractService<Booking, BookingRepository> {
+    private final MediaUrls mediaUrls;
+
 	public static final String SPRING_KEY = "com.skippit.service.book.BookingService";
 
 	/**
@@ -37,8 +41,9 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 	 * @param repo BookingRepository
 	 */
 	@Autowired
-	public BookingService(BookingRepository repo) {
+	public BookingService(BookingRepository repo, MediaUrls mediaUrls) {
 		super(repo);
+        this.mediaUrls = mediaUrls;
 	}
 
     /**
@@ -76,7 +81,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
         return getRepo()
                 .findAll(specs, pageable)
-                .map(TransformBooking::toDto);
+                .map(mediaItem -> TransformBooking.toDto(mediaItem, mediaUrls));
 	}
 
     /**

@@ -35,6 +35,16 @@ Recommended execution is sequential for one developer. Settle shared contracts b
 
 The verification plan defines the acceptance procedure and portable image contract. The hosting follow-up owns the single-VM deployment definition and Ansible implementation. Finish the VM acceptance checks after that follow-up; no circular implementation dependency is intended.
 
+## Phase status
+
+Phase 3 (object storage and frontend media) merged into both
+`refactor/deployment-portability` parents on 2026-09-22:
+[backend PR #5](https://github.com/skippit-travel/skippit-backend/pull/5) and
+[frontend PR #35](https://github.com/skippit-travel/skippit-web/pull/35).
+Local MinIO integration and local verification are complete. Production storage
+hostname selection, provider verification, and cutover remain pending; this merge
+does not deploy to staging or production.
+
 ## Branching
 
 This work does not follow the usual one-branch-per-task flow, because it spans many phases that must land together.
@@ -48,11 +58,17 @@ This work does not follow the usual one-branch-per-task flow, because it spans m
 
 Agreed direction: prioritize portability over minimizing refactoring; standard protocols and runtime configuration; externally stored persistent data.
 
+Confirmed for object storage on 2026-09-22. Details are in the [object storage](2026-09-08-portable-object-storage.md) and [frontend media](../../skippit-web/.plans/2026-09-08-portable-frontend-media.md) plans.
+
+- Generate thumbnail (160), small (320), medium (960), and large (1440) during upload, and backfill existing files.
+- Keep today's visibility: public stable URLs, included only in the API responses that include them now.
+- Deleting a file row also deletes the stored objects.
+- Next's image resizer stays. Storage hostnames are baked into `images.remotePatterns` at frontend build time.
+
 Proposed defaults to confirm when approving the affected child:
 
-- Confirmed 2026-09-21: Flyway for tracked SQL migrations, and PostgreSQL 18 as the target version everywhere. Details in the database plan.
+- Flyway for tracked SQL migrations.
 - Support same-origin proxy routing and configurable direct Spring API/chat addresses; neither deployment topology is mandatory.
-- Generate the existing finite set of image variants during upload, with a migration for existing files.
 - Use a separate invocation of the backend image for batch tasks; choose delivery guarantees for email after inspecting callers.
 
 Do not silently resolve a decision that changes existing behavior. Amend the affected plan and obtain agreement before implementing that change.

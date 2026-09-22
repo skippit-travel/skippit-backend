@@ -1,5 +1,7 @@
 package com.skippit.rest.upload;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
@@ -7,17 +9,14 @@ import com.skippit.dto.file.MediaMetadata;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
 import com.skippit.service.file.UploadFacade;
-import com.skippit.service.file.UploadFilesystemFactory;
 import com.skippit.service.message.ErrorService;
 import com.skippit.transform.TransformFile;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
@@ -28,6 +27,8 @@ import java.util.List;
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/media")
 public class UploadRest {
+    private final MediaUrls mediaUrls;
+
 
 	private final UploadFacade uploadFacade;
 	private final ErrorService errorService;
@@ -39,32 +40,12 @@ public class UploadRest {
 	 * @param errorService ErrorMessageService
 	 */
 	@Autowired
-	public UploadRest(UploadFacade uploadFacade, ErrorService errorService) {
+	public UploadRest(UploadFacade uploadFacade, ErrorService errorService, MediaUrls mediaUrls) {
+        this.mediaUrls = mediaUrls;
 		this.uploadFacade = uploadFacade;
 		this.errorService = errorService;
 	}
 
-	@GetMapping(value = "/images/{path1}/{path2}/{path3}/{filename}--{width}.**", produces = MediaType.IMAGE_JPEG_VALUE)
-	public ResponseEntity<Object> get(
-			@PathVariable String filename,
-			@PathVariable String width
-//			@PathVariable Map<String, String> paths
-	) throws IOException
-	{
-		SkippitFile.SIZE size = SkippitFile.SIZE.get(width);
-
-		if (size == null) {
-			return ResponseEntity
-					.status(HttpStatus.NOT_FOUND)
-					.body("");
-		}
-
-		ByteArrayOutputStream outputStream = UploadFilesystemFactory
-				.get(SkippitFile.ContentType.JPEG)
-				.createSize(size, filename);
-
-		return ResponseEntity.ok(outputStream.toByteArray());
-	}
 
 	/**
 	 * Upload Photos
@@ -91,7 +72,7 @@ public class UploadRest {
 		}
 
 		ObjectMapper mapper = new ObjectMapper();
-		MediaMetadata mediaMeta = mapper.readValue(meta, MediaMetadata.class);
+		MediaMetadata mediaMeta = meta == null ? null : mapper.readValue(meta, MediaMetadata.class);
 
 		List<SkippitFile.ContentType> allowedContentTypes = Arrays.asList(SkippitFile.ContentType.values());
 		SkippitFile.ContentType contentType = SkippitFile.ContentType.get(file.getContentType());
@@ -108,7 +89,7 @@ public class UploadRest {
 
 		return ResponseEntity
 				.status(HttpStatus.CREATED)
-				.body(TransformFile.toDto(skippitFile));
+				.body(TransformFile.toDto(skippitFile, mediaUrls));
 	}
 
 	/**

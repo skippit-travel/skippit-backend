@@ -1,5 +1,7 @@
 package com.skippit.transform.booking;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.dto.booking.BookingDto;
 import com.skippit.feature.messaging.TransformConversation;
 import com.skippit.model.book.Booking;
@@ -25,8 +27,8 @@ public class TransformBooking {
 	 * @param ent Booking
 	 * @return BookingDto
 	 */
-	public static BookingDto toDto(Booking ent) {
-        return TransformBooking.toDto(ent, true);
+	public static BookingDto toDto(Booking ent, MediaUrls mediaUrls) {
+        return TransformBooking.toDto(ent, true, mediaUrls);
 	}
 
     /**
@@ -36,7 +38,7 @@ public class TransformBooking {
      * @param includeConversation boolean
      * @return BookingDto
      */
-    public static BookingDto toDto(Booking ent, boolean includeConversation) {
+    public static BookingDto toDto(Booking ent, boolean includeConversation, MediaUrls mediaUrls) {
         if (ent == null) return null;
         return BookingDto.builder()
                 .id(ent.getId())
@@ -49,9 +51,9 @@ public class TransformBooking {
                 .paymentStatus(ent.getPaymentStatus())
                 .offer(TransformOffer.toDto(ent.getOffer()))
                 .user(TransformUser.toDtoMin(ent.getUser()))
-                .product(TransformProduct.toTeaser(ent.getProduct()))
+                .product(TransformProduct.toTeaser(ent.getProduct(), mediaUrls))
                 .isHighSeason(ent.getIsHighSeason())
-                .conversation(includeConversation ? TransformConversation.toDto(ent.getConversation()) : null)
+                .conversation(includeConversation ? TransformConversation.toDto(ent.getConversation(), mediaUrls) : null)
                 .cancellation(TransformCancellation.toDto(ent.getCancellation()))
                 .build();
     }
@@ -65,11 +67,11 @@ public class TransformBooking {
      * @param booking Booking
      * @return BookingDto
      */
-    public static BookingDto toBookingDetails(Booking booking) {
+    public static BookingDto toBookingDetails(Booking booking, MediaUrls mediaUrls) {
         if (booking == null) return null;
-        return TransformBooking.toDto(booking, false)
+        return TransformBooking.toDto(booking, false, mediaUrls)
                 .toBuilder()
-                .user(TransformUser.toDto(booking.getUser(), TransformOptions.of(TransformUser.TEASER)))
+                .user(TransformUser.toDto(booking.getUser(), TransformOptions.of(TransformUser.TEASER), mediaUrls))
                 .conversation(TransformConversation.toDtoId(booking.getConversation()))
                 .build();
     }

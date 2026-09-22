@@ -1,5 +1,7 @@
 package com.skippit.transform.product;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.dto.product.ProductDto;
 import com.skippit.dto.product.crew.CrewDto;
 import com.skippit.dto.product.yacht.YachtDto;
@@ -25,12 +27,12 @@ public class TransformProduct {
      * @param product Product
      * @return ProductDto
      */
-    public static ProductDto toTeaser(Product product) {
+    public static ProductDto toTeaser(Product product, MediaUrls mediaUrls) {
         if (product instanceof Crew crew) {
-            return TransformCrew.toDto(crew, TransformOptions.of(TransformCrew.SKIPPER_TEASER));
+            return TransformCrew.toDto(crew, TransformOptions.of(TransformCrew.SKIPPER_TEASER), mediaUrls);
         }
         else if (product instanceof Yacht yacht) {
-            return TransformYacht.toDto(yacht, TransformOptions.of(TransformYacht.TEASER));
+            return TransformYacht.toDto(yacht, TransformOptions.of(TransformYacht.TEASER), mediaUrls);
         }
         return null;
     }
@@ -42,25 +44,25 @@ public class TransformProduct {
      * @param options TransformOptions
      * @return ProductDto
      */
-    public static ProductDto toDto(Product product, TransformOptions options) {
+    public static ProductDto toDto(Product product, TransformOptions options, MediaUrls mediaUrls) {
         if (ProductType.SKIPPER.equals(product.getDiscriminator())) {
-            return populateProductFields((CrewDto.CrewDtoBuilder) CrewDto.builder(), product, options);
+            return populateProductFields((CrewDto.CrewDtoBuilder) CrewDto.builder(), product, options, mediaUrls);
         }
         else if (ProductType.YACHT.equals(product.getDiscriminator())) {
-            return populateProductFields((YachtDto.YachtDtoBuilder) YachtDto.builder(), product, options);
+            return populateProductFields((YachtDto.YachtDtoBuilder) YachtDto.builder(), product, options, mediaUrls);
         }
-        return populateProductFields((ProductDto.ProductDtoBuilder) ProductDto.builder(), product, options);
+        return populateProductFields((ProductDto.ProductDtoBuilder) ProductDto.builder(), product, options, mediaUrls);
     }
 
     private static <D extends ProductDto, B extends ProductDto.ProductDtoBuilder<D, B>> D populateProductFields(
-            B builder, Product product, TransformOptions options)
+            B builder, Product product, TransformOptions options, MediaUrls mediaUrls)
     {
         return builder
                 .id(product.getId())
                 .type(product.getDiscriminator())
                 .status(options.has("status") ? product.getStatus() : null)
                 .insertedAt(options.has("id") ? product.getInsertedAt() : null)
-                .user(options.has("user") ? TransformUser.toDto(product.getUser(), options.getObject("user")) : null)
+                .user(options.has("user") ? TransformUser.toDto(product.getUser(), options.getObject("user"), mediaUrls) : null)
                 .build();
     }
 }

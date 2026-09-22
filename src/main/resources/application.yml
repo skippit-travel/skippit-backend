@@ -105,10 +105,6 @@ skippit:
         consumer-secret:
         login-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/login/google
         link-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/link/google
-  paths:
-    upload:
-      docs: /web-pub/uploads/docs
-      images: /web-pub/uploads/images
   email:
     noreply: Skippit <noreply@skippit.gr>
   rest:

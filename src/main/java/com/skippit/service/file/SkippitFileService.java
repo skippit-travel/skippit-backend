@@ -34,6 +34,7 @@ public class SkippitFileService extends AbstractService<SkippitFile, SkippitFile
         return getRepo().findAllByProductIdAndUploadType(productId, UploadType.IDENTITY_CARD);
     }
 
+
 	public void deleteByUser(Long id) {
 		getRepo().deleteByUserDetailsId(id);
 	}

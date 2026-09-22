@@ -10,7 +10,8 @@ import com.skippit.model.file.UploadType;
 import com.skippit.model.product.yacht.YachtImage;
 import com.skippit.nausys.model.NssYachtImage;
 import com.skippit.nausys.dto.NAUSYS_RestYachtPicture;
-import com.skippit.utils.Globals;
+import com.skippit.service.file.storage.MediaKeys;
+import com.skippit.service.file.storage.MediaUrls;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
@@ -59,13 +60,13 @@ public class TransformFile {
      * @param file SkippitFile
      * @return IFileDto
      */
-    public static IFileDto toDto(SkippitFile file) {
+    public static IFileDto toDto(SkippitFile file, MediaUrls mediaUrls) {
         if (file == null) return null;
         if (SkippitFile.getImagesTypes().contains(file.getContentType())) {
-            return TransformFile.toImage(file);
+            return TransformFile.toImage(file, mediaUrls);
         }
         else if (SkippitFile.getDocumentTypes().contains(file.getContentType())) {
-            return TransformFile.toDocDto(file);
+            return TransformFile.toDocDto(file, mediaUrls);
         }
         return TransformFile.toFileDto(file);
     }
@@ -92,9 +93,15 @@ public class TransformFile {
      * @param file SkippitFile
      * @return DocDto
      */
-    public static DocDto toDocDto(SkippitFile file) {
+    public static DocDto toDocDto(SkippitFile file, MediaUrls mediaUrls) {
         if (file == null) return null;
-        return DocDto.builder().build();
+        return DocDto.builder()
+                .id(file.getId())
+                .filename(file.getFilename())
+                .alt(file.getAlt())
+                .uploadType(file.getUploadType())
+                .url(mediaUrls.url(MediaKeys.key(file.getFilename(), file.getContentType(), SkippitFile.SIZE.ORIGINAL)))
+                .build();
     }
 
     /**
@@ -103,17 +110,17 @@ public class TransformFile {
      * @param file SkippitFile
      * @return ImageDto
      */
-    public static ImageDto toImage(SkippitFile file) {
+    public static ImageDto toImage(SkippitFile file, MediaUrls mediaUrls) {
         if (file == null) return null;
         return ImageDto.builder()
                 .id(file.getId())
                 .alt(file.getAlt())
                 .uploadType(file.getUploadType())
-                .original(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.ORIGINAL))
-                .thumbnail(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.THUMBNAIL))
-                .small(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.SMALL))
-                .medium(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.MEDIUM))
-                .large(TransformFile.getImageUrl(file.getFilename(), SkippitFile.SIZE.LARGE))
+                .original(TransformFile.getImageUrl(file, SkippitFile.SIZE.ORIGINAL, mediaUrls))
+                .thumbnail(TransformFile.getImageUrl(file, SkippitFile.SIZE.THUMBNAIL, mediaUrls))
+                .small(TransformFile.getImageUrl(file, SkippitFile.SIZE.SMALL, mediaUrls))
+                .medium(TransformFile.getImageUrl(file, SkippitFile.SIZE.MEDIUM, mediaUrls))
+                .large(TransformFile.getImageUrl(file, SkippitFile.SIZE.LARGE, mediaUrls))
                 .build();
     }
 
@@ -129,18 +136,8 @@ public class TransformFile {
                 .build();
     }
 
-    public static String getImageUrl(String filename, SkippitFile.SIZE size) {
-        if (filename == null) return null;
-        var pathToken = String.format("/images/%s/%s/%s", filename.charAt(0), filename.charAt(1), filename.charAt(2));
-        var sizeToken = (size != null && size.getWidth() != null)
-                ? String.format("--%s", size.getWidth())
-                : "";
-        var extensionToken = ".jpg";
-        return String.format("%s://%s%s/%s%s%s", Globals.PROTOCOL, Globals.BASE_DOMAIN, pathToken, filename, sizeToken, extensionToken);
-    }
-
-    public static String getDocUrl(String filename) {
-        return String.format("/docs/%s/%s.pdf", String.join("/", filename.split("", 3)), filename);
+    private static String getImageUrl(SkippitFile file, SkippitFile.SIZE size, MediaUrls mediaUrls) {
+        return mediaUrls.url(MediaKeys.key(file.getFilename(), file.getContentType(), size));
     }
 
     public static NssYachtImage toNssYachtImage(NAUSYS_RestYachtPicture image) {

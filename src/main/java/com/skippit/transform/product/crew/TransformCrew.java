@@ -1,5 +1,7 @@
 package com.skippit.transform.product.crew;
 
+import com.skippit.service.file.storage.MediaUrls;
+
 import com.skippit.dto.product.crew.CrewDto;
 import com.skippit.dto.product.crew.CrewListingDto;
 import com.skippit.dto.product.crew.CrewListingTeaserDto;
@@ -65,7 +67,7 @@ public class TransformCrew {
     // ====================
     // START CrewListingDto
 
-    public static CrewListingTeaserDto toListingTeaserDto(Crew ent) {
+    public static CrewListingTeaserDto toListingTeaserDto(Crew ent, MediaUrls mediaUrls) {
         return CrewListingTeaserDto.builder()
                 .id(ent.getId())
                 .status(ent.getStatus())
@@ -76,7 +78,7 @@ public class TransformCrew {
                         .getPhotos()
                         .stream()
                         .findFirst()
-                        .map(TransformFile::toImage)
+                        .map(mediaItem -> TransformFile.toImage(mediaItem, mediaUrls))
                         .orElse(null)
                 )
                 .build();
@@ -101,7 +103,7 @@ public class TransformCrew {
         return dto;
     }
 
-    public static CrewListingDto toListingDto(Crew ent) {
+    public static CrewListingDto toListingDto(Crew ent, MediaUrls mediaUrls) {
         if ( ent == null ) return null;
         var dto = new CrewListingDto();
         dto.setId(ent.getId());
@@ -124,14 +126,14 @@ public class TransformCrew {
                 .getPhotos()
                 .stream()
                 .findFirst()
-                .map(TransformFile::toImage)
+                .map(mediaItem -> TransformFile.toImage(mediaItem, mediaUrls))
                 .orElse(null)
         );
         if ( !ListUtils.isEmpty(ent.getQualifications()) ) {
             dto.setQualifications(
                 ent.getQualifications()
                     .stream()
-                    .map(TransformCrewQualification::toDto)
+                    .map(mediaItem -> TransformCrewQualification.toDto(mediaItem, mediaUrls))
                     .sorted(Comparator.comparing(CrewQualificationDto::getId))
                     .toList()
             );
@@ -159,13 +161,13 @@ public class TransformCrew {
                     .stream()
                     .filter(file -> UploadType.CV.equals(file.getUploadType()))
                     .findFirst()
-                    .map(TransformFile::toDto)
+                    .map(mediaItem -> TransformFile.toDto(mediaItem, mediaUrls))
                     .orElse(null)
             );
             dto.setGalleryPhotos(ent.getFiles()
                     .stream()
                     .filter(file -> UploadType.GALLERY.equals(file.getUploadType()))
-                    .map(TransformFile::toImage)
+                    .map(mediaItem -> TransformFile.toImage(mediaItem, mediaUrls))
                     .toList()
             );
         }
@@ -178,7 +180,7 @@ public class TransformCrew {
             );
         }
         if ( ent.getCompany() != null ) {
-            dto.setCompany(TransformCompanyDetails.toDto(ent.getCompany()));
+            dto.setCompany(TransformCompanyDetails.toDto(ent.getCompany(), mediaUrls));
         }
         if ( ent.getAvailability() != null ) {
             dto.setRequireApproval(ent.getAvailability().getRequireApproval());
@@ -186,13 +188,13 @@ public class TransformCrew {
         return dto;
     }
 
-    public static CrewListingDto toAdminListingDto(Crew ent) {
-        CrewListingDto dto = TransformCrew.toListingDto(ent);
+    public static CrewListingDto toAdminListingDto(Crew ent, MediaUrls mediaUrls) {
+        CrewListingDto dto = TransformCrew.toListingDto(ent, mediaUrls);
         if (!ListUtils.isEmpty(ent.getFiles())) {
             dto.setIdPhotos(ent.getFiles()
                     .stream()
                     .filter(file -> UploadType.IDENTITY_CARD.equals(file.getUploadType()))
-                    .map(TransformFile::toImage)
+                    .map(mediaItem -> TransformFile.toImage(mediaItem, mediaUrls))
                     .toList()
             );
         }
@@ -284,8 +286,8 @@ public class TransformCrew {
      * @param options TransformOptions
      * @return CrewDto
      */
-    public static CrewDto toDto(Crew skipper, TransformOptions options) {
-        return TransformCrew.toDto(skipper, Collections.emptyList(), null, options);
+    public static CrewDto toDto(Crew skipper, TransformOptions options, MediaUrls mediaUrls) {
+        return TransformCrew.toDto(skipper, Collections.emptyList(), null, options, mediaUrls);
     }
 
     /**
@@ -296,8 +298,8 @@ public class TransformCrew {
      * @param options TransformOptions
      * @return CrewDto
      */
-    public static CrewDto toDto(Crew skipper, Integer completedBookings, TransformOptions options) {
-        return TransformCrew.toDto(skipper, Collections.emptyList(), completedBookings, options);
+    public static CrewDto toDto(Crew skipper, Integer completedBookings, TransformOptions options, MediaUrls mediaUrls) {
+        return TransformCrew.toDto(skipper, Collections.emptyList(), completedBookings, options, mediaUrls);
     }
 
     /**
@@ -308,7 +310,7 @@ public class TransformCrew {
      * @param options TransformOptions
      * @return CrewDto
      */
-    public static CrewDto toDto(Crew skipper, List<LocalDate> days, Integer completedTrips, TransformOptions options) {
+    public static CrewDto toDto(Crew skipper, List<LocalDate> days, Integer completedTrips, TransformOptions options, MediaUrls mediaUrls) {
         if (skipper == null) return null;
 
 //        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
@@ -335,7 +337,7 @@ public class TransformCrew {
         var qualifications = options.has("qualifications")
             ? skipper.getQualifications()
                 .stream()
-                .map(TransformCrewQualification::toDto)
+                .map(mediaItem -> TransformCrewQualification.toDto(mediaItem, mediaUrls))
                 .sorted(Comparator.comparing(CrewQualificationDto::getId))
                 .toList()
             : null;
@@ -352,7 +354,7 @@ public class TransformCrew {
                 .stream()
                 .filter(file -> UploadType.CV.equals(file.getUploadType()))
                 .findFirst()
-                .map(TransformFile::toDto)
+                .map(mediaItem -> TransformFile.toDto(mediaItem, mediaUrls))
                 .orElse(null)
             : null;
 
@@ -360,7 +362,7 @@ public class TransformCrew {
             ? skipper.getFiles()
                 .stream()
                 .filter(file -> UploadType.GALLERY.equals(file.getUploadType()))
-                .map(TransformFile::toImage)
+                .map(mediaItem -> TransformFile.toImage(mediaItem, mediaUrls))
                 .toList()
             : null;
 
@@ -374,7 +376,7 @@ public class TransformCrew {
             offer = bookSkipperService.createOffer(dates, days);
         }
 
-        return ((CrewDto) TransformProduct.toDto(skipper, options)).toBuilder()
+        return ((CrewDto) TransformProduct.toDto(skipper, options, mediaUrls)).toBuilder()
                 .name(options.has("name") && skipper.getUser() != null ? skipper.getUser().getName() : null)
                 .bio(options.has("bio") ? skipper.getBio() : null)
                 .types(options.has("types") ? List.copyOf(skipper.getTypes()) : null)
