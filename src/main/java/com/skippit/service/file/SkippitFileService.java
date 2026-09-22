@@ -34,6 +34,26 @@ public class SkippitFileService extends AbstractService<SkippitFile, SkippitFile
         return getRepo().findAllByProductIdAndUploadType(productId, UploadType.IDENTITY_CARD);
     }
 
+    @Override
+    public void delete(Long id) {
+        getRepo().deleteById(id);
+    }
+
+    @Override
+    public void delete(SkippitFile file) {
+        getRepo().delete(file);
+    }
+
+    @Override
+    public void delete(List<Long> ids) {
+        getRepo().deleteAllById(ids);
+    }
+
+    @Override
+    public void deleteRecords(List<SkippitFile> files) {
+        getRepo().deleteAll(files);
+    }
+
 	public void deleteByUser(Long id) {
 		getRepo().deleteByUserDetailsId(id);
 	}

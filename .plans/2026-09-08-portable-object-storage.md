@@ -1,6 +1,6 @@
 # Portable object storage
 
-Status: proposed. Branch: `refactor/portable-object-storage`.
+Status: implementation in progress. Branch: `refactor/portable-object-storage-phase-3`.
 
 [Umbrella plan](2026-09-08-deployment-portability.md)
 
@@ -37,3 +37,21 @@ The frontend keeps Next's image resizer. Each storage hostname is added to `imag
 ## Rollback
 
 Retain source files and a database snapshot until acceptance. Define how writes during cutover are captured before switching back; retaining old files alone does not protect new uploads.
+
+## Implementation (2026-09-22)
+
+Started from parent commit `82e362a` (includes database phase 2). Frontend counterpart:
+`refactor/portable-frontend-media-phase-3`, based on `6267a34`. Both PRs target
+`refactor/deployment-portability` and must be deployed together.
+
+S3 SDK 2.x replaces local upload storage. All variants are generated before the
+upload transaction commits. Document responses carry an absolute URL with their
+real extension. Flyway V3 persists pending deletions, including cascades; cleanup
+runs after commit and an explicit tool retries failures. Failed cleanup can leave
+public objects pending retry; the README documents this operational limit.
+
+`scripts/storage-tool.sh` transfers/backfills frozen snapshots and verifies every
+object against a SHA-256 manifest. README owns the exact configuration, migration,
+old-link cutover, deletion retry, and rollback steps. No provider is selected.
+
+Verification is pending. No production services or data have been touched.

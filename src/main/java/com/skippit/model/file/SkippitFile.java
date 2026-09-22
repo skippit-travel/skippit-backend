@@ -21,6 +21,7 @@ import java.util.Map;
 @Getter
 @Setter
 @Entity
+@EntityListeners(com.skippit.service.file.storage.StorageDeletionListener.class)
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor

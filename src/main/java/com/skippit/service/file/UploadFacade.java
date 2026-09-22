@@ -6,6 +6,14 @@ import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import com.skippit.service.file.storage.MediaProcessor;
+import com.skippit.service.file.storage.ObjectStorage;
+import com.skippit.service.file.storage.MediaKeys;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -17,7 +25,10 @@ import java.io.IOException;
 public class UploadFacade {
 	public static final String SPRING_KEY = "com.skippit.service.file.UploadFacade";
 
-	private final SkippitFileService skippitFileService;
+	private static final Logger log = LoggerFactory.getLogger(UploadFacade.class);
+    private final SkippitFileService skippitFileService;
+    private final MediaProcessor processor;
+    private final ObjectStorage storage;
 
 	/**
 	 * Constructor
@@ -25,7 +36,9 @@ public class UploadFacade {
 	 * @param skippitFileService SkippitFileService
 	 */
 	@Autowired
-	public UploadFacade(SkippitFileService skippitFileService) {
+	public UploadFacade(SkippitFileService skippitFileService, MediaProcessor processor, ObjectStorage storage) {
+        this.processor = processor;
+        this.storage = storage;
 		this.skippitFileService = skippitFileService;
 	}
 
@@ -38,6 +51,7 @@ public class UploadFacade {
 	 * @return List of uploaded FileDtos
 	 * @throws IOException May throw IO exception
 	 */
+	@Transactional(rollbackFor = IOException.class)
 	public SkippitFile upload(Long owner, UploadType uploadType, MultipartFile multipartFile, MediaMetadata meta)
 			throws IOException
 	{
@@ -46,10 +60,23 @@ public class UploadFacade {
 				.get(uploadType)
 				.writeToDatabase(owner, uploadType, multipartFile);
 
-		// Create files in file system
-		UploadFilesystemFactory
-				.get(SkippitFile.ContentType.get(multipartFile.getContentType()))
-				.writeToFileSystem(skippitFile, multipartFile, meta);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_COMMITTED) return;
+                for (String key : MediaKeys.keys(skippitFile.getFilename(), skippitFile.getContentType())) {
+                    try {
+                        storage.delete(key);
+                    } catch (RuntimeException exception) {
+                        log.error("Failed to remove abandoned upload object {}. Reconcile storage before cutover.", key, exception);
+                    }
+                }
+            }
+        });
+        var objects = processor.prepare(skippitFile, multipartFile.getBytes(), meta);
+        for (var object : objects.entrySet()) {
+            storage.put(object.getKey(), object.getValue(), skippitFile.getContentType().getType());
+        }
 
 		return skippitFile;
 	}

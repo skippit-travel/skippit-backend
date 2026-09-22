@@ -33,7 +33,3 @@ skippit:
         callback: http://local.skippit.com
       google:
         consumer-id: 917568365304-lsl48p07l8hn6pkdv2apmmfcke42uv4l.apps.googleusercontent.com
-  paths:
-    upload:
-      docs: /home/thanos/Devel/deploy/skippit/docs
-      images: /home/thanos/Devel/deploy/skippit/images
