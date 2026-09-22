@@ -27,17 +27,23 @@ skippit:
     access-key: skippit-local
     secret-key: skippit-local-secret
     path-style: true
-    public-url: https://local.skippit.com/media
+    public-url: http://localhost:9000/skippit-media
   web:
-    domain: local.skippit.com
+    protocol: http
+    domain: localhost:3000
   security:
     cors:
-      allowed-origins: 'https://local.skippit.com,https://localhost:3000,http://localhost:3000'
-      # Enable CORS when running in GitHub Codespaces
-      allowed-origin-patterns: 'https://*.githubpreview.dev'
+      allowed-origins: 'http://localhost:3000'
+      allowed-origin-patterns:
+    authentication:
+      jwt:
+        refresh-token-cookie:
+          domain: ''
+          secure: false
+          same-site: Lax
     provider:
       facebook:
         app-id: 924575568367239
-        callback: http://local.skippit.com
+        callback: http://localhost:3000
       google:
         consumer-id: 917568365304-lsl48p07l8hn6pkdv2apmmfcke42uv4l.apps.googleusercontent.com

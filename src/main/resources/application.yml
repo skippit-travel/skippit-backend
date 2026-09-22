@@ -87,6 +87,8 @@ skippit:
         jwt-token-validity-in-seconds: 600
         refresh-token-validity-in-seconds: 604800
         refresh-token-cookie:
+          domain: ${skippit.web.domain}
+          same-site:
           secure: true
           http-only: true
     # The app-secret / consumer-secret values are secrets.

@@ -26,6 +26,7 @@ Use this document in skippit-back as the cross-repository index. Each child is a
 | 1 | [Runtime configuration](2026-09-08-portable-runtime-configuration.md) | [Runtime configuration](../../skippit-web/.plans/2026-09-08-portable-frontend-configuration.md) | Agree public configuration contract together |
 | 2 | [Database](2026-09-08-portable-database.md) | None | 1 for integration |
 | 3 | [Object storage](2026-09-08-portable-object-storage.md) | [Media integration](../../skippit-web/.plans/2026-09-08-portable-frontend-media.md) | 1; 2 if schema changes |
+| 3a | [HTTP local development](2026-09-22-http-local-development.md) | [HTTP local frontend](../../skippit-web/.plans/2026-09-22-http-local-frontend.md) | 1–3 |
 | 4 | [Routing/authentication](2026-09-08-independent-service-routing.md) | [API/auth/chat integration](../../skippit-web/.plans/2026-09-08-portable-frontend-services.md) | 1; 3 for complete media checks |
 | 5 | [Background work/email](2026-09-08-portable-background-work.md) | None | 1, 2 |
 | 6 | [Portability verification](2026-09-08-portable-deployment-verification.md) | Participate in end-to-end checks | 1–5 |
