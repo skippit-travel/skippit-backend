@@ -141,7 +141,7 @@ public class TwitterRest {
                     .body("");
         }
 
-        JsonNode twitterUser = callTwitter(twitterLoginService, dto);
+        JsonNode twitterUser = callTwitter(twitterLinkService, dto);
         if ( twitterUser.get("id") == null ) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("social.twitter.user.not.found");
         }

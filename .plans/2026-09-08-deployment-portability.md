@@ -34,7 +34,7 @@ Use this document in skippit-back as the cross-repository index. Each child is a
 
 Recommended execution is sequential for one developer. Settle shared contracts before implementing the corresponding backend/frontend changes. Database and storage discovery can proceed independently; background work can follow database work independently of routing. These are task boundaries, not a request to spawn agents.
 
-Phase 4 defines the HTTP localhost and two HTTPS routing fixtures; phase 6 reuses that evidence and adds real independently hosted deployment targets. The verification plan defines the acceptance procedure and portable image contract. The hosting follow-up owns the single-VM deployment definition and Ansible implementation. Finish the VM acceptance checks after that follow-up; no circular implementation dependency is intended.
+Phase 4 verified routing locally across three setups and three browsers; phase 6 rechecks the key flows on real targets instead of repeating that matrix. The verification plan defines the acceptance procedure and portable image contract. The hosting follow-up owns the single-VM deployment definition and Ansible implementation. Finish the VM acceptance checks after that follow-up; no circular implementation dependency is intended.
 
 ## Phase status
 
@@ -45,6 +45,13 @@ Phase 3 (object storage and frontend media) merged into both
 Local MinIO integration and local verification are complete. Production storage
 hostname selection, provider verification, and cutover remain pending; this merge
 does not deploy to staging or production.
+
+Phase 4 (routing, authentication and chat) merged into both parents on
+2026-09-23: [backend PR #9](https://github.com/skippit-travel/skippit-backend/pull/9)
+and [frontend PR #39](https://github.com/skippit-travel/skippit-web/pull/39), with
+their plan PRs. Verified locally in three setups and three browsers; the
+[release gate](2026-09-08-independent-service-routing.md#release-gate) still
+applies before the parent reaches `develop`/`master`.
 
 ## Branching
 
@@ -66,15 +73,7 @@ Confirmed for object storage on 2026-09-22. Details are in the [object storage](
 - Deleting a file row also deletes the stored objects.
 - Next's image resizer stays. Storage hostnames are baked into `images.remotePatterns` at frontend build time.
 
-Confirmed for phase 4 during preparation on 2026-09-23: support same-origin
-routing and separate HTTPS frontend/backend addresses under one controlled
-domain, such as `skippit.gr` and `api.skippit.gr`. Services may use different
-hosting providers that support those custom hostnames. Arbitrary unrelated
-frontend/backend provider domains are outside this phase. The backend routing
-and frontend services plans now specify the cookie/request-protection contract,
-callback wiring, actual UI chat reconnection, canonical alias redirects, restricted public ingress, and verification procedure shared with phase 6 and the hosting follow-up.
-Application implementation still requires explicit approval; no production or
-provider acceptance is implied by completed preparation.
+Confirmed for phase 4 on 2026-09-23: support same-origin routing and a separate HTTPS API host under the same domain (`skippit.gr` + `api.skippit.gr`), possibly at different hosting providers. After review, `prod`/`stag` keep their alias origins and current cookie, and no cookie cutover is planned. Details and the release gate are in the [routing plan](2026-09-08-independent-service-routing.md#release-gate).
 
 Proposed defaults to confirm when approving the affected child:
 
@@ -85,9 +84,7 @@ Do not silently resolve a decision that changes existing behavior. Amend the aff
 
 ## First deployment gate for phase 4
 
-The shared cookie default becomes host-only with SameSite=Lax. Existing prod/stag profiles explicitly retain Domain=`skippit.gr` / `stg.skippit.gr`, omitted SameSite, Secure/HttpOnly true, path `/`, and the seven-day refresh lifetime on the first parent deployment. Audit operator env-file precedence so this is not silently overridden. Migration of those environments to host-only cookies or a separate API address is a later separately approved cutover, including legacy-cookie cleanup.
-
-Before an authorized parent merge triggers deployment, matching frontend/backend images and env files, complete authentication/chat routing, canonical alias redirects and certificates, exact canonical origin lists, upload limits and private management ingress must be prepared and verified in an approved environment. The hosting follow-up owns permanent VM configuration; phase 4 owns a disposable test edge so application verification does not wait for provisioning. Completing phase-4 code does not waive this release gate or authorize live changes.
+See the [release gate](2026-09-08-independent-service-routing.md#release-gate) in the routing plan. Completing phase-4 code does not authorize live changes.
 
 ## Completion gate
 

@@ -1,6 +1,6 @@
 # Independent service routing and authentication
 
-Status: implementation-ready proposal after preparation on 2026-09-23; application implementation still requires explicit approval. Implementation branch: `refactor/independent-service-routing`.
+Status: done on 2026-09-23 ([backend PR #9](https://github.com/skippit-travel/skippit-backend/pull/9), [frontend PR #39](https://github.com/skippit-travel/skippit-web/pull/39)), squash-merged into `refactor/deployment-portability`. Real provider flows and iOS Safari are verified in phase 6. Implementation branch: `refactor/independent-service-routing`.
 
 [Umbrella plan](2026-09-08-deployment-portability.md) · [Frontend counterpart](../../skippit-web/.plans/2026-09-08-portable-frontend-services.md)
 
@@ -44,11 +44,9 @@ The two frontend settings are origins, not endpoint URLs: no path prefix, query,
 
 ## Canonical hostnames and public ingress
 
-The production frontend is `https://skippit.gr`; staging is `https://stg.skippit.gr`. The edge must return 301 for GET/HEAD page navigation from every configured alias to that environment's canonical HTTPS origin, preserving path and query, before serving HTML or starting authentication. Provision certificates for HTTPS aliases too: TLS completes before a redirect. Reject mutating requests to aliases rather than replaying them across hosts. Do not reflect an incoming Host into the redirect target. Unknown hosts must not serve the application.
+The production frontend is `https://skippit.gr`; staging is `https://stg.skippit.gr`. The edge should return 301 for GET/HEAD page navigation from every alias to the canonical HTTPS origin, preserving path and query, and must not reflect an incoming Host into the redirect target. Unknown hosts must not serve the application. The known aliases are `www.skippit.gr`, `skippitravel.com`, `www.skippitravel.com`, `skippitravel.gr` and `www.skippitravel.gr`; staging has `stg.skippitravel.com` and `stg.skippitravel.gr`.
 
-The known production alias inventory is `www.skippit.gr`, `skippitravel.com`, `www.skippitravel.com`, `skippitravel.gr`, and `www.skippitravel.gr`; staging lists `stg.skippitravel.com` and `stg.skippitravel.gr`. Confirm any additional names during the separately approved deployment inventory. The checked-in Nginx HTTP block redirects the main/www names, but its HTTPS block covers only `domain`; that does not prove any deployed HTTPS alias works. Do not inspect or change the live server in this phase.
-
-Production HTTP and chat origin allowlists contain only `https://skippit.gr`; staging contains only `https://stg.skippit.gr`. Remove every historical alias from those profile lists as part of implementation, including same-site `www`: sessionStorage is still separate per origin. Local dev retains exactly `http://localhost:3000`. An isolated environment lists its own single canonical frontend origin. Origin patterns are not supported by the new guard. Document migration from private `application-local.yml`'s historical `https://*.githubpreview.dev`: the developer must remove the wildcard and explicitly configure the actual preview frontend origin in both HTTP and chat allowlists, with same-origin backend proxying and callbacks on that exact frontend. Arbitrary cross-site preview API arrangements remain unsupported. Never edit the developer's private configuration file automatically.
+The `prod` and `stag` origin lists keep these aliases (decided 2026-09-23 after review), so the first deployment does not depend on live alias redirects and certificates. They are still exact origins. A social login started on an alias cannot return to it, because callbacks and per-tab attempts live on the canonical origin; that limitation exists today too and disappears once the edge redirects aliases. New deployments list only their canonical origin. Local dev keeps exactly `http://localhost:3000`. Origin patterns stop startup, because the request guard needs exact origins; the README documents removing the old `https://*.githubpreview.dev` pattern from a private `application-local.yml`.
 
 On every public API ingress, allow only the exact roots `/api`, `/authentication`, `/oauth`, `/chat` and their slash-delimited descendants; do not use loose prefix matches such as `/apix`. Deny all other Spring paths, including `/actuator`, `/management`, `/v3/api-docs`, `/swagger-ui` and `/error`, regardless of whether the caller has a bearer token. The same-origin edge only routes these backend paths to Spring and routes application pages to Next. Keep health/management access private to the host or container network. Spring must have no separately reachable public port/provider URL that bypasses this restriction; a provider that cannot enforce the ingress boundary is not an accepted phase-4 destination. No application management endpoint redesign is needed.
 
@@ -73,7 +71,7 @@ Creation and clearing must use matching attributes. A host-only cookie belongs t
 
 Both HTTPS addresses are within the same site for SameSite cookies, while being different origins for CORS. Credentialed browser requests are still necessary. This follows [MDN's cookie rules](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie); SameSite alone does not establish that a sibling origin is trusted.
 
-Use an explicit request guard for non-safe methods on `/authentication/**` (anything except GET, HEAD, OPTIONS). Require `X-Skippit-Request: 1` and an exact trusted source origin. Use Origin when present; otherwise parse the origin from Referer. Reject absent, malformed, `null`, multiple, or untrusted source values with 403 before any cookie/token mutation. Never fall back from a present invalid Origin to Referer. Reuse the configured exact CORS origin list, not wildcard patterns or a suffix match. Apply this to login, registration, provider URL requests, social login/linking, confirm/reset, refresh, and revoke. Exempt OPTIONS from the guard so CORS preflight can run without cookies. Command-line authentication clients must supply the marker and an allowed Origin explicitly.
+Use an explicit request guard for non-safe methods on `/authentication/**` (anything except GET, HEAD, OPTIONS). Require `X-Skippit-Request: 1` and an Origin header from the exact CORS origin list; browsers send Origin on every such request. Reject everything else with 403 before any cookie/token mutation. Apply this to login, registration, provider URL requests, social login/linking, confirm/reset, refresh, and revoke. OPTIONS is exempt so CORS preflight can run. Command-line authentication clients must supply the marker and an allowed Origin explicitly.
 
 This is the [OWASP custom-header plus origin-check approach](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#employing-custom-request-headers-for-ajaxapi). The marker is not a secret; ordinary HTML forms cannot add it. Spring's session-based CSRF token mechanism remains disabled deliberately; the new guard protects these browser authentication endpoints without introducing a server session or CSRF-token bootstrap. `/api/**` retains bearer authorization; a refresh cookie alone must not authenticate API mutations. SockJS transport requests are not subject to this authentication-route guard.
 
@@ -99,9 +97,9 @@ Reference Nginx and legacy filesystem media-fallback removal remain owned by the
 
 ## Chat contract
 
-Keep one Spring web instance and bearer authentication in STOMP CONNECT (the first chat protocol message). Validate missing, malformed, expired and invalid tokens explicitly; do not rely on Java assertions. HTTP cookies do not authorize chat. Keep exact allowed frontend origins on WebSocket and SockJS, with Spring's SockJS service owning fallback CORS rather than overlapping servlet CORS configuration. The accepted fallback is XHR polling; legacy iframe/JSONP transports are not required. See [Spring token authentication](https://docs.spring.io/spring-framework/reference/web/websocket/stomp/authentication-token-based.html).
+Keep one Spring web instance and bearer authentication in STOMP CONNECT (the first chat protocol message) and its `STOMP` alias. Validate missing, malformed, expired and invalid tokens explicitly; do not rely on Java assertions. SEND requires an authenticated session; SUBSCRIBE is allowed only to `/topic/conversations/{id}/messages` and `/messages/updates` of a conversation the user takes part in. HTTP cookies do not authorize chat. Keep exact allowed frontend origins on WebSocket and SockJS, with Spring's SockJS service owning fallback CORS rather than overlapping servlet CORS configuration. The accepted fallback is XHR polling; legacy iframe/JSONP transports are not required. See [Spring token authentication](https://docs.spring.io/spring-framework/reference/web/websocket/stomp/authentication-token-based.html).
 
-The frontend must wait for initial login restoration to finish before deciding whether authentication is available, create a new SockJS connection for each reconnect, refresh the bearer token before every attempt, and restore subscriptions once. Observe shared authentication state to stop connections/retries on local logout, cross-tab logout, authentication loss and unmount. A pending refresh must never reactivate a logged-out client. Test the actual UI hook through backend restart. Preserve existing message destinations and conversation authorization behavior; this is not a chat authorization redesign.
+The frontend must wait for initial login restoration to finish before deciding whether authentication is available, create a new SockJS connection for each reconnect, refresh the bearer token before every attempt, and restore subscriptions once. Observe shared authentication state to stop connections/retries on local logout, cross-tab logout, authentication loss and unmount. A pending refresh must never reactivate a logged-out client. Test the actual UI hook through backend restart. Preserve existing message destinations.
 
 ## Implementation steps
 
@@ -113,24 +111,113 @@ The frontend must wait for initial login restoration to finish before deciding w
 
 ## Acceptance and evidence
 
-Use isolated data and three configurations: existing HTTP localhost through Next; HTTPS `app.phase4.test` with a same-origin edge; and HTTPS `app.phase4.test` plus `api.phase4.test` with direct browser API/chat requests. Use trusted test certificates and local-only name resolution in the disposable browser. Do not alter personal trust stores, production DNS, or normal HTTP developer setup. Obtain authorization before starting app servers; reuse existing suitable servers. Build the paired images once and run those same digests for the two HTTPS arrangements. Image publication is outside scope.
+Use isolated data and three configurations: existing HTTP localhost through Next; HTTPS `app.phase4.example.com` with a same-origin edge; and HTTPS `app.phase4.example.com` plus `api.phase4.example.com` with direct browser API/chat requests. Test hostnames must sit under a public suffix: WebKit drops the API cookie for `.test`/`.localhost` names. Use trusted test certificates and local-only name resolution in the disposable browser. Do not alter personal trust stores, production DNS, or normal HTTP developer setup. Obtain authorization before starting app servers; reuse existing suitable servers. Build the paired images once and run those same digests for the two HTTPS arrangements. Image publication is outside scope.
 
 - Focused tests cover shared/dev/prod/stag effective cookie configuration and profile/env precedence, cookie creation/clearing, the guard's accepted/rejected source/header combinations, preflight, actual route coverage, callback correlation, link-service selection, and invalid chat CONNECT tokens. Check API mutations reject cookie-only authentication.
 - In real browsers exercise registration, login, reload restoration, expired-token refresh including concurrent requests, logout followed by reload, email verification/reset, upload and all image variants, and direct document delivery. Check cookies and network destinations, not just HTTP response status. Compare the existing UI appearance. Use Chromium, Firefox and Playwright WebKit for cookie/CORS and chat checks. Record browser versions; WebKit engine coverage is not a claim of testing shipped iOS Safari. Add real iOS Safari verification when an approved device is available, otherwise record it as unverified. [Playwright documents that distinction](https://playwright.dev/docs/browsers).
-- Verify every alias page navigation redirects before any HTML/auth request, preserving path/query; social login starts and returns on the canonical origin. Alias origins fail CORS/guard checks. Public management/documentation requests fail even with a valid bearer token and no direct backend address bypasses ingress. Exercise both Timezone callers, a multipart request below the 10 MiB total limit, and rejection above it.
+- Verify the test edge's alias redirects preserve path/query. Public management/documentation requests fail even with a valid bearer token and no direct backend address bypasses ingress. Exercise both Timezone callers, a multipart request below the 10 MiB total limit, and rejection above it.
 - Test a hostile unrelated origin and an unlisted sibling origin, forged form posts, missing/invalid source headers and missing marker. Assert rejected auth requests cause no token rotation/revocation or Set-Cookie. Spoofed Host/Forwarded headers must not change configured callbacks or trust decisions.
 - Exercise the real two-user chat UI over WebSocket and forced XHR polling, restart Spring, allow the access token to expire before reconnect, and verify resumed message delivery without duplicate subscriptions. Delay initial refresh while mounting chat, then verify one connection after restoration. Local and cross-tab logout/unmount must stop reconnects even if a refresh is in flight. Reject untrusted handshake origins and invalid CONNECT tokens.
 - Real Google/Twitter/Facebook login and linking require approved isolated registrations and credentials. Run them when available; record each unavailable flow as unverified. Provider doubles and URL inspection are not substitutes for real provider acceptance. No production-readiness claim while required provider checks are outstanding.
 - Run focused Maven tests, frontend type/lint checks on changed files, configuration checks, and `git diff --check`. Record exact commands and results at implementation time; no application checks were run during this preparation.
 
-## Rollout and rollback boundaries
+## Release gate
 
-The first parent deployment to existing staging/production keeps the explicit legacy cookie behavior in the table. It does not enable direct API hosting or host-only cookies there. Before the authorized merge into `develop`/`master` (which triggers deployment), the operator must prepare matching env files, the full authentication/chat routes, alias redirects/certificates, canonical allowlists, body limits and ingress isolation, and verify them in an approved environment. The hosting follow-up defines the permanent VM setup; completing application code alone does not satisfy this gate. Old aliases must stop serving the app before the stricter allowlist and per-origin callback storage go live. These are release prerequisites, not authorization to change current services now.
+This section is the single source for the release rules; the umbrella, frontend, verification and hosting plans link here.
 
-Switching an existing environment to the portable host-only configuration or a separate API address is a later separately approved cutover. Do not claim that a Domain-to-host-only switch always creates duplicates: coexistence depends on the cookie hosts and attributes; specifically rehearse old parent-domain cookies alongside a new API-host cookie. Preserve legacy profile settings until that migration is approved.
-
-Deploy matched frontend/backend versions; reload old tabs so the new request marker and addresses take effect. Do not claim uninterrupted login across cookie-host changes. Before a separately approved cutover, inventory existing Domain cookies and rehearse clearing them using the old cookie attributes and serving hosts, including duplicate same-name parent-domain/host-only cookies. Cookie migration is a cutover prerequisite, not a reason to accept an arbitrary duplicate token. Restore matched previous images/configuration for rollback; retain old callback registrations through the approved overlap period. No live cookie cleanup or session invalidation is authorized here.
+- The first deployment of the parent branch keeps the current `prod`/`stag` cookie (table above) and their alias origin lists. Their env files must not set `SKIPPIT_SECURITY_AUTHENTICATION_JWT_REFRESHTOKENCOOKIE_*`.
+- Frontend and backend deploy together: the backend refuses authentication requests without the marker. Old tabs need a reload; in-progress social logins restart.
+- The edge routes `/api`, `/authentication`, `/oauth` and `/chat` (with WebSocket upgrade) to Spring, keeps the 10 MiB body limit, and keeps management paths private, as described above.
+- No cookie cutover is planned. `Domain=skippit.gr` already reaches `api.skippit.gr`, so production can use a separate API host without changing the cookie.
+- Rollback restores the previous matching images and configuration.
 
 ## Preparation verification
 
 On 2026-09-23, read the above source paths, installed STOMP compatibility client, phase-3a records and reconnect harness, and primary documentation linked here. Reviewed the route inventory and both plans together; rendered both plans and checked Markdown links and the Git diff. The independent reviews were incorporated on 2026-09-23 after checking profile defaults, Timezone callers, authentication initialization/logout, the Next sample route and checked-in Nginx. [WebKit describes conditional seven-day cookie caps](https://webkit.org/tracking-prevention/); this is not a blanket rule for every different IP, and local tests do not certify hosted tracking-prevention behavior. Keep the existing seven-day refresh lifetime and verify actual destinations during phase 6. This is design/source verification only. No runtime behavior, real provider flow, or hosting compatibility has been newly exercised.
+
+## Implementation and verification (2026-09-23)
+
+Implemented as specified, with these decisions made during implementation:
+
+- `skippit.security.cors.allowed-origin-patterns` now stops startup: the guard needs exact origins. Developers must remove the value from private `application-local.yml` (README, Configurations step 3).
+- Google `/url` requires a 43-character base64url `state`.
+- The shared default and both current profiles use explicit CORS methods and headers (`Authorization, Content-Type, Timezone, X-Skippit-Request`).
+
+Found and fixed during verification (frontend): a refresh that fails because Spring is unreachable (network error or proxy 5xx) no longer logs the user out, so chat survives a backend restart; logout drops a pending refresh so private pages redirect instead of waiting on it.
+
+Paired versions: backend `72667d2`, frontend `334afb9`. Images built once from `git archive` of those commits: backend `sha256:9164238c2fa5…`, frontend `sha256:c4fb865f87c7…`. Both HTTPS arrangements ran these same digests; only runtime env changed.
+
+**Unit/slice tests.** `./mvnw -o clean test -Dtest='AuthenticationRequestGuardTest,AuthenticationRoutingTest,RefreshCookieProfileTest,SocialCallbackTest,ChatConnectTest,LocalOriginTest,AccessTokenUtilsTest,MediaProcessorTest,EmailFacadeTest'`: 92 passed.
+
+**Environment.** Disposable Compose project `skippit-phase4` (PostgreSQL 18 on 127.0.0.1:55434, MinIO on 9000), a local SMTP capture, Spring bound to 127.0.0.1:8080, and the test edge `.plans/scratch/phase4/edge.conf` (Nginx 1.27, host network, port 443, a throwaway CA). Access tokens lasted 20 s to exercise expiry. Browser scripts are in skippit-web `.plans/scratch/phase4/` (local only). HTTPS runs used Playwright 1.57's container image with container-only host entries. No personal trust store, hosts file, private configuration, DNS or remote service was changed. Everything was stopped afterwards; the Compose volumes remain (`docker compose -p skippit-phase4 -f .plans/scratch/phase4/compose.yml down -v` removes them).
+
+| Configuration | Frontend | Browser calls | Result |
+| --- | --- | --- | --- |
+| HTTP localhost | `yarn dev` on :3000, `dev` profile | same origin via Next rewrites | Chromium 143, Firefox 144, WebKit 26: all passed |
+| HTTPS same origin | web image behind the edge (`app.phase4.localhost`, host browsers) | same origin via the edge | all three browsers passed |
+| HTTPS split | web image, `SKIPPIT_PUBLIC_API_URL=https://api.phase4.example.com` | `api.phase4.example.com` directly | all three browsers passed |
+
+Checked in every row:
+
+- **Accounts:** registration through the UI, verification email link, password-reset email link and change.
+- **Session:** reload restoration; the expired token triggers one refresh shared by concurrent requests, which then carry the bearer token; logout revokes the cookie; reload after logout stays logged out; cross-tab logout.
+- **Cookie:** host-only on the host that answered, `Secure` on HTTPS only, `SameSite=Lax`, `HttpOnly`.
+- **Request protection:** the marker header is present; every backend request goes to the configured origin; a hostile page's credentialed fetches and forged form post are blocked or rejected (403) without affecting the session.
+- **Media and headers:** multipart upload and all five image variants; the `Timezone` header on the trips page.
+- **Redirects and storage:** external and protocol-relative `redirect` values are rejected, local ones kept; legacy localStorage keys are removed.
+- **Aliases (HTTPS rows):** alias GET gets 301 with path and query; alias POST gets 405.
+
+Chat, with two real users through the `useChat` UI hook, checked in every row:
+
+- Delivery both ways over WebSocket and over forced SockJS XHR polling, with one connection and two subscriptions.
+- Spring restart with the token expired before reconnect: reconnects with a refreshed token, delivers once, subscribes once per connection.
+- A delayed initial refresh: the chat connection opens only after restoration, exactly once.
+- Local logout: the socket closes with no retries.
+- A refresh released after a cross-tab logout (the server answered 200): the result is discarded and there is no reconnect.
+- An untrusted handshake origin gets 403; CONNECT without a token or with an invalid one is refused.
+
+Firefox in the split row passed fully once. Two further runs failed in the forced-polling round: SockJS's ~600 ms transport timeout expired while Playwright request interception (used to block the other transports) delayed the polling open frame, which was correct with correct CORS headers. With only WebSocket blocked, Firefox fell back to XHR streaming and passed every scenario. Real users are not affected by the interception.
+
+Ingress, with a valid bearer token, on both HTTPS rows:
+
+- `/actuator`, `/actuator/health`, `/management`, `/v3/api-docs`, `/swagger-ui/index.html`, `/error`, `/apix` and `/chatroom` return 404 without a Spring body, on both hosts.
+- A 9.7 MB multipart upload is accepted (201); 10.8 MB is refused by the edge (413).
+- Spring listens on loopback only.
+- Spoofed `X-Forwarded-*`/`Forwarded` headers leave the Google `redirect_uri` on the configured frontend.
+- The availability-dates request with `Timezone`, sent cross-origin from the frontend page, returns 200 in all three browsers.
+
+Social callbacks with provider doubles (split row, all three browsers):
+
+- The real backend puts the browser's `state` and the canonical callback into the Google URL.
+- Mismatched state, replay, cancellation and an expired attempt are rejected without an exchange.
+- A matching state is exchanged once at the login endpoint.
+- A link callback without a login makes no exchange.
+- A Twitter token mismatch is rejected; a restored login links through the link endpoint with the bearer token.
+
+UI: login, registration, forgot-password and home pages at 1440×1000 were pixel-identical to parent `3fe6599`.
+
+**Findings.**
+
+- WebKit treats hosts under a suffix that is not on the public suffix list (`*.localhost`, `*.test`) as separate sites. It drops the API host's cookie there, while Chromium and Firefox keep it. With `.com`/`.gr` names it keeps it. The plan's `app.phase4.test` names were therefore replaced by `app.phase4.example.com`. Production `skippit.gr`/`api.skippit.gr` is not affected; test deployments of the split arrangement need hostnames under a public suffix.
+- Pre-existing and out of scope: the forgot-password form posts the email form-encoded, which Spring's `@RequestBody String` cannot read (404). The reset email was requested with `text/plain` for the check; the emailed link and change page were driven in the UI.
+
+**Unverified.** Real Google/Twitter/Facebook login and linking (no test registrations), real iOS Safari, a real provider-hosted deployment, and the release gate (operator env files, live aliases and certificates).
+
+### Review follow-up (2026-09-23)
+
+Three independent reviews led to these changes:
+
+- **Chat authorization (security fix).** Before the fix, a live attack against conversation 900 showed three ways to read someone else's chat: a `STOMP` frame with no token, one with an invalid token, and a logged-in outsider subscribing. Now `STOMP` frames are authenticated like CONNECT, SEND needs an authenticated session, and SUBSCRIBE is limited to the user's own conversation topics. The same attack script afterwards: all four attempts refused, participants still receive messages.
+- **Simpler guard.** The Referer fallback and repeated-header handling were removed; the guard checks the marker and an exact Origin.
+- **Removed** the backend Twitter token comparison: both values come from the same request, so it protected nothing. The frontend attempt check remains.
+- **Aliases kept** in the `prod`/`stag` origin lists; see [Release gate](#release-gate). No cookie cutover is planned.
+- **Tests trimmed** (the environment-precedence test and repeated route rows removed) and **frontend unit tests committed** (`yarn test`).
+- **Frontend fixes:** return paths that normalize to `//host` are rejected; a login that completes while the startup refresh is still pending is no longer logged out by that refresh failing.
+
+Checks after the changes: focused Maven tests (72) pass; `yarn test` 5/5, `tsc` and ESLint pass. In HTTP localhost with backend `cd43b32` and frontend `3c11ac3`, these passed in Chromium, Firefox and WebKit:
+
+- auth flows, including the Origin-only guard on same-origin requests and a `/..//evil.test` redirect;
+- two-user chat, including restart, polling and logout (WebKit hit the known polling-timeout harness flake once, then passed twice);
+- social-callback wiring with doubles.
+
+The HTTPS arrangements were not rerun: the changes do not depend on the routing arrangement, and cross-origin requests always carry Origin.

@@ -51,6 +51,8 @@ spring:
 
 server:
   port: 8080
+  # Links and trust decisions come from configuration, never from Host/Forwarded headers.
+  forward-headers-strategy: none
 
 logging:
   level:
@@ -62,8 +64,9 @@ skippit:
   initialize:
     database: false
     dummy: false
-  # Public address of the frontend. Emails, the refresh-token cookie and the
-  # default origins and social callbacks below are built from it.
+  # Public address of the frontend (the one canonical origin of this environment).
+  # Emails, the default allowed origins and the social callbacks below are built from it.
+  # It never sets the cookie domain: new deployments use host-only cookies.
   web:
     protocol: https
     domain: localhost
@@ -73,10 +76,11 @@ skippit:
       newsletter-unsubscribe: /newsletter/unsubscribe
   security:
     cors:
+      # Exact origins only, comma separated. Patterns are rejected at startup because the
+      # authentication request guard reuses this list.
       allowed-origins: ${skippit.web.protocol}://${skippit.web.domain}
-      allowed-origin-patterns:
-      allowed-methods: '*'
-      allowed-headers: '*'
+      allowed-methods: 'GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS'
+      allowed-headers: 'Authorization,Content-Type,Timezone,X-Skippit-Request'
       exposed-headers: 'Authorization,Link,X-Total-Count,X-SkippitApp-alert,X-SkippitApp-error,X-SkippitApp-params'
       allow-credentials: true
       max-age: 1800
@@ -86,9 +90,11 @@ skippit:
         base64-secret:
         jwt-token-validity-in-seconds: 600
         refresh-token-validity-in-seconds: 604800
+        # Portable default: host-only (no Domain), SameSite=Lax. The stag/prod profiles pin
+        # their legacy Domain and unset SameSite until a separately approved cutover.
         refresh-token-cookie:
-          domain: ${skippit.web.domain}
-          same-site:
+          domain: ''
+          same-site: Lax
           secure: true
           http-only: true
     # The app-secret / consumer-secret values are secrets.
