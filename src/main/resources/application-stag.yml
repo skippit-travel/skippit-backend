@@ -13,8 +13,8 @@ skippit:
     domain: stg.skippit.gr
   security:
     cors:
-      # The canonical frontend only. Aliases redirect at the edge before the app loads.
-      allowed-origins: 'https://stg.skippit.gr'
+      # Canonical origin first. The historical aliases stay allowed until the edge redirects them.
+      allowed-origins: 'https://stg.skippit.gr,https://stg.skippitravel.com,https://stg.skippitravel.gr'
     authentication:
       jwt:
         # Legacy cookie kept for the first portable deployment. Operator env files must not

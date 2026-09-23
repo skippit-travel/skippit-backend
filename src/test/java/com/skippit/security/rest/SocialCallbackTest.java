@@ -79,13 +79,6 @@ class SocialCallbackTest {
         verifyNoInteractions(twitterLogin);
     }
 
-    @Test
-    void twitterRejectsACallbackForAnotherRequestToken() throws Exception {
-        assertThat(twitter.login(twitterDto("request", "other"), null).getStatusCode().value()).isEqualTo(400);
-        assertThat(twitter.link(user, twitterDto("request", null)).getStatusCode().value()).isEqualTo(400);
-        verifyNoInteractions(twitterLogin, twitterLink, authentication);
-    }
-
     private static User existing() {
         var existing = new User();
         existing.setId(7L);

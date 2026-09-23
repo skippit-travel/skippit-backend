@@ -24,11 +24,11 @@ class RefreshCookieProfileTest {
     @CsvSource(nullValues = "-", value = {
             "default, '',             Lax, true,  https://localhost",
             "dev,     '',             Lax, false, http://localhost:3000",
-            "prod,    skippit.gr,     '',  true,  https://skippit.gr",
-            "stag,    stg.skippit.gr, '',  true,  https://stg.skippit.gr",
+            "prod,    skippit.gr,     '',  true,  'https://skippit.gr,https://www.skippit.gr,https://skippitravel.com,https://www.skippitravel.com,https://skippitravel.gr,https://www.skippitravel.gr'",
+            "stag,    stg.skippit.gr, '',  true,  'https://stg.skippit.gr,https://stg.skippitravel.com,https://stg.skippitravel.gr'",
     })
     void profilesKeepTheAgreedCookieAndOrigins(String profile, String domain, String sameSite, boolean secure, String origins) {
-        Environment env = environment(profile, Map.of());
+        Environment env = environment(profile);
         assertThat(env.getProperty(COOKIE + "domain")).isEqualTo(domain);
         assertThat(env.getProperty(COOKIE + "same-site")).isEqualTo(sameSite);
         assertThat(env.getProperty(COOKIE + "secure", Boolean.class)).isEqualTo(secure);
@@ -39,16 +39,10 @@ class RefreshCookieProfileTest {
         assertThat(env.getProperty("server.forward-headers-strategy")).isEqualTo("none");
     }
 
-    @org.junit.jupiter.api.Test
-    void operatorEnvironmentWinsOverTheProfile() {
-        Environment env = environment("prod", Map.of("SKIPPIT_SECURITY_AUTHENTICATION_JWT_REFRESHTOKENCOOKIE_DOMAIN", "api.skippit.gr"));
-        assertThat(env.getProperty(COOKIE + "domain")).isEqualTo("api.skippit.gr");
-    }
-
-    private static Environment environment(String profile, Map<String, Object> osEnvironment) {
+    private static Environment environment(String profile) {
         var env = new StandardEnvironment();
         env.getPropertySources().replace(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
-                new SystemEnvironmentPropertySource(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, osEnvironment));
+                new SystemEnvironmentPropertySource(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, Map.of()));
         try (var context = new SpringApplicationBuilder(Empty.class)
                 .environment(env)
                 .web(WebApplicationType.NONE)

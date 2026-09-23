@@ -229,8 +229,9 @@ either through that origin or at its own HTTPS address under the same domain
 the frontend README.
 
 **Allowed origins.** `skippit.security.cors.allowed-origins` lists exact
-frontend origins, comma separated; chat uses the same list by default. Only the
-canonical origin belongs there, not aliases such as `www`.
+frontend origins, comma separated; chat uses the same list by default. New
+deployments list only their canonical origin. `prod` and `stag` also keep their
+historical aliases (`www`, `skippitravel.*`) until the edge redirects them.
 
 **Refresh cookie.** The `refresh_token` cookie is HttpOnly with path `/`.
 
@@ -241,13 +242,13 @@ canonical origin belongs there, not aliases such as `www`.
 | `prod` | `skippit.gr` | omitted | true |
 | `stag` | `stg.skippit.gr` | omitted | true |
 
-`prod` and `stag` keep the legacy cookie until a separately approved cutover.
-Their env files must not set `SKIPPIT_SECURITY_AUTHENTICATION_JWT_REFRESHTOKENCOOKIE_*`.
+`prod` and `stag` keep their current cookie; `Domain=skippit.gr` also reaches
+`api.skippit.gr`, so it works with a separate API host too. Their env files must
+not set `SKIPPIT_SECURITY_AUTHENTICATION_JWT_REFRESHTOKENCOOKIE_*`.
 
 **Request protection.** Every `/authentication/**` request other than GET,
-HEAD and OPTIONS needs `X-Skippit-Request: 1` and an allowed Origin (or,
-without Origin, an allowed Referer). Anything else gets 403 before a cookie or
-token changes. Command-line clients send both explicitly:
+HEAD and OPTIONS needs `X-Skippit-Request: 1` and an allowed Origin. Anything
+else gets 403 before a cookie or token changes. Command-line clients send both explicitly:
 
 ```bash
 curl -i -X POST http://localhost:3000/authentication/token \
@@ -257,7 +258,8 @@ curl -i -X POST http://localhost:3000/authentication/token \
 ```
 
 `/api/**` accepts only the bearer token; the refresh cookie alone never
-authenticates. Chat requires the bearer token in the STOMP CONNECT frame.
+authenticates. Chat requires the bearer token in the STOMP CONNECT frame, and
+users can subscribe only to their own conversations.
 
 **Edge (reverse proxy) contract.** On a public backend address, forward only
 `/api`, `/authentication`, `/oauth` and `/chat` and their `/...` sub-paths;
@@ -266,8 +268,8 @@ deny everything else, including `/actuator`, `/management`, `/v3/api-docs`,
 queries, bodies, Origin, Referer, Cookie, Set-Cookie, Authorization, Timezone
 and X-Skippit-Request. Support WebSocket upgrade and unbuffered SockJS polling
 on `/chat`. Keep the total request body limit at 10 MiB (`client_max_body_size
-10M`). Redirect every frontend alias with 301 to the canonical origin,
-preserving path and query, and reject non-GET/HEAD requests to aliases.
+10M`). Aliases should redirect with 301 to the canonical origin, preserving
+path and query; social login started on an alias cannot return to it.
 Spring ignores `Host`/`Forwarded` headers (`server.forward-headers-strategy=none`);
 links and callbacks always come from configuration.
 
