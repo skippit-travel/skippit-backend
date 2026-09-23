@@ -1,6 +1,6 @@
 # Independent service routing and authentication
 
-Status: implemented and verified locally on 2026-09-23 ([backend PR #9](https://github.com/skippit-travel/skippit-backend/pull/9), [frontend PR #39](https://github.com/skippit-travel/skippit-web/pull/39)); real provider flows and iOS Safari remain unverified. Implementation branch: `refactor/independent-service-routing`.
+Status: done on 2026-09-23 ([backend PR #9](https://github.com/skippit-travel/skippit-backend/pull/9), [frontend PR #39](https://github.com/skippit-travel/skippit-web/pull/39)), squash-merged into `refactor/deployment-portability`. Real provider flows and iOS Safari are verified in phase 6. Implementation branch: `refactor/independent-service-routing`.
 
 [Umbrella plan](2026-09-08-deployment-portability.md) · [Frontend counterpart](../../skippit-web/.plans/2026-09-08-portable-frontend-services.md)
 

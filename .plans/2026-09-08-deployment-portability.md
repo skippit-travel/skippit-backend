@@ -46,6 +46,13 @@ Local MinIO integration and local verification are complete. Production storage
 hostname selection, provider verification, and cutover remain pending; this merge
 does not deploy to staging or production.
 
+Phase 4 (routing, authentication and chat) merged into both parents on
+2026-09-23: [backend PR #9](https://github.com/skippit-travel/skippit-backend/pull/9)
+and [frontend PR #39](https://github.com/skippit-travel/skippit-web/pull/39), with
+their plan PRs. Verified locally in three setups and three browsers; the
+[release gate](2026-09-08-independent-service-routing.md#release-gate) still
+applies before the parent reaches `develop`/`master`.
+
 ## Branching
 
 This work does not follow the usual one-branch-per-task flow, because it spans many phases that must land together.
