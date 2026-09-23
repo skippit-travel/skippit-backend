@@ -1,6 +1,6 @@
 # Independent service routing and authentication
 
-Status: implementation-ready proposal after preparation on 2026-09-23; application implementation still requires explicit approval. Implementation branch: `refactor/independent-service-routing`.
+Status: implemented and verified locally on 2026-09-23 ([backend PR #9](https://github.com/skippit-travel/skippit-backend/pull/9), [frontend PR #39](https://github.com/skippit-travel/skippit-web/pull/39)); real provider flows and iOS Safari remain unverified. Implementation branch: `refactor/independent-service-routing`.
 
 [Umbrella plan](2026-09-08-deployment-portability.md) · [Frontend counterpart](../../skippit-web/.plans/2026-09-08-portable-frontend-services.md)
 
@@ -134,3 +134,71 @@ Deploy matched frontend/backend versions; reload old tabs so the new request mar
 ## Preparation verification
 
 On 2026-09-23, read the above source paths, installed STOMP compatibility client, phase-3a records and reconnect harness, and primary documentation linked here. Reviewed the route inventory and both plans together; rendered both plans and checked Markdown links and the Git diff. The independent reviews were incorporated on 2026-09-23 after checking profile defaults, Timezone callers, authentication initialization/logout, the Next sample route and checked-in Nginx. [WebKit describes conditional seven-day cookie caps](https://webkit.org/tracking-prevention/); this is not a blanket rule for every different IP, and local tests do not certify hosted tracking-prevention behavior. Keep the existing seven-day refresh lifetime and verify actual destinations during phase 6. This is design/source verification only. No runtime behavior, real provider flow, or hosting compatibility has been newly exercised.
+
+## Implementation and verification (2026-09-23)
+
+Implemented as specified, with these decisions made during implementation:
+
+- `skippit.security.cors.allowed-origin-patterns` now stops startup: the guard needs exact origins. Developers must remove the value from private `application-local.yml` (README, Configurations step 3).
+- Twitter login/link also reject a callback whose `oauthToken` differs from the stored request token (400), in addition to the frontend check. Google `/url` requires a 43-character base64url `state`.
+- The shared default and both legacy profiles use explicit CORS methods and headers (`Authorization, Content-Type, Timezone, X-Skippit-Request`).
+
+Found and fixed during verification (frontend): a refresh that fails because Spring is unreachable (network error or proxy 5xx) no longer logs the user out, so chat survives a backend restart; logout drops a pending refresh so private pages redirect instead of waiting on it.
+
+Paired versions: backend `72667d2`, frontend `334afb9`. Images built once from `git archive` of those commits: backend `sha256:9164238c2fa5…`, frontend `sha256:c4fb865f87c7…`. Both HTTPS arrangements ran these same digests; only runtime env changed.
+
+**Unit/slice tests.** `./mvnw -o clean test -Dtest='AuthenticationRequestGuardTest,AuthenticationRoutingTest,RefreshCookieProfileTest,SocialCallbackTest,ChatConnectTest,LocalOriginTest,AccessTokenUtilsTest,MediaProcessorTest,EmailFacadeTest'`: 92 passed.
+
+**Environment.** Disposable Compose project `skippit-phase4` (PostgreSQL 18 on 127.0.0.1:55434, MinIO on 9000), a local SMTP capture, Spring bound to 127.0.0.1:8080, and the test edge `.plans/scratch/phase4/edge.conf` (Nginx 1.27, host network, port 443, a throwaway CA). Access tokens lasted 20 s to exercise expiry. Browser scripts are in skippit-web `.plans/scratch/phase4/` (local only). HTTPS runs used Playwright 1.57's container image with container-only host entries. No personal trust store, hosts file, private configuration, DNS or remote service was changed. Everything was stopped afterwards; the Compose volumes remain (`docker compose -p skippit-phase4 -f .plans/scratch/phase4/compose.yml down -v` removes them).
+
+| Configuration | Frontend | Browser calls | Result |
+| --- | --- | --- | --- |
+| HTTP localhost | `yarn dev` on :3000, `dev` profile | same origin via Next rewrites | Chromium 143, Firefox 144, WebKit 26: all passed |
+| HTTPS same origin | web image behind the edge (`app.phase4.localhost`, host browsers) | same origin via the edge | all three browsers passed |
+| HTTPS split | web image, `SKIPPIT_PUBLIC_API_URL=https://api.phase4.example.com` | `api.phase4.example.com` directly | all three browsers passed |
+
+Checked in every row:
+
+- **Accounts:** registration through the UI, verification email link, password-reset email link and change.
+- **Session:** reload restoration; the expired token triggers one refresh shared by concurrent requests, which then carry the bearer token; logout revokes the cookie; reload after logout stays logged out; cross-tab logout.
+- **Cookie:** host-only on the host that answered, `Secure` on HTTPS only, `SameSite=Lax`, `HttpOnly`.
+- **Request protection:** the marker header is present; every backend request goes to the configured origin; a hostile page's credentialed fetches and forged form post are blocked or rejected (403) without affecting the session.
+- **Media and headers:** multipart upload and all five image variants; the `Timezone` header on the trips page.
+- **Redirects and storage:** external and protocol-relative `redirect` values are rejected, local ones kept; legacy localStorage keys are removed.
+- **Aliases (HTTPS rows):** alias GET gets 301 with path and query; alias POST gets 405.
+
+Chat, with two real users through the `useChat` UI hook, checked in every row:
+
+- Delivery both ways over WebSocket and over forced SockJS XHR polling, with one connection and two subscriptions.
+- Spring restart with the token expired before reconnect: reconnects with a refreshed token, delivers once, subscribes once per connection.
+- A delayed initial refresh: the chat connection opens only after restoration, exactly once.
+- Local logout: the socket closes with no retries.
+- A refresh released after a cross-tab logout (the server answered 200): the result is discarded and there is no reconnect.
+- An untrusted handshake origin gets 403; CONNECT without a token or with an invalid one is refused.
+
+Firefox in the split row passed fully once. Two further runs failed in the forced-polling round: SockJS's ~600 ms transport timeout expired while Playwright request interception (used to block the other transports) delayed the polling open frame, which was correct with correct CORS headers. With only WebSocket blocked, Firefox fell back to XHR streaming and passed every scenario. Real users are not affected by the interception.
+
+Ingress, with a valid bearer token, on both HTTPS rows:
+
+- `/actuator`, `/actuator/health`, `/management`, `/v3/api-docs`, `/swagger-ui/index.html`, `/error`, `/apix` and `/chatroom` return 404 without a Spring body, on both hosts.
+- A 9.7 MB multipart upload is accepted (201); 10.8 MB is refused by the edge (413).
+- Spring listens on loopback only.
+- Spoofed `X-Forwarded-*`/`Forwarded` headers leave the Google `redirect_uri` on the configured frontend.
+- The availability-dates request with `Timezone`, sent cross-origin from the frontend page, returns 200 in all three browsers.
+
+Social callbacks with provider doubles (split row, all three browsers):
+
+- The real backend puts the browser's `state` and the canonical callback into the Google URL.
+- Mismatched state, replay, cancellation and an expired attempt are rejected without an exchange.
+- A matching state is exchanged once at the login endpoint.
+- A link callback without a login makes no exchange.
+- A Twitter token mismatch is rejected; a restored login links through the link endpoint with the bearer token.
+
+UI: login, registration, forgot-password and home pages at 1440×1000 were pixel-identical to parent `3fe6599`.
+
+**Findings.**
+
+- WebKit treats hosts under a suffix that is not on the public suffix list (`*.localhost`, `*.test`) as separate sites. It drops the API host's cookie there, while Chromium and Firefox keep it. With `.com`/`.gr` names it keeps it. The plan's `app.phase4.test` names were therefore replaced by `app.phase4.example.com`. Production `skippit.gr`/`api.skippit.gr` is not affected; test deployments of the split arrangement need hostnames under a public suffix.
+- Pre-existing and out of scope: the forgot-password form posts the email form-encoded, which Spring's `@RequestBody String` cannot read (404). The reset email was requested with `text/plain` for the check; the emailed link and change page were driven in the UI.
+
+**Unverified.** Real Google/Twitter/Facebook login and linking (no test registrations), real iOS Safari, a real provider-hosted deployment, and the release gate (operator env files, live aliases and certificates).
