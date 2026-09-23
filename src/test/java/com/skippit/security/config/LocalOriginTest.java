@@ -2,6 +2,7 @@ package com.skippit.security.config;
 
 import com.skippit.config.SkippitProperties;
 import com.skippit.security.model.jwt.TokenProvider;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -11,6 +12,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 class LocalOriginTest {
@@ -33,5 +35,13 @@ class LocalOriginTest {
             assertThat(reachedEndpoint.get()).isEqualTo(trusted);
             assertThat(response.getStatus()).isEqualTo(trusted ? 200 : 403);
         }
+    }
+
+    @Test
+    void rejectsOriginPatternsTheGuardCannotEnforce() {
+        var properties = new SkippitProperties();
+        properties.getSecurity().getCors().setAllowedOriginPatterns(List.of("https://*.githubpreview.dev"));
+        var config = new SecurityConfig(mock(TokenProvider.class), properties);
+        assertThatThrownBy(config::corsFilter).isInstanceOf(IllegalStateException.class);
     }
 }

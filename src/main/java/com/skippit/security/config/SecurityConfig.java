@@ -22,6 +22,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 
+import java.util.List;
+
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -53,6 +55,9 @@ public class SecurityConfig {
     public CorsFilter corsFilter() {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         CorsConfiguration config = skippitProperties.getSecurity().getCors();
+        if (!CollectionUtils.isEmpty(config.getAllowedOriginPatterns())) {
+            throw new IllegalStateException("skippit.security.cors.allowed-origin-patterns is not supported: list each exact frontend origin in allowed-origins");
+        }
         if (!CollectionUtils.isEmpty(config.getAllowedOrigins())) {
             logger.debug("Registering CORS filter");
             source.registerCorsConfiguration("/api/**", config);
@@ -70,6 +75,7 @@ public class SecurityConfig {
         http
             .csrf().disable()
             .addFilterBefore(corsFilter(), UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(authenticationRequestGuard(), UsernamePasswordAuthenticationFilter.class)
         .headers()
             .contentSecurityPolicy(skippitProperties.getSecurity().getContentSecurityPolicy())
         .and()
@@ -112,6 +118,11 @@ public class SecurityConfig {
             )
             .apply(securityConfigurerAdapter());
         return http.build();
+    }
+
+    private AuthenticationRequestGuard authenticationRequestGuard() {
+        List<String> origins = skippitProperties.getSecurity().getCors().getAllowedOrigins();
+        return new AuthenticationRequestGuard(origins == null ? List.of() : origins);
     }
 
     private JWTConfigurer securityConfigurerAdapter() {

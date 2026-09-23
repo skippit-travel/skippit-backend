@@ -34,7 +34,7 @@ Use this document in skippit-back as the cross-repository index. Each child is a
 
 Recommended execution is sequential for one developer. Settle shared contracts before implementing the corresponding backend/frontend changes. Database and storage discovery can proceed independently; background work can follow database work independently of routing. These are task boundaries, not a request to spawn agents.
 
-The verification plan defines the acceptance procedure and portable image contract. The hosting follow-up owns the single-VM deployment definition and Ansible implementation. Finish the VM acceptance checks after that follow-up; no circular implementation dependency is intended.
+Phase 4 verified routing locally across three setups and three browsers; phase 6 rechecks the key flows on real targets instead of repeating that matrix. The verification plan defines the acceptance procedure and portable image contract. The hosting follow-up owns the single-VM deployment definition and Ansible implementation. Finish the VM acceptance checks after that follow-up; no circular implementation dependency is intended.
 
 ## Phase status
 
@@ -45,6 +45,13 @@ Phase 3 (object storage and frontend media) merged into both
 Local MinIO integration and local verification are complete. Production storage
 hostname selection, provider verification, and cutover remain pending; this merge
 does not deploy to staging or production.
+
+Phase 4 (routing, authentication and chat) merged into both parents on
+2026-09-23: [backend PR #9](https://github.com/skippit-travel/skippit-backend/pull/9)
+and [frontend PR #39](https://github.com/skippit-travel/skippit-web/pull/39), with
+their plan PRs. Verified locally in three setups and three browsers; the
+[release gate](2026-09-08-independent-service-routing.md#release-gate) still
+applies before the parent reaches `develop`/`master`.
 
 ## Branching
 
@@ -66,13 +73,18 @@ Confirmed for object storage on 2026-09-22. Details are in the [object storage](
 - Deleting a file row also deletes the stored objects.
 - Next's image resizer stays. Storage hostnames are baked into `images.remotePatterns` at frontend build time.
 
+Confirmed for phase 4 on 2026-09-23: support same-origin routing and a separate HTTPS API host under the same domain (`skippit.gr` + `api.skippit.gr`), possibly at different hosting providers. After review, `prod`/`stag` keep their alias origins and current cookie, and no cookie cutover is planned. Details and the release gate are in the [routing plan](2026-09-08-independent-service-routing.md#release-gate).
+
 Proposed defaults to confirm when approving the affected child:
 
 - Flyway for tracked SQL migrations.
-- Support same-origin proxy routing and configurable direct Spring API/chat addresses; neither deployment topology is mandatory.
 - Use a separate invocation of the backend image for batch tasks; choose delivery guarantees for email after inspecting callers.
 
 Do not silently resolve a decision that changes existing behavior. Amend the affected plan and obtain agreement before implementing that change.
+
+## First deployment gate for phase 4
+
+See the [release gate](2026-09-08-independent-service-routing.md#release-gate) in the routing plan. Completing phase-4 code does not authorize live changes.
 
 ## Completion gate
 
