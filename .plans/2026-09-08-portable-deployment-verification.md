@@ -28,7 +28,7 @@ What each image must do, and what already holds today:
 Backend changes:
 
 - Serve Actuator on a separate management port, `management.server.port: 8081`. Deployments never publish that port, so it stays on the private host or container network. The edge already denies `/actuator` on the public port.
-- Expose only the `health` endpoint, without details. Allow it without authentication. Today `anyRequest().authenticated()` answers 401 to a probe. The default health check includes the database, so a lost database connection shows as unhealthy.
+- Expose only the `health` endpoint, without details. Allow it without authentication. Before 6a, the security rules answered 403 to a probe, on either port. The check covers the database, disk space and ping, so a lost database connection shows as unhealthy. The mail check is off: an email provider outage must not mark the backend unhealthy and get it restarted.
 - Set `server.shutdown: graceful`. Spring Boot 3.3 stops immediately by default. With this setting, it stops taking new requests and gives running ones up to 30 s (Spring's default) to finish. Chat clients reconnect on their own, as verified in phase 4.
 - Probe tools already in the images: `curl` in the backend image, `wget` in the frontend image.
 
@@ -40,9 +40,19 @@ Requirements this puts on every deployment, recorded for the hosting follow-up a
 Acceptance for 6a, run locally:
 
 - The probe returns 200 on port 8081 and answers `{"status":"UP"}` with no details. Stopping PostgreSQL turns it to 503.
-- Port 8080 answers `/actuator/health` with 401 or 404, never with health data.
+- Port 8080 answers `/actuator/health` with 403 or 404, never with health data.
 - `docker stop` during a slow upload lets the upload finish, and the logs show the graceful shutdown.
 - Existing backend tests pass.
+
+### 6a verification record (2026-09-24)
+
+Run locally on the backend Docker image built from the 6a branch, against a throwaway PostgreSQL 18 container:
+
+- `docker exec <backend> curl -fsS http://localhost:8081/actuator/health`: `{"status":"UP"}`, exit 0, no details.
+- Stopping PostgreSQL: the probe returns 503 `{"status":"DOWN"}`.
+- Port 8080 `/actuator/health` and `/actuator`, and port 8081 `/actuator` and `/actuator/env`: 403. Port 8081 `/actuator/health/db`: 404.
+- Graceful stop: a request sending its body at 5 KB/s was in flight when `docker stop -t 35` ran at +3 s. It completed normally (its expected 400) at +11.7 s. The container stopped right after, and the logs show "Graceful shutdown complete". Control run with `SERVER_SHUTDOWN=immediate`: the same request was cut off with no response at +4 s.
+- `./mvnw -o clean test`: 82 run, 9 skipped (opt-in storage tests), 1 error: `contextLoads`, which needs PostgreSQL on port 5432. Rerun against the throwaway database with `SPRING_DATASOURCE_URL`: passes.
 
 ## 6b: verification on real targets
 
