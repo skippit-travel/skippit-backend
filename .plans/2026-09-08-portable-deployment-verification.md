@@ -1,39 +1,113 @@
 # Portable deployment and verification
 
-Status: proposed. Branch: `refactor/portable-deployment-verification`.
+Status: proposed. Split into two parts with their own branches:
+
+- 6a, image contract: `refactor/portable-image-contract`. Backend code only.
+- 6b, verification on real targets: `refactor/portable-deployment-verification`. Runs after 6a and the [hosting follow-up](../../skippit-hosting/.plans/2026-09-08-update-portable-vm-provisioning.md).
 
 [Umbrella plan](2026-09-08-deployment-portability.md)
 
-## Work
+## Order
 
-1. Reuse the [phase-4 acceptance matrix](2026-09-08-independent-service-routing.md#acceptance-and-evidence) and its [frontend checks](../../skippit-web/.plans/2026-09-08-portable-frontend-services.md#implementation-and-acceptance) for routing/authentication/chat. Extend that evidence with the full portability checks here rather than define a competing test matrix. The [hosting follow-up](../../skippit-hosting/.plans/2026-09-08-update-portable-vm-provisioning.md) owns reference Compose and Ansible implementation. Verify both a full VM and independently hosted services; neither topology dictates application architecture.
-2. Define the image contract: configurable port, standard-output logs, minimal health/readiness endpoints, graceful termination, disposable local filesystem, and measured resource needs. Health endpoints must not expose sensitive configuration.
-3. Verify builds for x86-64 and Arm if both are accepted targets, including native frontend dependencies and image processing. Build/publish authorization is separate; use immutable image digests when comparing deployments.
-4. Write complete fresh-install, upgrade, migration, backup/restore, and rollback instructions. Include secret injection and operator-owned domain/provider callback settings.
-5. Choose two approved isolated deployment targets. At least one should exercise independently hosted data/services rather than only renaming Compose services. Keep backend-specific destination configuration with the backend and frontend-specific configuration with the frontend; VM provisioning belongs in the hosting follow-up.
-6. Run the umbrella acceptance flows and record exact image versions, configuration differences, evidence, measured limits, and unresolved failures in .plans/scratch/ (uncommitted).
+1. 6a makes both images meet the contract below. It is verified locally with Docker.
+2. The hosting follow-up builds the single-VM deployment on top of that contract. Its acceptance run is target A below, so the VM is set up and checked once.
+3. 6b deploys the same image digests to target B and runs the acceptance flows on both targets.
 
-## Routing evidence carried forward from phase 4
+## 6a: image contract
 
-Phase 4 already ran its full matrix locally: three setups × Chromium, Firefox and WebKit ([record](2026-09-08-independent-service-routing.md#implementation-and-verification-2026-09-23)). This phase does not repeat it. On each of the two real targets, recheck in Chromium: registration and login, reload restoration, expired-token refresh, logout, upload with image variants, and two-user chat including a backend restart. Add one real iOS Safari check of login and chat. Check the target's real edge for the ingress rules (backend route roots only, private management paths, WebSocket upgrade, 10 MiB body limit). Provider logins need real registrations; doubles do not count. The [release gate](2026-09-08-independent-service-routing.md#release-gate) applies unchanged.
+What each image must do, and what already holds today:
 
-## Acceptance
+| Requirement | Backend | Frontend |
+| --- | --- | --- |
+| Configurable port | Already: `SERVER_PORT` | Already: `PORT` |
+| Logs on standard output | Already: no file appenders | Already |
+| Disposable local filesystem | Already since phase 3: uploads go to object storage | Already |
+| Health check | **Change**: see below | No new endpoint: probe `GET /favicon.ico` |
+| Graceful stop | **Change**: see below | Already: Next stops on SIGTERM |
 
-- Same application image digests run in both environments; only configuration and data movement differ.
-- Fresh installation and restoration of an existing-data copy both pass application flows.
-- Registration/authentication, email, media, chat, jobs, and restart persistence are exercised; UI appearance is checked by screenshots.
-- Measure cold startup and peak memory, especially image resizing and Nausys synchronization. Compare observed database/storage/traffic needs with current provider allowances before recommending a free tier.
+Backend changes:
+
+- Serve Actuator on a separate management port, `management.server.port: 8081`. Deployments never publish that port, so it stays on the private host or container network. The edge already denies `/actuator` on the public port.
+- Expose only the `health` endpoint, without details. Allow it without authentication. Today `anyRequest().authenticated()` answers 401 to a probe. The default health check includes the database, so a lost database connection shows as unhealthy.
+- Set `server.shutdown: graceful`. Spring Boot 3.3 stops immediately by default. With this setting, it stops taking new requests and gives running ones up to 30 s (Spring's default) to finish. Chat clients reconnect on their own, as verified in phase 4.
+- Probe tools already in the images: `curl` in the backend image, `wget` in the frontend image.
+
+Requirements this puts on every deployment, recorded for the hosting follow-up and target B:
+
+- Backend probe: `curl -fsS http://localhost:8081/actuator/health`. Frontend probe: `wget -qO- http://localhost:3000/favicon.ico`.
+- Give the backend at least 35 s to stop before it is killed (Compose `stop_grace_period: 35s`). Docker's default of 10 s would cut the graceful stop short.
+
+Acceptance for 6a, run locally:
+
+- The probe returns 200 on port 8081 and answers `{"status":"UP"}` with no details. Stopping PostgreSQL turns it to 503.
+- Port 8080 answers `/actuator/health` with 401 or 404, never with health data.
+- `docker stop` during a slow upload lets the upload finish, and the logs show the graceful shutdown.
+- Existing backend tests pass.
+
+## 6b: verification on real targets
+
+### Targets
+
+- **Target A, single VM**: a disposable local VM, built by the hosting follow-up's Ansible (its inventories already target Vagrant). PostgreSQL runs in a container on the VM. Object storage is MinIO running outside the VM, so storage is still reached over the network. Email goes to Mailpit, a local mail catcher. This target needs no account, domain or money.
+- **Target B, independently hosted services**: frontend, backend, PostgreSQL and object storage at external providers, on free tiers only. The frontend runs at `portability-test.skippit.gr` and the API at `api.portability-test.skippit.gr`. That uses the split-origin mode from phase 4, and the two hosts stay same-site, so the refresh cookie works. Provider hostnames such as `*.onrender.com` would not work, because each one is a separate site.
+- Target B's providers are chosen at the start of 6b by comparing current free tiers. They must run x86-64, support WebSocket connections that stay open, allow outbound SMTP, and allow custom domains with HTTPS. The object storage provider should also be a candidate for production storage, which phase 3 left open.
+
+### Checks that only target B covers
+
+These need a public HTTPS address, so they run on target B only:
+
+- Google, Facebook and Twitter logins with real callback registrations.
+- Real email delivery through the existing SMTP account, sent only to the owner's own address.
+- One real iOS Safari check of login and chat.
+
+### Data
+
+- Target A restores the real backup from `~/backup/2026-09-21-portability/`. That data includes users' personal data, and target A keeps it on the owner's machine.
+- Target B starts from a fresh install with test users only. Real user data never goes to a third-party test provider.
+
+### Images
+
+Build both images locally, once, for x86-64. Push them to the existing GHCR packages under a `portability-<commit>` tag, never a version tag or `latest`. Both targets pull them by digest. Arm images are out of scope; the supported-models statement says so.
+
+### Routing evidence carried forward from phase 4
+
+Phase 4 already ran its full matrix locally: three setups × Chromium, Firefox and WebKit ([record](2026-09-08-independent-service-routing.md#implementation-and-verification-2026-09-23)). This phase does not repeat it. On each target, recheck in Chromium: registration and login, reload restoration, expired-token refresh, logout, upload with image variants, and two-user chat including a backend restart. Check the target's real edge for the ingress rules (backend route roots only, private management paths and port, WebSocket upgrade, 10 MiB body limit). The [release gate](2026-09-08-independent-service-routing.md#release-gate) applies unchanged.
+
+### Acceptance
+
+- Same image digests run on both targets; only configuration and data differ.
+- Fresh installation (target B) and restoration of the existing-data copy (target A) both pass the application flows.
+- Registration/authentication, email, media, chat, jobs and restart persistence are exercised; UI appearance is checked by screenshots.
+- Measure cold startup and peak memory, especially image resizing and Nausys synchronization. Compare observed database, storage and traffic needs with the chosen providers' free allowances.
 - Time both admin "Sync Now" requests (commons and yachts) on each target against its proxy read timeout, and confirm `SKIPPIT_NAUSYS_SCHEDULER_ENABLED` is unset or `false`. See the [phase 5 checks](2026-09-08-portable-background-work.md#checks-moved-to-phase-6).
-- State exactly which deployment models are supported, including persistent connections and single web instance. No claim of universal cloud/serverless compatibility.
+- State exactly which deployment models are supported: x86-64, persistent connections, one backend instance. No claim of universal cloud or serverless compatibility.
+- Record image digests, configuration differences, measurements and failures in `.plans/scratch/`, then summarize them in a verification record in this plan.
+
+### Operator instructions
+
+- Each application repository's README documents its image: environment variables and secrets, ports, health probe, stop grace period, and for the backend, Flyway migrations and PostgreSQL backup/restore.
+- A short guide in this repository covers rollback across both images: redeploy the previous digests and restore the matching database and bucket snapshot. It also lists the social-provider callback URLs an operator must register per domain.
+- VM-specific setup, upgrade and restore steps belong to the hosting follow-up.
+
+## Owner actions, batched at the start of 6b
+
+Everything else in this plan is decided. These need the owner:
+
+1. Approve pushing `portability-<commit>` test tags to the GHCR packages and operating the two disposable test targets.
+2. Create free accounts at the providers proposed for target B and share deploy tokens scoped to the test project.
+3. Add the DNS records for `portability-test.skippit.gr` and `api.portability-test.skippit.gr`.
+4. Register the test callback URLs in the Google, Facebook and Twitter developer consoles.
+5. Supply the SMTP credentials for target B.
+6. Run the iOS Safari login and chat check on a phone (about 5 minutes; exact steps provided then).
 
 ## Explicit exclusions and permissions
 
-No production cutover, DNS changes, current service changes, publishing images, Git pushes, or PR creation without separate permission. An implementation failure that expands scope must result in a plan amendment, not unapproved cleanup.
+No production cutover, production DNS changes, current service changes, or version-tagged image publishing. Branches, pushes and phase PRs follow the umbrella's [branching](2026-09-08-deployment-portability.md#branching) rules. An implementation failure that expands scope must result in a plan amendment, not unapproved cleanup. Tear down both test targets and remove their DNS records after the evidence is reviewed.
 
 ## Rollback
 
-Rehearse restoration into an isolated environment using matching images and data snapshots. Production rollout remains a separately approved operation after verification evidence is reviewed.
+Rehearse restoration on target A using matching images and data snapshots. Production rollout remains a separately approved operation after verification evidence is reviewed.
 
 ## Plan review record
 
-Aligned with phase 4 and the hosting follow-up on 2026-09-23 after independent review. This update adds evidence requirements only; no target was provisioned or tested.
+Aligned with phase 4 and the hosting follow-up on 2026-09-23 after independent review. On 2026-09-24, split into 6a and 6b and resolved the open decisions: targets, data use, architecture, image publishing, health and shutdown design, and the operator-instruction split. Checked against the code: Spring Boot 3.3.1 without graceful shutdown, Actuator health behind authentication, and x86-64-only CI builds. No target was provisioned or tested.
