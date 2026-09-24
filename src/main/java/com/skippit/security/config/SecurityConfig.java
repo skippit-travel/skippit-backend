@@ -5,6 +5,8 @@ import com.skippit.security.model.jwt.JWTConfigurer;
 import com.skippit.security.model.jwt.TokenProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
+import org.springframework.boot.actuate.health.HealthEndpoint;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -113,6 +115,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/availability/**").permitAll()
 
                 .requestMatchers("/chat/**").permitAll()
+                .requestMatchers(EndpointRequest.to(HealthEndpoint.class)).permitAll()
 
                 .anyRequest().authenticated()
             )
