@@ -29,12 +29,13 @@ Use this document in skippit-back as the cross-repository index. Each child is a
 | 3a | [HTTP local development](2026-09-22-http-local-development.md) | [HTTP local frontend](../../skippit-web/.plans/2026-09-22-http-local-frontend.md) | 1–3 |
 | 4 | [Routing/authentication](2026-09-08-independent-service-routing.md) | [API/auth/chat integration](../../skippit-web/.plans/2026-09-08-portable-frontend-services.md) | 1; 3 for complete media checks |
 | 5 | [Background work/email](2026-09-08-portable-background-work.md) | None | 1, 2 |
-| 6 | [Portability verification](2026-09-08-portable-deployment-verification.md) | Participate in end-to-end checks | 1–5 |
-| Follow-up | [Update VM provisioning](../../skippit-hosting/.plans/2026-09-08-update-portable-vm-provisioning.md) | No application changes owned by hosting | Stable application contracts from 1–5; final VM verification after update |
+| 6a | [Image contract](2026-09-08-portable-deployment-verification.md#6a-image-contract) | None | 1–5 |
+| Follow-up | [Update VM provisioning](../../skippit-hosting/.plans/2026-09-08-update-portable-vm-provisioning.md) | No application changes owned by hosting | 1–5 and 6a; its acceptance run is 6b's target A |
+| 6b | [Verification on real targets](2026-09-08-portable-deployment-verification.md#6b-verification-on-real-targets) | Participate in end-to-end checks | 6a and the hosting follow-up |
 
 Recommended execution is sequential for one developer. Settle shared contracts before implementing the corresponding backend/frontend changes. Database and storage discovery can proceed independently; background work can follow database work independently of routing. These are task boundaries, not a request to spawn agents.
 
-Phase 4 verified routing locally across three setups and three browsers; phase 6 rechecks the key flows on real targets instead of repeating that matrix. The verification plan defines the acceptance procedure and portable image contract. The hosting follow-up owns the single-VM deployment definition and Ansible implementation. Finish the VM acceptance checks after that follow-up; no circular implementation dependency is intended.
+Phase 4 verified routing locally across three setups and three browsers; phase 6 rechecks the key flows on real targets instead of repeating that matrix. The verification plan defines the portable image contract (6a) and the acceptance procedure (6b). The hosting follow-up owns the single-VM deployment definition and Ansible implementation, built on the 6a contract. Its acceptance run doubles as 6b's single-VM target, so no circular dependency exists.
 
 ## Phase status
 
@@ -82,9 +83,7 @@ Confirmed for phase 4 on 2026-09-23: support same-origin routing and a separate 
 
 Confirmed for phase 5 on 2026-09-24: no code changes. Nausys sync stays manual through the admin "Sync Now" buttons. The disabled in-process Quartz job stays available behind its setting. Email stays synchronous SMTP. Phase 6 times the manual syncs. Details are in the [background work plan](2026-09-08-portable-background-work.md).
 
-Proposed defaults to confirm when approving the affected child:
-
-- Flyway for tracked SQL migrations.
+Decided for phase 6 on 2026-09-24 (owner delegated the choices): split into 6a (image contract) and 6b (real targets). Target A is a disposable local VM with the real backup; target B is free-tier external services with test users only. x86-64 only. Test images go to GHCR under `portability-<commit>` tags. The backend gets a private management port and graceful shutdown. Social logins are not tested in this refactor. The owner actions left are batched at the start of 6b. Details are in the [verification plan](2026-09-08-portable-deployment-verification.md).
 
 Do not silently resolve a decision that changes existing behavior. Amend the affected plan and obtain agreement before implementing that change.
 
@@ -94,7 +93,7 @@ See the [release gate](2026-09-08-independent-service-routing.md#release-gate) i
 
 ## Completion gate
 
-Deploy the exact same application image digests to two approved isolated environments: one single-VM deployment and one independently hosted service arrangement, with different addresses and data services. No source edits or image rebuilds between them. Verify fresh installation and migration of a copy of existing data, then exercise registration, login/refresh/logout, social callbacks, password reset, uploads and all image variants, authorized document access, chat/reconnection, email, and enabled jobs. Restart application containers and verify persistent data and recoverable work survive.
+Deploy the exact same application image digests to two approved isolated environments: one single-VM deployment and one independently hosted service arrangement, with different addresses and data services. No source edits or image rebuilds between them. Verify fresh installation and migration of a copy of existing data, then exercise registration, login/refresh/logout, password reset, uploads and all image variants, authorized document access, chat/reconnection, email, and enabled jobs. Restart application containers and verify persistent data and recoverable work survive.
 
 Measure startup time, peak memory during image processing/synchronization, database size, object storage, and traffic before judging free-tier suitability. Document remaining host requirements and limits. Do not claim production migration or compatibility with an untested provider.
 
