@@ -89,16 +89,18 @@ Phase 4 already ran its full matrix locally: three setups × Chromium, Firefox a
 - A short guide in this repository covers rollback across both images: redeploy the previous digests and restore the matching database and bucket snapshot. It also lists the social-provider callback URLs an operator must register per domain.
 - VM-specific setup, upgrade and restore steps belong to the hosting follow-up.
 
-## Owner actions, batched at the start of 6b
+## Owner actions for 6b
 
-Everything else in this plan is decided. These need the owner:
+Everything else in this plan is decided. State as of 2026-09-24; the 6b session asks only about the open items and pings the owner for the pending ones.
 
-1. Approve pushing `portability-<commit>` test tags to the GHCR packages and operating the two disposable test targets.
-2. Create free accounts at the providers proposed for target B and share deploy tokens scoped to the test project.
-3. Add the DNS records for `portability-test.skippit.gr` and `api.portability-test.skippit.gr`.
-4. Register the test callback URLs in the Google, Facebook and Twitter developer consoles.
-5. Supply the SMTP credentials for target B.
-6. Run the iOS Safari login and chat check on a phone (about 5 minutes; exact steps provided then).
+| # | Action | State |
+| --- | --- | --- |
+| 1 | Push `portability-<commit>` test tags to the GHCR packages; operate the two disposable test targets | Approved. The local `gh` login has `write:packages`. |
+| 2 | Create free accounts at the providers proposed for target B and share deploy tokens scoped to the test project | Pending: ping the owner with exact sign-up steps once providers are chosen. |
+| 3 | Add the two DNS records in the Hetzner DNS console (dns.hetzner.com), where `skippit.gr` is managed | Agreed. Give the owner the exact record values once target B's addresses exist. |
+| 4 | Register the test callback URLs in the Google, Facebook and Twitter developer consoles | Open: confirm the owner has access to those accounts. Without access, record provider logins as unverified. |
+| 5 | SendGrid key for target B | Open: owner asked why not reuse the production key. |
+| 6 | iOS Safari login and chat check on a phone (about 5 minutes; exact steps provided then) | Agreed. |
 
 ## Explicit exclusions and permissions
 
