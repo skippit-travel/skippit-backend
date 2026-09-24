@@ -56,9 +56,10 @@ Acceptance for 6a, run locally:
 
 These need a public HTTPS address, so they run on target B only:
 
-- Google, Facebook and Twitter logins with real callback registrations.
-- Real email delivery through the existing SMTP account, sent only to the owner's own address.
+- Real email delivery through SendGrid with a separate test key, sent only to the owner's own address.
 - One real iOS Safari check of login and chat.
+
+Google, Facebook and Twitter logins are out of scope for this refactor (owner decision, 2026-09-24). They are not tested on either target, and the verification record lists them as unverified.
 
 ### Data
 
@@ -98,9 +99,8 @@ Everything else in this plan is decided. State as of 2026-09-24; the 6b session 
 | 1 | Push `portability-<commit>` test tags to the GHCR packages; operate the two disposable test targets | Approved. The local `gh` login has `write:packages`. |
 | 2 | Create free accounts at the providers proposed for target B and share deploy tokens scoped to the test project | Pending: ping the owner with exact sign-up steps once providers are chosen. |
 | 3 | Add the two DNS records in the Hetzner DNS console (dns.hetzner.com), where `skippit.gr` is managed | Agreed. Give the owner the exact record values once target B's addresses exist. |
-| 4 | Register the test callback URLs in the Google, Facebook and Twitter developer consoles | Open: confirm the owner has access to those accounts. Without access, record provider logins as unverified. |
-| 5 | SendGrid key for target B | Open: owner asked why not reuse the production key. |
-| 6 | iOS Safari login and chat check on a phone (about 5 minutes; exact steps provided then) | Agreed. |
+| 4 | Create a separate SendGrid API key limited to Mail Send for target B; delete it after testing | Agreed. The production key stays untouched. |
+| 5 | iOS Safari login and chat check on a phone (about 5 minutes; exact steps provided then) | Agreed. |
 
 ## Explicit exclusions and permissions
 

@@ -83,7 +83,7 @@ Confirmed for phase 4 on 2026-09-23: support same-origin routing and a separate 
 
 Confirmed for phase 5 on 2026-09-24: no code changes. Nausys sync stays manual through the admin "Sync Now" buttons. The disabled in-process Quartz job stays available behind its setting. Email stays synchronous SMTP. Phase 6 times the manual syncs. Details are in the [background work plan](2026-09-08-portable-background-work.md).
 
-Decided for phase 6 on 2026-09-24 (owner delegated the choices): split into 6a (image contract) and 6b (real targets). Target A is a disposable local VM with the real backup; target B is free-tier external services with test users only. x86-64 only. Test images go to GHCR under `portability-<commit>` tags. The backend gets a private management port and graceful shutdown. The owner actions left are batched at the start of 6b. Details are in the [verification plan](2026-09-08-portable-deployment-verification.md).
+Decided for phase 6 on 2026-09-24 (owner delegated the choices): split into 6a (image contract) and 6b (real targets). Target A is a disposable local VM with the real backup; target B is free-tier external services with test users only. x86-64 only. Test images go to GHCR under `portability-<commit>` tags. The backend gets a private management port and graceful shutdown. Social logins are not tested in this refactor. The owner actions left are batched at the start of 6b. Details are in the [verification plan](2026-09-08-portable-deployment-verification.md).
 
 Do not silently resolve a decision that changes existing behavior. Amend the affected plan and obtain agreement before implementing that change.
 
@@ -93,7 +93,7 @@ See the [release gate](2026-09-08-independent-service-routing.md#release-gate) i
 
 ## Completion gate
 
-Deploy the exact same application image digests to two approved isolated environments: one single-VM deployment and one independently hosted service arrangement, with different addresses and data services. No source edits or image rebuilds between them. Verify fresh installation and migration of a copy of existing data, then exercise registration, login/refresh/logout, social callbacks, password reset, uploads and all image variants, authorized document access, chat/reconnection, email, and enabled jobs. Restart application containers and verify persistent data and recoverable work survive.
+Deploy the exact same application image digests to two approved isolated environments: one single-VM deployment and one independently hosted service arrangement, with different addresses and data services. No source edits or image rebuilds between them. Verify fresh installation and migration of a copy of existing data, then exercise registration, login/refresh/logout, password reset, uploads and all image variants, authorized document access, chat/reconnection, email, and enabled jobs. Restart application containers and verify persistent data and recoverable work survive.
 
 Measure startup time, peak memory during image processing/synchronization, database size, object storage, and traffic before judging free-tier suitability. Document remaining host requirements and limits. Do not claim production migration or compatibility with an untested provider.
 
