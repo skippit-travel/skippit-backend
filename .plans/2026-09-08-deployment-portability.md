@@ -53,7 +53,10 @@ their plan PRs. Verified locally in three setups and three browsers; the
 [release gate](2026-09-08-independent-service-routing.md#release-gate) still
 applies before the parent reaches `develop`/`master`.
 
-Phase 5 (background work and email) needs no code changes; its findings and phase-6 checks are recorded in the [plan](2026-09-08-portable-background-work.md).
+Phase 5 (background work and email) merged into the backend parent on 2026-09-24
+through [backend PR #10](https://github.com/skippit-travel/skippit-backend/pull/10),
+with no code changes. Its findings and phase-6 checks are in the
+[plan](2026-09-08-portable-background-work.md).
 
 ## Branching
 

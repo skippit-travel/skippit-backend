@@ -1,6 +1,6 @@
 # Portable background work and email
 
-Status: agreed 2026-09-24; no code changes. Branch: `refactor/portable-background-work`.
+Status: complete 2026-09-24; no code changes. Merged into `refactor/deployment-portability` through [PR #10](https://github.com/skippit-travel/skippit-backend/pull/10).
 
 [Umbrella plan](2026-09-08-deployment-portability.md)
 
