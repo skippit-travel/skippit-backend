@@ -53,6 +53,11 @@ their plan PRs. Verified locally in three setups and three browsers; the
 [release gate](2026-09-08-independent-service-routing.md#release-gate) still
 applies before the parent reaches `develop`/`master`.
 
+Phase 5 (background work and email) merged into the backend parent on 2026-09-24
+through [backend PR #10](https://github.com/skippit-travel/skippit-backend/pull/10),
+with no code changes. Its findings and phase-6 checks are in the
+[plan](2026-09-08-portable-background-work.md).
+
 ## Branching
 
 This work does not follow the usual one-branch-per-task flow, because it spans many phases that must land together.
@@ -75,10 +80,11 @@ Confirmed for object storage on 2026-09-22. Details are in the [object storage](
 
 Confirmed for phase 4 on 2026-09-23: support same-origin routing and a separate HTTPS API host under the same domain (`skippit.gr` + `api.skippit.gr`), possibly at different hosting providers. After review, `prod`/`stag` keep their alias origins and current cookie, and no cookie cutover is planned. Details and the release gate are in the [routing plan](2026-09-08-independent-service-routing.md#release-gate).
 
+Confirmed for phase 5 on 2026-09-24: no code changes. Nausys sync stays manual through the admin "Sync Now" buttons. The disabled in-process Quartz job stays available behind its setting. Email stays synchronous SMTP. Phase 6 times the manual syncs. Details are in the [background work plan](2026-09-08-portable-background-work.md).
+
 Proposed defaults to confirm when approving the affected child:
 
 - Flyway for tracked SQL migrations.
-- Use a separate invocation of the backend image for batch tasks; choose delivery guarantees for email after inspecting callers.
 
 Do not silently resolve a decision that changes existing behavior. Amend the affected plan and obtain agreement before implementing that change.
 

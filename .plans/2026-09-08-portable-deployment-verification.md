@@ -23,6 +23,7 @@ Phase 4 already ran its full matrix locally: three setups × Chromium, Firefox a
 - Fresh installation and restoration of an existing-data copy both pass application flows.
 - Registration/authentication, email, media, chat, jobs, and restart persistence are exercised; UI appearance is checked by screenshots.
 - Measure cold startup and peak memory, especially image resizing and Nausys synchronization. Compare observed database/storage/traffic needs with current provider allowances before recommending a free tier.
+- Time both admin "Sync Now" requests (commons and yachts) on each target against its proxy read timeout, and confirm `SKIPPIT_NAUSYS_SCHEDULER_ENABLED` is unset or `false`. See the [phase 5 checks](2026-09-08-portable-background-work.md#checks-moved-to-phase-6).
 - State exactly which deployment models are supported, including persistent connections and single web instance. No claim of universal cloud/serverless compatibility.
 
 ## Explicit exclusions and permissions
