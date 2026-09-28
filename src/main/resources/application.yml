@@ -51,8 +51,18 @@ spring:
 
 server:
   port: 8080
+  shutdown: graceful
   # Links and trust decisions come from configuration, never from Host/Forwarded headers.
   forward-headers-strategy: none
+
+management:
+  server:
+    # Private health probe port (GET /actuator/health). Deployments never publish it.
+    port: 8081
+  health:
+    # An email provider outage must not mark the backend unhealthy and get it restarted.
+    mail:
+      enabled: false
 
 logging:
   level:
