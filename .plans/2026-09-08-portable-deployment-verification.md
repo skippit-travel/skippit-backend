@@ -73,7 +73,7 @@ Google, Facebook and Twitter logins are out of scope for this refactor (owner de
 
 ### Data
 
-- Target A restores the real backup from `~/backup/2026-09-21-portability/`. That data includes users' personal data, and target A keeps it on the owner's machine.
+- Target A restores a database and matching media snapshot kept inside the Skippit workspace. On 2026-09-29 the owner authorized taking these from local development PostgreSQL; the captured snapshot is in `skippit-hosting/.plans/scratch/local-dev-2026-09-29/` relative to the workspace. It is already migrated and needs no historical adoption SQL or Flyway baseline override. The old `~/backup/2026-09-21-portability/` path belongs to the server, not this machine. Historical adoption evidence remains in the database plan. All real user data stays on the owner's machine.
 - Target B starts from a fresh install with test users only. Real user data never goes to a third-party test provider.
 
 ### Images
