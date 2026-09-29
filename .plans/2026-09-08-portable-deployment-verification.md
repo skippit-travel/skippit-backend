@@ -1,6 +1,6 @@
 # Portable deployment and verification
 
-Status: proposed. Split into two parts with their own branches:
+Status (2026-09-29): 6a complete; hosting implemented and target-A snapshot checks passed. Ready to start 6b provider selection; target B and final cross-target acceptance have not run. Split into two parts with their own branches:
 
 - 6a, image contract: `refactor/portable-image-contract`. Backend code only.
 - 6b, verification on real targets: `refactor/portable-deployment-verification`. Runs after 6a and the [hosting follow-up](../../skippit-hosting/.plans/2026-09-08-update-portable-vm-provisioning.md).
@@ -55,6 +55,23 @@ Run locally on the backend Docker image built from the 6a branch, against a thro
 - `./mvnw -o clean test`: 82 run, 9 skipped (opt-in storage tests), 1 error: `contextLoads`, which needs PostgreSQL on port 5432. Rerun against the throwaway database with `SPRING_DATASOURCE_URL`: passes.
 
 ## 6b: verification on real targets
+
+### Readiness handoff (2026-09-29)
+
+The hosting prerequisite is implemented in [hosting PR #3](https://github.com/skippit-travel/skippit-hosting/pull/3).
+Fresh and repeat provisioning, authentication, chat/reconnection, routing,
+health/recovery and reboot checks passed on target A. The local development
+snapshot now also passes restore, restored-account login/settings/reload and
+all 10 public media-object comparisons on that VM. Detailed evidence is in the
+hosting plan. The dump is no longer a missing prerequisite.
+
+The first 6b step is provider selection for target B. Select both targets' storage
+addresses, include them in the frontend image allowlist and build the shared
+image once. The current frontend rejects target A's storage address during image
+resizing, so complete media acceptance remains open. Then deploy target B and
+run the remaining cross-target flows, timing/resource measurements, real email
+and iOS check. The hosting PR and the snapshot-source plan PR are still open;
+no merge or production rollout has occurred.
 
 ### Targets
 
