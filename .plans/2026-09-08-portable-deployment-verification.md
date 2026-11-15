@@ -1,6 +1,6 @@
 # Portable deployment and verification
 
-Status (2026-09-29): 6a complete; hosting implemented and target-A snapshot checks passed. Ready to start 6b provider selection; target B and final cross-target acceptance have not run. Split into two parts with their own branches:
+Status (2026-11-15): complete. 6a and the hosting follow-up passed on a local VM (target A). In 6b the owner moved production itself onto yeet with its existing data; it serves `skippit.gr` and passed the checks below. Split into two parts with their own branches:
 
 - 6a, image contract: `refactor/portable-image-contract`. Backend code only.
 - 6b, verification on real targets: `refactor/portable-deployment-verification`. Runs after 6a and the [hosting follow-up](../../skippit-hosting/.plans/2026-09-08-update-portable-vm-provisioning.md).
@@ -11,7 +11,7 @@ Status (2026-09-29): 6a complete; hosting implemented and target-A snapshot chec
 
 1. 6a makes both images meet the contract below. It is verified locally with Docker.
 2. The hosting follow-up builds the single-VM deployment on top of that contract. Its acceptance run is target A below, so the VM is set up and checked once.
-3. 6b deploys the same image digests to target B and runs the acceptance flows on both targets.
+3. 6b runs production on yeet with the same images and checks it with real data.
 
 ## 6a: image contract
 
@@ -54,89 +54,67 @@ Run locally on the backend Docker image built from the 6a branch, against a thro
 - Graceful stop: a request sending its body at 5 KB/s was in flight when `docker stop -t 35` ran at +3 s. It completed normally (its expected 400) at +11.7 s. The container stopped right after, and the logs show "Graceful shutdown complete". Control run with `SERVER_SHUTDOWN=immediate`: the same request was cut off with no response at +4 s.
 - `./mvnw -o clean test`: 82 run, 9 skipped (opt-in storage tests), 1 error: `contextLoads`, which needs PostgreSQL on port 5432. Rerun against the throwaway database with `SPRING_DATASOURCE_URL`: passes.
 
-## 6b: verification on real targets
+## 6b: production on yeet
 
-### Readiness handoff (2026-09-29)
+### What changed from the original plan
 
-The hosting prerequisite is implemented in [hosting PR #3](https://github.com/skippit-travel/skippit-hosting/pull/3).
-Fresh and repeat provisioning, authentication, chat/reconnection, routing,
-health/recovery and reboot checks passed on target A. The local development
-snapshot now also passes restore, restored-account login/settings/reload and
-all 10 public media-object comparisons on that VM. Detailed evidence is in the
-hosting plan. The dump is no longer a missing prerequisite.
+The plan's target B was a disposable deployment on free-tier providers. On 2026-11-15 the owner chose their own yeet server instead, and then production itself instead of a test address. So 6b moved production rather than testing a second disposable target:
 
-The first 6b step is provider selection for target B. Select both targets' storage
-addresses, include them in the frontend image allowlist and build the shared
-image once. The current frontend rejects target A's storage address during image
-resizing, so complete media acceptance remains open. Then deploy target B and
-run the remaining cross-target flows, timing/resource measurements, real email
-and iOS check. The hosting PR and the snapshot-source plan PR are still open;
-no merge or production rollout has occurred.
+- The server that ran the old deployment (Hetzner, 2 vCPUs, 3.8 GB, Ubuntu 26.04) now runs yeet. The old production and staging containers are stopped. The server's own PostgreSQL, with the old production database, and `/web-pub/production/uploads` are untouched as rollback.
+- Production runs as three yeet container apps. yeet publishes one port per app and serves its addresses with HTTPS and WebSockets.
 
-### Targets
+| yeet app | Defined in | Services | Addresses |
+| --- | --- | --- | --- |
+| `skippit-web` | skippit-web `yeet/` | frontend | `skippit.gr`, `www.skippit.gr` |
+| `skippit-api` | skippit-back `yeet/` | backend (`prod` profile), PostgreSQL 18 | `api.skippit.gr` |
+| `skippit-media` | skippit-hosting `yeet/skippit-media` | MinIO, public `skippit-media` bucket | `media.skippit.gr` |
 
-- **Target A, single VM**: a disposable local VM, built by the hosting follow-up's Ansible (its inventories already target Vagrant). PostgreSQL runs in a container on the VM. Object storage is MinIO running outside the VM, so storage is still reached over the network. Email goes to Mailpit, a local mail catcher. This target needs no account, domain or money.
-- **Target B, independently hosted services**: frontend, backend, PostgreSQL and object storage at external providers, on free tiers only. The frontend runs at `portability-test.skippit.gr` and the API at `api.portability-test.skippit.gr`. That uses the split-origin mode from phase 4, and the two hosts stay same-site, so the refresh cookie works. Provider hostnames such as `*.onrender.com` would not work, because each one is a separate site.
-- Target B's providers are chosen at the start of 6b by comparing current free tiers. They must run x86-64, support WebSocket connections that stay open, allow outbound SMTP, and allow custom domains with HTTPS. The object storage provider should also be a candidate for production storage, which phase 3 left open.
+- Staging is not carried over. Development happens on `main`.
+- Email goes through Brevo SMTP. SendGrid retired its free plan, and the old account had no sending credits.
+- Images are built from source and uploaded by `yeet deploy`, locally or from each repository's manual **Deploy to yeet** workflow. The old SSH deploy workflows are deleted.
+- The independently hosted, managed-service target was not run. The supported-models statement below says what was verified.
 
-### Checks that only target B covers
+### Data migration (2026-11-15)
 
-These need a public HTTPS address, so they run on target B only:
+- Dumped the old production database (read-only) and copied its uploads to the owner's machine (`skippit-hosting/.plans/scratch/production-2026-11-15/`, ignored by git).
+- Restored into the `skippit-api` PostgreSQL, ran `adopt-production.sql`, and started the backend once with the Flyway baseline at version 2. Flyway then applied version 3. Counts: 28 users, 66 files, 24 crew, 6 bookings unchanged; 24 products created; every booking points to a product.
+- `storage-tool.sh backfill` and `verify`: 66 records, 330 objects, 0 failures. All 330 public URLs answer 200 anonymously, and the bucket holds exactly those 330 keys.
+- The old production configuration's Nausys password, Braintree private key and social provider secrets were copied into yeet secrets. New database, storage and JWT secrets were generated.
 
-- Real email delivery through SendGrid with a separate test key, sent only to the owner's own address.
-- One real iOS Safari check of login and chat.
+### Verification record (2026-11-15)
 
-Google, Facebook and Twitter logins are out of scope for this refactor (owner decision, 2026-09-24). They are not tested on either target, and the verification record lists them as unverified.
+Chromium against `https://skippit.gr`, with throwaway `@example.com` accounts deleted afterwards. All 81 tables matched their pre-check row counts after cleanup, except the Nausys data noted below.
 
-### Data
+- Registration on the separate API host; refresh cookie `Domain=skippit.gr`, Secure, HttpOnly. Email confirmation, reload restoration, logout with cross-tab logout, password login.
+- Password reset by the owner: Brevo delivered the reset email, the link changed the password, and the confirmation email arrived. This needed the forgot-password fix in skippit-web: the page sent the address as a form body, which Spring read as `name%40example.com=`.
+- `/actuator`, `/actuator/health`, `/actuator/env`, `/v3/api-docs` and `/swagger-ui/index.html` on `api.skippit.gr`: 403 or 404 with a valid token.
+- Upload: five public objects on `media.skippit.gr`, resized by `/_next/image`; migrated photos resize too. Screenshots were inspected.
+- Two-user chat over WebSockets and over forced XHR polling. Each delivered both ways, reconnected after `docker restart` of the backend, and delivered the next message once.
+- Admin "Sync Now" through `api.skippit.gr`: commons 10.8 s, yachts 32.4 s, below proxy timeouts. `SKIPPIT_NAUSYS_SCHEDULER_ENABLED` is `false`. This imported 109 yachts into production, which had no Nausys data before.
+- A second yachts sync fails with `IllegalStateException: Duplicate key` while merging availability dates. This is an application bug, not caused by the move; it is not fixed here.
+- Memory: backend idle about 470 MiB. A 7.8 MB, 24-megapixel JPEG peaked at 873 MiB. The kernel killed the backend at 512 MB and at 768 MB, so it has 1 GB with `-XX:MaxRAMPercentage=50`. Frontend peaked at 83 MiB, PostgreSQL 77 MiB, MinIO 86 MiB. Database 29 MB after the sync; storage 75 MB.
+- The deploy workflow's steps (`docker compose build` from a clean checkout, `yeet login` with a token, `yeet deploy`) ran locally for both apps and production stayed healthy.
 
-- Target A restores a database and matching media snapshot kept inside the Skippit workspace. On 2026-09-29 the owner authorized taking these from local development PostgreSQL; the captured snapshot is in `skippit-hosting/.plans/scratch/local-dev-2026-09-29/` relative to the workspace. It is already migrated and needs no historical adoption SQL or Flyway baseline override. The old `~/backup/2026-09-21-portability/` path belongs to the server, not this machine. Historical adoption evidence remains in the database plan. All real user data stays on the owner's machine.
-- Target B starts from a fresh install with test users only. Real user data never goes to a third-party test provider.
+Not verified: an iOS Safari check, social logins (secrets restored, never exercised), redirects for bookmarked old `/images/...` links, and the workflows on GitHub (they need a yeet npm release with container apps; 0.1.0-rc.4 predates them).
 
-### Images
+### Supported deployment models
 
-Build both images locally, once, for x86-64. Push them to the existing GHCR packages under a `portability-<commit>` tag, never a version tag or `latest`. Both targets pull them by digest. Arm images are out of scope; the supported-models statement says so.
+- x86-64 Docker hosts: verified on a local VM with Ansible (target A) and on yeet (production).
+- One backend instance with persistent connections for chat.
+- PostgreSQL 18 reachable by JDBC, any S3-compatible storage with a public bucket address, any SMTP server. All are configuration; the frontend image needs a rebuild only when the public storage host changes.
+- Not verified: managed PostgreSQL with TLS, third-party S3 providers, platform edges, serverless.
 
-### Routing evidence carried forward from phase 4
+### yeet gap found
 
-Phase 4 already ran its full matrix locally: three setups × Chromium, Firefox and WebKit ([record](2026-09-08-independent-service-routing.md#implementation-and-verification-2026-09-23)). This phase does not repeat it. On each target, recheck in Chromium: registration and login, reload restoration, expired-token refresh, logout, upload with image variants, and two-user chat including a backend restart. Check the target's real edge for the ingress rules (backend route roots only, private management paths and port, WebSocket upgrade, 10 MiB body limit). The [release gate](2026-09-08-independent-service-routing.md#release-gate) applies unchanged.
+A container app's first deploy cannot receive secrets: `yeet secret set` needs an existing app, and a first deploy that fails releases the name. Each app was created by deploying a placeholder first. The skippit-back README records the workaround.
 
-### Acceptance
+### Rollback
 
-- Same image digests run on both targets; only configuration and data differ.
-- Fresh installation (target B) and restoration of the existing-data copy (target A) both pass the application flows.
-- Registration/authentication, email, media, chat, jobs and restart persistence are exercised; UI appearance is checked by screenshots.
-- Measure cold startup and peak memory, especially image resizing and Nausys synchronization. Compare observed database, storage and traffic needs with the chosen providers' free allowances.
-- Time both admin "Sync Now" requests (commons and yachts) on each target against its proxy read timeout, and confirm `SKIPPIT_NAUSYS_SCHEDULER_ENABLED` is unset or `false`. See the [phase 5 checks](2026-09-08-portable-background-work.md#checks-moved-to-phase-6).
-- State exactly which deployment models are supported: x86-64, persistent connections, one backend instance. No claim of universal cloud or serverless compatibility.
-- Record image digests, configuration differences, measurements and failures in `.plans/scratch/`, then summarize them in a verification record in this plan.
-
-### Operator instructions
-
-- Each application repository's README documents its image: environment variables and secrets, ports, health probe, stop grace period, and for the backend, Flyway migrations and PostgreSQL backup/restore.
-- A short guide in this repository covers rollback across both images: redeploy the previous digests and restore the matching database and bucket snapshot. It also lists the social-provider callback URLs an operator must register per domain.
-- VM-specific setup, upgrade and restore steps belong to the hosting follow-up.
-
-## Owner actions for 6b
-
-Everything else in this plan is decided. State as of 2026-09-24; the 6b session asks only about the open items and pings the owner for the pending ones.
-
-| # | Action | State |
-| --- | --- | --- |
-| 1 | Push `portability-<commit>` test tags to the GHCR packages; operate the two disposable test targets | Approved. The local `gh` login has `write:packages`. |
-| 2 | Create free accounts at the providers proposed for target B and share deploy tokens scoped to the test project | Pending: ping the owner with exact sign-up steps once providers are chosen. |
-| 3 | Add the two DNS records in the Hetzner DNS console (dns.hetzner.com), where `skippit.gr` is managed | Agreed. Give the owner the exact record values once target B's addresses exist. |
-| 4 | Create a separate SendGrid API key limited to Mail Send for target B; delete it after testing | Agreed. The production key stays untouched. |
-| 5 | iOS Safari login and chat check on a phone (about 5 minutes; exact steps provided then) | Agreed. |
-
-## Explicit exclusions and permissions
-
-No production cutover, production DNS changes, current service changes, or version-tagged image publishing. Branches, pushes and phase PRs follow the umbrella's [branching](2026-09-08-deployment-portability.md#branching) rules. An implementation failure that expands scope must result in a plan amendment, not unapproved cleanup. Tear down both test targets and remove their DNS records after the evidence is reviewed.
-
-## Rollback
-
-Rehearse restoration on target A using matching images and data snapshots. Production rollout remains a separately approved operation after verification evidence is reviewed.
+- Code: `yeet rollback` in the app's folder.
+- Data: yeet's nightly volume copies; restore `skippit-api` and `skippit-media` to the same date. The old deployment can still be started with the stopped containers, the server's PostgreSQL and `/web-pub/production/uploads`, losing everything written since 2026-11-15.
 
 ## Plan review record
 
 Aligned with phase 4 and the hosting follow-up on 2026-09-23 after independent review. On 2026-09-24, split into 6a and 6b and resolved the open decisions: targets, data use, architecture, image publishing, health and shutdown design, and the operator-instruction split. Checked against the code: Spring Boot 3.3.1 without graceful shutdown, Actuator health behind authentication, and x86-64-only CI builds. No target was provisioned or tested.
+
+On 2026-11-15, 6b was rewritten after the owner moved production onto yeet instead of a disposable target B.
