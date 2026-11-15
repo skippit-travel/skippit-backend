@@ -165,10 +165,19 @@ public class MigrateSyncService {
                 .flatMap(nausysId_date -> DateUtils.getDateRangeInclusive(nausysId_date.getT2().getDateFrom(), nausysId_date.getT2().getDateTo()).stream().map(date -> Tuples.of(nausysId_date.getT1(), date)))
                 .collect(Collectors.toSet());
 
-        // Compare incoming prices and calculate which availability dates to delete
+        // Create a map with the old dates to preserve date IDs, keeping one date per day
+        Map<Long, Map<Long, AvailabilityDate>> datesMap = availabilities.stream()
+                .flatMap(availability -> availability.getDates().stream())
+                .collect(Collectors.groupingBy(
+                        date -> date.getAvailability().getId(),
+                        Collectors.toMap(date -> date.getDate().toEpochDay(), date -> date, (kept, duplicate) -> kept)
+                ));
+
+        // Compare incoming prices and calculate which availability dates to delete, including duplicates of a kept date
         List<Long> datesToDelete = availabilities.stream()
                 .flatMap(availability -> availability.getDates().stream())
-                .filter(date -> !dateTupleSet.contains(Tuples.of(Long.valueOf(date.getAvailability().getProduct().getExternalSource().getId()), date.getDate())))
+                .filter(date -> !dateTupleSet.contains(Tuples.of(Long.valueOf(date.getAvailability().getProduct().getExternalSource().getId()), date.getDate()))
+                        || !datesMap.get(date.getAvailability().getId()).get(date.getDate().toEpochDay()).getId().equals(date.getId()))
                 .map(AvailabilityDate::getId)
                 .toList();
         availabilityService.deleteDates(datesToDelete);
@@ -177,14 +186,6 @@ public class MigrateSyncService {
         Map<Long, Availability> availabilityMap = availabilities
                 .stream()
                 .collect(Collectors.toMap(availability -> Long.valueOf(availability.getProduct().getExternalSource().getId()), availability -> availability));
-
-        // Create a map with the old dates to preserve date IDs
-        Map<Long, Map<Long, AvailabilityDate>> datesMap = availabilities.stream()
-                .flatMap(availability -> availability.getDates().stream())
-                .collect(Collectors.groupingBy(
-                        date -> date.getAvailability().getId(),
-                        Collectors.toMap(date -> date.getDate().toEpochDay(), date -> date)
-                ));
 
         // Transform and save the availability dates and prices
         List<AvailabilityDate> dates = restYachts

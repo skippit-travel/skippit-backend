@@ -15,9 +15,11 @@ import com.skippit.nausys.dto.NAUSYS_RestYachtCheckInPeriod;
 import com.skippit.transform.TransformAvailabilityDate;
 import com.skippit.transform.TransformFile;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public class TransformMigrateYacht {
 
@@ -76,6 +78,8 @@ public class TransformMigrateYacht {
     public static List<AvailabilityDate> toAvailabilityDates(NAUSYS_RestYacht nausysYacht, Availability availability, Map<Long, Map<Long, AvailabilityDate>> datesMap) {
         return nausysYacht.getSeasonSpecificData().stream()
                 .flatMap(season -> season.getPrices().stream())
+                // A DAILY price is set for exact days inside a WEEKLY period, so it must win: sort it last, the merge keeps the last
+                .sorted(Comparator.comparing(price -> "DAILY".equals(price.getType())))
                 .flatMap(price -> TransformAvailabilityDate.get(
                         availability,
                         price.getDateFrom(),
@@ -84,6 +88,9 @@ public class TransformMigrateYacht {
                         0,
                         datesMap.get(availability.getId())
                 ).stream())
+                .collect(Collectors.toMap(AvailabilityDate::getDate, date -> date, (earlier, later) -> later))
+                .values()
+                .stream()
                 .toList();
     }
 
