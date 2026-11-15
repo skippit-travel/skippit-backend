@@ -1,6 +1,6 @@
 # Deployment portability
 
-Status: proposed; planning only. Implementation requires explicit approval.
+Status: complete (2026-11-15). Every phase is merged, the parent branches became `main`, and production runs on yeet.
 
 ## Objective
 
@@ -66,7 +66,7 @@ This work does not follow the usual one-branch-per-task flow, because it spans m
 - Each repository has one parent branch, `refactor/deployment-portability`, created from `develop`. It collects the finished phases and is not merged anywhere until the whole portability work is done.
 - Each phase gets its own branch from the parent, named `refactor/<child plan slug>`, for example `refactor/portable-database`. Its pull request targets the parent branch and is squash-merged there by the owner. The next phase starts from the updated parent.
 - The prefix is `refactor/` on purpose: the build-and-deploy workflows react to pushes on `master`, `develop` and `feature/*`, and to pull requests that target them. Branches under `refactor/` can be pushed and reviewed without triggering a build or a deployment. The consequence is that phase pull requests get no automatic build; local verification recorded in the child plan is the check.
-- When every phase is merged into the parent, the owner merges the parent into `develop` and `master`. That first merge deploys with the new workflows, so the server-side env files from the runtime configuration plans must exist before it.
+- When every phase is merged into the parent, the parent becomes the main line. Done on 2026-11-15, as the owner decided: each repository tagged its last pre-portability commit `archive/pre-portability`, renamed `master` to `main`, fast-forwarded `main` to the parent (each phase stays one commit), and deleted `develop` and the parent. `main` is the development branch; there is no staging. Deploys are manual, from the **Deploy to yeet** workflow.
 
 ## Decisions
 
@@ -84,6 +84,10 @@ Confirmed for phase 4 on 2026-09-23: support same-origin routing and a separate 
 Confirmed for phase 5 on 2026-09-24: no code changes. Nausys sync stays manual through the admin "Sync Now" buttons. The disabled in-process Quartz job stays available behind its setting. Email stays synchronous SMTP. Phase 6 times the manual syncs. Details are in the [background work plan](2026-09-08-portable-background-work.md).
 
 Decided for phase 6 on 2026-09-24 (owner delegated the choices): split into 6a (image contract) and 6b (real targets). Target A is a disposable local VM with the real backup; target B is free-tier external services with test users only. x86-64 only. Test images go to GHCR under `portability-<commit>` tags. The backend gets a private management port and graceful shutdown. Social logins are not tested in this refactor. The owner actions left are batched at the start of 6b. Details are in the [verification plan](2026-09-08-portable-deployment-verification.md).
+
+Phase 6a and the hosting follow-up merged on 2026-09-24 and 2026-09-28. Phase 6b
+moved production onto yeet with its existing data on 2026-11-15; its record is in
+the [verification plan](2026-09-08-portable-deployment-verification.md#6b-production-on-yeet).
 
 Do not silently resolve a decision that changes existing behavior. Amend the affected plan and obtain agreement before implementing that change.
 
