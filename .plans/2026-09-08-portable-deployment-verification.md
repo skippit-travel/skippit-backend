@@ -1,6 +1,6 @@
 # Portable deployment and verification
 
-Status (2026-09-29): 6a complete; hosting implemented and target-A snapshot checks passed. Ready to start 6b provider selection; target B and final cross-target acceptance have not run. Split into two parts with their own branches:
+Status (2026-11-15): 6a complete; hosting merged and target-A snapshot checks passed. Target B providers chosen; waiting on owner sign-ups. Target B and final cross-target acceptance have not run. Split into two parts with their own branches:
 
 - 6a, image contract: `refactor/portable-image-contract`. Backend code only.
 - 6b, verification on real targets: `refactor/portable-deployment-verification`. Runs after 6a and the [hosting follow-up](../../skippit-hosting/.plans/2026-09-08-update-portable-vm-provisioning.md).
@@ -70,14 +70,35 @@ addresses, include them in the frontend image allowlist and build the shared
 image once. The current frontend rejects target A's storage address during image
 resizing, so complete media acceptance remains open. Then deploy target B and
 run the remaining cross-target flows, timing/resource measurements, real email
-and iOS check. The hosting PR and the snapshot-source plan PR are still open;
-no merge or production rollout has occurred.
+and iOS check. Hosting PR #3 and snapshot-source PR #13 are merged into the
+parent branches; no production rollout has occurred.
 
 ### Targets
 
 - **Target A, single VM**: a disposable local VM, built by the hosting follow-up's Ansible (its inventories already target Vagrant). PostgreSQL runs in a container on the VM. Object storage is MinIO running outside the VM, so storage is still reached over the network. Email goes to Mailpit, a local mail catcher. This target needs no account, domain or money.
 - **Target B, independently hosted services**: frontend, backend, PostgreSQL and object storage at external providers, on free tiers only. The frontend runs at `portability-test.skippit.gr` and the API at `api.portability-test.skippit.gr`. That uses the split-origin mode from phase 4, and the two hosts stay same-site, so the refresh cookie works. Provider hostnames such as `*.onrender.com` would not work, because each one is a separate site.
 - Target B's providers are chosen at the start of 6b by comparing current free tiers. They must run x86-64, support WebSocket connections that stay open, allow outbound SMTP, and allow custom domains with HTTPS. The object storage provider should also be a candidate for production storage, which phase 3 left open.
+
+### Target B providers (chosen 2026-11-15)
+
+| Part | Provider | Free allowance that matters | Why |
+| --- | --- | --- | --- |
+| Frontend and backend | Northflank Developer Sandbox | 2 always-on services, custom domains with TLS, private ports | The only free container host found that never sleeps and does not block SMTP in its published terms |
+| PostgreSQL | Neon Free | PostgreSQL 18, 1 GB per project, 100 compute-hours a month | Keeps the database at a separate provider, as production may do |
+| Object storage | Cloudflare R2 | 10 GB, no egress fees, public `r2.dev` address | Strongest production candidate: S3 API without ACLs (the backend sets none) and free egress |
+
+Rejected: Render (free services block SMTP ports since 2025-09), Koyeb (no free compute for new accounts, $29 hold), Railway (no custom domain on Free), Fly.io and Heroku (no free tier), Backblaze B2 (works, but egress and custom-domain story are weaker than R2 for production).
+
+Known risks, each measured instead of assumed:
+
+- Memory. A free Northflank service is reported to cap at 512 MB. Target A saw the backend at 531 MiB with the JVM's default heap sizing on a larger VM. Target B sets `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=70` (configuration only) and measures upload resizing and both Nausys syncs. If the backend is killed for memory, the fallback is Google Cloud Run with 1 GiB, which needs a billing account; that switch is an owner decision.
+- SMTP. Northflank publishes no SMTP block. If port 587 is blocked, SendGrid also listens on 2525 (`SPRING_MAIL_PORT=2525`).
+- Edge limits. Northflank does not publish its WebSocket idle timeout or body limit. The routing checks measure both; a body limit below 10 MiB or a WebSocket cut faster than socket.io reconnects counts as a failure.
+- Neon suspends after 5 idle minutes and this cannot be disabled on Free. The backend health probe keeps it awake, so the 100 compute-hours last about 16 days at 0.25 CU. Tear down within that window.
+- `r2.dev` is rate-limited and not for production. A production custom storage host on R2 requires the `skippit.gr` zone at Cloudflare; that is a production decision outside this plan.
+- The GHCR packages are private, so Northflank pulls with a token limited to `read:packages`.
+
+Frontend allowlist for the shared image: target A `http://192.168.56.1:9000/skippit-media/**` and target B's `https://pub-<id>.r2.dev/**` once the bucket exists. Next 15.1 does not block private addresses in the resizer, so target A's address works.
 
 ### Checks that only target B covers
 
@@ -124,9 +145,9 @@ Everything else in this plan is decided. State as of 2026-09-24; the 6b session 
 | # | Action | State |
 | --- | --- | --- |
 | 1 | Push `portability-<commit>` test tags to the GHCR packages; operate the two disposable test targets | Approved. The local `gh` login has `write:packages`. |
-| 2 | Create free accounts at the providers proposed for target B and share deploy tokens scoped to the test project | Pending: ping the owner with exact sign-up steps once providers are chosen. |
+| 2 | Create free accounts at the providers proposed for target B and share deploy tokens scoped to the test project | Requested 2026-11-15: Northflank, Neon, Cloudflare R2, GHCR read token. |
 | 3 | Add the two DNS records in the Hetzner DNS console (dns.hetzner.com), where `skippit.gr` is managed | Agreed. Give the owner the exact record values once target B's addresses exist. |
-| 4 | Create a separate SendGrid API key limited to Mail Send for target B; delete it after testing | Agreed. The production key stays untouched. |
+| 4 | Create a separate SendGrid API key limited to Mail Send for target B; delete it after testing | Requested 2026-11-15 with action 2. The production key stays untouched. |
 | 5 | iOS Safari login and chat check on a phone (about 5 minutes; exact steps provided then) | Agreed. |
 
 ## Explicit exclusions and permissions
