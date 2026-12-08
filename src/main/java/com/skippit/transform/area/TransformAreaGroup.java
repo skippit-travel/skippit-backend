@@ -50,15 +50,4 @@ public class TransformAreaGroup {
         ent.setCode(dto.getCode());
         return ent;
     }
-
-    public static AreaGroupDto toDtoAdmin(AreaGroup ent) {
-        if ( ent == null ) return null;
-        AreaGroupDto dto = new AreaGroupDto();
-        dto.setId(ent.getId());
-        dto.setStatus(ent.getStatus());
-        dto.setCode(ent.getCode());
-        // Do not try to transform areas here,
-        // because it'll create a cycle and stack overflow as a result
-        return dto;
-    }
 }

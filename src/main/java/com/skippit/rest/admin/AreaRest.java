@@ -1,5 +1,6 @@
 package com.skippit.rest.admin;
 
+import com.skippit.dto.area.AdminAreaResponse;
 import com.skippit.dto.area.AreaDto;
 import com.skippit.model.area.Area;
 import com.skippit.service.area.AreaService;
@@ -24,16 +25,16 @@ public class AreaRest {
     }
 
     @GetMapping
-    public List<AreaDto> get() {
+    public List<AdminAreaResponse> get() {
         return areaService
                 .findAll()
                 .stream()
-                .map(TransformArea::toDtoAdmin)
+                .map(AdminAreaResponse::from)
                 .collect(Collectors.toList());
     }
 
     @PutMapping
-    public List<AreaDto> put(@RequestBody List<AreaDto> dtos) {
+    public List<AdminAreaResponse> put(@RequestBody List<AreaDto> dtos) {
         logger.info("Admin: Saving Areas");
 
         if ( !ListUtils.isEmpty(dtos) ) {
@@ -46,7 +47,7 @@ public class AreaRest {
         return areaService
                 .findAll()
                 .stream()
-                .map(TransformArea::toDtoAdmin)
+                .map(AdminAreaResponse::from)
                 .collect(Collectors.toList());
     }
 

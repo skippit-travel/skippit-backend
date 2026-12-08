@@ -1,6 +1,6 @@
 package com.skippit.dto.commons;
 
-import com.skippit.dto.area.AreaGroupDto;
+import com.skippit.dto.area.AreaGroupResponse;
 import com.skippit.dto.location.CountryDto;
 import com.skippit.dto.general.TagResponse;
 import com.skippit.dto.language.LanguageResponse;
@@ -20,6 +20,6 @@ public class CommonsDto {
     private List<RegionDto> regions;
     private List<LocationDto> locations;
     private List<LanguageResponse> languages;
-    private List<AreaGroupDto> areaGroups;
+    private List<AreaGroupResponse> areaGroups;
     private List<TagResponse> tags;
 }

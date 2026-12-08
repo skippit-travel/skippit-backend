@@ -1,7 +1,7 @@
 package com.skippit.rest.commons;
 
-import com.skippit.dto.area.AreaDto;
-import com.skippit.dto.area.AreaGroupDto;
+import com.skippit.dto.area.AreaResponse;
+import com.skippit.dto.area.AreaGroupResponse;
 import com.skippit.dto.commons.CommonsDto;
 import com.skippit.dto.general.TagResponse;
 import com.skippit.dto.language.LanguageResponse;
@@ -18,8 +18,6 @@ import com.skippit.service.language.LanguageService;
 import com.skippit.service.location.LocationService;
 import com.skippit.service.qualification.QualificationService;
 import com.skippit.transform.TransformOptions;
-import com.skippit.transform.area.TransformArea;
-import com.skippit.transform.area.TransformAreaGroup;
 import com.skippit.transform.location.TransformLocation;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -84,7 +82,7 @@ public class CommonsRest {
                 .toList()
         );
         commons.setLanguages(languageService.findAllByStatus(Status.ACTIVE).stream().map(LanguageResponse::from).toList());
-        commons.setAreaGroups(areaGroupService.findAllByStatus(Status.ACTIVE).stream().map(TransformAreaGroup::toDtoPublic).toList());
+        commons.setAreaGroups(areaGroupService.findAllByStatus(Status.ACTIVE).stream().map(AreaGroupResponse::from).toList());
         commons.setTags(tagService.findAllByStatus(Status.ACTIVE).stream().map(TagResponse::from).toList());
 
         return commons;
@@ -140,16 +138,16 @@ public class CommonsRest {
     }
 
     @GetMapping(value = "/area-groups")
-    public List<AreaGroupDto> getAreaGroups() {
+    public List<AreaGroupResponse> getAreaGroups() {
         return areaGroupService.findAllByStatus(Status.ACTIVE)
                 .stream()
-                .map(TransformAreaGroup::toDtoPublic)
+                .map(AreaGroupResponse::from)
                 .toList();
     }
 
     @GetMapping("/areas")
-    public List<AreaDto> getAreas() {
-        List<AreaDto> areas = areaService.findAllByStatus(Status.ACTIVE)
+    public List<AreaResponse> getAreas() {
+        List<AreaResponse> areas = areaService.findAllByStatus(Status.ACTIVE)
                 .stream()
                 .sorted((a1, a2) -> {
                     if (a1.getOrder() != null && a2.getOrder() == null) return -1;
@@ -159,7 +157,7 @@ public class CommonsRest {
                     }
                     return a1.getCode().compareTo(a2.getCode());
                 })
-                .map(TransformArea::toDtoPublic)
+                .map(AreaResponse::from)
                 .toList();
 
         return areas;
