@@ -35,6 +35,8 @@ public class CrewReviewAssoc {
 
     @Data
     @Embeddable
+    @NoArgsConstructor
+    @AllArgsConstructor
     public static class ID implements Serializable {
         @Column(name = "crew_fk")
         private Long crewFk;

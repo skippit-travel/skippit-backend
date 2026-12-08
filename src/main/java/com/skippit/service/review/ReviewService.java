@@ -48,10 +48,7 @@ public class ReviewService extends AbstractService<Review, ReviewRepository> {
                     review.setUser(user);
                     review = save(review);
 
-                    CrewReviewAssoc assoc = new CrewReviewAssoc();
-                    assoc.setCrew(crew);
-                    assoc.setReview(review);
-                    crewReviewRepository.save(assoc);
+                    crewReviewRepository.save(new CrewReviewAssoc(new CrewReviewAssoc.ID(crew.getId(), review.getId()), crew, review));
 
                     return review.getId();
                 });
