@@ -1,7 +1,5 @@
 package com.skippit.rest.product;
 
-import com.skippit.service.file.storage.MediaUrls;
-
 import com.skippit.dto.product.crew.CrewProfileResponse;
 import com.skippit.dto.product.crew.UserInfoDto;
 import com.skippit.security.model.AuthUser;
@@ -14,26 +12,20 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Collections;
 
 @RestController
 @RequestMapping(value = "/api/product/crew")
 public class CrewRest {
-    private final MediaUrls mediaUrls;
-
     private final CrewService crewService;
 
-    public CrewRest(CrewService crewService, MediaUrls mediaUrls) {
-        this.mediaUrls = mediaUrls;
+    public CrewRest(CrewService crewService) {
         this.crewService = crewService;
     }
 
     @GetMapping(value = "/{id}")
     public CrewProfileResponse get(@CurrentUser AuthUser user, @PathVariable Long id) {
-        var crew = crewService.findVisibleTo(user, id)
+        return crewService.findProfileVisibleTo(user, id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        var completedTrips = crewService.getCompletedBookingCountsForCrews(Collections.singletonList(crew.getId())).get(crew.getId());
-        return CrewProfileResponse.from(crew, completedTrips, mediaUrls);
     }
 
     @GetMapping(value = "/{id}/me-info")

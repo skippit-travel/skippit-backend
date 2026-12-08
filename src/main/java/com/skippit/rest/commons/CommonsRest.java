@@ -6,7 +6,6 @@ import com.skippit.dto.commons.CommonsDto;
 import com.skippit.dto.general.TagResponse;
 import com.skippit.dto.language.LanguageResponse;
 import com.skippit.dto.location.CountryResponse;
-import com.skippit.dto.location.LocationResponse;
 import com.skippit.dto.location.LocationTeaserResponse;
 import com.skippit.dto.location.RegionResponse;
 import com.skippit.dto.qualification.QualificationResponse;
@@ -59,27 +58,9 @@ public class CommonsRest {
         CommonsDto commons = new CommonsDto();
         commons.setCrewTypes(Arrays.asList(CrewType.SKIPPER, CrewType.DECKHAND, CrewType.HOSTESS));
         commons.setQualifications(qualificationService.findAllByStatus(Status.ACTIVE).stream().map(QualificationResponse::from).toList());
-        commons.setCountries(
-            locationService
-                .findAllActiveCountries()
-                .stream()
-                .map(country -> CountryResponse.from(country, locale))
-                .toList()
-        );
-        commons.setRegions(
-            locationService
-                .findAllActiveRegions()
-                .stream()
-                .map(region -> RegionResponse.from(region, locale))
-                .toList()
-        );
-        commons.setLocations(
-            locationService
-                .findAllActiveLocations()
-                .stream()
-                .map(location -> LocationResponse.from(location, locale))
-                .toList()
-        );
+        commons.setCountries(locationService.findAllActiveCountries(locale));
+        commons.setRegions(locationService.findAllActiveRegions(locale));
+        commons.setLocations(locationService.findAllActiveLocations(locale));
         commons.setLanguages(languageService.findAllByStatus(Status.ACTIVE).stream().map(LanguageResponse::from).toList());
         commons.setAreaGroups(areaGroupService.findAllByStatus(Status.ACTIVE).stream().map(AreaGroupResponse::from).toList());
         commons.setTags(tagService.findAllByStatus(Status.ACTIVE).stream().map(TagResponse::from).toList());
@@ -114,26 +95,17 @@ public class CommonsRest {
 
     @GetMapping(value = "/countries")
     public List<CountryResponse> getCountries(@RequestParam(defaultValue = "en") Locale locale) {
-        return locationService.findAllActiveCountries()
-                .stream()
-                .map(country -> CountryResponse.from(country, locale))
-                .toList();
+        return locationService.findAllActiveCountries(locale);
     }
 
     @GetMapping(value = "/regions")
     public List<RegionResponse> getRegions(@RequestParam(defaultValue = "en") Locale locale) {
-        return locationService.findAllActiveRegions()
-                .stream()
-                .map(region -> RegionResponse.from(region, locale))
-                .toList();
+        return locationService.findAllActiveRegions(locale);
     }
 
     @GetMapping("/locations")
     public List<LocationTeaserResponse> getLocations(@RequestParam(defaultValue = "en") Locale locale) {
-        return locationService.findAllActiveLocations()
-                .stream()
-                .map(location -> LocationTeaserResponse.from(location, locale))
-                .toList();
+        return locationService.findAllActiveLocationTeasers(locale);
     }
 
     @GetMapping(value = "/area-groups")

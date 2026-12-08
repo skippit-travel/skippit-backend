@@ -4,7 +4,6 @@ import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.location.AdminRegionDto;
 import com.skippit.dto.location.AdminRegionResponse;
 import com.skippit.service.location.LocationService;
-import com.skippit.transform.location.TransformLocation;
 import com.skippit.validation.groups.admin.AdminUpdateValidation;
 import jakarta.validation.Valid;
 import jakarta.validation.groups.Default;
@@ -32,26 +31,17 @@ public class AdminRegionsRest {
             @RequestParam(defaultValue = "en") Locale locale
     ) {
         Pageable pageable = Pageable.unpaged();
-        return locationService.findAllRegions(pageable).map(AdminRegionResponse::from);
+        return locationService.findAllRegions(pageable);
     }
 
     @PostMapping
     public AdminRegionResponse postRegion(@RequestBody @Valid AdminRegionDto adminRegion) {
-        var country = locationService.getCountry(adminRegion.getCountry().getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
-
-        var region = TransformLocation.fromDto(adminRegion);
-        region.setCountry(country);
-        region = locationService.saveRegion(region);
-
-        return AdminRegionResponse.from(region);
+        return locationService.createRegion(adminRegion);
     }
 
     @PutMapping
     public AdminRegionResponse putRegion(@RequestBody @Validated({ Default.class, AdminUpdateValidation.class }) AdminRegionDto adminRegion) {
-        var location = locationService.saveRegion(TransformLocation.fromDto(adminRegion));
-
-        return AdminRegionResponse.from(location);
+        return locationService.updateRegion(adminRegion);
     }
 
     @DeleteMapping("/{regionId}")

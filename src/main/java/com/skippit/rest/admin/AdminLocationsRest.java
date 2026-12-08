@@ -28,13 +28,12 @@ public class AdminLocationsRest {
             @RequestParam(defaultValue = "en") Locale locale
     ) {
         Pageable pageable = Pageable.unpaged();
-        return locationService.findAll(pageable).map(AdminLocationResponse::from);
+        return locationService.findAllLocations(pageable);
     }
 
     @PostMapping
     public AdminLocationResponse postLocation(@RequestBody @Valid AdminLocationDto adminLocation) {
-        var location = locationService.createLocation(adminLocation);
-        return AdminLocationResponse.from(location);
+        return locationService.createLocation(adminLocation);
     }
 
     @PutMapping("/{locationId}")
@@ -43,8 +42,7 @@ public class AdminLocationsRest {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
-        var location = locationService.updateLocation(locationId, adminLocation);
-        return AdminLocationResponse.from(location);
+        return locationService.updateLocation(locationId, adminLocation);
     }
 
     @DeleteMapping("/{locationId}")

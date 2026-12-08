@@ -28,10 +28,7 @@ public class ReviewRest {
 
     @GetMapping
     public List<ReviewResponse> get(@RequestParam("crew") Long crew) {
-        return reviewService.getReviewsByCrew(crew)
-                .stream()
-                .map(ReviewResponse::from)
-                .toList();
+        return reviewService.getReviewsByCrew(crew);
     }
 
     @PostMapping

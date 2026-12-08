@@ -7,11 +7,9 @@ import com.skippit.dto.product.crew.CrewListingSummaryResponse;
 import com.skippit.model.base.Status;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
-import com.skippit.model.product.crew.Crew;
 import com.skippit.service.file.SkippitFileService;
 import com.skippit.service.product.crew.CrewService;
 import com.skippit.transform.TransformFile;
-import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,19 +39,15 @@ public class AdminListingsSkippersRest {
     public List<CrewListingSummaryResponse> get() {
         logger.info("Admin: Fetching all crew");
 
-        return crewService.findAll()
-                .stream()
-                .map(CrewListingSummaryResponse::from)
-                .toList();
+        return crewService.findAllSummaries();
     }
 
     @GetMapping("/{skipperId}")
     public CrewListingDto get(@PathVariable Long skipperId) {
-        Crew crew = crewService.findById(skipperId)
+        CrewListingDto dto = crewService.findAdminListing(skipperId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         List<SkippitFile> idPhotos = fileService.findIdPhotos(skipperId);
 
-        CrewListingDto dto = TransformCrew.toAdminListingDto(crew, mediaUrls);
         if (!ListUtils.isEmpty(idPhotos)) {
             dto.setIdPhotos(idPhotos
                     .stream()
@@ -68,10 +62,7 @@ public class AdminListingsSkippersRest {
 
     @PutMapping
     public CrewListingSummaryResponse status(@RequestParam Long id, @RequestParam Status status) {
-        var profile = crewService.findById(id)
+        return crewService.changeStatus(id, status)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        profile.setStatus(status);
-        profile = crewService.save(profile);
-        return CrewListingSummaryResponse.from(profile);
     }
 }

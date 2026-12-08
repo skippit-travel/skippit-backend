@@ -2,6 +2,7 @@ package com.skippit.service.book;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.skippit.dto.booking.BookingDetailsResponse;
 import com.skippit.dto.booking.BookingResponse;
 import com.skippit.dto.booking.CancellationResponse;
 import com.skippit.dto.booking.OfferResponse;
@@ -48,6 +49,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
@@ -98,10 +100,13 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         this.genericAvailabilityService = genericAvailabilityService;
     }
 
-    public Page<Booking> findForUser(Long userId, Pageable pageable) {
-        return repo.findAllByUserId(userId, pageable);
+    @Transactional(readOnly = true)
+    public Page<BookingResponse> findForUser(Long userId, Pageable pageable) {
+        return repo.findAllByUserId(userId, pageable)
+                .map(booking -> BookingResponse.from(booking, mediaUrls));
     }
 
+    @Transactional(readOnly = true)
     public Page<BookingResponse> findForUser(Long userId, PageFilters pageFilters, String quickFilter, @Nullable String[] sort) {
         LocalDate now = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
         Specification<Booking> specs = Specification.where(BookingsSpecs.forProductUser(userId));
@@ -125,8 +130,16 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return repo.findByIdAndProductUserId(orderId, productUserId);
     }
 
-    public Optional<Booking> findByIdForUser(Long id, Long userId) {
-        return repo.findOneByIdAndUserId(id, userId);
+    @Transactional(readOnly = true)
+    public Optional<BookingDetailsResponse> findDetailsByIdAndProductUser(Long id, Long productUserId) {
+        return repo.findByIdAndProductUserId(id, productUserId)
+                .map(booking -> BookingDetailsResponse.from(booking, mediaUrls));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<BookingDetailsResponse> findDetailsForUser(Long id, Long userId) {
+        return repo.findOneByIdAndUserId(id, userId)
+                .map(booking -> BookingDetailsResponse.from(booking, mediaUrls));
     }
 
     public Offer createOffer(Long productId, List<LocalDate> dates) {
@@ -238,19 +251,19 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return response;
     }
 
-    public Booking approve(AuthUser user, Long bookingId) {
+    public BookingResponse approve(AuthUser user, Long bookingId) {
         return changeStatus(user, bookingId, BookStatus.APPROVED, emailFacade::sendBookingRequestApprove);
     }
 
-    public Booking reject(AuthUser user, Long bookingId) {
+    public BookingResponse reject(AuthUser user, Long bookingId) {
         return changeStatus(user, bookingId, BookStatus.REJECTED, emailFacade::sendBookingRequestReject);
     }
 
-    public Booking cancel(AuthUser user, Long bookingId) {
+    public BookingResponse cancel(AuthUser user, Long bookingId) {
         return changeStatus(user, bookingId, BookStatus.CANCELED, emailFacade::sendBookingCanceled);
     }
 
-    private Booking changeStatus(AuthUser actor, Long bookingId, BookStatus status, Consumer<String> notifyCustomer) {
+    private BookingResponse changeStatus(AuthUser actor, Long bookingId, BookStatus status, Consumer<String> notifyCustomer) {
         Booking booking = (actor.isAdmin()
                 ? repo.findById(bookingId)
                 : repo.findByIdAndProductUserId(bookingId, actor.getId())
@@ -266,7 +279,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 logger.error("Could not send booking {} email for booking {}", status, bookingId, e);
             }
         });
-        return booking;
+        return BookingResponse.from(booking, mediaUrls);
     }
 
     private void afterCommit(Runnable action) {

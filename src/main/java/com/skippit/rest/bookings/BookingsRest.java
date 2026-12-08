@@ -1,7 +1,5 @@
 package com.skippit.rest.bookings;
 
-import com.skippit.service.file.storage.MediaUrls;
-
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.dto.booking.BookingDetailsResponse;
 import com.skippit.dto.booking.BookingResponse;
@@ -21,12 +19,9 @@ import java.util.Locale;
 @RestController
 @RequestMapping(value = "/api/bookings")
 public class BookingsRest {
-    private final MediaUrls mediaUrls;
-
     private final BookingService bookingService;
 
-    public BookingsRest(BookingService bookingService, MediaUrls mediaUrls) {
-        this.mediaUrls = mediaUrls;
+    public BookingsRest(BookingService bookingService) {
         this.bookingService = bookingService;
     }
 
@@ -54,8 +49,7 @@ public class BookingsRest {
 
     @GetMapping("/{bookingId}")
     public BookingDetailsResponse get(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return bookingService.findByIdForUser(bookingId, user.getId())
-                .map(booking -> BookingDetailsResponse.from(booking, mediaUrls))
+        return bookingService.findDetailsForUser(bookingId, user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
@@ -68,16 +62,16 @@ public class BookingsRest {
 
     @PutMapping("/{bookingId}/approve")
     public BookingResponse approve(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return BookingResponse.from(bookingService.approve(user, bookingId), mediaUrls);
+        return bookingService.approve(user, bookingId);
     }
 
     @PutMapping("/{bookingId}/reject")
     public BookingResponse reject(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return BookingResponse.from(bookingService.reject(user, bookingId), mediaUrls);
+        return bookingService.reject(user, bookingId);
     }
 
     @PutMapping("/{bookingId}/cancel")
     public BookingResponse cancel(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return BookingResponse.from(bookingService.cancel(user, bookingId), mediaUrls);
+        return bookingService.cancel(user, bookingId);
     }
 }

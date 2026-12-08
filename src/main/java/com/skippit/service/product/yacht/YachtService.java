@@ -3,6 +3,7 @@ package com.skippit.service.product.yacht;
 import com.querydsl.core.BooleanBuilder;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.filters.SearchFilters;
+import com.skippit.dto.product.yacht.YachtDetailsResponse;
 import com.skippit.dto.product.yacht.YachtSearchResultResponse;
 import com.skippit.model.admin.SkippitSettings;
 import com.skippit.model.base.Status;
@@ -23,11 +24,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -42,6 +45,11 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         super(yachtRepository);
         this.yachtEquipmentAssocRepository = yachtEquipmentAssocRepository;
         this.skippitSettingsService = skippitSettingsService;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<YachtDetailsResponse> findDetails(Long id) {
+        return findById(id).map(YachtDetailsResponse::from);
     }
 
     public List<Yacht> findAllByExternalId(List<String> ids) {

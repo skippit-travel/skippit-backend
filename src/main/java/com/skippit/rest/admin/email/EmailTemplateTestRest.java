@@ -35,10 +35,8 @@ public class EmailTemplateTestRest {
 
     @PutMapping("/{id}")
     public EmailTemplate put(@PathVariable Long id, @RequestBody EmailTemplateTestDto dto) {
-        EmailTemplate template = emailTemplateService.findById(id)
+        return emailTemplateService.updateTest(id, TransformEmailTemplateTest.fromDto(dto))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        template.setTest(TransformEmailTemplateTest.fromDto(dto));
-        return emailTemplateService.save(template);
     }
 
     @PostMapping("/{id}")
@@ -46,7 +44,7 @@ public class EmailTemplateTestRest {
             @PathVariable Long id,
             @RequestBody @Valid EmailTemplateTestDto dto
     ) {
-        EmailTemplate template = emailTemplateService.findById(id)
+        EmailTemplate template = emailTemplateService.findWithTranslations(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
         Map<String, Object> params = new HashMap<>();

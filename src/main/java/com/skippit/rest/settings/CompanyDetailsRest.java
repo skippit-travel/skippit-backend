@@ -43,17 +43,12 @@ public class CompanyDetailsRest {
 
     @GetMapping
     public List<CompanyDetailsResponse> get(@CurrentUser AuthUser user, @RequestParam(required = false) Status status) {
-        return companyDetailsService
-            .getAllForUser(user.getId(), status)
-            .stream()
-            .map(mediaItem -> CompanyDetailsResponse.from(mediaItem, mediaUrls))
-            .toList();
+        return companyDetailsService.getAllForUser(user.getId(), status);
     }
 
     @GetMapping("/{id}")
     public CompanyDetailsResponse get(@CurrentUser AuthUser user, @PathVariable Long id) {
-        return companyDetailsService.findOneByIdAndUserId(id, user.getId())
-                .map(mediaItem -> CompanyDetailsResponse.from(mediaItem, mediaUrls))
+        return companyDetailsService.findResponseByIdAndUserId(id, user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 

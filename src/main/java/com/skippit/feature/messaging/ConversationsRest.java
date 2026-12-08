@@ -1,7 +1,5 @@
 package com.skippit.feature.messaging;
 
-import com.skippit.service.file.storage.MediaUrls;
-
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
@@ -21,13 +19,10 @@ import java.time.ZonedDateTime;
 @RestController
 @RequestMapping(value = "/api/conversations")
 public class ConversationsRest {
-    private final MediaUrls mediaUrls;
-
     private final MessagingService messagingService;
     private final SimpMessagingTemplate messagingTemplate;
 
-    public ConversationsRest(MessagingService messagingService, SimpMessagingTemplate messagingTemplate, MediaUrls mediaUrls) {
-        this.mediaUrls = mediaUrls;
+    public ConversationsRest(MessagingService messagingService, SimpMessagingTemplate messagingTemplate) {
         this.messagingService = messagingService;
         this.messagingTemplate = messagingTemplate;
     }
@@ -43,14 +38,12 @@ public class ConversationsRest {
                 pageFilters.getSize(),
                 RepositoryUtils.getOrderList(sort)
         );
-        return messagingService.getConversations(user.getId(), pageable)
-                .map(mediaItem -> ConversationResponse.from(mediaItem, mediaUrls));
+        return messagingService.getConversations(user.getId(), pageable);
     }
 
     @GetMapping("/{conversationId}")
     public ConversationResponse getConversation(@CurrentUser AuthUser user, @PathVariable Long conversationId) {
-        return messagingService.getConversation(conversationId, user.getId())
-                .map(mediaItem -> ConversationResponse.from(mediaItem, mediaUrls))
+        return messagingService.getConversationResponse(conversationId, user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
@@ -59,9 +52,7 @@ public class ConversationsRest {
         int didUpdate = messagingService.markConversationRead(user.getId(), conversationId);
 
         if (didUpdate > 0) {
-            messagingService.getConversation(conversationId, user.getId())
-                .map(Conversation::getLastMessage)
-                .map(mediaItem -> MessageResponse.from(mediaItem, mediaUrls))
+            messagingService.getLastMessage(conversationId, user.getId())
                 .ifPresent(message -> messagingTemplate.convertAndSend("/topic/conversations/" + conversationId + "/messages/updates", message));
         }
     }
@@ -89,23 +80,17 @@ public class ConversationsRest {
             cursor = ZonedDateTime.now();
         }
 
-        return messagingService.getMessagesForConversation(conversationId, pagePageable, cursor)
-                .map(mediaItem -> MessageResponse.from(mediaItem, mediaUrls));
+        return messagingService.getMessagesForConversation(conversationId, pagePageable, cursor);
     }
 
     @PostMapping("/{conversationId}/messages")
-    public Message sendMessage(@CurrentUser AuthUser user, @PathVariable Long conversationId, @RequestBody Message message) {
-        return messagingService.getConversation(conversationId, user.getId())
-                .map(conversation -> {
-                    message.setConversation(conversation);
-                    return message;
-                })
-                .map(messagingService::save)
+    public MessageResponse sendMessage(@CurrentUser AuthUser user, @PathVariable Long conversationId, @RequestBody Message message) {
+        return messagingService.addMessage(conversationId, user.getId(), message)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @GetMapping("/{conversationId}/messages/{messageId}")
-    public Message getMessage(@CurrentUser AuthUser user, @PathVariable Long conversationId, @PathVariable Long messageId) {
+    public MessageResponse getMessage(@CurrentUser AuthUser user, @PathVariable Long conversationId, @PathVariable Long messageId) {
         return messagingService.getMessage(conversationId, messageId, user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }

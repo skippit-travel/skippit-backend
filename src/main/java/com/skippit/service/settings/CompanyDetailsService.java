@@ -13,6 +13,7 @@ import com.skippit.service.AbstractService;
 import com.skippit.transform.TransformUser;
 import com.skippit.transform.settings.TransformCompanyDetails;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -30,11 +31,20 @@ public class CompanyDetailsService extends AbstractService<CompanyDetails, Compa
         return repo.findOneByIdAndUserId(companyId, userId);
     }
 
-    public List<CompanyDetails> getAllForUser(Long userId, Status status) {
-        if (status != null) {
-            return repo.findAllByUserIdAndStatus(userId, status);
-        }
-        return repo.findAllByUserId(userId);
+    @Transactional(readOnly = true)
+    public Optional<CompanyDetailsResponse> findResponseByIdAndUserId(Long companyId, Long userId) {
+        return findOneByIdAndUserId(companyId, userId)
+                .map(company -> CompanyDetailsResponse.from(company, mediaUrls));
+    }
+
+    @Transactional(readOnly = true)
+    public List<CompanyDetailsResponse> getAllForUser(Long userId, Status status) {
+        var companies = status != null
+                ? repo.findAllByUserIdAndStatus(userId, status)
+                : repo.findAllByUserId(userId);
+        return companies.stream()
+                .map(company -> CompanyDetailsResponse.from(company, mediaUrls))
+                .toList();
     }
 
     public Optional<CompanyDetailsResponse> createUpdate(AuthUser authUser, CompanyDetailsDto dto) {

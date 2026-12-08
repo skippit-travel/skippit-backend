@@ -6,11 +6,13 @@ import com.skippit.service.file.storage.MediaUrls;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.dto.availability.AvailabilityDto;
+import com.skippit.dto.availability.AvailabilityResponse;
 import com.skippit.dto.file.MediaMetadata;
 import com.skippit.dto.general.TagDto;
 import com.skippit.dto.location.RegionDto;
 import com.skippit.dto.product.crew.CrewListingDto;
 import com.skippit.dto.product.crew.CrewListingTeaserResponse;
+import com.skippit.dto.product.crew.CrewQualificationResponse;
 import com.skippit.dto.product.crew.PhoneDto;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;
@@ -45,6 +47,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -73,6 +76,7 @@ public class SkippersListingFacade {
     private final AvailabilityService availabilityService;
     private final CompanyDetailsService companyDetailsService;
     private final ObjectMapper objectMapper;
+    private final TransactionTemplate transaction;
 
     public SkippersListingFacade(
             Validator validator,
@@ -82,10 +86,12 @@ public class SkippersListingFacade {
             AvailabilityService availabilityService,
             CompanyDetailsService companyDetailsService,
             MediaUrls mediaUrls,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            TransactionTemplate transaction
     ) {
         this.mediaUrls = mediaUrls;
         this.objectMapper = objectMapper;
+        this.transaction = transaction;
         this.validator = validator;
         this.userFacade = userFacade;
         this.crewService = crewService;
@@ -104,17 +110,21 @@ public class SkippersListingFacade {
                 .getStatus();
     }
 
+    @Transactional(readOnly = true)
     public String getName(Long userId, Long skipperId) {
         return crewService.findByUserAndCrew(userId, skipperId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN))
                 .getName();
     }
 
-    public Crew get(Long userId, Long crewId) {
-        return crewService.findByUserAndCrew(userId, crewId)
+    @Transactional(readOnly = true)
+    public CrewListingDto getListing(Long userId, Long crewId) {
+        Crew crew = crewService.findByUserAndCrew(userId, crewId)
                 .orElseGet(() -> TransformCrew.getNew(userFacade.getUser(userId)));
+        return TransformCrew.toListingDto(crew, mediaUrls);
     }
 
+    @Transactional(readOnly = true)
     public Page<CrewListingTeaserResponse> getListings(Long userId, Pageable pageable) {
         return crewService.findAllByUser(userId, pageable)
                 .map(crew -> CrewListingTeaserResponse.from(crew, mediaUrls));
@@ -143,6 +153,7 @@ public class SkippersListingFacade {
         if (!violations.isEmpty()) errors.set(key, violations);
     }
 
+    @Transactional
     public Optional<Crew> createDraft(Long userId) {
         if (crewService.findAllByUserCount(userId) > 0) {
             return Optional.empty();
@@ -157,7 +168,7 @@ public class SkippersListingFacade {
     }
 
     @Transactional
-    public Optional<Crew> saveDraft(Long userId, Long crewId, CrewListingDto dto) {
+    public Optional<CrewListingDto> saveDraft(Long userId, Long crewId, CrewListingDto dto) {
         var crewOld = crewService.findByUserAndCrew(userId, crewId)
                 .orElse(null);
 
@@ -190,7 +201,7 @@ public class SkippersListingFacade {
         crew = crewService.save(crew);
         logger.info("Update crew with id: {}", crew.getId());
 
-        return Optional.of(crew);
+        return Optional.of(TransformCrew.toListingDto(crew, mediaUrls));
     }
 
     public ObjectNode submitForReview(
@@ -201,15 +212,15 @@ public class SkippersListingFacade {
             MultipartFile backFile,
             String backMeta
     ) throws IOException {
-        var crew = crewService.findByUserAndCrew(userId, crewId)
-                .orElse(null);
+        CrewListingDto values = transaction.execute(status -> findDraft(userId, crewId)
+                .map(crew -> TransformCrew.toListingDto(crew, mediaUrls))
+                .orElse(null));
 
-        if (crew == null || !Status.DRAFT.equals(crew.getStatus())) {
+        if (values == null) {
             return JsonNodeFactory.instance.objectNode()
                     .put("status", "wrong state of status");
         }
 
-        CrewListingDto values = TransformCrew.toListingDto(crew, mediaUrls);
         ObjectNode errors = validate(values);
         if (!errors.isEmpty()) return errors;
 
@@ -218,21 +229,25 @@ public class SkippersListingFacade {
         SkippitFile frontSkippitFile = uploadFacade.upload(crewId, UploadType.IDENTITY_CARD, frontFile, frontMediaMeta);
         SkippitFile backSkippitFile = uploadFacade.upload(crewId, UploadType.IDENTITY_CARD, backFile, backMediaMeta);
 
-        CompanyDetails company = crew.getCompany();
-        if (company != null && Status.DRAFT.equals(company.getStatus())) {
-            company.setStatus(Status.ACTIVE);
-            companyDetailsService.save(company);
-        }
+        transaction.executeWithoutResult(status -> {
+            Crew crew = findDraft(userId, crewId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT));
+            CompanyDetails company = crew.getCompany();
+            if (company != null && Status.DRAFT.equals(company.getStatus())) {
+                company.setStatus(Status.ACTIVE);
+                companyDetailsService.save(company);
+            }
 
-        crew.setStatus(Status.PENDING);
-        crew.getFiles().add(frontSkippitFile);
-        crew.getFiles().add(backSkippitFile);
-        crewService.save(crew);
+            crew.setStatus(Status.PENDING);
+            crew.getFiles().add(frontSkippitFile);
+            crew.getFiles().add(backSkippitFile);
+            crewService.save(crew);
+        });
 
         return errors;
     }
 
-    public Set<CrewQualificationAssoc> addQualification(
+    public List<CrewQualificationResponse> addQualification(
             Long userId,
             Long crewId,
             MultipartFile file,
@@ -240,31 +255,36 @@ public class SkippersListingFacade {
             Long qualification,
             String other
     ) throws IOException {
-        Crew crewOld = crewService.findByUserAndCrew(userId, crewId)
-                .orElse(null);
-
-        if (crewOld == null || !Status.DRAFT.equals(crewOld.getStatus())) {
-            return Collections.emptySet();
+        if (findDraft(userId, crewId).isEmpty()) {
+            return List.of();
         }
 
         MediaMetadata mediaMeta = objectMapper.readValue(meta, MediaMetadata.class);
 
         SkippitFile skippitFile = uploadFacade.upload(crewId, UploadType.QUALIFICATION, file, mediaMeta);
 
-        crewOld.getQualifications()
-            .add(
-                CrewQualificationAssoc.builder()
-                    .crew(crewOld)
-                    .qualification(TransformQualification.get(qualification))
-                    .other(other)
-                    .photo(skippitFile)
-                    .build()
-            );
-        crewOld = crewService.save(crewOld);
+        return transaction.execute(status -> {
+            Crew crewOld = findDraft(userId, crewId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT));
+            crewOld.getQualifications()
+                .add(
+                    CrewQualificationAssoc.builder()
+                        .crew(crewOld)
+                        .qualification(TransformQualification.get(qualification))
+                        .other(other)
+                        .photo(skippitFile)
+                        .build()
+                );
+            crewOld = crewService.save(crewOld);
 
-        return crewOld.getQualifications();
+            return crewOld.getQualifications()
+                    .stream()
+                    .map(assoc -> CrewQualificationResponse.from(assoc, mediaUrls))
+                    .toList();
+        });
     }
 
+    @Transactional
     public void deleteQualification(Long userId, Long crewId, Long id) {
         var crew = crewService.findByUserAndCrew(userId, crewId)
                 .orElse(null);
@@ -298,9 +318,11 @@ public class SkippersListingFacade {
         crewService.save(crew);
     }
 
-    public Availability getAvailability(Long userId, Long crewId) {
-        return Optional.ofNullable(findOwnedCrew(userId, crewId).getAvailability())
+    @Transactional(readOnly = true)
+    public AvailabilityResponse getAvailability(Long userId, Long crewId) {
+        var availability = Optional.ofNullable(findOwnedCrew(userId, crewId).getAvailability())
                 .orElseGet(Availability::new);
+        return AvailabilityResponse.from(availability, ActiveTimezones.EUROPE_ATHENS);
     }
 
     public Availability saveAvailabilityOptions(Long userId, Long crewId, AvailabilityDto dto) {
@@ -317,6 +339,11 @@ public class SkippersListingFacade {
 
     public void deleteFutureAvailabilityDates(Long userId, Long crewId) {
         availabilityService.deleteFutureDatesByProduct(findOwnedCrew(userId, crewId).getId(), ActiveTimezones.EUROPE_ATHENS);
+    }
+
+    private Optional<Crew> findDraft(Long userId, Long crewId) {
+        return crewService.findByUserAndCrew(userId, crewId)
+                .filter(crew -> Status.DRAFT.equals(crew.getStatus()));
     }
 
     private Crew findOwnedCrew(Long userId, Long crewId) {
