@@ -7,7 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.Where;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDate;
 import java.util.HashSet;
@@ -37,6 +37,6 @@ public class UserDetails extends BaseModel {
     private LocalDate birthdate;
 
     @OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "userDetails")
-    @Where(clause = "status = 'ACTIVE'")
+    @SQLRestriction("status = 'ACTIVE'")
     private Set<SkippitFile> photos = new HashSet<>();
 }

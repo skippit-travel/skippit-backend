@@ -1,6 +1,6 @@
 package com.skippit.feature.messaging;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.SendTo;
@@ -20,13 +20,13 @@ public class MessageController {
     @MessageMapping("/chat/{conversationId}")
     @SendTo("/topic/conversations/{conversationId}/messages")
     public MessageResponse sendMessage(@DestinationVariable Long conversationId, JsonNode message, SimpMessageHeaderAccessor headerAccessor) {
-        String messageStr = message.get("content").asText();
+        String messageStr = message.get("content").asString();
         if (!StringUtils.hasText(messageStr)) {
             return null;
         }
 
         JwtAuthenticationToken authentication = (JwtAuthenticationToken) headerAccessor.getUser();
         return messagingFacade.saveMessage(Long.valueOf(authentication.getToken().getId()), conversationId, messageStr)
-                .withUuid(message.get("uuid").asText());
+                .withUuid(message.get("uuid").asString());
     }
 }

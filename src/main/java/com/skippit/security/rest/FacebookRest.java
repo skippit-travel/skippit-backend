@@ -1,7 +1,7 @@
 package com.skippit.security.rest;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import com.github.scribejava.core.model.OAuth2AccessToken;
 import com.github.scribejava.core.model.OAuthRequest;
 import com.github.scribejava.core.model.Response;
@@ -33,17 +33,17 @@ import java.util.concurrent.ExecutionException;
 public class FacebookRest {
     private final SocialAuthService socialAuthService;
     private final OAuth20Service facebookService;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
     public FacebookRest(
             SocialAuthService socialAuthService,
             @Qualifier("FacebookService")
             OAuth20Service facebookService,
-            ObjectMapper objectMapper
+            JsonMapper jsonMapper
     ) {
         this.socialAuthService = socialAuthService;
         this.facebookService = facebookService;
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
     }
 
     @PostMapping("/login")
@@ -74,15 +74,15 @@ public class FacebookRest {
         facebookService.signRequest(accessToken, request);
         Response response = facebookService.execute(request);
 
-        JsonNode fbUser = objectMapper.readTree(response.getBody());
+        JsonNode fbUser = jsonMapper.readTree(response.getBody());
         if ( fbUser.get("id") == null ) {
             return Optional.empty();
         }
 
-        String socialId = fbUser.get("id").asText();
-        String email = fbUser.get("email") != null ? fbUser.get("email").asText() : null;
-        String firstName = fbUser.get("first_name") != null ? fbUser.get("first_name").asText() : null;
-        String lastName = fbUser.get("last_name") != null ? fbUser.get("last_name").asText() : null;
+        String socialId = fbUser.get("id").asString();
+        String email = fbUser.get("email") != null ? fbUser.get("email").asString() : null;
+        String firstName = fbUser.get("first_name") != null ? fbUser.get("first_name").asString() : null;
+        String lastName = fbUser.get("last_name") != null ? fbUser.get("last_name").asString() : null;
 
         // Facebook omits the email unless the user has confirmed it
         return Optional.of(new Profile(socialId, email, email != null, firstName, lastName));

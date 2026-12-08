@@ -1,7 +1,7 @@
 package com.skippit.nausys.service;
 
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 import com.skippit.model.admin.NausysSync;
 import com.skippit.model.admin.NausysSyncType;
 import com.skippit.nausys.CloneSyncService;
@@ -14,23 +14,21 @@ import com.skippit.service.admin.NausysSyncService;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
+import org.springframework.boot.http.client.HttpClientSettings;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
-import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
-import java.util.*;
 
 @Service
 public class NausysFacade {
     private final Logger logger = LoggerFactory.getLogger(NausysFacade.class);
 
     private final NausysProperties properties;
-    private HttpEntity<String> request;
-    private final RestTemplate restTemplate;
+    private String credentials;
+    private final RestClient restClient;
 
     private final CloneSyncService cloneSyncService;
     private final NausysSyncService nausysSyncService;
@@ -42,13 +40,13 @@ public class NausysFacade {
             NausysSyncService nausysSyncService,
             MigrateSyncService migrateSyncService,
             CharterCompanyService charterCompanyService,
-            RestTemplateBuilder restTemplateBuilder,
+            RestClient.Builder restClientBuilder,
             NausysProperties properties
     ) {
         this.properties = properties;
-        this.restTemplate = restTemplateBuilder
-                .connectTimeout(Duration.ofSeconds(10))
-                .readTimeout(Duration.ofMinutes(2))
+        this.restClient = restClientBuilder
+                .requestFactory(ClientHttpRequestFactoryBuilder.detect().build(
+                        HttpClientSettings.defaults().withTimeouts(Duration.ofSeconds(10), Duration.ofMinutes(2))))
                 .build();
         this.cloneSyncService = cloneSyncService;
         this.nausysSyncService = nausysSyncService;
@@ -61,99 +59,104 @@ public class NausysFacade {
         ObjectNode authJson = JsonNodeFactory.instance.objectNode();
         authJson.put("username", properties.username());
         authJson.put("password", properties.password());
+        credentials = authJson.toString();
+    }
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-
-        request = new HttpEntity<>(authJson.toString(), headers);
+    private <T> T post(String uri, Class<T> responseType, Object... uriVariables) {
+        return restClient.post()
+                .uri(uri, uriVariables)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(credentials)
+                .retrieve()
+                .body(responseType);
     }
 
     public void syncCharterBases() {
-        NAUSYS_RestCharterBaseList restCharterBaseList = restTemplate.postForObject(NausysApi.CHARTER_BASES_URL, request, NAUSYS_RestCharterBaseList.class);
+        NAUSYS_RestCharterBaseList restCharterBaseList = post(NausysApi.CHARTER_BASES_URL, NAUSYS_RestCharterBaseList.class);
         cloneSyncService.syncCharterBases(restCharterBaseList);
         logger.info("Finished charterBases sync");
     }
 
     public void syncSailTypes() {
-        NAUSYS_RestSailTypeList restSailTypeList = restTemplate.postForObject(NausysApi.SAIL_TYPES_URL, request, NAUSYS_RestSailTypeList.class);
+        NAUSYS_RestSailTypeList restSailTypeList = post(NausysApi.SAIL_TYPES_URL, NAUSYS_RestSailTypeList.class);
         cloneSyncService.syncSailTypes(restSailTypeList);
         logger.info("Finished sailTypes sync");
     }
 
     public void syncSteeringTypes() {
-        NAUSYS_RestSteeringTypeList restSteeringTypeList = restTemplate.postForObject(NausysApi.STEERING_TYPES_URL, request, NAUSYS_RestSteeringTypeList.class);
+        NAUSYS_RestSteeringTypeList restSteeringTypeList = post(NausysApi.STEERING_TYPES_URL, NAUSYS_RestSteeringTypeList.class);
         cloneSyncService.syncSteeringTypes(restSteeringTypeList);
         logger.info("Finished steeringTypes sync");
     }
 
     public void syncCountries() {
-        NAUSYS_RestCountryList restCountryList = restTemplate.postForObject(NausysApi.COUNTRIES_URL, request, NAUSYS_RestCountryList.class);
+        NAUSYS_RestCountryList restCountryList = post(NausysApi.COUNTRIES_URL, NAUSYS_RestCountryList.class);
         cloneSyncService.syncCountries(restCountryList);
         logger.info("Finished countries sync");
     }
 
     public void syncPriceMeasures() {
-        NAUSYS_RestPriceMeasureList restPriceMeasureList = restTemplate.postForObject(NausysApi.PRICE_MEASURES_URL, request, NAUSYS_RestPriceMeasureList.class);
+        NAUSYS_RestPriceMeasureList restPriceMeasureList = post(NausysApi.PRICE_MEASURES_URL, NAUSYS_RestPriceMeasureList.class);
         cloneSyncService.syncPriceMeasures(restPriceMeasureList);
         logger.info("Finished priceMeasures sync");
     }
 
     public void syncRegions() {
-        NAUSYS_RestRegionList restRegionList = restTemplate.postForObject(NausysApi.REGIONS_URL, request, NAUSYS_RestRegionList.class);
+        NAUSYS_RestRegionList restRegionList = post(NausysApi.REGIONS_URL, NAUSYS_RestRegionList.class);
         cloneSyncService.syncRegions(restRegionList);
         logger.info("Finished regions sync");
     }
 
     public void syncLocations() {
-        NAUSYS_RestLocationList restLocationList = restTemplate.postForObject(NausysApi.LOCATIONS_URL, request, NAUSYS_RestLocationList.class);
+        NAUSYS_RestLocationList restLocationList = post(NausysApi.LOCATIONS_URL, NAUSYS_RestLocationList.class);
         cloneSyncService.syncLocations(restLocationList);
         logger.info("Finished locations sync");
     }
 
     public void syncYachtCategories() {
-        NAUSYS_RestYachtCategoryList restYachtCategoryList = restTemplate.postForObject(NausysApi.YACHT_CATEGORIES_URL, request, NAUSYS_RestYachtCategoryList.class);
+        NAUSYS_RestYachtCategoryList restYachtCategoryList = post(NausysApi.YACHT_CATEGORIES_URL, NAUSYS_RestYachtCategoryList.class);
         cloneSyncService.syncYachtCategories(restYachtCategoryList);
         logger.info("Finished yachtCategories sync");
     }
 
     public void syncYachtBuilders() {
-        NAUSYS_RestYachtBuilderList restYachtBuilderList = restTemplate.postForObject(NausysApi.YACHT_BUILDERS_URL, request, NAUSYS_RestYachtBuilderList.class);
+        NAUSYS_RestYachtBuilderList restYachtBuilderList = post(NausysApi.YACHT_BUILDERS_URL, NAUSYS_RestYachtBuilderList.class);
         cloneSyncService.syncYachtBuilders(restYachtBuilderList);
         logger.info("Finished yachtBuilders sync");
     }
 
     public void syncYachtModels() {
-        NAUSYS_RestYachtModelList restYachtModelList = restTemplate.postForObject(NausysApi.YACHT_MODELS_URL, request, NAUSYS_RestYachtModelList.class);
+        NAUSYS_RestYachtModelList restYachtModelList = post(NausysApi.YACHT_MODELS_URL, NAUSYS_RestYachtModelList.class);
         cloneSyncService.syncYachtModels(restYachtModelList);
         logger.info("Finished yachtModels sync");
     }
 
     public void syncServices() {
-        NAUSYS_RestServiceList restServiceList = restTemplate.postForObject(NausysApi.SERVICES_URL, request, NAUSYS_RestServiceList.class);
+        NAUSYS_RestServiceList restServiceList = post(NausysApi.SERVICES_URL, NAUSYS_RestServiceList.class);
         cloneSyncService.syncServices(restServiceList);
         logger.info("Finished services sync");
     }
 
     public void syncEquipmentCategories() {
-        NAUSYS_RestEquipmentCategoryList restEquipmentCategoryList = restTemplate.postForObject(NausysApi.EQUIPMENT_CATEGORIES_URL, request, NAUSYS_RestEquipmentCategoryList.class);
+        NAUSYS_RestEquipmentCategoryList restEquipmentCategoryList = post(NausysApi.EQUIPMENT_CATEGORIES_URL, NAUSYS_RestEquipmentCategoryList.class);
         cloneSyncService.syncEquipmentCategories(restEquipmentCategoryList);
         logger.info("Finished equipmentCategories sync");
     }
 
     public void syncEquipment() {
-        NAUSYS_RestEquipmentList restEquipmentList = restTemplate.postForObject(NausysApi.EQUIPMENT_URL, request, NAUSYS_RestEquipmentList.class);
+        NAUSYS_RestEquipmentList restEquipmentList = post(NausysApi.EQUIPMENT_URL, NAUSYS_RestEquipmentList.class);
         cloneSyncService.syncEquipment(restEquipmentList);
         logger.info("Finished equipment sync");
     }
 
     public void syncCharterCompanies() {
-        NAUSYS_RestCharterCompanyList restCharterCompanyList = restTemplate.postForObject(NausysApi.CHARTER_COMPANIES_URL, request, NAUSYS_RestCharterCompanyList.class);
+        NAUSYS_RestCharterCompanyList restCharterCompanyList = post(NausysApi.CHARTER_COMPANIES_URL, NAUSYS_RestCharterCompanyList.class);
         cloneSyncService.syncCharterCompanies(restCharterCompanyList);
         logger.info("Finished charterCompanies sync");
     }
 
     public void syncSeasons() {
-        NAUSYS_RestSeasonList restSeasonList = restTemplate.postForObject(NausysApi.SEASONS_URL, request, NAUSYS_RestSeasonList.class);
+        NAUSYS_RestSeasonList restSeasonList = post(NausysApi.SEASONS_URL, NAUSYS_RestSeasonList.class);
         cloneSyncService.syncSeasons(restSeasonList);
         logger.info("Finished seasons sync");
     }
@@ -163,10 +166,7 @@ public class NausysFacade {
                 .stream()
                 .map(CharterCompany::getId)
                 .forEach(companyId -> {
-                    Map<String, Object> params = new HashMap<>();
-                    params.put("charterCompanyId", companyId);
-
-                    NAUSYS_RestYachtList restYachtList = restTemplate.postForObject(NausysApi.YACHTS_URL, request, NAUSYS_RestYachtList.class, params);
+                    NAUSYS_RestYachtList restYachtList = post(NausysApi.YACHTS_URL, NAUSYS_RestYachtList.class, companyId);
 
                     cloneSyncService.syncYachts(restYachtList);
                     migrateSyncService.syncYachts(restYachtList);

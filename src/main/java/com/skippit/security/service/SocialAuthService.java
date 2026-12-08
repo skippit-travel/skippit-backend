@@ -43,7 +43,7 @@ public class SocialAuthService {
                 profile.firstName(), profile.lastName(), roles, provider, response);
     }
 
-    public User link(AuthUser authUser, AuthProvider provider, Optional<Profile> found) {
+    public void link(AuthUser authUser, AuthProvider provider, Optional<Profile> found) {
         Profile profile = found.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         String verifiedEmail = profile.emailVerified() ? profile.email() : null;
 
@@ -57,6 +57,6 @@ public class SocialAuthService {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
-        return userService.updateUserSocialDetails(authUser.getUsername(), profile.email(), profile.socialId(), provider);
+        userService.updateUserSocialDetails(authUser.getUsername(), profile.email(), profile.socialId(), provider);
     }
 }

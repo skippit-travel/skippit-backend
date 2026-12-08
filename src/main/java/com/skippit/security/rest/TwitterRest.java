@@ -1,7 +1,7 @@
 package com.skippit.security.rest;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import com.github.scribejava.core.model.*;
 import com.github.scribejava.core.oauth.OAuth10aService;
 import com.skippit.security.model.AuthUser;
@@ -30,7 +30,7 @@ public class TwitterRest {
     private final SocialAuthService socialAuthService;
     private final OAuth10aService twitterLinkService;
     private final OAuth10aService twitterLoginService;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
     public TwitterRest(
             SocialAuthService socialAuthService,
@@ -38,12 +38,12 @@ public class TwitterRest {
             OAuth10aService twitterLinkService,
             @Qualifier(value = "TwitterLoginService")
             OAuth10aService twitterLoginService,
-            ObjectMapper objectMapper
+            JsonMapper jsonMapper
     ) {
         this.socialAuthService = socialAuthService;
         this.twitterLinkService = twitterLinkService;
         this.twitterLoginService = twitterLoginService;
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
     }
 
     @PostMapping(value = "/url")
@@ -101,14 +101,14 @@ public class TwitterRest {
         twitterService.signRequest(accessToken, request);
         Response response = twitterService.execute(request);
 
-        JsonNode twitterUser = objectMapper.readTree(response.getBody());
+        JsonNode twitterUser = jsonMapper.readTree(response.getBody());
         if ( twitterUser.get("id") == null ) {
             return Optional.empty();
         }
 
-        String socialId = twitterUser.get("id").asText();
-        String email = twitterUser.get("email") != null ? twitterUser.get("email").asText() : null;
-        String[] name = twitterUser.get("name") != null ? twitterUser.get("name").asText().split(" ") : new String[] {};
+        String socialId = twitterUser.get("id").asString();
+        String email = twitterUser.get("email") != null ? twitterUser.get("email").asString() : null;
+        String[] name = twitterUser.get("name") != null ? twitterUser.get("name").asString().split(" ") : new String[] {};
         String firstName = name.length > 0 ? name[0] : "";
         String lastName = name.length > 1 ? name[1] : "";
 

@@ -4,7 +4,7 @@ import com.skippit.model.base.BaseModel;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.Where;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.util.Set;
 
@@ -27,7 +27,7 @@ public class AreaGroup extends BaseModel {
     private String code;
 
     @OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "areaGroup")
-    @Where(clause = "status = 'ACTIVE'")
+    @SQLRestriction("status = 'ACTIVE'")
     @ToString.Exclude
     private Set<Area> areas;
 }

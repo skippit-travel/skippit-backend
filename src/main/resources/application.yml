@@ -46,16 +46,28 @@ spring:
       max-file-size: 10240KB
       max-request-size: 10240KB
   jackson:
-    serialization:
-      write_dates_as_timestamps: false
+    mapper:
+      sort-properties-alphabetically: false
+    datatype:
+      enum:
+        read-enums-using-to-string: false
+        write-enums-using-to-string: false
+    deserialization:
+      fail-on-null-for-primitives: false
+    json:
+      write:
+        combine-unicode-surrogates-in-utf8: false
   main:
     allow-bean-definition-overriding: true # we need this to override the spring's token endpoints
 
 server:
   port: 8080
   shutdown: graceful
-  # Links and trust decisions come from configuration, never from Host/Forwarded headers.
-  forward-headers-strategy: none
+  request:
+    header:
+      forwarded:
+        # Links and trust decisions come from configuration, never from Host/Forwarded headers.
+        strategy: none
 
 management:
   server:
@@ -65,6 +77,10 @@ management:
     # An email provider outage must not mark the backend unhealthy and get it restarted.
     mail:
       enabled: false
+  endpoint:
+    health:
+      probes:
+        enabled: false
 
 logging:
   level:

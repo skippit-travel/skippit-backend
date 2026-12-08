@@ -1,6 +1,6 @@
 package com.skippit.rest.bookings;
 
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ObjectNode;
 import com.skippit.dto.booking.BookingDetailsResponse;
 import com.skippit.dto.booking.BookingResponse;
 import com.skippit.dto.booking.CreateBookingDto;

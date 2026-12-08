@@ -1,7 +1,7 @@
 package com.skippit.rest.admin.email;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.JsonNodeType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeType;
 import com.skippit.config.SkippitProperties;
 import com.skippit.dto.email.EmailTemplateTestDto;
 import com.skippit.model.email.EmailTemplate;
@@ -49,17 +49,17 @@ public class EmailTemplateTestRest {
 
         Map<String, Object> params = new HashMap<>();
         for ( JsonNode param : dto.getParams() ) {
-            String paramKey = param.get("key").asText();
+            String paramKey = param.get("key").asString();
 
             if ( JsonNodeType.ARRAY.equals(param.get("value").getNodeType()) ) {
                 List<String> paramValue = StreamSupport
                         .stream(param.get("value").spliterator(), false)
-                        .map(JsonNode::asText)
+                        .map(JsonNode::asString)
                         .collect(Collectors.toList());
                 params.put(paramKey, paramValue);
             }
             else {
-                String paramValue = param.get("value").asText();
+                String paramValue = param.get("value").asString();
                 params.put(paramKey, paramValue);
             }
         }
