@@ -33,8 +33,7 @@ public class SteeringTypeMapping {
     @Enumerated(EnumType.STRING)
     private BookingManagerSource source;
 
-    @Getter
-    @Setter
+    @Data
     @Embeddable
     public static class ID implements Serializable {
         @Column(name = "steering_type_fk")

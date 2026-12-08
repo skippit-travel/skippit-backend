@@ -18,14 +18,14 @@ import com.skippit.model.availability.QAvailabilityDate;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.crew.Crew;
 import com.skippit.model.product.crew.QCrew;
+import com.skippit.predicates.AvailabilityPredicates;
+import com.skippit.predicates.BookingPredicates;
+import com.skippit.predicates.SearchProductPredicates;
 import com.skippit.repository.book.BookingRepository;
 import com.skippit.repository.product.crew.CrewRepository;
 import com.skippit.security.model.AuthUser;
 import com.skippit.service.AbstractService;
 import com.skippit.service.admin.SkippitSettingsService;
-import com.skippit.specifications.BookingSpecification;
-import com.skippit.specifications.availability.AvailabilitySpecification;
-import com.skippit.specifications.search.SearchProductSpecs;
 import com.skippit.transform.TransformOptions;
 import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.utils.ActiveTimezones;
@@ -139,9 +139,9 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
             predicate.and(regionFilters);
         }
         if (!days.isEmpty()) {
-            predicate.and(AvailabilitySpecification.validateMinMaxDays(crew.availability, days.size()));
-            predicate.and(SearchProductSpecs.isAvailableForDates(crew._super, days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
-            predicate.and(BookingSpecification.hasNotBookingForDates(crew._super, days));
+            predicate.and(AvailabilityPredicates.validateMinMaxDays(crew.availability, days.size()));
+            predicate.and(SearchProductPredicates.isAvailableForDates(crew._super, days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
+            predicate.and(BookingPredicates.hasNotBookingForDates(crew._super, days));
         }
 
         QCrew qCrew = QCrew.crew;

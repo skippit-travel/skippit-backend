@@ -36,8 +36,7 @@ public class LocationMapping {
     @Column(name = "source", insertable = false, updatable = false)
     private BookingManagerSource source;
 
-    @Getter
-    @Setter
+    @Data
     @Builder
     @Embeddable
     @NoArgsConstructor

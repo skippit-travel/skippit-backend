@@ -1,15 +1,11 @@
 package com.skippit.specifications.search;
 
-import com.querydsl.core.types.dsl.BooleanExpression;
-import com.querydsl.jpa.JPAExpressions;
 import com.skippit.model.area.Area;
 import com.skippit.model.area.AreaGroup;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;
-import com.skippit.model.availability.QAvailabilityDate;
 import com.skippit.model.language.Language;
 import com.skippit.model.product.Product;
-import com.skippit.model.product.QProduct;
 import com.skippit.model.product.crew.CrewType;
 import com.skippit.model.qualification.LicenceType;
 import com.skippit.specifications.availability.AvailabilityDateSpecification;
@@ -108,32 +104,6 @@ public class SearchProductSpecs {
             }
             return builder.and(predicates.toArray(Predicate[]::new));
         };
-    }
-
-    public static BooleanExpression isAvailableForDates(QProduct product, List<LocalDate> days, Integer priceFrom, Integer priceTo) {
-        QAvailabilityDate dateRoot = QAvailabilityDate.availabilityDate;
-
-        BooleanExpression overallPredicate = null;
-
-        for (LocalDate date : days) {
-            BooleanExpression amountPredicate = dateRoot.amount.goe(Objects.requireNonNullElse(priceFrom, 0));
-            if (priceTo != null) {
-                amountPredicate = amountPredicate.and(dateRoot.amount.loe(priceTo));
-            }
-
-            BooleanExpression dateSubquery = JPAExpressions.selectOne()
-                    .from(dateRoot)
-                    .where(
-                            dateRoot.availability.product.id.eq(product.id),
-                            dateRoot.date.eq(date),
-                            amountPredicate
-                    )
-                    .exists();
-
-            overallPredicate = (overallPredicate == null) ? dateSubquery : overallPredicate.and(dateSubquery);
-        }
-
-        return overallPredicate;
     }
 
     public static <T extends Product> Specification<T> hasNotBookingForDates(List<LocalDate> days) {
