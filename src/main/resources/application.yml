@@ -63,8 +63,11 @@ spring:
 server:
   port: 8080
   shutdown: graceful
-  # Links and trust decisions come from configuration, never from Host/Forwarded headers.
-  forward-headers-strategy: none
+  request:
+    header:
+      forwarded:
+        # Links and trust decisions come from configuration, never from Host/Forwarded headers.
+        strategy: none
 
 management:
   server:

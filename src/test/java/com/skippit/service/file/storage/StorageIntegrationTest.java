@@ -128,7 +128,7 @@ class StorageIntegrationTest {
                     .expectBody(JsonNode.class).returnResult().getResponseBody();
             assertThat(dto).isNotNull();
             for (String field : type == UploadType.CV ? List.of("url") : List.of("original", "thumbnail", "small", "medium", "large")) {
-                var download = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create(dto.get(field).asText())).build(), HttpResponse.BodyHandlers.ofByteArray());
+                var download = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create(dto.get(field).asString())).build(), HttpResponse.BodyHandlers.ofByteArray());
                 assertThat(download.statusCode()).isEqualTo(200);
                 assertThat(download.body()).isNotEmpty();
             }

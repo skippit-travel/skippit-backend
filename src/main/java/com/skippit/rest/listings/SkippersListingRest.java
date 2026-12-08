@@ -138,7 +138,8 @@ public class SkippersListingRest {
     @PutMapping("/{crewId}/status")
     public void changeStatus(@CurrentUser AuthUser user, @PathVariable Long crewId, @RequestBody ObjectNode body) {
         Status status = Optional.ofNullable(body.get("status"))
-                .map(JsonNode::asText)
+                .filter(JsonNode::isString)
+                .map(JsonNode::asString)
                 .filter(USER_SETTABLE_STATUSES::contains)
                 .map(Status::valueOf)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));

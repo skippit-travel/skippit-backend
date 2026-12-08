@@ -95,11 +95,11 @@ public class GoogleRest {
         }
 
         JsonNode googleJson = jsonMapper.readTree(response.getBody());
-        String socialId = googleJson.get("id").asText();
-        String email = googleJson.path("email").asText(null);
+        String socialId = googleJson.get("id").asString();
+        String email = googleJson.path("email").asString(null);
         boolean emailVerified = googleJson.path("verified_email").asBoolean(false);
-        String firstName = googleJson.path("given_name").asText(null);
-        String lastName = googleJson.path("family_name").asText(null);
+        String firstName = googleJson.path("given_name").asString(null);
+        String lastName = googleJson.path("family_name").asString(null);
 
         return Optional.of(new Profile(socialId, email, emailVerified, firstName, lastName));
     }

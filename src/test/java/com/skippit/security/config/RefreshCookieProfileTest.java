@@ -36,7 +36,7 @@ class RefreshCookieProfileTest {
         assertThat(env.getProperty("skippit.security.authentication.jwt.refresh-token-validity-in-seconds")).isEqualTo("604800");
         assertThat(env.getProperty("skippit.security.cors.allowed-origins")).isEqualTo(origins);
         assertThat(env.getProperty("skippit.messaging.websocket.allowed-origins")).isEqualTo(origins);
-        assertThat(env.getProperty("server.forward-headers-strategy")).isEqualTo("none");
+        assertThat(env.getProperty("server.request.header.forwarded.strategy")).isEqualTo("none");
     }
 
     private static Environment environment(String profile) {

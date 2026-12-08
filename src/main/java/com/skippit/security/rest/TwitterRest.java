@@ -106,9 +106,9 @@ public class TwitterRest {
             return Optional.empty();
         }
 
-        String socialId = twitterUser.get("id").asText();
-        String email = twitterUser.get("email") != null ? twitterUser.get("email").asText() : null;
-        String[] name = twitterUser.get("name") != null ? twitterUser.get("name").asText().split(" ") : new String[] {};
+        String socialId = twitterUser.get("id").asString();
+        String email = twitterUser.get("email") != null ? twitterUser.get("email").asString() : null;
+        String[] name = twitterUser.get("name") != null ? twitterUser.get("name").asString().split(" ") : new String[] {};
         String firstName = name.length > 0 ? name[0] : "";
         String lastName = name.length > 1 ? name[1] : "";
 

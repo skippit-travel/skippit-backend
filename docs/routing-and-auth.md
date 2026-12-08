@@ -48,7 +48,7 @@ and X-Skippit-Request. Support WebSocket upgrade and unbuffered SockJS polling
 on `/chat`. Keep the total request body limit at 10 MiB (`client_max_body_size
 10M`). Aliases should redirect with 301 to the canonical origin, preserving
 path and query; social login started on an alias cannot return to it.
-Spring ignores `Host`/`Forwarded` headers (`server.forward-headers-strategy=none`);
+Spring ignores `Host`/`Forwarded` headers (`server.request.header.forwarded.strategy=none`);
 links and callbacks always come from configuration.
 
 **Provider registrations.** Callbacks stay on the canonical frontend origin in

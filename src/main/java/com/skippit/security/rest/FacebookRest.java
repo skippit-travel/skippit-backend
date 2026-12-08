@@ -79,10 +79,10 @@ public class FacebookRest {
             return Optional.empty();
         }
 
-        String socialId = fbUser.get("id").asText();
-        String email = fbUser.get("email") != null ? fbUser.get("email").asText() : null;
-        String firstName = fbUser.get("first_name") != null ? fbUser.get("first_name").asText() : null;
-        String lastName = fbUser.get("last_name") != null ? fbUser.get("last_name").asText() : null;
+        String socialId = fbUser.get("id").asString();
+        String email = fbUser.get("email") != null ? fbUser.get("email").asString() : null;
+        String firstName = fbUser.get("first_name") != null ? fbUser.get("first_name").asString() : null;
+        String lastName = fbUser.get("last_name") != null ? fbUser.get("last_name").asString() : null;
 
         // Facebook omits the email unless the user has confirmed it
         return Optional.of(new Profile(socialId, email, email != null, firstName, lastName));
