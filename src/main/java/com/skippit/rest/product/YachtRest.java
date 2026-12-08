@@ -1,6 +1,5 @@
 package com.skippit.rest.product;
 
-
 import com.skippit.dto.product.yacht.YachtDetailsResponse;
 import com.skippit.model.product.yacht.Yacht;
 import com.skippit.service.product.yacht.YachtService;
