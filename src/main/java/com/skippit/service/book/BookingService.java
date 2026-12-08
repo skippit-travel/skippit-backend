@@ -6,6 +6,7 @@ import com.skippit.dto.booking.BookingDto;
 import com.skippit.dto.booking.CreateBookingDto;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.location.LocationResponse;
+import com.skippit.dto.product.ProductTeaserResponse;
 import com.skippit.feature.messaging.Conversation;
 import com.skippit.feature.messaging.MessagingFacade;
 import com.skippit.model.admin.SkippitSettings;
@@ -32,7 +33,6 @@ import com.skippit.transform.booking.TransformBooking;
 import com.skippit.transform.booking.TransformCancellation;
 import com.skippit.transform.booking.TransformOffer;
 import com.skippit.transform.location.TransformLocation;
-import com.skippit.transform.product.TransformProduct;
 import com.skippit.utils.ActiveTimezones;
 import com.skippit.utils.DateUtils;
 import com.skippit.utils.ListUtils;
@@ -142,7 +142,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
 
         SkippitSettings settings = skippitSettingsService.settings();
-        var productDto = TransformProduct.toTeaser(product, mediaUrls);
+        var productDto = ProductTeaserResponse.from(product, mediaUrls);
         var offer = createOffer(productId, dates);
         var cancellation = cancellation(from, settings);
         LocationResponse location = null;

@@ -2,8 +2,8 @@ package com.skippit.rest.search;
 
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.filters.SearchFilters;
-import com.skippit.dto.product.crew.CrewDto;
-import com.skippit.dto.product.yacht.YachtTeaserDto;
+import com.skippit.dto.product.crew.CrewSearchResultResponse;
+import com.skippit.dto.product.yacht.YachtSearchResultResponse;
 import com.skippit.service.product.crew.CrewService;
 import com.skippit.service.product.yacht.YachtService;
 import org.springframework.data.domain.Page;
@@ -24,7 +24,7 @@ public class SearchRest {
     }
 
     @GetMapping("/crew")
-    public Page<CrewDto> searchProfiles(
+    public Page<CrewSearchResultResponse> searchProfiles(
             SearchFilters searchFilters,
             PageFilters pageFilters,
             @RequestParam(defaultValue = "insertedAt:ASC") String[] sort
@@ -33,7 +33,7 @@ public class SearchRest {
     }
 
     @GetMapping("/yachts")
-    public Page<YachtTeaserDto> searchYachts(
+    public Page<YachtSearchResultResponse> searchYachts(
             SearchFilters searchFilters,
             PageFilters pageFilters,
             @RequestParam(defaultValue = "insertedAt:ASC") String[] sort

@@ -8,7 +8,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.product.crew.CrewListingDto;
 import com.skippit.dto.product.crew.CrewListingTeaserDto;
-import com.skippit.dto.product.crew.CrewQualificationDto;
+import com.skippit.dto.product.crew.CrewQualificationResponse;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.crew.Crew;
 import com.skippit.model.product.crew.assoc.CrewQualificationAssoc;
@@ -16,7 +16,6 @@ import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.listing.SkippersListingFacade;
 import com.skippit.transform.product.crew.TransformCrew;
-import com.skippit.transform.product.crew.TransformCrewQualification;
 import com.skippit.utils.RepositoryUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -123,7 +122,7 @@ public class SkippersListingRest {
     }
 
     @PostMapping("/{crewId}/qualifications")
-    public List<CrewQualificationDto> addQualification(
+    public List<CrewQualificationResponse> addQualification(
             @CurrentUser AuthUser user,
             @PathVariable Long crewId,
             @RequestParam MultipartFile file,
@@ -133,7 +132,7 @@ public class SkippersListingRest {
     ) throws IOException {
         Set<CrewQualificationAssoc> qualifications = skippersListingFacade.addQualification(user.getId(), crewId, file, meta, qualification, other);
         return qualifications.stream()
-                .map(mediaItem -> TransformCrewQualification.toDto(mediaItem, mediaUrls))
+                .map(assoc -> CrewQualificationResponse.from(assoc, mediaUrls))
                 .toList();
     }
 

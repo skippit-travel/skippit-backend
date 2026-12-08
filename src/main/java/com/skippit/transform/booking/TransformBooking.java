@@ -7,7 +7,7 @@ import com.skippit.feature.messaging.TransformConversation;
 import com.skippit.model.book.Booking;
 import com.skippit.transform.TransformOptions;
 import com.skippit.transform.TransformUser;
-import com.skippit.transform.product.TransformProduct;
+import com.skippit.dto.product.ProductTeaserResponse;
 
 public class TransformBooking {
     private TransformBooking() {}
@@ -29,7 +29,7 @@ public class TransformBooking {
                 .paymentStatus(ent.getPaymentStatus())
                 .offer(TransformOffer.toDto(ent.getOffer()))
                 .user(TransformUser.toDtoMin(ent.getUser()))
-                .product(TransformProduct.toTeaser(ent.getProduct(), mediaUrls))
+                .product(ProductTeaserResponse.from(ent.getProduct(), mediaUrls))
                 .isHighSeason(ent.getIsHighSeason())
                 .conversation(includeConversation ? TransformConversation.toDto(ent.getConversation(), mediaUrls) : null)
                 .cancellation(TransformCancellation.toDto(ent.getCancellation()))

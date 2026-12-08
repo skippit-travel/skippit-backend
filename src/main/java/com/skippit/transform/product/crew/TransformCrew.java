@@ -2,14 +2,10 @@ package com.skippit.transform.product.crew;
 
 import com.skippit.service.file.storage.MediaUrls;
 
-import com.skippit.dto.product.crew.CrewDto;
 import com.skippit.dto.product.crew.CrewListingDto;
 import com.skippit.dto.product.crew.CrewListingTeaserDto;
 import com.skippit.dto.product.crew.CrewQualificationDto;
-import com.skippit.model.admin.SkippitSettings;
-import com.skippit.model.availability.Availability;
 import com.skippit.model.base.Status;
-import com.skippit.model.book.Offer;
 import com.skippit.model.file.UploadType;
 import com.skippit.model.product.crew.Crew;
 import com.skippit.model.product.crew.CrewStep;
@@ -19,27 +15,17 @@ import com.skippit.transform.TransformFile;
 import com.skippit.transform.TransformOptions;
 import com.skippit.transform.TransformPhone;
 import com.skippit.transform.area.TransformAreaGroup;
-import com.skippit.transform.booking.TransformOffer;
 import com.skippit.transform.general.TransformTag;
 import com.skippit.transform.location.TransformLocation;
-import com.skippit.transform.product.TransformProduct;
 import com.skippit.transform.settings.TransformCompanyDetails;
 import com.skippit.utils.ListUtils;
 import org.springframework.util.StringUtils;
 
-import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
 public class TransformCrew {
     private TransformCrew() {}
-
-    public static final String[] SKIPPER_TEASER = { "id", "name", "types", "user.id", "user.photo", "insertedAt" };
-    public static final String[] SKIPPER_PROFILE = {
-            "id", "status", "insertedAt", "name", "bio", "types",
-            "languages", "completedTrips", "requireApproval", "regions", "areaGroups", "licenceTypes",
-            "qualifications", "tags", "cv", "user.photo", "galleryPhotos"
-    };
 
     public static Crew getNew(User user) {
         var crew = new Crew();
@@ -242,95 +228,5 @@ public class TransformCrew {
         crew.setCompany(company);
 
         return crew;
-    }
-
-    public static CrewDto toDto(Crew skipper, TransformOptions options, MediaUrls mediaUrls) {
-        return TransformCrew.toDto(skipper, Collections.emptyList(), null, null, options, mediaUrls);
-    }
-
-    public static CrewDto toDto(Crew skipper, Integer completedBookings, TransformOptions options, MediaUrls mediaUrls) {
-        return TransformCrew.toDto(skipper, Collections.emptyList(), null, completedBookings, options, mediaUrls);
-    }
-
-    public static CrewDto toDto(Crew skipper, List<LocalDate> days, SkippitSettings settings, Integer completedTrips, TransformOptions options, MediaUrls mediaUrls) {
-        if (skipper == null) return null;
-
-        Locale locale = Locale.ENGLISH;
-
-        var requireApproval = (options.has("requireApproval") && skipper.getAvailability() != null)
-            ? skipper.getAvailability().getRequireApproval()
-            : null;
-
-        var regions = options.has("regions")
-            ? skipper.getRegions()
-                .stream()
-                .map(region -> TransformLocation.toDto(region, locale, TransformLocation.PUBLIC_REGION_OPTIONS))
-                .toList()
-            : null;
-
-        var areaGroups = options.has("areaGroups")
-            ? skipper.getAreaGroups()
-                .stream()
-                .map(TransformAreaGroup::toDtoPublic)
-                .toList()
-            : null;
-
-        var qualifications = options.has("qualifications")
-            ? skipper.getQualifications()
-                .stream()
-                .map(mediaItem -> TransformCrewQualification.toDto(mediaItem, mediaUrls))
-                .sorted(Comparator.comparing(CrewQualificationDto::getId))
-                .toList()
-            : null;
-
-        var tags = options.has("tags")
-            ? skipper.getTags()
-                .stream()
-                .map(TransformTag::toDto)
-                .toList()
-            : null;
-
-        var cv = options.has("cv")
-            ? skipper.getFiles()
-                .stream()
-                .filter(file -> UploadType.CV.equals(file.getUploadType()))
-                .findFirst()
-                .map(mediaItem -> TransformFile.toDto(mediaItem, mediaUrls))
-                .orElse(null)
-            : null;
-
-        var galleryPhotos = options.has("galleryPhotos")
-            ? skipper.getFiles()
-                .stream()
-                .filter(file -> UploadType.GALLERY.equals(file.getUploadType()))
-                .map(mediaItem -> TransformFile.toImage(mediaItem, mediaUrls))
-                .toList()
-            : null;
-
-        Offer offer = null;
-        if (options.has("offer") && !ListUtils.isEmpty(days)) {
-            var dates = Optional.ofNullable(skipper.getAvailability())
-                    .map(Availability::getDates)
-                    .orElse(null);
-
-            offer = Offer.forDates(days, dates, settings);
-        }
-
-        return ((CrewDto) TransformProduct.toDto(skipper, options, mediaUrls)).toBuilder()
-                .name(options.has("name") && skipper.getUser() != null ? skipper.getUser().getName() : null)
-                .bio(options.has("bio") ? skipper.getBio() : null)
-                .types(options.has("types") ? List.copyOf(skipper.getTypes()) : null)
-                .languages(options.has("languages") ? List.copyOf(skipper.getLanguages()) : null)
-                .completedTrips(options.has("completedTrips") ? completedTrips : null)
-                .requireApproval(requireApproval)
-                .regions(regions)
-                .areaGroups(areaGroups)
-                .licenceTypes(options.has("licenceTypes") ? List.copyOf(skipper.getLicenceTypes()) : null)
-                .qualifications(qualifications)
-                .tags(tags)
-                .cv(cv)
-                .galleryPhotos(galleryPhotos)
-                .offer(TransformOffer.toDto(offer))
-                .build();
     }
 }

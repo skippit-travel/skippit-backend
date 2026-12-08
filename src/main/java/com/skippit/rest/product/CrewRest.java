@@ -2,13 +2,11 @@ package com.skippit.rest.product;
 
 import com.skippit.service.file.storage.MediaUrls;
 
-import com.skippit.dto.product.crew.CrewDto;
+import com.skippit.dto.product.crew.CrewProfileResponse;
 import com.skippit.dto.product.crew.UserInfoDto;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.product.crew.CrewService;
-import com.skippit.transform.TransformOptions;
-import com.skippit.transform.product.crew.TransformCrew;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,12 +29,11 @@ public class CrewRest {
     }
 
     @GetMapping(value = "/{id}")
-    public CrewDto get(@CurrentUser AuthUser user, @PathVariable Long id) {
+    public CrewProfileResponse get(@CurrentUser AuthUser user, @PathVariable Long id) {
         var crew = crewService.findVisibleTo(user, id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var completedTrips = crewService.getCompletedBookingCountsForCrews(Collections.singletonList(crew.getId())).get(crew.getId());
-        var options = TransformOptions.of(TransformCrew.SKIPPER_PROFILE);
-        return TransformCrew.toDto(crew, completedTrips, options, mediaUrls);
+        return CrewProfileResponse.from(crew, completedTrips, mediaUrls);
     }
 
     @GetMapping(value = "/{id}/me-info")

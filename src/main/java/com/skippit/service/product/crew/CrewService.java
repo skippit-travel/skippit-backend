@@ -5,7 +5,7 @@ import com.skippit.service.file.storage.MediaUrls;
 import com.querydsl.core.BooleanBuilder;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.filters.SearchFilters;
-import com.skippit.dto.product.crew.CrewDto;
+import com.skippit.dto.product.crew.CrewSearchResultResponse;
 import com.skippit.model.admin.SkippitSettings;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.crew.Crew;
@@ -18,8 +18,6 @@ import com.skippit.repository.product.crew.CrewRepository;
 import com.skippit.security.model.AuthUser;
 import com.skippit.service.AbstractService;
 import com.skippit.service.admin.SkippitSettingsService;
-import com.skippit.transform.TransformOptions;
-import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.utils.ActiveTimezones;
 import com.skippit.utils.DateUtils;
 import com.skippit.utils.ListUtils;
@@ -99,7 +97,7 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
         return repo.markDeletedByIdAndUserId(skipperId, userId);
     }
 
-    public Page<CrewDto> search(SearchFilters searchFilters, PageFilters pageFilters, String[] sortArray) {
+    public Page<CrewSearchResultResponse> search(SearchFilters searchFilters, PageFilters pageFilters, String[] sortArray) {
         if (!DateUtils.isValidDateRange(searchFilters.getFrom(), searchFilters.getTo(), true)) {
             return Page.empty();
         }
@@ -139,9 +137,8 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 
         List<Long> crewIds = page.getContent().stream().map(Crew::getId).toList();
         Map<Long, Integer> completedBookings = getCompletedBookingCountsForCrews(crewIds);
-        TransformOptions options = TransformOptions.of("id", "name", "types", "user.photo", "completedTrips", "offer", "insertedAt");
 
         SkippitSettings settings = skippitSettingsService.settings();
-        return page.map(product -> TransformCrew.toDto(product, days, settings, completedBookings.get(product.getId()), options, mediaUrls));
+        return page.map(product -> CrewSearchResultResponse.from(product, days, settings, completedBookings.get(product.getId()), mediaUrls));
     }
 }
