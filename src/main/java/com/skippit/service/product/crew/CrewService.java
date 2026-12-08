@@ -3,18 +3,10 @@ package com.skippit.service.product.crew;
 import com.skippit.service.file.storage.MediaUrls;
 
 import com.querydsl.core.BooleanBuilder;
-import com.querydsl.core.types.Order;
-import com.querydsl.core.types.OrderSpecifier;
-import com.querydsl.core.types.SubQueryExpression;
-import com.querydsl.core.types.dsl.Expressions;
-import com.querydsl.core.types.dsl.PathBuilderFactory;
-import com.querydsl.jpa.JPAExpressions;
-import com.querydsl.jpa.impl.JPAQuery;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.filters.SearchFilters;
 import com.skippit.dto.product.crew.CrewDto;
 import com.skippit.model.admin.SkippitSettings;
-import com.skippit.model.availability.QAvailabilityDate;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.crew.Crew;
 import com.skippit.model.product.crew.QCrew;
@@ -34,10 +26,8 @@ import com.skippit.utils.ListUtils;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.support.Querydsl;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -144,63 +134,14 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
             predicate.and(BookingPredicates.hasNotBookingForDates(crew._super, days));
         }
 
-        QCrew qCrew = QCrew.crew;
-        List<OrderSpecifier<?>> orderSpecifiers = new ArrayList<>();
-        for (String sort : sortArray) {
-            String[] parts = sort.split(":");
+        Page<Crew> page = SearchProductPredicates.fetchPage(
+                entityManager, crew, predicate, SearchProductPredicates.orderBy(crew._super, sortArray, days), pageable);
 
-            String property = parts[0].trim();
-            Order direction = parts.length > 1 && parts[1].trim().equalsIgnoreCase("ASC") ? Order.ASC : Order.DESC;
-
-            if (property.equals("insertedAt")) {
-                orderSpecifiers.add(new OrderSpecifier<>(direction, qCrew.insertedAt));
-            }
-            else if (property.equals("price")) {
-                QAvailabilityDate qAvailabilityDate = QAvailabilityDate.availabilityDate;
-
-                BooleanBuilder wherePredicates = new BooleanBuilder();
-                wherePredicates.and(qAvailabilityDate.availability.product.id.eq(qCrew.id));
-                wherePredicates.and(
-                    days.stream()
-                        .map(qAvailabilityDate.date::eq)
-                        .reduce(new BooleanBuilder(), BooleanBuilder::or, BooleanBuilder::or)
-                );
-
-                SubQueryExpression<Integer> totalPriceSubquery = JPAExpressions
-                        .select(qAvailabilityDate.amount.sum())
-                        .from(qAvailabilityDate)
-                        .where(wherePredicates);
-
-                orderSpecifiers.add(new OrderSpecifier<>(
-                        direction,
-                        Expressions.numberTemplate(Integer.class, "({0})", totalPriceSubquery),
-                        OrderSpecifier.NullHandling.NullsLast
-                ));
-            }
-        }
-
-        JPAQuery<Crew> query = new JPAQuery<>(entityManager);
-        query.select(crew)
-                .from(crew)
-                .where(predicate)
-                .orderBy(orderSpecifiers.toArray(new OrderSpecifier[0]))
-                .offset(pageable.getOffset())
-                .limit(pageable.getPageSize());
-
-        Querydsl querydsl = new Querydsl(entityManager, (new PathBuilderFactory()).create(Crew.class));
-        long total = querydsl.applyPagination(pageable, query).fetchCount();
-
-        List<Crew> resultList = query.fetch();
-
-        List<Long> crewIds = resultList.stream().map(Crew::getId).toList();
+        List<Long> crewIds = page.getContent().stream().map(Crew::getId).toList();
         Map<Long, Integer> completedBookings = getCompletedBookingCountsForCrews(crewIds);
         TransformOptions options = TransformOptions.of("id", "name", "types", "user.photo", "completedTrips", "offer", "insertedAt");
 
         SkippitSettings settings = skippitSettingsService.settings();
-        List<CrewDto> dtoList = resultList.stream()
-                .map(product -> TransformCrew.toDto(product, days, settings, completedBookings.get(product.getId()), options, mediaUrls))
-                .toList();
-
-        return new PageImpl<>(dtoList, pageable, total);
+        return page.map(product -> TransformCrew.toDto(product, days, settings, completedBookings.get(product.getId()), options, mediaUrls));
     }
 }
