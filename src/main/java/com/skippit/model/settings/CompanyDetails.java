@@ -3,8 +3,8 @@ package com.skippit.model.settings;
 import com.skippit.model.location.Country;
 import com.skippit.model.base.BaseModel;
 import com.skippit.model.file.SkippitFile;
-import com.skippit.model.product.crew.Crew;
-import com.skippit.model.product.crew.Phone;
+import com.skippit.model.product.skipper.Skipper;
+import com.skippit.model.product.skipper.Phone;
 import com.skippit.model.user.User;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -63,7 +63,7 @@ public class CompanyDetails extends BaseModel {
     private User user;
 
     @OneToMany(mappedBy = "company")
-    private List<Crew> crews;
+    private List<Skipper> skippers;
 
     public String getName() {
         if (!StringUtils.isEmpty(registeredName)) return registeredName;

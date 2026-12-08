@@ -2,13 +2,13 @@ package com.skippit.rest.listings;
 
 import com.skippit.service.file.storage.MediaUrls;
 
-import com.skippit.dto.product.crew.CrewListingDto;
-import com.skippit.dto.product.crew.CrewListingSummaryResponse;
+import com.skippit.dto.product.skipper.SkipperListingDto;
+import com.skippit.dto.product.skipper.SkipperListingSummaryResponse;
 import com.skippit.model.base.Status;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
 import com.skippit.service.file.SkippitFileService;
-import com.skippit.service.product.crew.CrewService;
+import com.skippit.service.product.skipper.SkipperService;
 import com.skippit.transform.TransformFile;
 import com.skippit.utils.ListUtils;
 import org.slf4j.Logger;
@@ -26,25 +26,25 @@ public class AdminListingsSkippersRest {
 
     private final Logger logger = LoggerFactory.getLogger(AdminListingsSkippersRest.class);
 
-    private final CrewService crewService;
+    private final SkipperService skipperService;
     private final SkippitFileService fileService;
 
-    public AdminListingsSkippersRest(CrewService crewService, SkippitFileService fileService, MediaUrls mediaUrls) {
+    public AdminListingsSkippersRest(SkipperService skipperService, SkippitFileService fileService, MediaUrls mediaUrls) {
         this.mediaUrls = mediaUrls;
-        this.crewService = crewService;
+        this.skipperService = skipperService;
         this.fileService = fileService;
     }
 
     @GetMapping
-    public List<CrewListingSummaryResponse> get() {
-        logger.info("Admin: Fetching all crew");
+    public List<SkipperListingSummaryResponse> get() {
+        logger.info("Admin: Fetching all skippers");
 
-        return crewService.findAllSummaries();
+        return skipperService.findAllSummaries();
     }
 
     @GetMapping("/{skipperId}")
-    public CrewListingDto get(@PathVariable Long skipperId) {
-        CrewListingDto dto = crewService.findAdminListing(skipperId)
+    public SkipperListingDto get(@PathVariable Long skipperId) {
+        SkipperListingDto dto = skipperService.findAdminListing(skipperId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         List<SkippitFile> idPhotos = fileService.findIdPhotos(skipperId);
 
@@ -61,8 +61,8 @@ public class AdminListingsSkippersRest {
     }
 
     @PutMapping
-    public CrewListingSummaryResponse status(@RequestParam Long id, @RequestParam Status status) {
-        return crewService.changeStatus(id, status)
+    public SkipperListingSummaryResponse status(@RequestParam Long id, @RequestParam Status status) {
+        return skipperService.changeStatus(id, status)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 }

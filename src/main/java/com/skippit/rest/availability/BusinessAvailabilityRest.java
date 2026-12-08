@@ -16,7 +16,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 @RestController
-@RequestMapping(value = "/api/business/listings/skippers/{crewId}/availability")
+@RequestMapping(value = "/api/business/listings/skippers/{skipperId}/availability")
 public class BusinessAvailabilityRest {
     private final SkippersListingFacade skippersListingFacade;
 
@@ -25,20 +25,20 @@ public class BusinessAvailabilityRest {
     }
 
     @GetMapping
-    public AvailabilityResponse get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
-        return skippersListingFacade.getAvailability(user.getId(), crewId);
+    public AvailabilityResponse get(@CurrentUser AuthUser user, @PathVariable Long skipperId) {
+        return skippersListingFacade.getAvailability(user.getId(), skipperId);
     }
 
     @PostMapping
-    public AvailabilityOptionsResponse post(@CurrentUser AuthUser user, @PathVariable Long crewId, @RequestBody AvailabilityDto dto) {
-        var availability = skippersListingFacade.saveAvailabilityOptions(user.getId(), crewId, dto);
+    public AvailabilityOptionsResponse post(@CurrentUser AuthUser user, @PathVariable Long skipperId, @RequestBody AvailabilityDto dto) {
+        var availability = skippersListingFacade.saveAvailabilityOptions(user.getId(), skipperId, dto);
         return AvailabilityOptionsResponse.from(availability);
     }
 
     @PostMapping("/dates")
     public List<AvailabilityDateResponse> post(
             @CurrentUser AuthUser user,
-            @PathVariable Long crewId,
+            @PathVariable Long skipperId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDate startDate,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDate endDate,
             @RequestParam Integer amount,
@@ -48,14 +48,14 @@ public class BusinessAvailabilityRest {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
-        return skippersListingFacade.replaceAvailabilityDates(user.getId(), crewId, startDate, endDate, amount, discount)
+        return skippersListingFacade.replaceAvailabilityDates(user.getId(), skipperId, startDate, endDate, amount, discount)
                 .stream()
                 .map(AvailabilityDateResponse::from)
                 .toList();
     }
 
     @DeleteMapping
-    public void delete(@CurrentUser AuthUser user, @PathVariable Long crewId) {
-        skippersListingFacade.deleteFutureAvailabilityDates(user.getId(), crewId);
+    public void delete(@CurrentUser AuthUser user, @PathVariable Long skipperId) {
+        skippersListingFacade.deleteFutureAvailabilityDates(user.getId(), skipperId);
     }
 }

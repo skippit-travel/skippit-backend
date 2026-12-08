@@ -6,7 +6,7 @@ import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.model.language.Language;
 import com.skippit.model.product.Product;
-import com.skippit.model.product.crew.CrewType;
+import com.skippit.model.product.skipper.CrewType;
 import com.skippit.model.qualification.LicenceType;
 import com.skippit.specifications.availability.AvailabilityDateSpecification;
 import com.skippit.specifications.availability.AvailabilitySpecification;

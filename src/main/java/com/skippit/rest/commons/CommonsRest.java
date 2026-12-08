@@ -10,7 +10,7 @@ import com.skippit.dto.location.LocationTeaserResponse;
 import com.skippit.dto.location.RegionResponse;
 import com.skippit.dto.qualification.QualificationResponse;
 import com.skippit.model.base.Status;
-import com.skippit.model.product.crew.CrewType;
+import com.skippit.model.product.skipper.CrewType;
 import com.skippit.service.area.AreaGroupService;
 import com.skippit.service.area.AreaService;
 import com.skippit.service.general.TagService;

@@ -28,5 +28,5 @@ public interface BookingRepository extends AbstractRepository<Booking> {
         "AND b.to < :currentDate " +
         "GROUP BY b.product.id"
     )
-    List<Object[]> getCompletedBookingCountsForProducts(@Param("productIds") List<Long> crewIds, @Param("currentDate") LocalDate currentDate);
+    List<Object[]> getCompletedBookingCountsForProducts(@Param("productIds") List<Long> skipperIds, @Param("currentDate") LocalDate currentDate);
 }

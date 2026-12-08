@@ -5,9 +5,9 @@ import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 import com.skippit.dto.filters.PageFilters;
-import com.skippit.dto.product.crew.CrewListingDto;
-import com.skippit.dto.product.crew.CrewListingTeaserResponse;
-import com.skippit.dto.product.crew.CrewQualificationResponse;
+import com.skippit.dto.product.skipper.SkipperListingDto;
+import com.skippit.dto.product.skipper.SkipperListingTeaserResponse;
+import com.skippit.dto.product.skipper.SkipperQualificationResponse;
 import com.skippit.model.base.Status;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
@@ -43,7 +43,7 @@ public class SkippersListingRest {
     }
 
     @GetMapping
-    public Page<CrewListingTeaserResponse> getListings(
+    public Page<SkipperListingTeaserResponse> getListings(
             @CurrentUser AuthUser user,
             PageFilters pageFilters,
             @RequestParam(defaultValue = "insertedAt:ASC") String[] sort
@@ -55,29 +55,29 @@ public class SkippersListingRest {
     @PostMapping
     public ObjectNode create(@CurrentUser AuthUser user) {
         return skippersListingFacade.createDraft(user.getId())
-            .map(crew -> JsonNodeFactory.instance.objectNode()
-                .put("id", crew.getId())
+            .map(skipper -> JsonNodeFactory.instance.objectNode()
+                .put("id", skipper.getId())
             )
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
     }
 
-    @GetMapping("/{crewId}")
-    public ObjectNode get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
-        CrewListingDto values = skippersListingFacade.getListing(user.getId(), crewId);
+    @GetMapping("/{skipperId}")
+    public ObjectNode get(@CurrentUser AuthUser user, @PathVariable Long skipperId) {
+        SkipperListingDto values = skippersListingFacade.getListing(user.getId(), skipperId);
         ObjectNode errors = skippersListingFacade.validate(values);
         return JsonNodeFactory.instance.objectNode()
                 .putPOJO("values", values)
                 .putPOJO("errors", errors);
     }
 
-    @PutMapping("/{crewId}")
+    @PutMapping("/{skipperId}")
     public ObjectNode saveDraft(
             @CurrentUser AuthUser authUser,
-            @PathVariable Long crewId,
-            @RequestBody CrewListingDto dto
+            @PathVariable Long skipperId,
+            @RequestBody SkipperListingDto dto
     ) {
         logger.info("Save profile, user id: {}", authUser.getId());
-        return skippersListingFacade.saveDraft(authUser.getId(), crewId, dto)
+        return skippersListingFacade.saveDraft(authUser.getId(), skipperId, dto)
             .map(values -> {
                 ObjectNode errors = skippersListingFacade.validate(values);
                 return JsonNodeFactory.instance.objectNode()
@@ -87,17 +87,17 @@ public class SkippersListingRest {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
-    @PostMapping("/{crewId}")
+    @PostMapping("/{skipperId}")
     public ResponseEntity<ObjectNode> submitForReview(
             @CurrentUser AuthUser user,
-            @PathVariable Long crewId,
+            @PathVariable Long skipperId,
             @RequestParam MultipartFile frontFile,
             @RequestParam(required = false) String frontMeta,
             @RequestParam MultipartFile backFile,
             @RequestParam(required = false) String backMeta
     ) throws IOException {
-        logger.info("Upload crew ID, user id: {}", user.getId());
-        ObjectNode errors = skippersListingFacade.submitForReview(user.getId(), crewId, frontFile, frontMeta, backFile, backMeta);
+        logger.info("Upload skipper ID, user id: {}", user.getId());
+        ObjectNode errors = skippersListingFacade.submitForReview(user.getId(), skipperId, frontFile, frontMeta, backFile, backMeta);
         if (!errors.isEmpty()) {
             return ResponseEntity
                     .status(HttpStatus.NOT_ACCEPTABLE)
@@ -113,21 +113,21 @@ public class SkippersListingRest {
         return skippersListingFacade.getName(user.getId(), skipperId);
     }
 
-    @PostMapping("/{crewId}/qualifications")
-    public List<CrewQualificationResponse> addQualification(
+    @PostMapping("/{skipperId}/qualifications")
+    public List<SkipperQualificationResponse> addQualification(
             @CurrentUser AuthUser user,
-            @PathVariable Long crewId,
+            @PathVariable Long skipperId,
             @RequestParam MultipartFile file,
             @RequestParam(required = false) String meta,
             @RequestParam(required = false) String other,
             @RequestParam(required = false) Long qualification
     ) throws IOException {
-        return skippersListingFacade.addQualification(user.getId(), crewId, file, meta, qualification, other);
+        return skippersListingFacade.addQualification(user.getId(), skipperId, file, meta, qualification, other);
     }
 
-    @DeleteMapping("/{crewId}/qualifications/{id}")
-    public void deleteQualification(@CurrentUser AuthUser user, @PathVariable Long crewId, @PathVariable Long id) {
-        skippersListingFacade.deleteQualification(user.getId(), crewId, id);
+    @DeleteMapping("/{skipperId}/qualifications/{id}")
+    public void deleteQualification(@CurrentUser AuthUser user, @PathVariable Long skipperId, @PathVariable Long id) {
+        skippersListingFacade.deleteQualification(user.getId(), skipperId, id);
     }
 
     @GetMapping("/{skipperId}/status")
@@ -135,15 +135,15 @@ public class SkippersListingRest {
         return skippersListingFacade.getStatus(user.getId(), skipperId);
     }
 
-    @PutMapping("/{crewId}/status")
-    public void changeStatus(@CurrentUser AuthUser user, @PathVariable Long crewId, @RequestBody ObjectNode body) {
+    @PutMapping("/{skipperId}/status")
+    public void changeStatus(@CurrentUser AuthUser user, @PathVariable Long skipperId, @RequestBody ObjectNode body) {
         Status status = Optional.ofNullable(body.get("status"))
                 .filter(JsonNode::isString)
                 .map(JsonNode::asString)
                 .filter(USER_SETTABLE_STATUSES::contains)
                 .map(Status::valueOf)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
-        skippersListingFacade.changeStatus(user.getId(), crewId, status);
+        skippersListingFacade.changeStatus(user.getId(), skipperId, status);
     }
 
     @DeleteMapping("/{skipperId}")

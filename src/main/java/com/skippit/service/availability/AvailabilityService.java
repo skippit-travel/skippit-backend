@@ -3,7 +3,7 @@ package com.skippit.service.availability;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.model.product.BookingManagerSource;
-import com.skippit.model.product.crew.Crew;
+import com.skippit.model.product.skipper.Skipper;
 import com.skippit.repository.availability.AvailabilityDateRepository;
 import com.skippit.repository.availability.AvailabilityRepository;
 import com.skippit.service.AbstractService;
@@ -62,10 +62,10 @@ public class AvailabilityService extends AbstractService<Availability, Availabil
         availabilityDateRepository.deleteAllByAvailabilityProductExternalSourceSource(source);
     }
 
-    public List<AvailabilityDate> replaceDates(Crew crew, LocalDate startDate, LocalDate endDate, Integer amount, Integer discount) {
-        deleteDates(crew.getId(), startDate, endDate);
-        Availability availability = findByProductId(crew.getId())
-                .orElseGet(() -> save(TransformAvailability.get(crew)));
+    public List<AvailabilityDate> replaceDates(Skipper skipper, LocalDate startDate, LocalDate endDate, Integer amount, Integer discount) {
+        deleteDates(skipper.getId(), startDate, endDate);
+        Availability availability = findByProductId(skipper.getId())
+                .orElseGet(() -> save(TransformAvailability.get(skipper)));
         return saveDates(TransformAvailabilityDate.get(availability, startDate, endDate, amount, discount));
     }
 }

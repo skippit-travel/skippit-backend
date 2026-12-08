@@ -10,7 +10,7 @@ import com.skippit.dto.file.MediaMetadata;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
 import com.skippit.service.file.UploadFacade;
-import com.skippit.service.product.crew.CrewService;
+import com.skippit.service.product.skipper.SkipperService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -26,12 +26,12 @@ public class UploadRest {
     private final MediaUrls mediaUrls;
 
     private final UploadFacade uploadFacade;
-    private final CrewService crewService;
+    private final SkipperService skipperService;
     private final JsonMapper jsonMapper;
 
-    public UploadRest(UploadFacade uploadFacade, CrewService crewService, MediaUrls mediaUrls, JsonMapper jsonMapper) {
+    public UploadRest(UploadFacade uploadFacade, SkipperService skipperService, MediaUrls mediaUrls, JsonMapper jsonMapper) {
         this.mediaUrls = mediaUrls;
-        this.crewService = crewService;
+        this.skipperService = skipperService;
         this.uploadFacade = uploadFacade;
         this.jsonMapper = jsonMapper;
     }
@@ -80,7 +80,7 @@ public class UploadRest {
         return switch (uploadType) {
             case USER -> owner.equals(user.getId());
             case COMPANY_LOGO -> true;
-            case CV, GALLERY, QUALIFICATION, IDENTITY_CARD -> crewService.isOwner(user, owner);
+            case CV, GALLERY, QUALIFICATION, IDENTITY_CARD -> skipperService.isOwner(user, owner);
         };
     }
 }

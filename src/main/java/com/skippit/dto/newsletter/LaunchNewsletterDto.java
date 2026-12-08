@@ -1,6 +1,6 @@
 package com.skippit.dto.newsletter;
 
-import com.skippit.model.product.crew.CrewType;
+import com.skippit.model.product.skipper.CrewType;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

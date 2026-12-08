@@ -1,6 +1,6 @@
 package com.skippit.dto.filters;
 
-import com.skippit.model.product.crew.CrewType;
+import com.skippit.model.product.skipper.CrewType;
 import com.skippit.model.qualification.LicenceType;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;

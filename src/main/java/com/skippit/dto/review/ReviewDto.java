@@ -14,7 +14,7 @@ public class ReviewDto implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    private CrewRef crew;
+    private SkipperRef crew;
 
     @NotNull(message = "validation.error.rating.null")
     @Min(value = 1, message = "validation.error.rating.less-than-min")
@@ -24,6 +24,6 @@ public class ReviewDto implements Serializable {
     @NotEmpty(message = "validation.error.description.null")
     private String description;
 
-    public record CrewRef(Long id) {
+    public record SkipperRef(Long id) {
     }
 }

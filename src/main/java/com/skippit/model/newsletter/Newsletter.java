@@ -1,6 +1,6 @@
 package com.skippit.model.newsletter;
 
-import com.skippit.model.product.crew.CrewType;
+import com.skippit.model.product.skipper.CrewType;
 import com.skippit.model.base.BaseModel;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;

@@ -30,8 +30,8 @@ public class GenericAvailabilityService implements ProductAvailabilityService {
     }
 
     @Override
-    public List<AvailabilityDate> check(Long crew, List<LocalDate> days) {
-        Specification<AvailabilityDate> specs = AvailabilityDateSpecification.forProduct(crew)
+    public List<AvailabilityDate> check(Long skipper, List<LocalDate> days) {
+        Specification<AvailabilityDate> specs = AvailabilityDateSpecification.forProduct(skipper)
                 .and(AvailabilityDateSpecification.validateMinMaxDays(days.size()))
                 .and(AvailabilityDateSpecification.isAvailableForDates(days))
                 .and(AvailabilityDateSpecification.hasNotBookingForDates(days));

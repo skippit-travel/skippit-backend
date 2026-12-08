@@ -16,8 +16,8 @@ public class BookingsSpecs {
 
     public static <T extends BaseModel> Specification<T> forProductUser(Long id) {
         return (root, query, criteriaBuilder) -> {
-            Join<Booking, Product> joinCrew = root.join("product", JoinType.INNER);
-            Join<Product, User> joinUser = joinCrew.join("user", JoinType.INNER);
+            Join<Booking, Product> joinSkipper = root.join("product", JoinType.INNER);
+            Join<Product, User> joinUser = joinSkipper.join("user", JoinType.INNER);
             return criteriaBuilder.equal(joinUser.get("id"), id);
         };
     }
