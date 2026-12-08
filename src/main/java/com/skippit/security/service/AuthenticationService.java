@@ -99,6 +99,7 @@ public class AuthenticationService {
     public ResponseEntity<AuthenticationResponse> socialLogin(
             String socialId,
             String email,
+            boolean emailVerified,
             String firstName,
             String lastName,
             List<String> roles,
@@ -106,11 +107,13 @@ public class AuthenticationService {
             HttpServletResponse response
     ) {
         // Try to find user on database
-        User user = userService.findBySocial(socialId, email)
-            .map(u -> { // If user exists add social data and save
+        User user = userService.findBySocial(provider, socialId, emailVerified ? email : null)
+            .map(u -> {
                 u.setLastLogin(ZonedDateTime.now());
-                u.getCredentials().setSocialId(socialId, provider); // set this in case found user was native login
-                u.getCredentials().setSocialEmail(email, provider); // set this in case found user was native login
+                u.getCredentials().setSocialId(socialId, provider);
+                if (email != null) {
+                    u.getCredentials().setSocialEmail(email, provider);
+                }
                 return userService.save(u);
             })
             // if it's the first time the user is signing in from Social Media, create native user object

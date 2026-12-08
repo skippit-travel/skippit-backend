@@ -9,6 +9,7 @@ import com.github.scribejava.core.oauth.OAuth10aService;
 import com.github.scribejava.core.oauth.OAuth20Service;
 import com.skippit.dto.auth.GoogleDto;
 import com.skippit.dto.auth.TwitterDto;
+import com.skippit.model.user.AuthProvider;
 import com.skippit.model.user.User;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.service.AuthenticationService;
@@ -61,7 +62,7 @@ class SocialCallbackTest {
     void googleLinkExchangesWithTheLinkService() throws Exception {
         when(googleLink.getAccessToken("code")).thenReturn(new OAuth2AccessToken("access"));
         when(googleLink.execute(any(OAuthRequest.class))).thenReturn(new Response(200, "OK", Map.of(), USER_INFO));
-        when(users.findBySocial("42", "a@b.test")).thenReturn(Optional.empty());
+        when(users.findBySocial(AuthProvider.GOOGLE, "42", null)).thenReturn(Optional.empty());
         var dto = new GoogleDto();
         dto.setAuthenticationCode("code");
 
@@ -73,7 +74,7 @@ class SocialCallbackTest {
     void twitterLinkExchangesWithTheLinkService() throws Exception {
         when(twitterLink.getAccessToken(any(OAuth1RequestToken.class), eq("verifier"))).thenReturn(new OAuth1AccessToken("a", "s"));
         when(twitterLink.execute(any(OAuthRequest.class))).thenReturn(new Response(200, "OK", Map.of(), USER_INFO));
-        when(users.findBySocial("42", "a@b.test")).thenReturn(Optional.of(existing()));
+        when(users.findBySocial(AuthProvider.TWITTER, "42", "a@b.test")).thenReturn(Optional.of(existing()));
 
         assertThat(twitter.link(user, twitterDto("request", "request")).getStatusCode().value()).isEqualTo(200);
         verifyNoInteractions(twitterLogin);

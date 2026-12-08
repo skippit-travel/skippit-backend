@@ -86,7 +86,8 @@ public class FacebookRest {
         String firstName = fbUser.get("first_name") != null ? fbUser.get("first_name").asText() : null;
         String lastName = fbUser.get("last_name") != null ? fbUser.get("last_name").asText() : null;
 
-        return authenticationService.socialLogin(socialId, email, firstName, lastName, dto.getRoles(), AuthProvider.FACEBOOK, response);
+        // Facebook omits the email unless the user has confirmed it
+        return authenticationService.socialLogin(socialId, email, email != null, firstName, lastName, dto.getRoles(), AuthProvider.FACEBOOK, response);
     }
 
     /**
@@ -119,7 +120,7 @@ public class FacebookRest {
         String email = fbUser.get("email") != null ? fbUser.get("email").asText() : null;
 
         boolean hasConflict = userService
-                .findBySocial(socialId, email)
+                .findBySocial(AuthProvider.FACEBOOK, socialId, email)
                 .map(User::getId)
                 .filter(id -> !id.equals(authUser.getId()))
                 .isPresent();

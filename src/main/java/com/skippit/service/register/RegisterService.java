@@ -119,7 +119,7 @@ public class RegisterService {
 //        user.getCredentials().setEmail(AuthUtils.SOCIAL_USERNAME_SSO);
         user.getCredentials().setPassword(AuthUtils.SOCIAL_PASSWORD_SSO);
         user.getCredentials().setSocialId(id, provider);
-        user.getCredentials().setSocialEmail(email.toLowerCase(), provider);
+        user.getCredentials().setSocialEmail(email == null ? null : email.toLowerCase(), provider);
         user = userService.save(user);
 
         return user;

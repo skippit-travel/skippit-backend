@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -19,14 +20,16 @@ public interface UserRepository extends AbstractRepository<User> {
     User findByConfirmationToken(String confirmationToken);
     Optional<User> findByForgotPasswordToken(String forgotPasswordToken);
 
+    Optional<User> findByCredentialsGoogleId(String googleId);
+    Optional<User> findByCredentialsFacebookId(String facebookId);
+    Optional<User> findByCredentialsTwitterId(String twitterId);
+
     @Query("SELECT u FROM User u " +
-            "WHERE u.credentials.email = :socialEmail " +
-            "OR u.credentials.facebookId = :socialId " +
-            "OR u.credentials.twitterId = :socialId " +
-            "OR u.credentials.googleId = :socialId " +
-            "OR u.credentials.facebookEmail = :socialEmail " +
-            "OR u.credentials.twitterEmail = :socialEmail " +
-            "OR u.credentials.googleEmail = :socialEmail "
+            "WHERE lower(u.credentials.email) = :email " +
+            "OR lower(u.credentials.facebookEmail) = :email " +
+            "OR lower(u.credentials.twitterEmail) = :email " +
+            "OR lower(u.credentials.googleEmail) = :email " +
+            "ORDER BY u.id"
     )
-    Optional<User> getUserBySocial(@Param("socialId") String socialId, @Param("socialEmail") String socialEmail);
+    List<User> findAllByAnyEmail(@Param("email") String email);
 }

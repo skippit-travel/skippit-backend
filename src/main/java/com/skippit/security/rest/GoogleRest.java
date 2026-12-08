@@ -113,11 +113,12 @@ public class GoogleRest {
         ObjectMapper mapper = new ObjectMapper();
         JsonNode googleJson = mapper.readValue(googleResponse.getBody(), JsonNode.class);
         String socialId = googleJson.get("id").asText();
-        String email = googleJson.get("email").asText();
-        String firstName = googleJson.get("given_name").asText();
-        String lastName = googleJson.get("family_name").asText();
+        String email = googleJson.path("email").asText(null);
+        boolean emailVerified = googleJson.path("verified_email").asBoolean(false);
+        String firstName = googleJson.path("given_name").asText(null);
+        String lastName = googleJson.path("family_name").asText(null);
 
-        return authenticationService.socialLogin(socialId, email, firstName, lastName, dto.getRoles(), AuthProvider.GOOGLE, response);
+        return authenticationService.socialLogin(socialId, email, emailVerified, firstName, lastName, dto.getRoles(), AuthProvider.GOOGLE, response);
     }
 
     /**
@@ -143,16 +144,17 @@ public class GoogleRest {
         if ( googleResponse.getCode() != 200 ) {
             return ResponseEntity
                     .status(HttpStatus.NOT_FOUND)
-                    .body("social.twitter.user.not.found");
+                    .body("social.google.user.not.found");
         }
 
         ObjectMapper mapper = new ObjectMapper();
         JsonNode googleJson = mapper.readValue(googleResponse.getBody(), JsonNode.class);
         String socialId = googleJson.get("id").asText();
-        String email = googleJson.get("email").asText();
+        String email = googleJson.path("email").asText(null);
+        String verifiedEmail = googleJson.path("verified_email").asBoolean(false) ? email : null;
 
         boolean hasConflict = userService
-                .findBySocial(socialId, email)
+                .findBySocial(AuthProvider.GOOGLE, socialId, verifiedEmail)
                 .map(User::getId)
                 .filter(id -> !id.equals(authUser.getId()))
                 .isPresent();
