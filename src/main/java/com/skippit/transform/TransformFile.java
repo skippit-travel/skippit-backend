@@ -8,7 +8,6 @@ import com.skippit.model.base.Status;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
 import com.skippit.model.product.yacht.YachtImage;
-import com.skippit.nausys.model.NssYachtImage;
 import com.skippit.nausys.dto.NAUSYS_RestYachtPicture;
 import com.skippit.service.file.storage.MediaKeys;
 import com.skippit.service.file.storage.MediaUrls;
@@ -93,15 +92,6 @@ public class TransformFile {
 
     private static String getImageUrl(SkippitFile file, SkippitFile.SIZE size, MediaUrls mediaUrls) {
         return mediaUrls.url(MediaKeys.key(file.getFilename(), file.getContentType(), size));
-    }
-
-    public static NssYachtImage toNssYachtImage(NAUSYS_RestYachtPicture image) {
-        return NssYachtImage.builder()
-                .src(image.getSrc())
-                .catalogPhoto(image.getCatalogPhoto())
-                .layoutPicture(image.getLayoutPicture())
-                .mainPicture(image.getMainPicture())
-                .build();
     }
 
     public static YachtImage toYachtImage(NAUSYS_RestYachtPicture image) {
