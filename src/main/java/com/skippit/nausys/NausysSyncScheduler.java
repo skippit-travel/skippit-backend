@@ -22,25 +22,7 @@ public class NausysSyncScheduler {
     @Scheduled(fixedRate = 10, timeUnit = TimeUnit.MINUTES)
     public void sync() {
         logger.info("Nausys sync starting");
-        nausysFacade.syncCountries();
-        nausysFacade.syncRegions();
-        nausysFacade.syncLocations();
-        nausysFacade.syncPriceMeasures();
-
-        nausysFacade.syncSailTypes();
-        nausysFacade.syncSteeringTypes();
-
-        nausysFacade.syncYachtCategories();
-        nausysFacade.syncYachtBuilders();
-        nausysFacade.syncYachtModels();
-
-        nausysFacade.syncServices();
-        nausysFacade.syncEquipmentCategories();
-        nausysFacade.syncEquipment();
-
-        nausysFacade.syncCharterCompanies();
-        nausysFacade.syncCharterBases();
-        nausysFacade.syncSeasons();
+        nausysFacade.syncCommons();
         nausysFacade.syncYachts();
         logger.info("Nausys sync completed");
     }
