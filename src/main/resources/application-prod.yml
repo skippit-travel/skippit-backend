@@ -1,13 +1,4 @@
 # Non-sensitive production values. Secrets come from the environment.
-spring:
-  datasource:
-    url: jdbc:postgresql://host.docker.internal:5432/skippit
-    username: skippit
-  mail:
-    host: smtp.sendgrid.net
-    port: 587
-    username: apikey
-
 skippit:
   web:
     domain: skippit.gr
