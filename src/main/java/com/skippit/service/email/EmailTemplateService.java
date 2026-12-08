@@ -14,6 +14,6 @@ public class EmailTemplateService extends AbstractService<EmailTemplate, EmailTe
     }
 
     public EmailTemplate findOneByEvent(EmailEvent event) {
-        return getRepo().findOneByStatusAndEvent(Status.ACTIVE, event);
+        return repo.findOneByStatusAndEvent(Status.ACTIVE, event);
     }
 }

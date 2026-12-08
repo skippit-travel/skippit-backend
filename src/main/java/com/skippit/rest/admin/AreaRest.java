@@ -52,6 +52,6 @@ public class AreaRest {
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
-        areaService.delete(id);
+        areaService.softDelete(id);
     }
 }

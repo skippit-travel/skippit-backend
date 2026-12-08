@@ -15,7 +15,6 @@ import com.skippit.service.area.AreaGroupService;
 import com.skippit.service.area.AreaService;
 import com.skippit.service.general.TagService;
 import com.skippit.service.language.LanguageService;
-import com.skippit.service.location.CountryService;
 import com.skippit.service.location.LocationService;
 import com.skippit.service.qualification.QualificationService;
 import com.skippit.transform.TransformLanguage;
@@ -40,7 +39,6 @@ import java.util.Objects;
 public class CommonsRest {
     private final TagService tagService;
     private final AreaService areaService;
-    private final CountryService countryService;
     private final LanguageService languageService;
     private final LocationService locationService;
     private final AreaGroupService areaGroupService;
@@ -49,7 +47,6 @@ public class CommonsRest {
     public CommonsRest(
             TagService tagService,
             AreaService areaService,
-            CountryService countryService,
             LanguageService languageService,
             LocationService locationService,
             AreaGroupService areaGroupService,
@@ -57,7 +54,6 @@ public class CommonsRest {
     ) {
         this.tagService = tagService;
         this.areaService = areaService;
-        this.countryService = countryService;
         this.languageService = languageService;
         this.locationService = locationService;
         this.areaGroupService = areaGroupService;
@@ -70,8 +66,8 @@ public class CommonsRest {
         commons.setCrewTypes(Arrays.asList(CrewType.SKIPPER, CrewType.DECKHAND, CrewType.HOSTESS));
         commons.setQualifications(qualificationService.findAllByStatus(Status.ACTIVE).stream().map(TransformQualification::toDtoPublic).toList());
         commons.setCountries(
-            countryService
-                .findAllByStatus(Status.ACTIVE)
+            locationService
+                .findAllActiveCountries()
                 .stream()
                 .map(country -> TransformLocation.toDto(country, locale, TransformLocation.PUBLIC_COUNTRY_OPTIONS))
                 .toList()
@@ -124,7 +120,7 @@ public class CommonsRest {
 
     @GetMapping(value = "/countries")
     public List<CountryDto> getCountries(@RequestParam(defaultValue = "en") Locale locale) {
-        return countryService.findAllByStatus(Status.ACTIVE)
+        return locationService.findAllActiveCountries()
                 .stream()
                 .map(country -> TransformLocation.toDto(country, locale, TransformLocation.PUBLIC_COUNTRY_OPTIONS))
                 .toList();

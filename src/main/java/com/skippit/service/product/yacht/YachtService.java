@@ -58,15 +58,15 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
     }
 
     public List<Yacht> findAllByExternalId(List<String> ids) {
-        return getRepo().findAllByExternalSourceIdIn(ids);
+        return repo.findAllByExternalSourceIdIn(ids);
     }
 
     public Yacht save(Yacht yacht) {
-        return getRepo().save(yacht);
+        return repo.save(yacht);
     }
 
     public List<Yacht> saveAll(List<Yacht> yachts) {
-        return getRepo().saveAll(yachts);
+        return repo.saveAll(yachts);
     }
 
     public Page<YachtTeaserDto> search(SearchFilters searchFilters, PageFilters pageFilters, String[] sortArray) {

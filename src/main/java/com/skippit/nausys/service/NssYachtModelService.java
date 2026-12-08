@@ -33,7 +33,7 @@ public class NssYachtModelService extends AbstractService<NssYachtModel, NssYach
                 .builder(builderRepository.getReferenceById(model.getBuilder().getId()))
                 .build();
 
-        return getRepo().saveAll(
+        return repo.saveAll(
                 models.stream()
                 .map(fetchReferences)
                 .toList()

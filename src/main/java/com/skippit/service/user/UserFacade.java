@@ -4,8 +4,10 @@ import com.skippit.model.role.Role;
 import com.skippit.model.user.User;
 import com.skippit.model.user.UserDetails;
 import com.skippit.service.role.RoleService;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
 
@@ -22,11 +24,13 @@ public class UserFacade {
     }
 
     public User getUser(Long id) {
-        return userService.findOne(id);
+        return userService.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     public User updateName(Long user, String firstName, String lastName) {
-        User userDb = userService.findOne(user);
+        User userDb = userService.findById(user)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         UserDetails userDetails = userDb.getUserDetails();
 
         boolean didUpdate = false;
@@ -48,21 +52,18 @@ public class UserFacade {
     }
 
     public Optional<User> convertToBusiness(Long userId) {
-        var user = userService.findOne(userId);
-        if (user == null) {
-            return Optional.empty();
-        }
-
-        if (
-            user.getRoles()
-                .stream()
-                .map(Role::getCode)
-                .noneMatch(Role.BUSINESS::equals)
-        ) {
-            var businessRole = roleService.findOneByCode(Role.BUSINESS);
-            user.getRoles().add(businessRole);
-            return Optional.of(userService.save(user));
-        }
-        return Optional.of(user);
+        return userService.findById(userId).map(user -> {
+            if (
+                user.getRoles()
+                    .stream()
+                    .map(Role::getCode)
+                    .noneMatch(Role.BUSINESS::equals)
+            ) {
+                var businessRole = roleService.findOneByCode(Role.BUSINESS);
+                user.getRoles().add(businessRole);
+                return userService.save(user);
+            }
+            return user;
+        });
     }
 }

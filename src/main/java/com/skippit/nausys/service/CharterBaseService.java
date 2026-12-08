@@ -31,7 +31,7 @@ public class CharterBaseService extends AbstractService<CharterBase, CharterBase
                 .company(charterCompanyRepository.getReferenceById(base.getCompany().getId()))
                 .build();
 
-        return getRepo().saveAll(
+        return repo.saveAll(
                 bases.stream()
                 .map(fetchReferences)
                 .toList()

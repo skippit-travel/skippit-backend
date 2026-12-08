@@ -30,11 +30,11 @@ public class AvailabilityService extends AbstractService<Availability, Availabil
     }
 
     public Optional<Availability> findByProductId(Long productId) {
-        return getRepo().findByProductId(productId);
+        return repo.findByProductId(productId);
     }
 
     public List<Availability> findAllByProductIds(List<Long> productIds) {
-        return getRepo().findAllByProductIdIn(productIds);
+        return repo.findAllByProductIdIn(productIds);
     }
 
     public List<AvailabilityDate> findAllDates(Specification<AvailabilityDate> specification) {

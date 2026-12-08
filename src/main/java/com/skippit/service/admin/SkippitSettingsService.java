@@ -15,7 +15,7 @@ public class SkippitSettingsService extends AbstractService<SkippitSettings, Ski
 
     public SkippitSettings settings() {
         if (skippitSettings == null) {
-            skippitSettings = getRepo()
+            skippitSettings = repo
                 .findAll()
                 .stream()
                 .findFirst()
@@ -26,7 +26,7 @@ public class SkippitSettingsService extends AbstractService<SkippitSettings, Ski
 
     @Override
     public SkippitSettings save(SkippitSettings settings) {
-        settings = getRepo().save(settings);
+        settings = repo.save(settings);
         skippitSettings = settings;
         return skippitSettings;
     }

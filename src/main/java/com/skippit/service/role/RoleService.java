@@ -14,10 +14,10 @@ public class RoleService extends AbstractService<Role, RoleRepository> {
     }
 
     public Role findOneByCode(String code) {
-        return getRepo().findOneByCode(code);
+        return repo.findOneByCode(code);
     }
 
     public List<Role> findAllByCodes(List<String> codes) {
-        return getRepo().findAllByCodeIn(codes);
+        return repo.findAllByCodeIn(codes);
     }
 }

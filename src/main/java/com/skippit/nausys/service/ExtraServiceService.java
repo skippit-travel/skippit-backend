@@ -2,12 +2,22 @@ package com.skippit.nausys.service;
 
 import com.skippit.nausys.model.ExtraService;
 import com.skippit.nausys.repository.ExtraServiceRepository;
-import com.skippit.service.AbstractGenericService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
-public class ExtraServiceService extends AbstractGenericService<ExtraService, ExtraServiceRepository> {
-    protected ExtraServiceService(ExtraServiceRepository repo) {
-        super(repo);
+@Transactional(propagation= Propagation.REQUIRED)
+public class ExtraServiceService {
+    private final ExtraServiceRepository extraServiceRepository;
+
+    protected ExtraServiceService(ExtraServiceRepository extraServiceRepository) {
+        this.extraServiceRepository = extraServiceRepository;
+    }
+
+    public List<ExtraService> save(List<ExtraService> services) {
+        return extraServiceRepository.saveAll(services);
     }
 }

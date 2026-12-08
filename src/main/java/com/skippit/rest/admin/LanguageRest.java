@@ -51,6 +51,6 @@ public class LanguageRest {
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
-        languageService.delete(id);
+        languageService.softDelete(id);
     }
 }

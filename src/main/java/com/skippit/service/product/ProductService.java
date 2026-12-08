@@ -20,26 +20,26 @@ public class ProductService extends AbstractService<Product, ProductRepository> 
     }
 
     public ProductType getType(Long id) {
-        return getRepo().getProductType(id);
+        return repo.getProductType(id);
     }
 
     public boolean isProductAvailable(Long productId, List<LocalDate> days) {
         if (ListUtils.isEmpty(days)) return false;
         var specs = getAvailableProductSpecifications(productId, days);
-        return getRepo().exists(specs);
+        return repo.exists(specs);
     }
 
     public boolean isSelf(Long productId, Long userId) {
         Specification<Product> specs = Specification.where(BaseModelSpecs.<Product>isActive())
                 .and(SearchProductSpecs.id(productId))
                 .and(SearchProductSpecs.user(userId));
-        return getRepo().exists(specs);
+        return repo.exists(specs);
     }
 
     public Product getAvailableProductForDates(Long productId, List<LocalDate> days) {
         if (ListUtils.isEmpty(days)) return null;
         var specs = getAvailableProductSpecifications(productId, days);
-        return getRepo().findOne(specs).orElse(null);
+        return repo.findOne(specs).orElse(null);
     }
 
     private Specification<Product> getAvailableProductSpecifications(Long productId, List<LocalDate> days) {

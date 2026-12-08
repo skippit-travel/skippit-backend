@@ -26,14 +26,14 @@ public class CompanyDetailsService extends AbstractService<CompanyDetails, Compa
     }
 
     public Optional<CompanyDetails> findOneByIdAndUserId(Long companyId, Long userId) {
-        return getRepo().findOneByIdAndUserId(companyId, userId);
+        return repo.findOneByIdAndUserId(companyId, userId);
     }
 
     public List<CompanyDetails> getAllForUser(Long userId, Status status) {
         if (status != null) {
-            return getRepo().findAllByUserIdAndStatus(userId, status);
+            return repo.findAllByUserIdAndStatus(userId, status);
         }
-        return getRepo().findAllByUserId(userId);
+        return repo.findAllByUserId(userId);
     }
 
     public Optional<CompanyDetailsDto> createUpdate(AuthUser authUser, CompanyDetailsDto dto) {
@@ -43,13 +43,13 @@ public class CompanyDetailsService extends AbstractService<CompanyDetails, Compa
         User user = TransformUser.authToUser(authUser);
         CompanyDetails company = TransformCompanyDetails.fromDto(dto, user);
         company.setStatus(Status.ACTIVE);
-        company = getRepo().save(company);
+        company = repo.save(company);
         return Optional.of(TransformCompanyDetails.toDto(company, mediaUrls));
     }
 
     public boolean deleteForUser(Long companyId, Long userId) {
         Optional<CompanyDetails> company = findOneByIdAndUserId(companyId, userId);
-        company.ifPresent(found -> delete(found.getId()));
+        company.ifPresent(found -> softDelete(found.getId()));
         return company.isPresent();
     }
 }

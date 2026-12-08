@@ -4,7 +4,9 @@ import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
 import com.skippit.model.user.User;
 import com.skippit.service.user.UserService;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Collections;
 import java.util.List;
@@ -30,7 +32,8 @@ public class UploadDatabaseUserService implements UploadDatabaseService {
             SkippitFile skippitFile
     ) {
         skippitFileService.deleteByUser(owner);
-        User user = userService.findOne(owner);
+        User user = userService.findById(owner)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
         skippitFile.setUserDetails(user.getUserDetails());
 

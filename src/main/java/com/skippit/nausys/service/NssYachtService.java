@@ -51,7 +51,7 @@ public class NssYachtService extends AbstractService<NssYacht, NssYachtRepositor
                 : null
             ).build();
 
-        return getRepo().saveAll(
+        return repo.saveAll(
             nssYacht.stream()
                 .map(fetchSailTypeReference)
                 .map(fetchSteeringTypeReference)

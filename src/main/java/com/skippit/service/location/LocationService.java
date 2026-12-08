@@ -54,6 +54,10 @@ public class LocationService extends AbstractService<Location, LocationRepositor
         return countryRepository.findAll(pageable);
     }
 
+    public List<Country> findAllActiveCountries() {
+        return countryRepository.findAllByStatus(Status.ACTIVE);
+    }
+
     public boolean hasRegionsForCountry(Long countryId) {
         return regionRepository.existsByCountryId(countryId);
     }
@@ -79,7 +83,7 @@ public class LocationService extends AbstractService<Location, LocationRepositor
     }
 
     public boolean hasLocationsForRegion(Long regionId) {
-        return getRepo().existsByRegionId(regionId);
+        return repo.existsByRegionId(regionId);
     }
 
     public void hardDeleteRegion(Long id) {
@@ -87,11 +91,11 @@ public class LocationService extends AbstractService<Location, LocationRepositor
     }
 
     public Optional<Location> findLocationByCode(String code) {
-        return getRepo().findOneByCode(code);
+        return repo.findOneByCode(code);
     }
 
     public List<Location> findAllActiveLocations() {
-        return getRepo().findAllByStatus(Status.ACTIVE);
+        return repo.findAllByStatus(Status.ACTIVE);
     }
 
     public Optional<LocationMapping> getMapping(BookingManagerSource source, Long externalLocationId) {

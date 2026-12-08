@@ -54,6 +54,6 @@ public class EmailTemplateRest {
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
-        emailTemplateService.delete(id);
+        emailTemplateService.softDelete(id);
     }
 }

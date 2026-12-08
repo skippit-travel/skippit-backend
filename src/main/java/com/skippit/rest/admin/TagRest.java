@@ -52,6 +52,6 @@ public class TagRest {
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
-        tagService.delete(id);
+        tagService.softDelete(id);
     }
 }

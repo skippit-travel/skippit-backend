@@ -100,7 +100,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     public Page<Booking> findForUser(Long userId, Pageable pageable) {
-        return getRepo().findAllByUserId(userId, pageable);
+        return repo.findAllByUserId(userId, pageable);
     }
 
     public Page<BookingDto> findForUser(Long userId, PageFilters pageFilters, String quickFilter, @Nullable String[] sort) {
@@ -117,17 +117,17 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
 
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
-        return getRepo()
+        return repo
                 .findAll(specs, pageable)
                 .map(mediaItem -> TransformBooking.toDto(mediaItem, mediaUrls));
     }
 
     public Optional<Booking> findByIdAndProductUser(Long orderId, Long productUserId) {
-        return getRepo().findByIdAndProductUserId(orderId, productUserId);
+        return repo.findByIdAndProductUserId(orderId, productUserId);
     }
 
     public Optional<Booking> findByIdForUser(Long id, Long userId) {
-        return getRepo().findOneByIdAndUserId(id, userId);
+        return repo.findOneByIdAndUserId(id, userId);
     }
 
     public Offer createOffer(Long productId, List<LocalDate> dates) {
@@ -187,7 +187,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 
         SkippitSettings settings = skippitSettingsService.settings();
         User user = TransformUser.authToUser(authUser);
-        Product product = productService.findOne(dto.getProduct());
+        Product product = productService.findById(dto.getProduct())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         LocalDate from = Collections.min(dates);
         Booking booking = Booking.builder()
                 .status(Status.ACTIVE)
@@ -252,8 +253,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 
     private Booking changeStatus(AuthUser actor, Long bookingId, BookStatus status, Consumer<String> notifyCustomer) {
         Booking booking = (actor.isAdmin()
-                ? getRepo().findById(bookingId)
-                : getRepo().findByIdAndProductUserId(bookingId, actor.getId())
+                ? repo.findById(bookingId)
+                : repo.findByIdAndProductUserId(bookingId, actor.getId())
         ).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         booking.setBookStatus(status);
 
