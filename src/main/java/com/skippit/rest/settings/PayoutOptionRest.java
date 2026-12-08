@@ -35,7 +35,7 @@ public class PayoutOptionRest {
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
-        payoutOptionService.delete(id);
+    public void delete(@CurrentUser AuthUser user, @PathVariable Long id) {
+        payoutOptionService.deleteForUser(id, user.getId());
     }
 }
