@@ -85,29 +85,3 @@ SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE=10
 ```
 
 `SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE` defaults to 10 when omitted.
-
-### Backup, restore and adoption
-
-`releases/` and `scripts/` are historical. They are not applied by the application. Schema changes go in a new Flyway migration.
-
-Backup, as run on 2026-09-21:
-
-```bash
-sudo -u postgres pg_dump -Fc -d skippit > skippit.dump
-```
-
-Restore into a new PostgreSQL 18 instance and adopt an existing database once. Adoption runs in a single transaction; a failure leaves the restored copy unchanged. Use `adopt-production.sql` for production and `adopt-staging.sql` for staging.
-
-```bash
-createdb -O skippit skippit
-pg_restore --no-owner --role=skippit -d skippit skippit.dump
-psql -d skippit -v ON_ERROR_STOP=1 --single-transaction -f src/main/resources/db/adoption/adopt-production.sql
-```
-
-Start the application once so Flyway records versions 1 and 2 as already applied, without running them:
-
-```bash
-SPRING_FLYWAY_BASELINEONMIGRATE=true SPRING_FLYWAY_BASELINEVERSION=2
-```
-
-Remove both variables for every later start. Flyway then applies only migrations newer than 2.

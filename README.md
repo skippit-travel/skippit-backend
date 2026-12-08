@@ -49,8 +49,7 @@ against a PostgreSQL service on every pull request. The storage integration test
 ## Database
 
 Flyway applies `src/main/resources/db/migration` at startup and Hibernate only validates the
-schema. Every schema change is a new migration. `releases/` and `scripts/` are not applied by the
-application.
+schema. Every schema change is a new migration.
 
 ## More
 

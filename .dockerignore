@@ -6,6 +6,5 @@ src/main/resources/application-local.yml
 .git/
 .idea/
 .plans/
-releases/
 docker_images/
 dev_setup/
