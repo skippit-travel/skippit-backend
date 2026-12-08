@@ -3,7 +3,6 @@ package com.skippit.transform;
 import com.skippit.service.file.storage.MediaUrls;
 
 import com.skippit.dto.RoleResponse;
-import com.skippit.dto.SettingsDto;
 import com.skippit.dto.UserDto;
 import com.skippit.dto.file.ImageDto;
 import com.skippit.model.user.User;
@@ -11,7 +10,6 @@ import com.skippit.security.model.AuthUser;
 import com.skippit.utils.ListUtils;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class TransformUser {
     private TransformUser() {}
@@ -22,21 +20,6 @@ public class TransformUser {
         var user = new User();
         user.setId(id);
         return user;
-    }
-
-    public static UserDto toDto(User ent) {
-        if ( ent == null ) return null;
-        UserDto dto = new UserDto();
-        dto.setId(ent.getId());
-        dto.setEmail(ent.getCredentials().getEmail());
-        if ( !ListUtils.isEmpty(ent.getRoles()) ) {
-            dto.setRoles(ent.getRoles().stream().map(RoleResponse::from).collect(Collectors.toList()));
-        }
-        if ( ent.getUserDetails() != null ) {
-            dto.setFirstName(ent.getUserDetails().getFirstName());
-            dto.setLastName(ent.getUserDetails().getLastName());
-        }
-        return dto;
     }
 
     public static UserDto toDtoMin(User user) {
@@ -52,15 +35,6 @@ public class TransformUser {
         User user = new User();
         user.setId(authUser.getId());
         return user;
-    }
-
-    public static SettingsDto toSettingsDto(User ent) {
-        SettingsDto dto = new SettingsDto();
-        dto.setEmail(ent.getCredentials().getEmail());
-        dto.setFirstName(ent.getUserDetails().getFirstName());
-        dto.setLastName(ent.getUserDetails().getLastName());
-        dto.setPasswordLastChanged(ent.getPasswordLastChanged());
-        return dto;
     }
 
     public static UserDto toDto(User user, TransformOptions options, MediaUrls mediaUrls) {
