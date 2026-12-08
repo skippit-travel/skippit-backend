@@ -5,11 +5,8 @@ import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.location.AdminRegionDto;
 import com.skippit.dto.validation.ErrorDto;
 import com.skippit.dto.validation.ValidationsDto;
-import com.skippit.security.model.AuthUser;
-import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.location.LocationService;
 import com.skippit.transform.location.TransformLocation;
-import com.skippit.utils.RestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -59,18 +56,11 @@ public class AdminRegionsRest {
     /**
      * Handles the creation of a new region location.
      *
-     * @param user AuthUser - The authenticated user making the request, annotated with {@code @CurrentUser}.
      * @param adminRegion AdminRegionDto - The region information provided in the request body, validated as {@code AdminRegionDto}.
      * @return ResponseEntity<RestResponse>
      */
     @PostMapping
-    public ResponseEntity<RestResponse> postRegion(@CurrentUser AuthUser user, @RequestBody AdminRegionDto adminRegion) {
-        if ( !RestUtils.isAdmin(user) ) {
-            return ResponseEntity
-                    .status(HttpStatus.FORBIDDEN)
-                    .build();
-        }
-
+    public ResponseEntity<RestResponse> postRegion(@RequestBody AdminRegionDto adminRegion) {
         var validations = validateRegion(adminRegion, false);
         if (validations.hasErrors()) {
             return ResponseEntity.badRequest().body(validations);
@@ -92,16 +82,11 @@ public class AdminRegionsRest {
     /**
      * Updates the region information for the specified location.
      *
-     * @param user AuthUser - The authenticated user making the request. Must have administrative privileges.
      * @param adminRegion AdminRegionDto - The details of the region to update, provided in the request body as a validated DTO.
      * @return ResponseEntity<RestResponse>
      */
     @PutMapping
-    public ResponseEntity<RestResponse> putRegion(@CurrentUser AuthUser user, @RequestBody @Validated AdminRegionDto adminRegion) {
-        if ( !RestUtils.isAdmin(user) ) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        }
-
+    public ResponseEntity<RestResponse> putRegion(@RequestBody @Validated AdminRegionDto adminRegion) {
         var validations = validateRegion(adminRegion, true);
         if (validations.hasErrors()) {
             return ResponseEntity.badRequest().body(validations);
@@ -116,18 +101,11 @@ public class AdminRegionsRest {
     /**
      * Deletes a region specified by its ID. This operation is restricted to users with admin privileges.
      *
-     * @param user AuthUser
      * @param regionId Long - the ID of the region to be deleted
      * @return ResponseEntity<Void>
      */
     @DeleteMapping("/{regionId}")
-    public ResponseEntity<Void> deleteRegion(@CurrentUser AuthUser user, @PathVariable Long regionId) {
-        if ( !RestUtils.isAdmin(user) ) {
-            return ResponseEntity
-                    .status(HttpStatus.FORBIDDEN)
-                    .build();
-        }
-
+    public ResponseEntity<Void> deleteRegion(@PathVariable Long regionId) {
         if (locationService.hasLocationsForRegion(regionId)) {
             return ResponseEntity
                     .status(HttpStatus.CONFLICT)

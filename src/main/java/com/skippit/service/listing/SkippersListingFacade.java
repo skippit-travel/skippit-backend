@@ -43,6 +43,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -145,7 +146,7 @@ public class SkippersListingFacade {
 	 */
 	public Crew get(Long userId, Long crewId) {
         return crewService.findByUserAndCrew(userId, crewId)
-                .orElse(TransformCrew.getNew(userFacade.getUser(userId)));
+                .orElseGet(() -> TransformCrew.getNew(userFacade.getUser(userId)));
 	}
 
     /**
@@ -244,6 +245,7 @@ public class SkippersListingFacade {
 	 * @param dto Crew values to save
 	 * @return The updated crew
 	 */
+	@Transactional
 	public Optional<Crew> saveDraft(Long userId, Long crewId, CrewListingDto dto) {
 
         // Get the crew from database
@@ -260,9 +262,13 @@ public class SkippersListingFacade {
         // Save company details
         CompanyDetails company = null;
         if (dto.getCompany() != null) {
-            CompanyDetails companyFromDB = dto.getCompany().getId() != null
-                    ? companyDetailsService.findOne(dto.getCompany().getId())
-                    : null;
+            CompanyDetails companyFromDB = null;
+            if (dto.getCompany().getId() != null) {
+                companyFromDB = companyDetailsService.findOneByIdAndUserId(dto.getCompany().getId(), userId).orElse(null);
+                if (companyFromDB == null) {
+                    return Optional.empty();
+                }
+            }
 
             if (companyFromDB == null || Status.DRAFT.equals(companyFromDB.getStatus())) {
                 // If company status is DRAFT, save company details here
@@ -316,18 +322,16 @@ public class SkippersListingFacade {
         ObjectNode errors = validate(values);
         if (!errors.isEmpty()) return errors;
 
-        // If company is draft, update status to active
+        MediaMetadata frontMediaMeta = mapper.readValue(frontMeta, MediaMetadata.class);
+        MediaMetadata backMediaMeta = mapper.readValue(backMeta, MediaMetadata.class);
+        SkippitFile frontSkippitFile = uploadFacade.upload(crewId, UploadType.IDENTITY_CARD, frontFile, frontMediaMeta);
+        SkippitFile backSkippitFile = uploadFacade.upload(crewId, UploadType.IDENTITY_CARD, backFile, backMediaMeta);
+
         CompanyDetails company = crew.getCompany();
         if (company != null && Status.DRAFT.equals(company.getStatus())) {
             company.setStatus(Status.ACTIVE);
             companyDetailsService.save(company);
         }
-
-        // Upload the identification photo
-        MediaMetadata frontMediaMeta = mapper.readValue(frontMeta, MediaMetadata.class);
-        MediaMetadata backMediaMeta = mapper.readValue(backMeta, MediaMetadata.class);
-        SkippitFile frontSkippitFile = uploadFacade.upload(crewId, UploadType.IDENTITY_CARD, frontFile, frontMediaMeta);
-        SkippitFile backSkippitFile = uploadFacade.upload(crewId, UploadType.IDENTITY_CARD, backFile, backMediaMeta);
 
         crew.setStatus(Status.PENDING);
         crew.getFiles().add(frontSkippitFile);

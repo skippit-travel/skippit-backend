@@ -46,6 +46,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  *
@@ -267,84 +268,34 @@ public class BookingsRest {
         );
     }
 
-    /**
-     * Approve the booking with id
-     *
-     * @param user AuthUser
-     * @param bookingId Long
-     * @return Void
-     */
     @PutMapping("/{bookingId}/approve")
     public ResponseEntity<BookingDto> approve(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        if (user.isAdmin() || user.isBusiness()) {
-            bookingService.updateBookingStatus(bookingId, BookStatus.APPROVED);
-
-            try {
-                // Send the booking approve email
-                emailFacade.sendBookingRequestApprove(user.getUsername());
-                logger.info("Booking approve email sent to user: {}", user.getUsername());
-            }
-            catch (Exception e) {
-                logger.error("Could not send booking approve email");
-                e.printStackTrace();
-            }
-
-            return ResponseEntity.ok(TransformBooking.toDto(bookingService.findOne(bookingId), mediaUrls));
-        }
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        return changeStatus(user, bookingId, BookStatus.APPROVED, emailFacade::sendBookingRequestApprove);
     }
 
-    /**
-     * Reject booking with id
-     *
-     * @param user AuthUser
-     * @param bookingId Long
-     * @return Void
-     */
     @PutMapping("/{bookingId}/reject")
     public ResponseEntity<BookingDto> reject(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        if (user.isAdmin() || user.isBusiness()) {
-            bookingService.updateBookingStatus(bookingId, BookStatus.REJECTED);
-
-            try {
-                // Send the booking reject email
-                emailFacade.sendBookingRequestReject(user.getUsername());
-                logger.info("Booking reject email sent to user: {}", user.getUsername());
-            }
-            catch (Exception e) {
-                logger.error("Could not send booking reject email");
-                e.printStackTrace();
-            }
-
-            return ResponseEntity.ok(TransformBooking.toDto(bookingService.findOne(bookingId), mediaUrls));
-        }
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        return changeStatus(user, bookingId, BookStatus.REJECTED, emailFacade::sendBookingRequestReject);
     }
 
-    /**
-     * Cancel booking with id
-     *
-     * @param user AuthUser
-     * @param bookingId Long
-     * @return Void
-     */
     @PutMapping("/{bookingId}/cancel")
     public ResponseEntity<BookingDto> cancel(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        if (user.isAdmin() || user.isBusiness()) {
-            bookingService.updateBookingStatus(bookingId, BookStatus.CANCELED);
+        return changeStatus(user, bookingId, BookStatus.CANCELED, emailFacade::sendBookingCanceled);
+    }
 
-            try {
-                // Send the booking canceled email
-                emailFacade.sendBookingCanceled(user.getUsername());
-                logger.info("Booking canceled email sent to user: {}", user.getUsername());
-            }
-            catch (Exception e) {
-                logger.error("Could not send booking canceled email");
-                e.printStackTrace();
-            }
-
-            return ResponseEntity.ok(TransformBooking.toDto(bookingService.findOne(bookingId), mediaUrls));
+    private ResponseEntity<BookingDto> changeStatus(AuthUser user, Long bookingId, BookStatus status, Consumer<String> notifyCustomer) {
+        Optional<Booking> changed = bookingService.changeStatus(bookingId, user, status);
+        if (changed.isEmpty()) {
+            return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        Booking booking = changed.get();
+        String customerEmail = booking.getUser().getCredentials().getEmail();
+        try {
+            notifyCustomer.accept(customerEmail);
+        }
+        catch (Exception e) {
+            logger.error("Could not send booking {} email for booking {}", status, bookingId, e);
+        }
+        return ResponseEntity.ok(TransformBooking.toDto(booking, mediaUrls));
     }
 }

@@ -15,6 +15,7 @@ import com.skippit.utils.ListUtils;
 import com.skippit.utils.booking.BookingsRestError;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -82,6 +83,7 @@ public class BookFacade {
      * @param dates Dates to book
      * @return Order
      */
+    @Transactional
     public Booking createBooking(ProductType type, User user, Long product, Integer guests, Long departure, List<LocalDate> dates) {
         BookService bookSkipperService = BookServiceFactory.get(type);
         List<AvailabilityDate> availabilities = genericAvailabilityService.check(product, dates);

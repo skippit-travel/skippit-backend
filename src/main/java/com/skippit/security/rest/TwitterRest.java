@@ -119,7 +119,8 @@ public class TwitterRest {
         String firstName = name.length > 0 ? name[0] : "";
         String lastName = name.length > 1 ? name[1] : "";
 
-        return authenticationService.socialLogin(socialId, email, firstName, lastName, dto.getRoles(), AuthProvider.TWITTER, response);
+        // X returns the email only when the user has verified it
+        return authenticationService.socialLogin(socialId, email, email != null, firstName, lastName, dto.getRoles(), AuthProvider.TWITTER, response);
     }
 
     /**
@@ -150,7 +151,7 @@ public class TwitterRest {
         String email = twitterUser.get("email") != null ? twitterUser.get("email").asText() : null;
 
         boolean hasConflict = userService
-                .findBySocial(socialId, email)
+                .findBySocial(AuthProvider.TWITTER, socialId, email)
                 .map(User::getId)
                 .filter(id -> !id.equals(authUser.getId()))
                 .isPresent();

@@ -91,17 +91,16 @@ public class CompanyDetailsRest {
                     .badRequest()
                     .build();
         }
-        CompanyDetailsDto company = companyDetailsService.createUpdate(user, dto);
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(company);
+        return companyDetailsService.createUpdate(user, dto)
+                .map(company -> ResponseEntity.status(HttpStatus.CREATED).body(company))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PutMapping
     public ResponseEntity<CompanyDetailsDto> put(@CurrentUser AuthUser user, @RequestBody @Validated CompanyDetailsDto dto) {
-        CompanyDetailsDto company = companyDetailsService.createUpdate(user, dto);
-        return ResponseEntity
-                .ok(company);
+        return companyDetailsService.createUpdate(user, dto)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     /**
@@ -111,11 +110,11 @@ public class CompanyDetailsRest {
      * @return Void
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        companyDetailsService.delete(id);
-        return ResponseEntity
-                .ok()
-                .build();
+    public ResponseEntity<Void> delete(@CurrentUser AuthUser user, @PathVariable Long id) {
+        if (!companyDetailsService.deleteForUser(id, user.getId())) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok().build();
     }
 
     /**
@@ -135,6 +134,9 @@ public class CompanyDetailsRest {
             @RequestParam(required = false) Long crewId,
             @RequestParam(required = false) String meta
     ) throws IOException {
+        if (crewId != null && !skippersListingFacade.isOwner(user, crewId)) {
+            return ResponseEntity.notFound().build();
+        }
         CompanyDetails company = companyDetailsFacade.createCompanyAndUploadLogo(user.getId(), file, meta);
         if (crewId != null) skippersListingFacade.addCompany(crewId, company);
         return ResponseEntity.ok(TransformCompanyDetails.toDto(company, mediaUrls));
@@ -151,12 +153,14 @@ public class CompanyDetailsRest {
      */
     @PostMapping("/{id}/logo")
     public ResponseEntity<IFileDto> uploadLogo(
+            @CurrentUser AuthUser user,
             @PathVariable Long id,
             @RequestParam MultipartFile file,
             @RequestParam(required = false) String meta
     ) throws IOException {
-        CompanyDetails companyDetails = companyDetailsFacade.uploadLogo(id, file, meta);
-        return ResponseEntity.ok(TransformFile.toDto(companyDetails.getLogo(), mediaUrls));
+        return companyDetailsFacade.uploadLogo(user.getId(), id, file, meta)
+                .map(company -> ResponseEntity.ok(TransformFile.toDto(company.getLogo(), mediaUrls)))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     /**
@@ -166,8 +170,10 @@ public class CompanyDetailsRest {
      * @return Void
      */
     @DeleteMapping("/{id}/logo")
-    public ResponseEntity<Void> deleteLogo(@PathVariable Long id) {
-        companyDetailsFacade.deleteLogo(id);
+    public ResponseEntity<Void> deleteLogo(@CurrentUser AuthUser user, @PathVariable Long id) {
+        if (!companyDetailsFacade.deleteLogo(user.getId(), id)) {
+            return ResponseEntity.notFound().build();
+        }
         return ResponseEntity.ok().build();
     }
 }

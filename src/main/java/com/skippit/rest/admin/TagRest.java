@@ -1,18 +1,12 @@
 package com.skippit.rest.admin;
 
-import com.skippit.security.model.AuthUser;
-import com.skippit.security.utils.CurrentUser;
 import com.skippit.dto.general.TagDto;
-import com.skippit.dto.validation.ErrorDto;
 import com.skippit.model.general.Tag;
 import com.skippit.service.general.TagService;
-import com.skippit.service.message.ErrorService;
 import com.skippit.transform.general.TransformTag;
 import com.skippit.utils.ListUtils;
-import com.skippit.utils.RestUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,17 +22,14 @@ public class TagRest {
 	private final Logger logger = LoggerFactory.getLogger(TagRest.class);
 
 	private final TagService tagService;
-	private final ErrorService errorService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param tagService TagService
-	 * @param errorService ErrorMessageService
 	 */
-	public TagRest(TagService tagService, ErrorService errorService) {
+	public TagRest(TagService tagService) {
 		this.tagService = tagService;
-		this.errorService = errorService;
 	}
 
 	/**
@@ -59,21 +50,12 @@ public class TagRest {
 	/**
 	 * Save a list of Tags
 	 *
-	 * @param user Logged in user
 	 * @param dtos List of all Tags after the save
 	 * @return
 	 */
 	@PutMapping
-	public ResponseEntity<Object> put(@CurrentUser AuthUser user, @RequestBody List<TagDto> dtos) {
+	public ResponseEntity<Object> put(@RequestBody List<TagDto> dtos) {
 		logger.info("Admin: Saving Tags");
-
-		if ( !RestUtils.isAdmin(user) ) {
-			logger.info("Forbidden action post Tags");
-			ErrorDto error = errorService.getError("error.forbidden");
-			return ResponseEntity
-					.status(HttpStatus.FORBIDDEN)
-					.body(error);
-		}
 
 		// Save the tags
 		if ( !ListUtils.isEmpty(dtos) ) {

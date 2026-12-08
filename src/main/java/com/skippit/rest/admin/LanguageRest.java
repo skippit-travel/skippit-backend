@@ -1,19 +1,13 @@
 package com.skippit.rest.admin;
 
-import com.skippit.security.model.AuthUser;
-import com.skippit.security.utils.CurrentUser;
 import com.skippit.dto.language.LanguageDto;
-import com.skippit.dto.validation.ErrorDto;
 import com.skippit.model.language.Language;
 import com.skippit.service.language.LanguageService;
-import com.skippit.service.message.ErrorService;
 import com.skippit.transform.TransformLanguage;
 import com.skippit.utils.ListUtils;
-import com.skippit.utils.RestUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,36 +24,24 @@ public class LanguageRest {
 	private final Logger logger = LoggerFactory.getLogger(LanguageRest.class);
 
 	private final LanguageService languageService;
-	private final ErrorService errorService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param languageService LanguageService
-	 * @param errorService ErrorMessageService
 	 */
 	@Autowired
-	public LanguageRest(LanguageService languageService, ErrorService errorService) {
+	public LanguageRest(LanguageService languageService) {
 		this.languageService = languageService;
-		this.errorService = errorService;
 	}
 
 	/**
 	 *
-	 * @param user Logged in user
 	 * @return The response
 	 */
 	@GetMapping
-	public ResponseEntity<Object> get(@CurrentUser AuthUser user) {
+	public ResponseEntity<Object> get() {
 		logger.info("Admin: Fetching all languages");
-
-		if ( !RestUtils.isAdmin(user) ) {
-			logger.info("Forbidden action post licences");
-			ErrorDto error = errorService.getError("error.forbidden");
-			return ResponseEntity
-					.status(HttpStatus.FORBIDDEN)
-					.body(error);
-		}
 
 		List<LanguageDto> languages = languageService.findAll()
 				.stream()
@@ -70,21 +52,12 @@ public class LanguageRest {
 
 	/**
 	 * 
-	 * @param user Logged in user
 	 * @param dtos Languages to be saved
 	 * @return The response
 	 */
 	@PutMapping
-	public ResponseEntity<Object> put(@CurrentUser AuthUser user, @RequestBody List<LanguageDto> dtos) {
+	public ResponseEntity<Object> put(@RequestBody List<LanguageDto> dtos) {
 		logger.info("Admin: Creating new languages");
-
-		if ( !RestUtils.isAdmin(user) ) {
-			logger.info("Forbidden action post licences");
-			ErrorDto error = errorService.getError("error.forbidden");
-			return ResponseEntity
-					.status(HttpStatus.FORBIDDEN)
-					.body(error);
-		}
 
 		if ( !ListUtils.isEmpty(dtos) ) {
 			List<Language> toBeSaved = dtos.stream()

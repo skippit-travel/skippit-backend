@@ -37,15 +37,17 @@ public class UserService extends AbstractService<User, UserRepository> {
         return getRepo().findByCredentialsEmailIgnoreCase(email);
     }
 
-    /**
-     * Find user by social email or social id
-     *
-     * @param socialId Social id to search for user
-     * @param email Email to search for user
-     * @return Found user
-     */
-    public Optional<User> findBySocial(String socialId, String email) {
-        return getRepo().getUserBySocial(socialId, email);
+    public Optional<User> findBySocial(AuthProvider provider, String socialId, String verifiedEmail) {
+        Optional<User> bySocialId = switch (provider) {
+            case GOOGLE -> getRepo().findByCredentialsGoogleId(socialId);
+            case FACEBOOK -> getRepo().findByCredentialsFacebookId(socialId);
+            case TWITTER -> getRepo().findByCredentialsTwitterId(socialId);
+            case NATIVE -> throw new IllegalArgumentException("Not a social provider: " + provider);
+        };
+        if (bySocialId.isPresent() || verifiedEmail == null) {
+            return bySocialId;
+        }
+        return getRepo().findAllByAnyEmail(verifiedEmail.toLowerCase()).stream().findFirst();
     }
 
     /**

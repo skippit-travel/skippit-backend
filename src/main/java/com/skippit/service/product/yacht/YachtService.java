@@ -103,7 +103,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
             String[] parts = sort.split(":");
 
             String property = parts[0].trim();
-            Order direction = parts[1].trim().equalsIgnoreCase("ASC") ? Order.ASC : Order.DESC;
+            Order direction = parts.length > 1 && parts[1].trim().equalsIgnoreCase("ASC") ? Order.ASC : Order.DESC;
 
             if (property.equals("insertedAt")) {
                 orderSpecifiers.add(new OrderSpecifier<>(direction, yacht.insertedAt));

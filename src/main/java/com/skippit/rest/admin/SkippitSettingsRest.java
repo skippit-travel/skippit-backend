@@ -1,15 +1,10 @@
 package com.skippit.rest.admin;
 
-import com.skippit.model.admin.CommissionType;
 import com.skippit.model.admin.SkippitSettings;
-import com.skippit.security.model.AuthUser;
-import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.admin.SkippitSettingsService;
-import com.skippit.utils.RestUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,28 +31,16 @@ public class SkippitSettingsRest {
     }
 
     @GetMapping
-    public ResponseEntity<SkippitSettings> get(@CurrentUser AuthUser user) {
+    public ResponseEntity<SkippitSettings> get() {
         logger.info("Admin: Fetching skippit settings");
-
-        if ( !RestUtils.isAdmin(user) ) {
-            return ResponseEntity
-                    .status(HttpStatus.FORBIDDEN)
-                    .build();
-        }
 
         var settings = skippitSettingsService.settings();
         return ResponseEntity.ok(settings);
     }
 
     @PutMapping
-    public ResponseEntity<SkippitSettings> update(@CurrentUser AuthUser user, @RequestBody SkippitSettings settings) {
+    public ResponseEntity<SkippitSettings> update(@RequestBody SkippitSettings settings) {
         logger.info("Admin: Update skippit settings");
-
-        if ( !RestUtils.isAdmin(user) ) {
-            return ResponseEntity
-                    .status(HttpStatus.FORBIDDEN)
-                    .build();
-        }
 
         skippitSettingsService.save(settings);
         return ResponseEntity

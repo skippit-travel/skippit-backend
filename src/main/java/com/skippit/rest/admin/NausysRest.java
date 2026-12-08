@@ -5,15 +5,11 @@ import com.skippit.dto.base.BaseModelDto;
 import com.skippit.model.admin.NausysSyncType;
 import com.skippit.model.product.BookingManagerSource;
 import com.skippit.nausys.service.NausysFacade;
-import com.skippit.security.model.AuthUser;
-import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.admin.NausysSyncService;
 import com.skippit.service.availability.AvailabilityService;
-import com.skippit.utils.RestUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -43,35 +39,20 @@ public class NausysRest {
     /**
      * Get sync date and time of Nausys catalogue
      *
-     * @param user Logged in user
      * @return Serializable
      */
     @GetMapping("/sync")
-    public ResponseEntity<LastNausysSyncDto> getLastSynced(@CurrentUser AuthUser user) {
-        if ( !RestUtils.isAdmin(user) ) {
-            logger.info("Forbidden action get last nausys synced");
-            return ResponseEntity
-                .status(HttpStatus.FORBIDDEN)
-                .build();
-        }
+    public ResponseEntity<LastNausysSyncDto> getLastSynced() {
         return ResponseEntity.ok(nausysSyncService.getLastSync());
     }
 
     /**
      * Sync all Nausys catalogue
      *
-     * @param user Logged in user
      * @return Serializable
      */
     @PostMapping("/sync/{type}")
-    public ResponseEntity<BaseModelDto> sync(@CurrentUser AuthUser user, @PathVariable String type) {
-        if ( !RestUtils.isAdmin(user) ) {
-            logger.info("Forbidden action sync nausys");
-            return ResponseEntity
-                .status(HttpStatus.FORBIDDEN)
-                .build();
-        }
-
+    public ResponseEntity<BaseModelDto> sync(@PathVariable String type) {
         var nausysSync = nausysFacade.sync(NausysSyncType.valueOf(type.toUpperCase()));
         var lastSync = BaseModelDto.builder()
             .id(nausysSync.getId())
@@ -84,18 +65,10 @@ public class NausysRest {
     /**
      * Deletes availability dates sourced from the Nausys booking manager.
      *
-     * @param user AuthUser - The currently authenticated user
      * @return ResponseEntity<Void>
      */
     @DeleteMapping("/availabilities")
-    public ResponseEntity<Void> deleteAvailabilities(@CurrentUser AuthUser user) {
-        if ( !RestUtils.isAdmin(user) ) {
-            logger.info("Forbidden action delete nausys availabilities");
-            return ResponseEntity
-                    .status(HttpStatus.FORBIDDEN)
-                    .build();
-        }
-
+    public ResponseEntity<Void> deleteAvailabilities() {
         availabilityService.deleteDatesBySource(BookingManagerSource.NAUSYS);
         return ResponseEntity.ok().build();
     }

@@ -25,9 +25,6 @@ public interface BookingRepository extends AbstractRepository<Booking> {
     Optional<Booking> findOneByIdAndUserId(Long id, Long userId);
     Optional<Booking> findByIdAndProductUserId(Long id, Long userId);
 
-    @Modifying
-    @Query("UPDATE #{#entityName} e SET e.bookStatus = :status WHERE e.id = :bookingId")
-    int updateBookingStatus(@Param("bookingId") Long bookingId, @Param("status") BookStatus status);
 
     @Query(
         "SELECT b.product.id, COUNT(b) " +

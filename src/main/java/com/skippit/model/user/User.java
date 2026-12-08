@@ -49,6 +49,9 @@ public class User extends BaseModel {
     @Column(name = "forgot_password_token")
     private String forgotPasswordToken;
 
+    @Column(name = "forgot_password_token_expires_at")
+    private ZonedDateTime forgotPasswordTokenExpiresAt;
+
     @Column(name = "last_login")
     protected ZonedDateTime lastLogin;
 
