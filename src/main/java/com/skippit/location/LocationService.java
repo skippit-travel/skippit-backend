@@ -3,8 +3,6 @@ package com.skippit.location;
 import com.skippit.common.AbstractService;
 import com.skippit.common.Status;
 import com.skippit.product.BookingManagerSource;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,13 +34,20 @@ public class LocationService extends AbstractService<Location, LocationRepositor
         return countryRepository.save(country);
     }
 
+    public Country updateCountry(Country country) {
+        if (!countryRepository.existsById(country.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return countryRepository.save(country);
+    }
+
     public Optional<Country> getCountry(Long id) {
         return countryRepository.findById(id);
     }
 
     @Transactional(readOnly = true)
-    public Page<AdminCountryResponse> findAllCountries(Pageable pageable) {
-        return countryRepository.findAll(pageable).map(AdminCountryResponse::from);
+    public List<AdminCountryResponse> findAllCountries() {
+        return countryRepository.findAll().stream().map(AdminCountryResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
@@ -70,6 +75,9 @@ public class LocationService extends AbstractService<Location, LocationRepositor
     }
 
     public AdminRegionResponse updateRegion(AdminRegionDto dto) {
+        if (!regionRepository.existsById(dto.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
         return AdminRegionResponse.from(regionRepository.save(TransformLocation.fromDto(dto)));
     }
 
@@ -78,8 +86,8 @@ public class LocationService extends AbstractService<Location, LocationRepositor
     }
 
     @Transactional(readOnly = true)
-    public Page<AdminRegionResponse> findAllRegions(Pageable pageable) {
-        return regionRepository.findAll(pageable).map(AdminRegionResponse::from);
+    public List<AdminRegionResponse> findAllRegions() {
+        return regionRepository.findAll().stream().map(AdminRegionResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
@@ -103,8 +111,8 @@ public class LocationService extends AbstractService<Location, LocationRepositor
     }
 
     @Transactional(readOnly = true)
-    public Page<AdminLocationResponse> findAllLocations(Pageable pageable) {
-        return repo.findAll(pageable).map(AdminLocationResponse::from);
+    public List<AdminLocationResponse> findAllLocations() {
+        return repo.findAll().stream().map(AdminLocationResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
@@ -155,6 +163,9 @@ public class LocationService extends AbstractService<Location, LocationRepositor
     }
 
     public AdminLocationResponse updateLocation(Long locationId, AdminLocationDto dto) {
+        if (!repo.existsById(locationId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
         var location = save(TransformLocation.fromDto(dto));
 
         var mappingDto = dto.getNausysLocationMapping();

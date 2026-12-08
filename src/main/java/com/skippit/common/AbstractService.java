@@ -2,8 +2,10 @@ package com.skippit.common;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +24,13 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
 
     public List<T> save(Iterable<T> recs) {
         return repo.saveAll(recs);
+    }
+
+    public T update(T rec) {
+        if (!repo.existsById(rec.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return repo.save(rec);
     }
 
     public void softDelete(Long id) {

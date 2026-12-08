@@ -1,16 +1,11 @@
 package com.skippit.location;
 
-import com.skippit.common.PageFilters;
 import jakarta.validation.Valid;
-import jakarta.validation.groups.Default;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Locale;
+import java.util.List;
 
 @RestController
 @RequestMapping(value = "/api/admin/regions")
@@ -22,21 +17,19 @@ public class AdminRegionsRest {
     }
 
     @GetMapping
-    public Page<AdminRegionResponse> getRegions(
-            PageFilters pageFilters,
-            @RequestParam(defaultValue = "en") Locale locale
-    ) {
-        Pageable pageable = Pageable.unpaged();
-        return locationService.findAllRegions(pageable);
+    public List<AdminRegionResponse> getRegions() {
+        return locationService.findAllRegions();
     }
 
     @PostMapping
     public AdminRegionResponse postRegion(@RequestBody @Valid AdminRegionDto adminRegion) {
+        adminRegion.setId(null);
         return locationService.createRegion(adminRegion);
     }
 
-    @PutMapping
-    public AdminRegionResponse putRegion(@RequestBody @Validated({ Default.class, AdminUpdateValidation.class }) AdminRegionDto adminRegion) {
+    @PutMapping("/{regionId}")
+    public AdminRegionResponse putRegion(@PathVariable Long regionId, @RequestBody @Valid AdminRegionDto adminRegion) {
+        adminRegion.setId(regionId);
         return locationService.updateRegion(adminRegion);
     }
 

@@ -1,6 +1,5 @@
 package com.skippit.reference;
 
-import com.skippit.common.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
@@ -29,23 +28,20 @@ public class QualificationRest {
                 .collect(Collectors.toList());
     }
 
-    @PutMapping
-    public List<AdminQualificationResponse> put(@RequestBody List<QualificationDto> dtos) {
-        logger.info("Admin: Saving licences");
+    @PostMapping
+    public AdminQualificationResponse post(@RequestBody QualificationDto dto) {
+        logger.info("Admin: Creating licence");
+        dto.setId(null);
 
-        if ( !ListUtils.isEmpty(dtos) ) {
-            List<Qualification> licences = dtos
-                    .stream()
-                    .map(TransformQualification::fromDtoAdmin)
-                    .collect(Collectors.toList());
-            qualificationService.save(licences);
-        }
+        return AdminQualificationResponse.from(qualificationService.save(TransformQualification.fromDtoAdmin(dto)));
+    }
 
-        return qualificationService
-                .findAll()
-                .stream()
-                .map(AdminQualificationResponse::from)
-                .collect(Collectors.toList());
+    @PutMapping("/{id}")
+    public AdminQualificationResponse put(@PathVariable Long id, @RequestBody QualificationDto dto) {
+        logger.info("Admin: Updating licence {}", id);
+        dto.setId(id);
+
+        return AdminQualificationResponse.from(qualificationService.update(TransformQualification.fromDtoAdmin(dto)));
     }
 
     @DeleteMapping("/{id}")

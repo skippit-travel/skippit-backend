@@ -1,6 +1,5 @@
 package com.skippit.location;
 
-import com.skippit.common.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
@@ -28,22 +27,20 @@ public class AreaRest {
                 .collect(Collectors.toList());
     }
 
-    @PutMapping
-    public List<AdminAreaResponse> put(@RequestBody List<AreaDto> dtos) {
-        logger.info("Admin: Saving Areas");
+    @PostMapping
+    public AdminAreaResponse post(@RequestBody AreaDto dto) {
+        logger.info("Admin: Creating Area");
+        dto.setId(null);
 
-        if ( !ListUtils.isEmpty(dtos) ) {
-            List<Area> toBeSaved = dtos.stream()
-                    .map(TransformArea::fromDtoAdmin)
-                    .collect(Collectors.toList());
-            areaService.save(toBeSaved);
-        }
+        return AdminAreaResponse.from(areaService.create(TransformArea.fromDtoAdmin(dto)));
+    }
 
-        return areaService
-                .findAll()
-                .stream()
-                .map(AdminAreaResponse::from)
-                .collect(Collectors.toList());
+    @PutMapping("/{id}")
+    public AdminAreaResponse put(@PathVariable Long id, @RequestBody AreaDto dto) {
+        logger.info("Admin: Updating Area {}", id);
+        dto.setId(id);
+
+        return AdminAreaResponse.from(areaService.update(TransformArea.fromDtoAdmin(dto)));
     }
 
     @DeleteMapping("/{id}")

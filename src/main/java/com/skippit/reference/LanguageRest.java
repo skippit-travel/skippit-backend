@@ -1,6 +1,5 @@
 package com.skippit.reference;
 
-import com.skippit.common.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
@@ -28,21 +27,20 @@ public class LanguageRest {
                 .toList();
     }
 
-    @PutMapping
-    public List<AdminLanguageResponse> put(@RequestBody List<LanguageDto> dtos) {
-        logger.info("Admin: Creating new languages");
+    @PostMapping
+    public AdminLanguageResponse post(@RequestBody LanguageDto dto) {
+        logger.info("Admin: Creating language");
+        dto.setId(null);
 
-        if ( !ListUtils.isEmpty(dtos) ) {
-            List<Language> toBeSaved = dtos.stream()
-                    .map(TransformLanguage::fromDtoAdmin)
-                    .toList();
-            languageService.save(toBeSaved);
-        }
+        return AdminLanguageResponse.from(languageService.save(TransformLanguage.fromDtoAdmin(dto)));
+    }
 
-        return languageService.findAll()
-                .stream()
-                .map(AdminLanguageResponse::from)
-                .toList();
+    @PutMapping("/{id}")
+    public AdminLanguageResponse put(@PathVariable Long id, @RequestBody LanguageDto dto) {
+        logger.info("Admin: Updating language {}", id);
+        dto.setId(id);
+
+        return AdminLanguageResponse.from(languageService.update(TransformLanguage.fromDtoAdmin(dto)));
     }
 
     @DeleteMapping("/{id}")
