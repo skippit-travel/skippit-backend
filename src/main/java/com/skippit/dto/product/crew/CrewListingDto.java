@@ -1,6 +1,7 @@
 package com.skippit.dto.product.crew;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.skippit.dto.area.AreaGroupDto;
 import com.skippit.dto.base.BaseModelDto;
 import com.skippit.dto.file.IFileDto;
@@ -78,6 +79,7 @@ public class CrewListingDto extends BaseModelDto {
 
     private List<AreaGroupDto> areaGroups;
 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private IFileDto cv;
     private List<TagDto> tags;
 
