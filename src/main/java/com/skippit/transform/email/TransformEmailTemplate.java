@@ -1,7 +1,6 @@
 package com.skippit.transform.email;
 
 import com.skippit.dto.email.EmailTemplateDto;
-import com.skippit.dto.email.EmailTranslationDto;
 import com.skippit.model.email.EmailTemplate;
 import com.skippit.model.email.EmailTranslation;
 
@@ -9,20 +8,6 @@ import java.util.*;
 
 public class TransformEmailTemplate {
     private TransformEmailTemplate() {}
-
-    public static EmailTemplateDto toDto(EmailTemplate entity) {
-        Map<Locale, EmailTranslationDto> translations = new HashMap<>();
-        entity.getTranslations()
-            .forEach(translation -> translations.put(translation.getLocale(), TransformEmailTranslation.toDto(translation)));
-
-        return EmailTemplateDto.builder()
-                .id(entity.getId())
-                .status(entity.getStatus())
-                .event(entity.getEvent())
-                .translations(translations)
-                .test(TransformEmailTemplateTest.toDto(entity.getTest()))
-                .build();
-    }
 
     public static EmailTemplate fromDto(EmailTemplateDto dto) {
         Set<EmailTranslation> translations = new HashSet<>();
