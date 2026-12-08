@@ -49,7 +49,7 @@ public class CompanyDetailsService extends AbstractService<CompanyDetails, Compa
 
     public boolean deleteForUser(Long companyId, Long userId) {
         Optional<CompanyDetails> company = findOneByIdAndUserId(companyId, userId);
-        company.ifPresent(found -> delete(found.getId()));
+        company.ifPresent(found -> softDelete(found.getId()));
         return company.isPresent();
     }
 }

@@ -54,6 +54,6 @@ public class QualificationRest {
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
-        qualificationService.delete(id);
+        qualificationService.softDelete(id);
     }
 }

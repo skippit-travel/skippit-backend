@@ -37,6 +37,6 @@ public class PayoutOptionService extends AbstractService<PayoutOption, PayoutOpt
     public void deleteForUser(Long id, Long userId) {
         PayoutOption payout = repo.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        delete(payout.getId());
+        softDelete(payout.getId());
     }
 }

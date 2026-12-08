@@ -37,6 +37,6 @@ public class UserRest {
     @DeleteMapping
     public void delete(@CurrentUser AuthUser user) {
         crewService.deleteAllForUser(user.getId());
-        userService.delete(user.getId());
+        userService.softDelete(user.getId());
     }
 }

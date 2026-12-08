@@ -30,24 +30,12 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
         return repo.saveAll(recs);
     }
 
-    public void delete(Long id) {
+    public void softDelete(Long id) {
         repo.markDeleted(id);
     }
 
     public void hardDelete(Long id) {
         repo.deleteById(id);
-    }
-
-    public void delete(List<Long> ids) {
-        repo.markDeleted(ids);
-    }
-
-    public void delete(T rec) {
-        repo.markDeleted(rec.getId());
-    }
-
-    public void deleteRecords(List<T> recs) {
-        repo.markDeleted(recs.stream().map(BaseModel::getId).toList());
     }
 
     public Optional<T> findById(Long id) {

@@ -53,6 +53,6 @@ public class AreaGroupRest {
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
-        areaGroupService.delete(id);
+        areaGroupService.softDelete(id);
     }
 }
