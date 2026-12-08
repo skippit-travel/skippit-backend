@@ -1,6 +1,5 @@
 package com.skippit.reference;
 
-import com.skippit.common.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
@@ -28,22 +27,20 @@ public class TagRest {
                 .collect(Collectors.toList());
     }
 
-    @PutMapping
-    public List<AdminTagResponse> put(@RequestBody List<TagDto> dtos) {
-        logger.info("Admin: Saving Tags");
+    @PostMapping
+    public AdminTagResponse post(@RequestBody TagDto dto) {
+        logger.info("Admin: Creating Tag");
+        dto.setId(null);
 
-        if ( !ListUtils.isEmpty(dtos) ) {
-            List<Tag> toBeSaved = dtos.stream()
-                    .map(TransformTag::fromDtoAdmin)
-                    .collect(Collectors.toList());
-            tagService.save(toBeSaved);
-        }
+        return AdminTagResponse.from(tagService.save(TransformTag.fromDtoAdmin(dto)));
+    }
 
-        return tagService
-                .findAll()
-                .stream()
-                .map(AdminTagResponse::from)
-                .collect(Collectors.toList());
+    @PutMapping("/{id}")
+    public AdminTagResponse put(@PathVariable Long id, @RequestBody TagDto dto) {
+        logger.info("Admin: Updating Tag {}", id);
+        dto.setId(id);
+
+        return AdminTagResponse.from(tagService.update(TransformTag.fromDtoAdmin(dto)));
     }
 
     @DeleteMapping("/{id}")

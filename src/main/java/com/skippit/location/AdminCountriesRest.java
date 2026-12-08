@@ -1,16 +1,11 @@
 package com.skippit.location;
 
-import com.skippit.common.PageFilters;
 import jakarta.validation.Valid;
-import jakarta.validation.groups.Default;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Locale;
+import java.util.List;
 
 @RestController
 @RequestMapping(value = "/api/admin/countries")
@@ -22,27 +17,25 @@ public class AdminCountriesRest {
     }
 
     @GetMapping
-    public Page<AdminCountryResponse> getCountries(
-            PageFilters pageFilters,
-            @RequestParam(defaultValue = "en") Locale locale
-    ) {
-        Pageable pageable = Pageable.unpaged();
-        return locationService.findAllCountries(pageable);
+    public List<AdminCountryResponse> getCountries() {
+        return locationService.findAllCountries();
     }
 
     @PostMapping
     public AdminCountryResponse postCountry(@RequestBody @Valid AdminCountryDto adminCountry) {
+        adminCountry.setId(null);
         var country = TransformLocation.fromDto(adminCountry);
         country = locationService.saveCountry(country);
 
         return AdminCountryResponse.from(country);
     }
 
-    @PutMapping
-    public AdminCountryResponse putCountry(@RequestBody @Validated({ Default.class, AdminUpdateValidation.class }) AdminCountryDto adminCountry) {
-        var location = locationService.saveCountry(TransformLocation.fromDto(adminCountry));
+    @PutMapping("/{countryId}")
+    public AdminCountryResponse putCountry(@PathVariable Long countryId, @RequestBody @Valid AdminCountryDto adminCountry) {
+        adminCountry.setId(countryId);
+        var country = locationService.updateCountry(TransformLocation.fromDto(adminCountry));
 
-        return AdminCountryResponse.from(location);
+        return AdminCountryResponse.from(country);
     }
 
     @DeleteMapping("/{countryId}")

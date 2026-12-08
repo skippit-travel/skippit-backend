@@ -16,10 +16,10 @@ public class EmailTemplateService extends AbstractService<EmailTemplate, EmailTe
         return repo.findWithTranslationsById(id);
     }
 
-    public Optional<EmailTemplate> updateTest(Long id, EmailTemplateTest test) {
+    public Optional<EmailTemplateResponse> updateTest(Long id, EmailTemplateTest test) {
         return repo.findById(id).map(template -> {
             template.setTest(test);
-            return repo.save(template);
+            return EmailTemplateResponse.from(repo.save(template));
         });
     }
 

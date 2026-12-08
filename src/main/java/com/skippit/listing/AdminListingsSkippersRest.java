@@ -58,9 +58,9 @@ public class AdminListingsSkippersRest {
         return dto;
     }
 
-    @PutMapping
-    public SkipperListingSummaryResponse status(@RequestParam Long id, @RequestParam Status status) {
-        return skipperService.changeStatus(id, status)
+    @PutMapping("/{skipperId}/status")
+    public SkipperListingSummaryResponse status(@PathVariable Long skipperId, @RequestParam Status status) {
+        return skipperService.changeStatus(skipperId, status)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 }

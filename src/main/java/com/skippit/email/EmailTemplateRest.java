@@ -36,15 +36,20 @@ public class EmailTemplateRest {
 
     @PostMapping
     public EmailTemplateResponse post(@RequestBody @Valid EmailTemplateDto dto) {
-        if ( dto.getId() == null ) {
-            EmailTemplate conflictTemplate = emailTemplateService.findOneByEvent(dto.getEvent());
-            if ( conflictTemplate != null ) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT);
-            }
+        if ( emailTemplateService.findOneByEvent(dto.getEvent()) != null ) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+        dto.setId(null);
 
-        EmailTemplate template = TransformEmailTemplate.fromDto(dto);
-        template = emailTemplateService.save(template);
+        EmailTemplate template = emailTemplateService.save(TransformEmailTemplate.fromDto(dto));
+        return EmailTemplateResponse.from(template);
+    }
+
+    @PutMapping("/{id}")
+    public EmailTemplateResponse put(@PathVariable Long id, @RequestBody @Valid EmailTemplateDto dto) {
+        dto.setId(id);
+
+        EmailTemplate template = emailTemplateService.update(TransformEmailTemplate.fromDto(dto));
         return EmailTemplateResponse.from(template);
     }
 

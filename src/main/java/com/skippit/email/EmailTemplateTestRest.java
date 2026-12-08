@@ -29,7 +29,7 @@ public class EmailTemplateTestRest {
     }
 
     @PutMapping("/{id}")
-    public EmailTemplate put(@PathVariable Long id, @RequestBody EmailTemplateTestDto dto) {
+    public EmailTemplateResponse put(@PathVariable Long id, @RequestBody EmailTemplateTestDto dto) {
         return emailTemplateService.updateTest(id, TransformEmailTemplateTest.fromDto(dto))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
