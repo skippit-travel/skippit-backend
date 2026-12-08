@@ -19,7 +19,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.boot.web.client.RestTemplateBuilder;
 
+import java.time.Duration;
 import java.util.*;
 
 @Service
@@ -33,7 +35,7 @@ public class NausysFacade {
     private String password;
 
     private HttpEntity<String> request;
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
 
     private final CloneSyncService cloneSyncService;
     private final NausysSyncService nausysSyncService;
@@ -53,8 +55,13 @@ public class NausysFacade {
             CloneSyncService cloneSyncService,
             NausysSyncService nausysSyncService,
             MigrateSyncService migrateSyncService,
-            CharterCompanyService charterCompanyService
+            CharterCompanyService charterCompanyService,
+            RestTemplateBuilder restTemplateBuilder
     ) {
+        this.restTemplate = restTemplateBuilder
+                .setConnectTimeout(Duration.ofSeconds(10))
+                .setReadTimeout(Duration.ofMinutes(2))
+                .build();
         this.cloneSyncService = cloneSyncService;
         this.nausysSyncService = nausysSyncService;
         this.migrateSyncService = migrateSyncService;
