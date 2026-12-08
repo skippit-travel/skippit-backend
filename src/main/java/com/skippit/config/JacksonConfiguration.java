@@ -1,6 +1,6 @@
 package com.skippit.config;
 
-import com.fasterxml.jackson.datatype.hibernate5.jakarta.Hibernate5JakartaModule;
+import com.fasterxml.jackson.datatype.hibernate6.Hibernate6Module;
 import com.fasterxml.jackson.datatype.jdk8.Jdk8Module;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
@@ -28,12 +28,9 @@ public class JacksonConfiguration {
         return new Jdk8Module();
     }
 
-    /*
-     * Support for Hibernate types in Jackson.
-     */
     @Bean
-    public Hibernate5JakartaModule hibernate5Module() {
-        return new Hibernate5JakartaModule();
+    public Hibernate6Module hibernateModule() {
+        return new Hibernate6Module();
     }
 
     private static final String dateFormat = "yyyy-MM-dd";
