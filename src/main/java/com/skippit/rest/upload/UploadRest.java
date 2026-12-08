@@ -9,6 +9,7 @@ import com.skippit.dto.file.MediaMetadata;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
 import com.skippit.service.file.UploadFacade;
+import com.skippit.service.product.crew.CrewService;
 import com.skippit.service.message.ErrorService;
 import com.skippit.transform.TransformFile;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +33,7 @@ public class UploadRest {
 
 	private final UploadFacade uploadFacade;
 	private final ErrorService errorService;
+	private final CrewService crewService;
 
 	/**
 	 * Constructor
@@ -40,8 +42,9 @@ public class UploadRest {
 	 * @param errorService ErrorMessageService
 	 */
 	@Autowired
-	public UploadRest(UploadFacade uploadFacade, ErrorService errorService, MediaUrls mediaUrls) {
+	public UploadRest(UploadFacade uploadFacade, ErrorService errorService, CrewService crewService, MediaUrls mediaUrls) {
         this.mediaUrls = mediaUrls;
+		this.crewService = crewService;
 		this.uploadFacade = uploadFacade;
 		this.errorService = errorService;
 	}
@@ -85,6 +88,9 @@ public class UploadRest {
 		}
 
         Long mediaOwner = owner != null ? owner : user.getId();
+		if (!canUploadFor(user, uploadType, mediaOwner)) {
+			return ResponseEntity.notFound().build();
+		}
 		SkippitFile skippitFile = uploadFacade.upload(mediaOwner, uploadType, file, mediaMeta);
 
 		return ResponseEntity
@@ -103,5 +109,16 @@ public class UploadRest {
 	public ResponseEntity<Object> deletePhoto(@CurrentUser AuthUser user, @PathVariable Long id) {
 		uploadFacade.delete(user, id);
 		return ResponseEntity.ok("");
+	}
+
+	private boolean canUploadFor(AuthUser user, UploadType uploadType, Long owner) {
+		if (user.isAdmin()) {
+			return true;
+		}
+		return switch (uploadType) {
+			case USER -> owner.equals(user.getId());
+			case COMPANY_LOGO -> true;
+			case CV, GALLERY, QUALIFICATION, IDENTITY_CARD -> crewService.isOwner(user, owner);
+		};
 	}
 }
