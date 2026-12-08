@@ -51,14 +51,6 @@ public class NssLocationService {
     }
 
     public List<NssLocation> saveLocations(List<NssLocation> locations) {
-        UnaryOperator<NssLocation> fetchReferences = location -> location.toBuilder()
-                .region(nssRegionRepository.getReferenceById(location.getRegion().getId()))
-                .build();
-
-        return nssLocationRepository.saveAll(
-            locations.stream()
-                .map(fetchReferences)
-                .toList()
-        );
+        return nssLocationRepository.saveAll(locations);
     }
 }

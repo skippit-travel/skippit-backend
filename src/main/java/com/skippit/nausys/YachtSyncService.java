@@ -3,58 +3,35 @@ package com.skippit.nausys;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.model.location.Location;
-import com.skippit.model.product.BookingManagerSource;
 import com.skippit.model.product.yacht.*;
 import com.skippit.nausys.dto.NAUSYS_RestYacht;
-import com.skippit.nausys.dto.NAUSYS_RestYachtList;
 import com.skippit.nausys.util.transform.migrate.TransformMigrateEquipment;
 import com.skippit.nausys.util.transform.migrate.TransformMigrateYacht;
 import com.skippit.service.availability.AvailabilityService;
-import com.skippit.service.location.LocationService;
-import com.skippit.service.product.yacht.*;
+import com.skippit.service.product.yacht.YachtService;
 import com.skippit.transform.TransformAvailability;
 import com.skippit.utils.DateUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-public class MigrateSyncService {
+@Transactional
+public class YachtSyncService {
     private final YachtService yachtService;
-    private final LocationService locationService;
-    private final SailTypeService sailTypeService;
-    private final EquipmentService equipmentService;
-    private final YachtModelService yachtModelService;
-    private final SteeringTypeService steeringTypeService;
+    private final NausysMappings mappings;
     private final AvailabilityService availabilityService;
 
-    public MigrateSyncService(
-            YachtService yachtService,
-            LocationService locationService,
-            SailTypeService sailTypeService,
-            EquipmentService equipmentService,
-            YachtModelService yachtModelService,
-            SteeringTypeService steeringTypeService,
-            AvailabilityService availabilityService
-    ) {
+    public YachtSyncService(YachtService yachtService, NausysMappings mappings, AvailabilityService availabilityService) {
         this.yachtService = yachtService;
-        this.locationService = locationService;
-        this.sailTypeService = sailTypeService;
-        this.equipmentService = equipmentService;
-        this.yachtModelService = yachtModelService;
-        this.steeringTypeService = steeringTypeService;
+        this.mappings = mappings;
         this.availabilityService = availabilityService;
     }
 
-    public void syncYachts(NAUSYS_RestYachtList restYachtList) {
-        List<NAUSYS_RestYacht> restYachts = Optional.ofNullable(restYachtList)
-                .map(NAUSYS_RestYachtList::getYachts)
-                .stream()
-                .flatMap(Collection::stream)
-                .toList();
-
+    public void syncYachts(List<NAUSYS_RestYacht> restYachts) {
         List<String> nausysIds = restYachts.stream()
                 .map(NAUSYS_RestYacht::getId)
                 .map(String::valueOf)
@@ -64,10 +41,10 @@ public class MigrateSyncService {
                 .stream()
                 .collect(Collectors.toMap(yacht -> Long.valueOf(yacht.getExternalSource().getId()), yacht -> yacht));
 
-        Map<Long, YachtModel> modelMappings = yachtModelService.getMappings(BookingManagerSource.NAUSYS);
-        Map<Long, SailType> sailTypeMappings = sailTypeService.getMappings(BookingManagerSource.NAUSYS);
-        Map<Long, SteeringType> steeringTypeMappings = steeringTypeService.getMappings(BookingManagerSource.NAUSYS);
-        Map<Long, Location> locationMappings = locationService.getMappings(BookingManagerSource.NAUSYS);
+        Map<Long, YachtModel> modelMappings = mappings.find(NausysMappings.YACHT_MODEL);
+        Map<Long, SailType> sailTypeMappings = mappings.find(NausysMappings.SAIL_TYPE);
+        Map<Long, SteeringType> steeringTypeMappings = mappings.find(NausysMappings.STEERING_TYPE);
+        Map<Long, Location> locationMappings = mappings.find(NausysMappings.LOCATION);
 
         List<Yacht> yachts = restYachts
                 .stream()
@@ -84,15 +61,9 @@ public class MigrateSyncService {
                 .toList();
         yachts = yachtService.saveAll(yachts);
 
-        Map<Long, Equipment> equipmentMappings = equipmentService.getMappings(BookingManagerSource.NAUSYS);
+        Map<Long, Equipment> equipmentMappings = mappings.find(NausysMappings.EQUIPMENT);
         Map<Long, List<YachtEquipmentAssoc>> yachtToEquipmentMap = yachtService.getEquipmentForYachtIds(yachts.stream().map(Yacht::getId).toList());
         Map<String, Yacht> nausysIdToYachtMap = yachts.stream().collect(Collectors.toMap(yacht -> yacht.getExternalSource().getId(), yacht -> yacht));
-
-        List<YachtEquipmentAssoc> yachtEquipmentToDelete = yachts.stream()
-                .map(yacht -> yachtToEquipmentMap.get(yacht.getId()))
-                .filter(Objects::nonNull)
-                .flatMap(List::stream)
-                .toList();
 
         List<YachtEquipmentAssoc> equipmentAssocs = restYachts
                 .stream()
@@ -106,12 +77,25 @@ public class MigrateSyncService {
                     .filter(Objects::nonNull)
                 )
                 .toList();
+        Set<YachtEquipmentAssoc.ID> syncedEquipment = equipmentAssocs.stream()
+                .map(YachtEquipmentAssoc::getId)
+                .collect(Collectors.toSet());
+
+        List<YachtEquipmentAssoc> yachtEquipmentToDelete = yachts.stream()
+                .map(yacht -> yachtToEquipmentMap.get(yacht.getId()))
+                .filter(Objects::nonNull)
+                .flatMap(List::stream)
+                .filter(assoc -> !syncedEquipment.contains(assoc.getId()))
+                .toList();
         yachtService.deleteEquipment(yachtEquipmentToDelete);
         yachtService.saveEquipment(equipmentAssocs);
 
         Map<Long, Availability> oldAvailabilitiesMap = availabilityService.findAllByProductIds(yachts.stream().map(Yacht::getId).toList())
                 .stream()
                 .collect(Collectors.toMap(availability -> availability.getProduct().getId(), availability -> availability));
+        List<AvailabilityDate> oldDates = oldAvailabilitiesMap.values().stream()
+                .flatMap(availability -> availability.getDates().stream())
+                .toList();
 
         List<Availability> availabilities = yachts
                 .stream()
@@ -132,16 +116,14 @@ public class MigrateSyncService {
                 .collect(Collectors.toSet());
 
         // Create a map with the old dates to preserve date IDs, keeping one date per day
-        Map<Long, Map<Long, AvailabilityDate>> datesMap = availabilities.stream()
-                .flatMap(availability -> availability.getDates().stream())
+        Map<Long, Map<Long, AvailabilityDate>> datesMap = oldDates.stream()
                 .collect(Collectors.groupingBy(
                         date -> date.getAvailability().getId(),
                         Collectors.toMap(date -> date.getDate().toEpochDay(), date -> date, (kept, duplicate) -> kept)
                 ));
 
         // Compare incoming prices and calculate which availability dates to delete, including duplicates of a kept date
-        List<Long> datesToDelete = availabilities.stream()
-                .flatMap(availability -> availability.getDates().stream())
+        List<Long> datesToDelete = oldDates.stream()
                 .filter(date -> !pricedDates.contains(new NausysYachtDate(Long.valueOf(date.getAvailability().getProduct().getExternalSource().getId()), date.getDate()))
                         || !datesMap.get(date.getAvailability().getId()).get(date.getDate().toEpochDay()).getId().equals(date.getId()))
                 .map(AvailabilityDate::getId)

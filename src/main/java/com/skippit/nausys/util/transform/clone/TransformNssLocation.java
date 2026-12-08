@@ -57,7 +57,6 @@ public class TransformNssLocation {
                 .name(TransformTranslation.fromNausys(dto.getName()))
                 .latitude(dto.getLat())
                 .longitude(dto.getLon())
-                .region(TransformNssLocation.getRegion(dto.getRegionId()))
                 .build();
     }
 
