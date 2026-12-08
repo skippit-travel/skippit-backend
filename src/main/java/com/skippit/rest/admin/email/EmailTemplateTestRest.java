@@ -2,12 +2,12 @@ package com.skippit.rest.admin.email;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeType;
+import com.skippit.config.SkippitProperties;
 import com.skippit.dto.email.EmailTemplateTestDto;
 import com.skippit.model.email.EmailTemplate;
 import com.skippit.service.email.EmailService;
 import com.skippit.service.email.EmailTemplateService;
 import com.skippit.transform.email.TransformEmailTemplateTest;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,13 +22,13 @@ import java.util.stream.StreamSupport;
 @RestController
 @RequestMapping(value = "/api/admin/email/templates/test")
 public class EmailTemplateTestRest {
-    @Value("${skippit.email.noreply}")
-    private String noreply;
-
+    private final String noreply;
     private final EmailService emailService;
     private final EmailTemplateService emailTemplateService;
 
-    public EmailTemplateTestRest(EmailService emailService, EmailTemplateService emailTemplateService) {
+    public EmailTemplateTestRest(EmailService emailService, EmailTemplateService emailTemplateService,
+                                 SkippitProperties skippitProperties) {
+        this.noreply = skippitProperties.getEmail().getNoreply();
         this.emailService = emailService;
         this.emailTemplateService = emailTemplateService;
     }

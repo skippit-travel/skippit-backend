@@ -1,9 +1,9 @@
 package com.skippit.feature.messaging;
 
+import com.skippit.config.SkippitProperties;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.model.jwt.TokenProvider;
 import lombok.NonNull;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
@@ -31,14 +31,14 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private static final Pattern CONVERSATION_TOPIC = Pattern.compile("/topic/conversations/(\\d+)/messages(/updates)?");
     private final TokenProvider tokenProvider;
     private final MessagingService messagingService;
+    private final String[] allowedOrigins;
 
-    public WebSocketConfig(TokenProvider tokenProvider, @Lazy MessagingService messagingService) {
+    public WebSocketConfig(TokenProvider tokenProvider, @Lazy MessagingService messagingService,
+                           SkippitProperties skippitProperties) {
         this.tokenProvider = tokenProvider;
         this.messagingService = messagingService;
+        this.allowedOrigins = skippitProperties.getMessaging().getWebsocket().getAllowedOrigins();
     }
-
-    @Value("${skippit.messaging.websocket.allowed-origins}")
-    private String[] allowedOrigins;
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {

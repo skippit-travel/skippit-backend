@@ -219,8 +219,6 @@ unless you ask for them.
    - Config is read three ways today; use typed `@ConfigurationProperties` per area.
    - The three social controllers (544 lines) repeat the same link and conflict logic;
      move it into one `SocialAuthService`.
-   - Merge the duplicated Nausys sync order lists; one `NausysClient.post(path, type)`
-     replaces 17 copy-paste methods.
 
 ## Phase 4: frontend structural changes
 
@@ -275,7 +273,8 @@ unless you ask for them.
 - **Nausys.** Drop the write-only clone layer and sync straight into the skippit tables
   plus their mapping tables by upserting on the external id. This also fixes catalogue
   items added since 0.7.0 never getting mapped. Needs a migration that drops about 17
-  `nss_*` tables.
+  `nss_*` tables. One `NausysClient.post(path, type)` replaces the 17 copy-paste API
+  methods, and the duplicated sync order lists merge into one.
 - **JWT** on `spring-boot-starter-oauth2-resource-server` (Nimbus HS512). This
   replaces the hand-rolled, static-state JWT code (6 classes) while keeping the same
   claims and key.

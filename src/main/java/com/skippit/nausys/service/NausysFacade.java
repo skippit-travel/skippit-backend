@@ -6,6 +6,7 @@ import com.skippit.model.admin.NausysSync;
 import com.skippit.model.admin.NausysSyncType;
 import com.skippit.nausys.CloneSyncService;
 import com.skippit.nausys.MigrateSyncService;
+import com.skippit.nausys.NausysProperties;
 import com.skippit.nausys.dto.*;
 import com.skippit.nausys.model.*;
 import com.skippit.nausys.util.NausysApi;
@@ -13,7 +14,6 @@ import com.skippit.service.admin.NausysSyncService;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -28,12 +28,7 @@ import java.util.*;
 public class NausysFacade {
     private final Logger logger = LoggerFactory.getLogger(NausysFacade.class);
 
-    @Value("${nausys.username}")
-    private String username;
-
-    @Value("${nausys.password}")
-    private String password;
-
+    private final NausysProperties properties;
     private HttpEntity<String> request;
     private final RestTemplate restTemplate;
 
@@ -47,8 +42,10 @@ public class NausysFacade {
             NausysSyncService nausysSyncService,
             MigrateSyncService migrateSyncService,
             CharterCompanyService charterCompanyService,
-            RestTemplateBuilder restTemplateBuilder
+            RestTemplateBuilder restTemplateBuilder,
+            NausysProperties properties
     ) {
+        this.properties = properties;
         this.restTemplate = restTemplateBuilder
                 .setConnectTimeout(Duration.ofSeconds(10))
                 .setReadTimeout(Duration.ofMinutes(2))
@@ -62,8 +59,8 @@ public class NausysFacade {
     @PostConstruct
     public void init() {
         ObjectNode authJson = JsonNodeFactory.instance.objectNode();
-        authJson.put("username", username);
-        authJson.put("password", password);
+        authJson.put("username", properties.username());
+        authJson.put("password", properties.password());
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);

@@ -4,7 +4,6 @@ import com.braintreegateway.*;
 import com.skippit.model.book.Booking;
 import com.skippit.model.book.PaymentStatus;
 import com.skippit.service.book.BookingService;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -14,29 +13,22 @@ import java.math.BigDecimal;
 @RestController
 @RequestMapping(value = "/api/payments/braintree")
 public class BrainTreeRest {
-    @Value("${braintree.merchant-id}")
-    private String merchantId;
-
-    @Value("${braintree.public-key}")
-    private String publicKey;
-
-    @Value("${braintree.private-key}")
-    private String privateKey;
-
     private static BraintreeGateway gateway;
     private final BookingService bookingService;
+    private final BraintreeProperties properties;
 
-    public BrainTreeRest(BookingService bookingService) {
+    public BrainTreeRest(BookingService bookingService, BraintreeProperties properties) {
         this.bookingService = bookingService;
+        this.properties = properties;
     }
 
     private BraintreeGateway getGateway() {
         if ( gateway == null ) {
             gateway = new BraintreeGateway(
                     Environment.SANDBOX,
-                    merchantId,
-                    publicKey,
-                    privateKey
+                    properties.merchantId(),
+                    properties.publicKey(),
+                    properties.privateKey()
             );
         }
         return gateway;

@@ -6,57 +6,68 @@ import com.github.scribejava.apis.TwitterApi;
 import com.github.scribejava.core.builder.ServiceBuilder;
 import com.github.scribejava.core.oauth.OAuth10aService;
 import com.github.scribejava.core.oauth.OAuth20Service;
+import com.skippit.config.SkippitProperties;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 
 @Configuration
 public class SocialProviderConfig {
+    private final SkippitProperties.Security.Provider provider;
+
+    public SocialProviderConfig(SkippitProperties skippitProperties) {
+        this.provider = skippitProperties.getSecurity().getProvider();
+    }
+
     @Bean
     @Qualifier(value = "FacebookService")
-    public OAuth20Service facebookService(Environment env) {
-        return new ServiceBuilder(env.getProperty("skippit.security.provider.facebook.app-id"))
-                .apiSecret(env.getProperty("skippit.security.provider.facebook.app-secret"))
-                .callback(env.getProperty("skippit.security.provider.facebook.callback"))
+    public OAuth20Service facebookService() {
+        var facebook = provider.getFacebook();
+        return new ServiceBuilder(facebook.getAppId())
+                .apiSecret(facebook.getAppSecret())
+                .callback(facebook.getCallback())
                 .build(FacebookApi.instance());
     }
 
     @Bean
     @Qualifier(value = "TwitterLoginService")
-    public OAuth10aService twitterLoginService(Environment env) {
-        return new ServiceBuilder(env.getProperty("skippit.security.provider.twitter.consumer-key"))
-                .apiSecret(env.getProperty("skippit.security.provider.twitter.consumer-secret"))
-                .callback(env.getProperty("skippit.security.provider.twitter.login-callback"))
+    public OAuth10aService twitterLoginService() {
+        var twitter = provider.getTwitter();
+        return new ServiceBuilder(twitter.getConsumerKey())
+                .apiSecret(twitter.getConsumerSecret())
+                .callback(twitter.getLoginCallback())
                 .build(TwitterApi.instance());
     }
 
     @Bean
     @Qualifier(value = "TwitterLinkService")
-    public OAuth10aService twitterLinkService(Environment env) {
-        return new ServiceBuilder(env.getProperty("skippit.security.provider.twitter.consumer-key"))
-                .apiSecret(env.getProperty("skippit.security.provider.twitter.consumer-secret"))
-                .callback(env.getProperty("skippit.security.provider.twitter.link-callback"))
+    public OAuth10aService twitterLinkService() {
+        var twitter = provider.getTwitter();
+        return new ServiceBuilder(twitter.getConsumerKey())
+                .apiSecret(twitter.getConsumerSecret())
+                .callback(twitter.getLinkCallback())
                 .build(TwitterApi.instance());
     }
 
     @Bean
     @Qualifier(value = "GoogleLoginService")
-    public OAuth20Service googleLoginService(Environment env) {
-        return new ServiceBuilder(env.getProperty("skippit.security.provider.google.consumer-id"))
-                .apiSecret(env.getProperty("skippit.security.provider.google.consumer-secret"))
+    public OAuth20Service googleLoginService() {
+        var google = provider.getGoogle();
+        return new ServiceBuilder(google.getConsumerId())
+                .apiSecret(google.getConsumerSecret())
                 .defaultScope("profile email")
-                .callback(env.getProperty("skippit.security.provider.google.login-callback"))
+                .callback(google.getLoginCallback())
                 .build(GoogleApi20.instance());
     }
 
     @Bean
     @Qualifier(value = "GoogleLinkService")
-    public OAuth20Service googleLinkService(Environment env) {
-        return new ServiceBuilder(env.getProperty("skippit.security.provider.google.consumer-id"))
-                .apiSecret(env.getProperty("skippit.security.provider.google.consumer-secret"))
+    public OAuth20Service googleLinkService() {
+        var google = provider.getGoogle();
+        return new ServiceBuilder(google.getConsumerId())
+                .apiSecret(google.getConsumerSecret())
                 .defaultScope("profile email")
-                .callback(env.getProperty("skippit.security.provider.google.link-callback"))
+                .callback(google.getLinkCallback())
                 .build(GoogleApi20.instance());
     }
 }

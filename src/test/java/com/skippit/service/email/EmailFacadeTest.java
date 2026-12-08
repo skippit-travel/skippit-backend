@@ -1,7 +1,7 @@
 package com.skippit.service.email;
 
+import com.skippit.config.SkippitProperties;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Map;
 
@@ -13,12 +13,14 @@ class EmailFacadeTest {
     void localEmailLinksKeepSchemeAndPort() {
         var delivery = mock(EmailService.class);
         var templates = mock(EmailTemplateService.class);
-        var facade = new EmailFacade(delivery, templates);
-        ReflectionTestUtils.setField(facade, "origin", "http://localhost:3000");
-        ReflectionTestUtils.setField(facade, "noreply", "test@example.test");
-        ReflectionTestUtils.setField(facade, "registerConfirmationPath", "/auth/verify");
-        ReflectionTestUtils.setField(facade, "forgotPasswordChange", "/auth/forgot/change");
-        ReflectionTestUtils.setField(facade, "newsLetterUnsubscribePath", "/newsletter/unsubscribe");
+        var properties = new SkippitProperties();
+        properties.getWeb().setProtocol("http");
+        properties.getWeb().setDomain("localhost:3000");
+        properties.getEmail().setNoreply("test@example.test");
+        properties.getWeb().getPaths().setVerifyEmail("/auth/verify");
+        properties.getWeb().getPaths().setForgotPasswordChange("/auth/forgot/change");
+        properties.getWeb().getPaths().setNewsletterUnsubscribe("/newsletter/unsubscribe");
+        var facade = new EmailFacade(delivery, templates, properties);
         facade.sendRegister("user@example.test", "Test", "verify-token");
         facade.sendForgotPassword("user@example.test", "Test", "reset-token");
         facade.sendNewsletterSubscribe("user@example.test", "unsubscribe-token");

@@ -14,6 +14,7 @@ import com.skippit.model.user.AuthProvider;
 import com.skippit.model.user.User;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.service.AuthenticationService;
+import com.skippit.security.service.SocialAuthService;
 import com.skippit.service.user.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,8 +43,9 @@ class SocialCallbackTest {
     private final OAuth20Service googleLogin = mock(OAuth20Service.class);
     private final OAuth10aService twitterLink = mock(OAuth10aService.class);
     private final OAuth10aService twitterLogin = mock(OAuth10aService.class);
-    private final GoogleRest google = new GoogleRest(users, authentication, googleLink, googleLogin, new ObjectMapper());
-    private final TwitterRest twitter = new TwitterRest(users, authentication, twitterLink, twitterLogin, new ObjectMapper());
+    private final SocialAuthService socialAuth = new SocialAuthService(users, authentication);
+    private final GoogleRest google = new GoogleRest(socialAuth, googleLink, googleLogin, new ObjectMapper());
+    private final TwitterRest twitter = new TwitterRest(socialAuth, twitterLink, twitterLogin, new ObjectMapper());
     private final AuthUser user = AuthUser.builder().id(7L).username("user").build();
 
     @Test

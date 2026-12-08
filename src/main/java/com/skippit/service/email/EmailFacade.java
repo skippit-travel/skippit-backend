@@ -1,8 +1,8 @@
 package com.skippit.service.email;
 
+import com.skippit.config.SkippitProperties;
 import com.skippit.model.email.EmailEvent;
 import com.skippit.model.email.EmailTemplate;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
@@ -12,25 +12,22 @@ import java.util.Map;
 public class EmailFacade {
     private final EmailService emailService;
     private final EmailTemplateService emailTemplateService;
+    private final String noreply;
+    private final String origin;
+    private final String registerConfirmationPath;
+    private final String forgotPasswordChange;
+    private final String newsLetterUnsubscribePath;
 
-    @Value("${skippit.email.noreply}")
-    private String noreply;
-
-    @Value("${skippit.web.protocol}://${skippit.web.domain}")
-    private String origin;
-
-    @Value("${skippit.web.paths.verify-email}")
-    private String registerConfirmationPath;
-
-    @Value("${skippit.web.paths.forgot-password-change}")
-    private String forgotPasswordChange;
-
-    @Value("${skippit.web.paths.newsletter-unsubscribe}")
-    private String newsLetterUnsubscribePath;
-
-    public EmailFacade(EmailService emailService, EmailTemplateService emailTemplateService) {
+    public EmailFacade(EmailService emailService, EmailTemplateService emailTemplateService,
+                       SkippitProperties skippitProperties) {
         this.emailService = emailService;
         this.emailTemplateService = emailTemplateService;
+        var web = skippitProperties.getWeb();
+        this.noreply = skippitProperties.getEmail().getNoreply();
+        this.origin = web.getProtocol() + "://" + web.getDomain();
+        this.registerConfirmationPath = web.getPaths().getVerifyEmail();
+        this.forgotPasswordChange = web.getPaths().getForgotPasswordChange();
+        this.newsLetterUnsubscribePath = web.getPaths().getNewsletterUnsubscribe();
     }
 
     public void sendRegister(String email, String name, String token) {

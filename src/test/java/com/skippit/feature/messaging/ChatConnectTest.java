@@ -1,5 +1,6 @@
 package com.skippit.feature.messaging;
 
+import com.skippit.config.SkippitProperties;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.model.jwt.TokenProvider;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,7 @@ import static org.mockito.Mockito.*;
 class ChatConnectTest {
     private final TokenProvider tokens = mock(TokenProvider.class);
     private final MessagingService messaging = mock(MessagingService.class);
-    private final ChannelInterceptor interceptor = new WebSocketConfig(tokens, messaging).authInterceptor();
+    private final ChannelInterceptor interceptor = new WebSocketConfig(tokens, messaging, new SkippitProperties()).authInterceptor();
     private final UsernamePasswordAuthenticationToken user = new UsernamePasswordAuthenticationToken(
             AuthUser.builder().id(7L).username("user").authorities(List.of()).build(), "");
 
