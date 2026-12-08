@@ -1,9 +1,9 @@
 package com.skippit.security.config;
 
 import com.skippit.config.SkippitProperties;
-import com.nimbusds.jose.jwk.source.ImmutableSecret;
-import com.skippit.model.role.PermissionEnum;
 import com.skippit.security.utils.AuthenticationConstants;
+import com.skippit.user.PermissionEnum;
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import jakarta.servlet.DispatcherType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

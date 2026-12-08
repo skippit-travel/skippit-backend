@@ -284,7 +284,8 @@ unless you ask for them.
 - **Unify the admin CRUD style** (bulk `PUT List` vs per-item `/{id}`). Breaks the
   frontend contract, so ship it with a matching web PR.
 - **Remove Area/AreaGroup** if Region/Location replaced it. Needs a migration and an
-  API change.
+  API change. Kept: the web still uses areas on the listing profile, the product page and
+  the admin listing screen, so Region/Location did not replace them.
 
 ## Hosting
 

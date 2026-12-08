@@ -1,7 +1,7 @@
 package com.skippit.security.utils;
 
 import com.skippit.security.model.jwt.IdToken;
-import com.skippit.model.user.User;
+import com.skippit.user.User;
 
 public class TransformIdToken {
     private TransformIdToken() {}

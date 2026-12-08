@@ -1,0 +1,49 @@
+package com.skippit.yacht;
+
+import com.skippit.common.BaseModel;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.experimental.SuperBuilder;
+
+@Getter
+@Setter
+@SuperBuilder(toBuilder = true)
+@NoArgsConstructor
+@AllArgsConstructor
+@Entity
+@Table(name = "ycht_model", indexes = {
+        @Index(columnList = "id", name = "ycht_model_idx"),
+})
+public class YachtModel extends BaseModel {
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "ycht_model_generator")
+    @SequenceGenerator(name = "ycht_model_generator", sequenceName = "ycht_model_seq")
+    @Column(name = "id", insertable = false, updatable = false)
+    private Long id;
+
+    private String name;
+    private Float beam;
+    private Float length;
+    private Float draught;
+    private Integer fuelTank;
+    private Integer waterTank;
+    private Integer wc;
+    private Integer cabins;
+    private Integer displacement;
+
+    @ManyToOne
+    @JoinColumn(name = "category_fk")
+    private YachtCategory category;
+
+    @ManyToOne
+    @JoinColumn(name = "builder_fk")
+    private YachtBuilder builder;
+
+    @Override
+    public Long getId() {
+        return id;
+    }
+}

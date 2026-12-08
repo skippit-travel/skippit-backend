@@ -1,12 +1,12 @@
 package com.skippit.security.config;
 
+import com.skippit.common.ErrorService;
 import com.skippit.config.SkippitProperties;
-import com.skippit.model.user.RefreshToken;
 import com.skippit.security.rest.AuthenticationRest;
 import com.skippit.security.service.AuthenticationService;
 import com.skippit.security.utils.AccessTokenUtils;
-import com.skippit.service.message.ErrorService;
-import com.skippit.service.user.RefreshTokenService;
+import com.skippit.user.RefreshToken;
+import com.skippit.user.RefreshTokenService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

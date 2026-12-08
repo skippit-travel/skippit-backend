@@ -1,0 +1,80 @@
+package com.skippit.storage;
+
+import com.skippit.security.model.AuthUser;
+import com.skippit.security.utils.CurrentUser;
+import com.skippit.skipper.SkipperService;
+
+import tools.jackson.databind.json.JsonMapper;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
+
+@RestController
+@RequestMapping(value = "/api/media")
+public class UploadRest {
+    private final MediaUrls mediaUrls;
+
+    private final UploadFacade uploadFacade;
+    private final SkipperService skipperService;
+    private final JsonMapper jsonMapper;
+
+    public UploadRest(UploadFacade uploadFacade, SkipperService skipperService, MediaUrls mediaUrls, JsonMapper jsonMapper) {
+        this.mediaUrls = mediaUrls;
+        this.skipperService = skipperService;
+        this.uploadFacade = uploadFacade;
+        this.jsonMapper = jsonMapper;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public FileResponse upload(
+            @CurrentUser AuthUser user,
+            @RequestParam UploadType uploadType,
+            @RequestParam MultipartFile file,
+            @RequestParam(required = false) Long owner,
+            @RequestParam(required = false) String meta
+        ) throws IOException
+    {
+        if ( file == null || file.isEmpty() ) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+
+        MediaMetadata mediaMeta = meta == null ? null : jsonMapper.readValue(meta, MediaMetadata.class);
+
+        List<SkippitFile.ContentType> allowedContentTypes = Arrays.asList(SkippitFile.ContentType.values());
+        SkippitFile.ContentType contentType = SkippitFile.ContentType.get(file.getContentType());
+
+        if (!allowedContentTypes.contains(contentType)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+
+        Long mediaOwner = owner != null ? owner : user.getId();
+        if (!canUploadFor(user, uploadType, mediaOwner)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        SkippitFile skippitFile = uploadFacade.upload(mediaOwner, uploadType, file, mediaMeta);
+
+        return FileResponse.from(skippitFile, mediaUrls);
+    }
+
+    @DeleteMapping(value = "/{id}")
+    public void deletePhoto(@CurrentUser AuthUser user, @PathVariable Long id) {
+        uploadFacade.delete(user, id);
+    }
+
+    private boolean canUploadFor(AuthUser user, UploadType uploadType, Long owner) {
+        if (user.isAdmin()) {
+            return true;
+        }
+        return switch (uploadType) {
+            case USER -> owner.equals(user.getId());
+            case COMPANY_LOGO -> true;
+            case CV, GALLERY, QUALIFICATION, IDENTITY_CARD -> skipperService.isOwner(user, owner);
+        };
+    }
+}

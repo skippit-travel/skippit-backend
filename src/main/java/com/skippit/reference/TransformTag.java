@@ -1,0 +1,38 @@
+package com.skippit.reference;
+
+import com.skippit.common.Status;
+import org.springframework.util.StringUtils;
+
+public class TransformTag {
+    private TransformTag() {}
+
+    public static Tag get(Long id, String title) {
+        var tag = new Tag();
+        tag.setStatus(Status.ACTIVE);
+        tag.setId(id);
+        tag.setTitle(title);
+        return tag;
+    }
+
+    public static TagDto toDto(Tag tag) {
+        return TagDto.builder()
+                .id(tag.getId())
+                .title(tag.getTitle())
+                .build();
+    }
+
+    public static Tag fromDto(TagDto dto) {
+        Tag entity = new Tag();
+        entity.setId(dto.getId());
+        entity.setTitle(dto.getTitle());
+        return entity;
+    }
+
+    public static Tag fromDtoAdmin(TagDto dto) {
+        Tag entity = new Tag();
+        entity.setId(dto.getId());
+        entity.setStatus(dto.getStatus());
+        entity.setTitle(StringUtils.trimWhitespace(dto.getTitle()));
+        return entity;
+    }
+}

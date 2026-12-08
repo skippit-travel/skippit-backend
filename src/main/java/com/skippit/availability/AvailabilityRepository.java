@@ -1,0 +1,14 @@
+package com.skippit.availability;
+
+import com.skippit.common.AbstractRepository;
+import org.springframework.data.querydsl.QuerydslPredicateExecutor;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface AvailabilityRepository extends AbstractRepository<Availability>, QuerydslPredicateExecutor<Availability> {
+    Optional<Availability> findByProductId(Long productId);
+    List<Availability> findAllByProductIdIn(List<Long> productIds);
+}

@@ -1,6 +1,6 @@
 package com.skippit.security.utils;
 
-import com.skippit.model.user.RefreshToken;
+import com.skippit.user.RefreshToken;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockHttpServletResponse;

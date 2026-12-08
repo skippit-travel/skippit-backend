@@ -1,9 +1,9 @@
 package com.skippit.security.service;
 
-import com.skippit.repository.product.skipper.SkipperRepository;
-import com.skippit.repository.user.UserRepository;
 import com.skippit.security.model.jwt.IdToken;
 import com.skippit.security.utils.TransformIdToken;
+import com.skippit.skipper.SkipperRepository;
+import com.skippit.user.UserRepository;
 import org.springframework.stereotype.Service;
 
 @Service

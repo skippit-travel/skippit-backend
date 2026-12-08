@@ -1,16 +1,14 @@
 package com.skippit.nausys;
 
-import com.skippit.model.availability.Availability;
-import com.skippit.model.availability.AvailabilityDate;
-import com.skippit.model.location.Location;
-import com.skippit.model.product.yacht.*;
+import com.skippit.availability.Availability;
+import com.skippit.availability.AvailabilityDate;
+import com.skippit.availability.AvailabilityService;
+import com.skippit.availability.TransformAvailability;
+import com.skippit.common.DateUtils;
+import com.skippit.location.Location;
 import com.skippit.nausys.dto.NAUSYS_RestYacht;
-import com.skippit.nausys.util.transform.TransformMigrateEquipment;
-import com.skippit.nausys.util.transform.TransformMigrateYacht;
-import com.skippit.service.availability.AvailabilityService;
-import com.skippit.service.product.yacht.YachtService;
-import com.skippit.transform.TransformAvailability;
-import com.skippit.utils.DateUtils;
+import com.skippit.yacht.*;
+import com.skippit.yacht.YachtService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

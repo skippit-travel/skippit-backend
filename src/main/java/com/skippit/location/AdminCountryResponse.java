@@ -1,0 +1,29 @@
+package com.skippit.location;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.skippit.common.Status;
+import com.skippit.common.Translation;
+
+import java.util.Locale;
+
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
+public record AdminCountryResponse(
+        Long id,
+        Status status,
+        String iso,
+        String code,
+        String name,
+        Translation nameTranslations
+) {
+    public static AdminCountryResponse from(Country country) {
+        if (country == null) return null;
+        return new AdminCountryResponse(
+                country.getId(),
+                country.getStatus(),
+                country.getIso(),
+                country.getCode(),
+                country.getName().get(Locale.ENGLISH),
+                country.getName()
+        );
+    }
+}

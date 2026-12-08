@@ -1,11 +1,11 @@
 package com.skippit.security.rest;
 
-import com.skippit.model.base.Status;
-import com.skippit.model.user.User;
+import com.skippit.common.Status;
 import com.skippit.security.model.AuthenticationError;
 import com.skippit.security.model.AuthenticationResponse;
 import com.skippit.security.service.AuthenticationService;
-import com.skippit.service.user.UserService;
+import com.skippit.user.User;
+import com.skippit.user.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;

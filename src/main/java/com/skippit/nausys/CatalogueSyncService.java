@@ -1,13 +1,10 @@
 package com.skippit.nausys;
 
-import com.skippit.model.base.BaseModel;
-import com.skippit.model.base.Status;
-import com.skippit.model.product.yacht.*;
+import com.skippit.common.BaseModel;
+import com.skippit.common.Status;
 import com.skippit.nausys.NausysMappings.Mapping;
 import com.skippit.nausys.dto.*;
-import com.skippit.nausys.service.NssLocationService;
-import com.skippit.nausys.util.transform.TransformNssLocation;
-import com.skippit.nausys.util.transform.TransformTranslation;
+import com.skippit.yacht.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;

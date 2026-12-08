@@ -1,17 +1,17 @@
 package com.skippit.security.service;
 
-import com.skippit.security.model.jwt.IdToken;
-import com.skippit.model.user.AuthProvider;
-import com.skippit.model.user.RefreshToken;
-import com.skippit.model.user.User;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.model.AuthenticationResponse;
+import com.skippit.security.model.jwt.IdToken;
 import com.skippit.security.model.jwt.JWTToken;
 import com.skippit.security.utils.AccessTokenUtils;
 import com.skippit.security.utils.AuthenticationConstants;
-import com.skippit.service.register.RegisterService;
-import com.skippit.service.user.RefreshTokenService;
-import com.skippit.service.user.UserService;
+import com.skippit.user.AuthProvider;
+import com.skippit.user.RefreshToken;
+import com.skippit.user.RefreshTokenService;
+import com.skippit.user.RegisterService;
+import com.skippit.user.User;
+import com.skippit.user.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;

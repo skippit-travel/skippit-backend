@@ -1,0 +1,26 @@
+package com.skippit.nausys;
+
+import com.skippit.common.Translation;
+import com.skippit.nausys.dto.NAUSYS_RestInternationalText;
+
+public class TransformTranslation {
+    private TransformTranslation() {}
+
+    public static Translation fromNausys(NAUSYS_RestInternationalText dto) {
+        if (dto == null) return null;
+        return Translation.builder()
+                .textEN(dto.getTextEN())
+                .textDE(dto.getTextDE())
+                .textHR(dto.getTextHR())
+                .textIT(dto.getTextIT())
+                .textSI(dto.getTextSI())
+                .textRU(dto.getTextRU())
+                .textCZ(dto.getTextCZ())
+                .textFR(dto.getTextFR())
+                .textPL(dto.getTextPL())
+                .textSK(dto.getTextSK())
+                .textNL(dto.getTextNL())
+                .textES(dto.getTextES())
+                .build();
+    }
+}

@@ -1,15 +1,15 @@
 package com.skippit.security.rest;
 
-import com.skippit.model.user.RefreshToken;
-import com.skippit.model.user.User;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.model.AuthenticationError;
 import com.skippit.security.model.AuthenticationResponse;
-import com.skippit.security.service.AuthenticationService;
 import com.skippit.security.model.jwt.JwtRequestDto;
 import com.skippit.security.model.jwt.RefreshRequestDto;
+import com.skippit.security.service.AuthenticationService;
 import com.skippit.security.utils.AccessTokenUtils;
-import com.skippit.service.user.RefreshTokenService;
+import com.skippit.user.RefreshToken;
+import com.skippit.user.RefreshTokenService;
+import com.skippit.user.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;

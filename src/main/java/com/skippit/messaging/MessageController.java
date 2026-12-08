@@ -1,0 +1,32 @@
+package com.skippit.messaging;
+
+import tools.jackson.databind.JsonNode;
+import org.springframework.messaging.handler.annotation.DestinationVariable;
+import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.handler.annotation.SendTo;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.stereotype.Controller;
+import org.springframework.util.StringUtils;
+
+@Controller
+public class MessageController {
+    private final MessagingFacade messagingFacade;
+
+    public MessageController(MessagingFacade messagingFacade) {
+        this.messagingFacade = messagingFacade;
+    }
+
+    @MessageMapping("/chat/{conversationId}")
+    @SendTo("/topic/conversations/{conversationId}/messages")
+    public MessageResponse sendMessage(@DestinationVariable Long conversationId, JsonNode message, SimpMessageHeaderAccessor headerAccessor) {
+        String messageStr = message.get("content").asString();
+        if (!StringUtils.hasText(messageStr)) {
+            return null;
+        }
+
+        JwtAuthenticationToken authentication = (JwtAuthenticationToken) headerAccessor.getUser();
+        return messagingFacade.saveMessage(Long.valueOf(authentication.getToken().getId()), conversationId, messageStr)
+                .withUuid(message.get("uuid").asString());
+    }
+}
