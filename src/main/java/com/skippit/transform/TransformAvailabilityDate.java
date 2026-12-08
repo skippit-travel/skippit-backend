@@ -4,7 +4,6 @@ import com.skippit.dto.availability.AvailabilityDateDto;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.utils.DateUtils;
-import com.skippit.utils.booking.PricingUtils;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -71,7 +70,12 @@ public class TransformAvailabilityDate {
                 .date(date.getDate())
                 .amount(date.getAmount())
                 .discount(date.getDiscount())
-                .amountFinal(PricingUtils.calculateDiscount(date.getAmount(), date.getDiscount()))
+                .amountFinal(applyDiscount(date.getAmount(), date.getDiscount()))
                 .build();
+    }
+
+    private static Integer applyDiscount(Integer amount, Integer discount) {
+        if (discount == null || discount == 0) return amount;
+        return amount - amount * discount / 100;
     }
 }

@@ -8,7 +8,6 @@ import com.skippit.dto.booking.CreateBookingDto;
 import com.skippit.dto.product.crew.UserInfoDto;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
-import com.skippit.service.book.BookingRequestFacade;
 import com.skippit.service.book.BookingService;
 import com.skippit.transform.booking.TransformBooking;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -25,12 +24,10 @@ public class BookingsRest {
     private final MediaUrls mediaUrls;
 
     private final BookingService bookingService;
-    private final BookingRequestFacade bookingRequestFacade;
 
-    public BookingsRest(BookingService bookingService, BookingRequestFacade bookingRequestFacade, MediaUrls mediaUrls) {
+    public BookingsRest(BookingService bookingService, MediaUrls mediaUrls) {
         this.mediaUrls = mediaUrls;
         this.bookingService = bookingService;
-        this.bookingRequestFacade = bookingRequestFacade;
     }
 
     @GetMapping("/overview")
@@ -46,13 +43,13 @@ public class BookingsRest {
             @RequestParam(required = false) String departure,
             @RequestParam(defaultValue = "en") Locale locale
     ) {
-        return bookingRequestFacade.overview(productId, from, to, guests, departure, locale);
+        return bookingService.overview(productId, from, to, guests, departure, locale);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ObjectNode create(@CurrentUser AuthUser authUser, @RequestBody CreateBookingDto dto) {
-        return bookingRequestFacade.create(authUser, dto);
+        return bookingService.create(authUser, dto);
     }
 
     @GetMapping("/{bookingId}")
@@ -71,16 +68,16 @@ public class BookingsRest {
 
     @PutMapping("/{bookingId}/approve")
     public BookingDto approve(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return bookingRequestFacade.approve(user, bookingId);
+        return TransformBooking.toDto(bookingService.approve(user, bookingId), mediaUrls);
     }
 
     @PutMapping("/{bookingId}/reject")
     public BookingDto reject(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return bookingRequestFacade.reject(user, bookingId);
+        return TransformBooking.toDto(bookingService.reject(user, bookingId), mediaUrls);
     }
 
     @PutMapping("/{bookingId}/cancel")
     public BookingDto cancel(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return bookingRequestFacade.cancel(user, bookingId);
+        return TransformBooking.toDto(bookingService.cancel(user, bookingId), mediaUrls);
     }
 }

@@ -11,6 +11,7 @@ import com.querydsl.jpa.impl.JPAQuery;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.filters.SearchFilters;
 import com.skippit.dto.product.yacht.YachtTeaserDto;
+import com.skippit.model.admin.SkippitSettings;
 import com.skippit.model.availability.QAvailabilityDate;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.yacht.QYacht;
@@ -19,6 +20,7 @@ import com.skippit.model.product.yacht.YachtEquipmentAssoc;
 import com.skippit.repository.product.yacht.YachtEquipmentAssocRepository;
 import com.skippit.repository.product.yacht.YachtRepository;
 import com.skippit.service.AbstractService;
+import com.skippit.service.admin.SkippitSettingsService;
 import com.skippit.specifications.BookingSpecification;
 import com.skippit.specifications.search.SearchProductSpecs;
 import com.skippit.transform.TransformOptions;
@@ -47,10 +49,12 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
     private EntityManager entityManager;
 
     private final YachtEquipmentAssocRepository yachtEquipmentAssocRepository;
+    private final SkippitSettingsService skippitSettingsService;
 
-    public YachtService(YachtRepository yachtRepository, YachtEquipmentAssocRepository yachtEquipmentAssocRepository) {
+    public YachtService(YachtRepository yachtRepository, YachtEquipmentAssocRepository yachtEquipmentAssocRepository, SkippitSettingsService skippitSettingsService) {
         super(yachtRepository);
         this.yachtEquipmentAssocRepository = yachtEquipmentAssocRepository;
+        this.skippitSettingsService = skippitSettingsService;
     }
 
     public List<Yacht> findAllByExternalId(List<String> ids) {
@@ -130,8 +134,9 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         List<Long> yachtIds = resultList.stream().map(Yacht::getId).toList();
         TransformOptions options = TransformOptions.of("id", "name", "types", "user.photo", "completedTrips", "offer", "insertedAt");
 
+        SkippitSettings settings = skippitSettingsService.settings();
         List<YachtTeaserDto> dtoList = resultList.stream()
-                .map(product -> TransformYacht.toTeaser(product, days))
+                .map(product -> TransformYacht.toTeaser(product, days, settings))
                 .toList();
 
         return new PageImpl<>(dtoList, pageable, total);
