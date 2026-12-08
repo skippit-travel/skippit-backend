@@ -6,7 +6,7 @@ import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.model.book.Offer;
 import com.skippit.service.availability.GenericAvailabilityService;
 import com.skippit.service.book.BookingService;
-import com.skippit.transform.booking.TransformOffer;
+import com.skippit.dto.booking.OfferResponse;
 import com.skippit.utils.DateUtils;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
@@ -47,6 +47,6 @@ public class AvailabilityRest {
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
         Offer offer = bookingService.createOffer(id, dates);
         return JsonNodeFactory.instance.objectNode()
-                .putPOJO("offer", TransformOffer.toDto(offer));
+                .putPOJO("offer", OfferResponse.from(offer));
     }
 }

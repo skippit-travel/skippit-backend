@@ -2,12 +2,11 @@ package com.skippit.rest.bookings;
 
 import com.skippit.service.file.storage.MediaUrls;
 
-import com.skippit.dto.booking.BookingDto;
+import com.skippit.dto.booking.BookingResponse;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.book.BookingService;
-import com.skippit.transform.booking.TransformBooking;
 import com.skippit.utils.RepositoryUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -30,14 +29,14 @@ public class UserBookingsRest {
     }
 
     @GetMapping
-    public Page<BookingDto> get(
+    public Page<BookingResponse> get(
             @CurrentUser AuthUser user,
             PageFilters pageFilters,
             @RequestParam(defaultValue = "insertedAt:DESC") String[] sort
     ) {
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
         return bookingService.findForUser(user.getId(), pageable)
-                .map(mediaItem -> TransformBooking.toDto(mediaItem, mediaUrls));
+                .map(mediaItem -> BookingResponse.from(mediaItem, mediaUrls));
     }
 }
 

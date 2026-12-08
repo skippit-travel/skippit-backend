@@ -33,7 +33,7 @@ public class ConversationsRest {
     }
 
     @GetMapping
-    public Page<ConversationDto> getConversations(
+    public Page<ConversationResponse> getConversations(
             @CurrentUser AuthUser user,
             PageFilters pageFilters,
             @RequestParam(defaultValue = "updatedAt:DESC") String[] sort
@@ -44,13 +44,13 @@ public class ConversationsRest {
                 RepositoryUtils.getOrderList(sort)
         );
         return messagingService.getConversations(user.getId(), pageable)
-                .map(mediaItem -> TransformConversation.toDto(mediaItem, mediaUrls));
+                .map(mediaItem -> ConversationResponse.from(mediaItem, mediaUrls));
     }
 
     @GetMapping("/{conversationId}")
-    public ConversationDto getConversation(@CurrentUser AuthUser user, @PathVariable Long conversationId) {
+    public ConversationResponse getConversation(@CurrentUser AuthUser user, @PathVariable Long conversationId) {
         return messagingService.getConversation(conversationId, user.getId())
-                .map(mediaItem -> TransformConversation.toDto(mediaItem, mediaUrls))
+                .map(mediaItem -> ConversationResponse.from(mediaItem, mediaUrls))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
@@ -61,13 +61,13 @@ public class ConversationsRest {
         if (didUpdate > 0) {
             messagingService.getConversation(conversationId, user.getId())
                 .map(Conversation::getLastMessage)
-                .map(mediaItem -> TransformMessage.toDto(mediaItem, mediaUrls))
+                .map(mediaItem -> MessageResponse.from(mediaItem, mediaUrls))
                 .ifPresent(message -> messagingTemplate.convertAndSend("/topic/conversations/" + conversationId + "/messages/updates", message));
         }
     }
 
     @GetMapping("/{conversationId}/messages")
-    public Slice<MessageDto> getMessagesForConversation(
+    public Slice<MessageResponse> getMessagesForConversation(
             @CurrentUser AuthUser user,
             @PathVariable Long conversationId,
             PageFilters pageFilters,
@@ -90,7 +90,7 @@ public class ConversationsRest {
         }
 
         return messagingService.getMessagesForConversation(conversationId, pagePageable, cursor)
-                .map(mediaItem -> TransformMessage.toDto(mediaItem, mediaUrls));
+                .map(mediaItem -> MessageResponse.from(mediaItem, mediaUrls));
     }
 
     @PostMapping("/{conversationId}/messages")

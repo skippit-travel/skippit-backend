@@ -2,7 +2,7 @@ package com.skippit.dto.product.crew;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.dto.area.AreaGroupDto;
-import com.skippit.dto.booking.OfferDto;
+import com.skippit.dto.booking.OfferResponse;
 import com.skippit.dto.file.IFileDto;
 import com.skippit.dto.file.ImageDto;
 import com.skippit.dto.general.TagDto;
@@ -39,5 +39,5 @@ public class CrewDto extends ProductDto {
     private List<ImageDto> galleryPhotos;
     private Integer completedTrips;
     private Boolean requireApproval;
-    private OfferDto offer;
+    private OfferResponse offer;
 }

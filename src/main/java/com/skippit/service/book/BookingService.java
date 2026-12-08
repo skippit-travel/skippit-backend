@@ -2,7 +2,9 @@ package com.skippit.service.book;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.skippit.dto.booking.BookingDto;
+import com.skippit.dto.booking.BookingResponse;
+import com.skippit.dto.booking.CancellationResponse;
+import com.skippit.dto.booking.OfferResponse;
 import com.skippit.dto.booking.CreateBookingDto;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.location.LocationResponse;
@@ -29,9 +31,6 @@ import com.skippit.service.location.LocationService;
 import com.skippit.service.product.ProductService;
 import com.skippit.specifications.BookingsSpecs;
 import com.skippit.transform.TransformUser;
-import com.skippit.transform.booking.TransformBooking;
-import com.skippit.transform.booking.TransformCancellation;
-import com.skippit.transform.booking.TransformOffer;
 import com.skippit.transform.location.TransformLocation;
 import com.skippit.utils.ActiveTimezones;
 import com.skippit.utils.DateUtils;
@@ -103,7 +102,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return repo.findAllByUserId(userId, pageable);
     }
 
-    public Page<BookingDto> findForUser(Long userId, PageFilters pageFilters, String quickFilter, @Nullable String[] sort) {
+    public Page<BookingResponse> findForUser(Long userId, PageFilters pageFilters, String quickFilter, @Nullable String[] sort) {
         LocalDate now = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
         Specification<Booking> specs = Specification.where(BookingsSpecs.forProductUser(userId));
         if ("pending".equals(quickFilter)) {
@@ -119,7 +118,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
         return repo
                 .findAll(specs, pageable)
-                .map(mediaItem -> TransformBooking.toDto(mediaItem, mediaUrls));
+                .map(mediaItem -> BookingResponse.from(mediaItem, mediaUrls));
     }
 
     public Optional<Booking> findByIdAndProductUser(Long orderId, Long productUserId) {
@@ -154,8 +153,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 
         return JsonNodeFactory.instance.objectNode()
                 .putPOJO("product", productDto)
-                .putPOJO("offer", TransformOffer.toDto(offer))
-                .putPOJO("cancellation", TransformCancellation.toDto(cancellation))
+                .putPOJO("offer", OfferResponse.from(offer))
+                .putPOJO("cancellation", CancellationResponse.from(cancellation))
                 .putPOJO("requestParams", new OverviewParams(from, to, guests, location))
                 .put("isHighSeason", isHighSeason(from, settings))
                 .put("requireApproval", product.getAvailability().getRequireApproval());
