@@ -1,5 +1,6 @@
 package com.skippit.service.location;
 
+import com.skippit.dto.location.AdminLocationDto;
 import com.skippit.model.base.Status;
 import com.skippit.model.location.Country;
 import com.skippit.model.location.Location;
@@ -11,9 +12,12 @@ import com.skippit.repository.location.LocationMappingRepository;
 import com.skippit.repository.location.LocationRepository;
 import com.skippit.repository.location.RegionRepository;
 import com.skippit.service.AbstractService;
+import com.skippit.transform.location.TransformLocation;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -106,5 +110,45 @@ public class LocationService extends AbstractService<Location, LocationRepositor
 
     public void deleteMappings(Long locationId) {
         locationMappingRepository.deleteByLocationId(locationId);
+    }
+
+    public Location createLocation(AdminLocationDto dto) {
+        var region = getRegion(dto.getRegion().getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
+
+        var location = TransformLocation.fromDto(dto);
+        location.setRegion(region);
+        location = save(location);
+
+        if (dto.getNausysLocationMapping() != null) {
+            var mapping = TransformLocation.newLocationMapping(
+                    location,
+                    dto.getNausysLocationMapping().externalLocationId(),
+                    dto.getNausysLocationMapping().source()
+            );
+            location.setNausysMapping(saveMapping(mapping));
+        }
+        return location;
+    }
+
+    public Location updateLocation(Long locationId, AdminLocationDto dto) {
+        var location = save(TransformLocation.fromDto(dto));
+
+        var mappingDto = dto.getNausysLocationMapping();
+        if (mappingDto != null) {
+            var mapping = getMapping(mappingDto.source(), locationId)
+                    .map(m -> {
+                        m.setExternalLocationId(mappingDto.externalLocationId());
+                        return m;
+                    })
+                    .orElseGet(() -> TransformLocation.newLocationMapping(location, mappingDto.externalLocationId(), mappingDto.source()));
+            location.setNausysMapping(saveMapping(mapping));
+        }
+        return location;
+    }
+
+    public void deleteLocation(Long locationId) {
+        deleteMappings(locationId);
+        hardDelete(locationId);
     }
 }

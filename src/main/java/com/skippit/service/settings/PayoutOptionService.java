@@ -9,7 +9,9 @@ import com.skippit.security.model.AuthUser;
 import com.skippit.service.AbstractService;
 import com.skippit.transform.settings.TransformPayoutOption;
 import com.skippit.transform.TransformUser;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.stream.StreamSupport;
@@ -30,5 +32,11 @@ public class PayoutOptionService extends AbstractService<PayoutOption, PayoutOpt
         PayoutOption payout = TransformPayoutOption.fromDto(dto, user);
         payout = getRepo().save(payout);
         return TransformPayoutOption.toDto(payout);
+    }
+
+    public void deleteForUser(Long id, Long userId) {
+        PayoutOption payout = getRepo().findByIdAndUserId(id, userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        delete(payout.getId());
     }
 }

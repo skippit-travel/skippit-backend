@@ -3,7 +3,6 @@ package com.skippit.rest.admin.email;
 import com.skippit.model.email.EmailEvent;
 import com.skippit.model.email.EmailTemplate;
 import com.skippit.service.email.EmailTemplateService;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -23,7 +22,7 @@ public class EmailEventRest {
     }
 
     @GetMapping
-    public ResponseEntity<Object> get(@RequestParam(required = false) String filter) {
+    public List<EmailEvent> get(@RequestParam(required = false) String filter) {
         List<EmailEvent> events;
         List<EmailEvent> eventsAll = Arrays.asList(EmailEvent.values());
 
@@ -43,6 +42,6 @@ public class EmailEventRest {
             events = eventsAll;
         }
 
-        return ResponseEntity.ok(events);
+        return events;
     }
 }

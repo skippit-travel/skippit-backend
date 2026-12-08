@@ -4,6 +4,7 @@ import com.skippit.config.SkippitProperties;
 import com.skippit.model.role.PermissionEnum;
 import com.skippit.security.model.jwt.JWTConfigurer;
 import com.skippit.security.model.jwt.TokenProvider;
+import jakarta.servlet.DispatcherType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
@@ -85,6 +86,7 @@ public class SecurityConfig {
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
         .and()
             .authorizeHttpRequests(requests -> requests
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.POST, "/authentication/token").permitAll()
                 .requestMatchers(HttpMethod.POST, "/authentication/refresh").permitAll()
                 .requestMatchers(HttpMethod.POST, "/authentication/revoke").permitAll()

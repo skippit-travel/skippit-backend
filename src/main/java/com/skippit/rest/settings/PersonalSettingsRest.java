@@ -20,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -47,9 +48,10 @@ public class PersonalSettingsRest {
     }
 
     @GetMapping
-    public ResponseEntity<SettingsDto> settings(@CurrentUser AuthUser authUser) {
-        User user = userService.findOne(authUser.getId());
-        return ResponseEntity.ok(TransformUser.toSettingsDto(user));
+    public SettingsDto settings(@CurrentUser AuthUser authUser) {
+        User user = userService.findById(authUser.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return TransformUser.toSettingsDto(user);
     }
 
     @PutMapping("/name")
@@ -73,12 +75,11 @@ public class PersonalSettingsRest {
                 .isPresent();
 
         if ( hasConflict ) {
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
-                    .build();
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
-        User userDb = userService.findOne(user.getId());
+        User userDb = userService.findById(user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         userDb.getCredentials().setEmail(dto.getEmail().toLowerCase());
         userDb = userService.save(userDb);
 
@@ -93,7 +94,8 @@ public class PersonalSettingsRest {
             ChangePasswordDto dto,
             HttpServletResponse response
     ) {
-        User userDb = userService.findOne(user.getId());
+        User userDb = userService.findById(user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (userDb.getCredentials().getPassword().equals(passwordEncoder.encode(dto.getPasswordOld()))) {
             return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)

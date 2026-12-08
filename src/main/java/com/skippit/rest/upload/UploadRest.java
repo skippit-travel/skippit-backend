@@ -5,16 +5,16 @@ import com.skippit.service.file.storage.MediaUrls;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
+import com.skippit.dto.file.IFileDto;
 import com.skippit.dto.file.MediaMetadata;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
 import com.skippit.service.file.UploadFacade;
 import com.skippit.service.product.crew.CrewService;
-import com.skippit.service.message.ErrorService;
 import com.skippit.transform.TransformFile;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -27,20 +27,19 @@ public class UploadRest {
     private final MediaUrls mediaUrls;
 
     private final UploadFacade uploadFacade;
-    private final ErrorService errorService;
     private final CrewService crewService;
     private final ObjectMapper objectMapper;
 
-    public UploadRest(UploadFacade uploadFacade, ErrorService errorService, CrewService crewService, MediaUrls mediaUrls, ObjectMapper objectMapper) {
+    public UploadRest(UploadFacade uploadFacade, CrewService crewService, MediaUrls mediaUrls, ObjectMapper objectMapper) {
         this.mediaUrls = mediaUrls;
         this.crewService = crewService;
         this.uploadFacade = uploadFacade;
-        this.errorService = errorService;
         this.objectMapper = objectMapper;
     }
 
     @PostMapping
-    public ResponseEntity<Object> upload(
+    @ResponseStatus(HttpStatus.CREATED)
+    public IFileDto upload(
             @CurrentUser AuthUser user,
             @RequestParam UploadType uploadType,
             @RequestParam MultipartFile file,
@@ -49,9 +48,7 @@ public class UploadRest {
         ) throws IOException
     {
         if ( file == null || file.isEmpty() ) {
-            return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
-                    .body("No images selected");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
         MediaMetadata mediaMeta = meta == null ? null : objectMapper.readValue(meta, MediaMetadata.class);
@@ -60,26 +57,21 @@ public class UploadRest {
         SkippitFile.ContentType contentType = SkippitFile.ContentType.get(file.getContentType());
 
         if (!allowedContentTypes.contains(contentType)) {
-            return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
-                    .body(errorService.getError("media.content.type.not.allowed"));
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
         Long mediaOwner = owner != null ? owner : user.getId();
         if (!canUploadFor(user, uploadType, mediaOwner)) {
-            return ResponseEntity.notFound().build();
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         SkippitFile skippitFile = uploadFacade.upload(mediaOwner, uploadType, file, mediaMeta);
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(TransformFile.toDto(skippitFile, mediaUrls));
+        return TransformFile.toDto(skippitFile, mediaUrls);
     }
 
     @DeleteMapping(value = "/{id}")
-    public ResponseEntity<Object> deletePhoto(@CurrentUser AuthUser user, @PathVariable Long id) {
+    public void deletePhoto(@CurrentUser AuthUser user, @PathVariable Long id) {
         uploadFacade.delete(user, id);
-        return ResponseEntity.ok("");
     }
 
     private boolean canUploadFor(AuthUser user, UploadType uploadType, Long owner) {

@@ -14,12 +14,13 @@ import com.skippit.service.availability.AvailabilityService;
 import com.skippit.service.product.yacht.YachtService;
 import com.skippit.utils.ListUtils;
 import com.skippit.utils.booking.BookingUtils;
-import com.skippit.utils.booking.BookingsRestError;
 import com.skippit.utils.booking.PricingUtils;
 import com.skippit.validation.groups.booking.CreateBookingYachtValidation;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -43,12 +44,11 @@ public class BookYachtService implements BookService {
         return Collections.singletonList(ProductType.YACHT);
     }
 
-    public Optional<BookingsRestError> validate(CreateBookingDto request) {
+    public void validate(CreateBookingDto request) {
         Set<ConstraintViolation<CreateBookingDto>> violations = validator.validate(request, CreateBookingYachtValidation.class);
         if (!violations.isEmpty()) {
-            return Optional.of(BookingsRestError.REQUEST_PARAMS_ERRORS);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        return Optional.empty();
     }
 
     @Override

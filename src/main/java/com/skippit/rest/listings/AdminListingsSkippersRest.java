@@ -14,8 +14,9 @@ import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -36,20 +37,19 @@ public class AdminListingsSkippersRest {
     }
 
     @GetMapping
-    public ResponseEntity<List<CrewListingDto>> get() {
+    public List<CrewListingDto> get() {
         logger.info("Admin: Fetching all crew");
 
-        List<CrewListingDto> profiles = crewService.findAll()
+        return crewService.findAll()
                 .stream()
                 .map(TransformCrew::toListingDtoMin)
                 .toList();
-
-        return ResponseEntity.ok(profiles);
     }
 
     @GetMapping("/{skipperId}")
-    public ResponseEntity<CrewListingDto> get(@PathVariable Long skipperId) {
-        Crew crew = crewService.findOne(skipperId);
+    public CrewListingDto get(@PathVariable Long skipperId) {
+        Crew crew = crewService.findById(skipperId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         List<SkippitFile> idPhotos = fileService.findIdPhotos(skipperId);
 
         CrewListingDto dto = TransformCrew.toAdminListingDto(crew, mediaUrls);
@@ -62,14 +62,15 @@ public class AdminListingsSkippersRest {
             );
         }
 
-        return ResponseEntity.ok(dto);
+        return dto;
     }
 
     @PutMapping
-    public ResponseEntity<Object> status(@RequestParam Long id, @RequestParam Status status) {
-        var profile = crewService.findOne(id);
+    public CrewListingDto status(@RequestParam Long id, @RequestParam Status status) {
+        var profile = crewService.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         profile.setStatus(status);
         profile = crewService.save(profile);
-        return ResponseEntity.ok(TransformCrew.toListingDtoMin(profile));
+        return TransformCrew.toListingDtoMin(profile);
     }
 }

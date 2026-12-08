@@ -25,7 +25,6 @@ import com.skippit.transform.area.TransformAreaGroup;
 import com.skippit.transform.general.TransformTag;
 import com.skippit.transform.location.TransformLocation;
 import com.skippit.transform.product.crew.TransformQualification;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -66,7 +65,7 @@ public class CommonsRest {
     }
 
     @GetMapping
-    public ResponseEntity<CommonsDto> get(@RequestParam(defaultValue = "en") Locale locale) {
+    public CommonsDto get(@RequestParam(defaultValue = "en") Locale locale) {
         CommonsDto commons = new CommonsDto();
         commons.setCrewTypes(Arrays.asList(CrewType.SKIPPER, CrewType.DECKHAND, CrewType.HOSTESS));
         commons.setQualifications(qualificationService.findAllByStatus(Status.ACTIVE).stream().map(TransformQualification::toDtoPublic).toList());
@@ -95,75 +94,68 @@ public class CommonsRest {
         commons.setAreaGroups(areaGroupService.findAllByStatus(Status.ACTIVE).stream().map(TransformAreaGroup::toDtoPublic).toList());
         commons.setTags(tagService.findAllByStatus(Status.ACTIVE).stream().map(TransformTag::toDto).toList());
 
-        return ResponseEntity.ok(commons);
+        return commons;
     }
 
     @GetMapping(value = "/crew-types")
-    public ResponseEntity<List<CrewType>> getCrewTypes() {
-        return ResponseEntity.ok(Arrays.asList(
+    public List<CrewType> getCrewTypes() {
+        return Arrays.asList(
                 CrewType.SKIPPER,
                 CrewType.DECKHAND,
-                CrewType.HOSTESS)
+                CrewType.HOSTESS
         );
     }
 
     @GetMapping(value = "/licences")
-    public ResponseEntity<List<QualificationDto>> getLicences() {
-        List<QualificationDto> licences = qualificationService.findAllByStatus(Status.ACTIVE)
+    public List<QualificationDto> getLicences() {
+        return qualificationService.findAllByStatus(Status.ACTIVE)
                 .stream()
                 .map(TransformQualification::toDtoPublic)
                 .toList();
-        return ResponseEntity.ok(licences);
     }
 
     @GetMapping(value = "/languages")
-    public ResponseEntity<List<LanguageDto>> getLanguages() {
-        List<LanguageDto> languages = languageService.findAllByStatus(Status.ACTIVE)
+    public List<LanguageDto> getLanguages() {
+        return languageService.findAllByStatus(Status.ACTIVE)
                 .stream()
                 .map(TransformLanguage::toDtoPublic)
                 .toList();
-        return ResponseEntity.ok(languages);
     }
 
     @GetMapping(value = "/countries")
-    public ResponseEntity<List<CountryDto>> getCountries(@RequestParam(defaultValue = "en") Locale locale) {
-        List<CountryDto> countries = countryService.findAllByStatus(Status.ACTIVE)
+    public List<CountryDto> getCountries(@RequestParam(defaultValue = "en") Locale locale) {
+        return countryService.findAllByStatus(Status.ACTIVE)
                 .stream()
                 .map(country -> TransformLocation.toDto(country, locale, TransformLocation.PUBLIC_COUNTRY_OPTIONS))
                 .toList();
-        return ResponseEntity.ok(countries);
     }
 
     @GetMapping(value = "/regions")
-    public ResponseEntity<List<RegionDto>> getRegions(@RequestParam(defaultValue = "en") Locale locale) {
-        List<RegionDto> regions = locationService.findAllActiveRegions()
+    public List<RegionDto> getRegions(@RequestParam(defaultValue = "en") Locale locale) {
+        return locationService.findAllActiveRegions()
                 .stream()
                 .map(region -> TransformLocation.toDto(region, locale, TransformLocation.PUBLIC_REGION_OPTIONS))
                 .toList();
-        return ResponseEntity.ok(regions);
     }
 
     @GetMapping("/locations")
-    public ResponseEntity<List<LocationDto>> getLocations(@RequestParam(defaultValue = "en") Locale locale) {
-        List<LocationDto> locations = locationService.findAllActiveLocations()
+    public List<LocationDto> getLocations(@RequestParam(defaultValue = "en") Locale locale) {
+        return locationService.findAllActiveLocations()
                 .stream()
                 .map(location -> TransformLocation.toDto(location, locale, TransformOptions.of("id", "code", "name")))
                 .toList();
-        return ResponseEntity.ok(locations);
     }
 
     @GetMapping(value = "/area-groups")
-    public ResponseEntity<List<AreaGroupDto>> getAreaGroups() {
-        List<AreaGroupDto> areaGroups = areaGroupService.findAllByStatus(Status.ACTIVE)
+    public List<AreaGroupDto> getAreaGroups() {
+        return areaGroupService.findAllByStatus(Status.ACTIVE)
                 .stream()
                 .map(TransformAreaGroup::toDtoPublic)
                 .toList();
-
-        return ResponseEntity.ok(areaGroups);
     }
 
     @GetMapping("/areas")
-    public ResponseEntity<List<AreaDto>> getAreas() {
+    public List<AreaDto> getAreas() {
         List<AreaDto> areas = areaService.findAllByStatus(Status.ACTIVE)
                 .stream()
                 .sorted((a1, a2) -> {
@@ -177,16 +169,14 @@ public class CommonsRest {
                 .map(TransformArea::toDtoPublic)
                 .toList();
 
-        return ResponseEntity.ok(areas);
+        return areas;
     }
 
     @GetMapping(value = "/tags")
-    public ResponseEntity<List<TagDto>> getTags() {
-        List<TagDto> tags = tagService.findAllByStatus(Status.ACTIVE)
+    public List<TagDto> getTags() {
+        return tagService.findAllByStatus(Status.ACTIVE)
                 .stream()
                 .map(TransformTag::toDto)
                 .toList();
-
-        return ResponseEntity.ok(tags);
     }
 }

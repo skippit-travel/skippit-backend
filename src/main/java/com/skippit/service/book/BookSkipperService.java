@@ -16,12 +16,13 @@ import com.skippit.service.product.crew.CrewService;
 import com.skippit.transform.location.TransformLocation;
 import com.skippit.utils.ListUtils;
 import com.skippit.utils.booking.BookingUtils;
-import com.skippit.utils.booking.BookingsRestError;
 import com.skippit.utils.booking.PricingUtils;
 import com.skippit.validation.groups.booking.CreateBookingSkipperValidation;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -45,12 +46,11 @@ public class BookSkipperService implements BookService {
         return Collections.singletonList(ProductType.SKIPPER);
     }
 
-    public Optional<BookingsRestError> validate(CreateBookingDto request) {
+    public void validate(CreateBookingDto request) {
         Set<ConstraintViolation<CreateBookingDto>> violations = validator.validate(request, CreateBookingSkipperValidation.class);
         if (!violations.isEmpty()) {
-            return Optional.of(BookingsRestError.REQUEST_PARAMS_ERRORS);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        return Optional.empty();
     }
 
     @Override

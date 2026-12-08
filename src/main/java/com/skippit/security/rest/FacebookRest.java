@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -70,20 +71,16 @@ public class FacebookRest {
     }
 
     @PostMapping("/link")
-    public ResponseEntity<Object> link(@CurrentUser AuthUser authUser, @RequestBody FacebookDto fbDto)
+    public void link(@CurrentUser AuthUser authUser, @RequestBody FacebookDto fbDto)
             throws InterruptedException, ExecutionException, IOException
     {
         if ( authUser == null ) {
-            return ResponseEntity
-                    .status(HttpStatus.FORBIDDEN)
-                    .body("");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
 
         JsonNode fbUser = callFacebook("id,email", fbDto.getFbAccessToken());
         if ( fbUser.get("id") == null ) {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
-                    .body("social.facebook.user.not.found");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
 
         String socialId = fbUser.get("id").asText();
@@ -96,13 +93,10 @@ public class FacebookRest {
                 .isPresent();
 
         if ( hasConflict ) {
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
-                    .body("social.facebook.user.conflict");
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
         userService.updateUserSocialDetails(authUser.getUsername(), email, socialId, AuthProvider.FACEBOOK);
-        return ResponseEntity.ok("");
     }
 
     private JsonNode callFacebook(String fields, String facebookToken)

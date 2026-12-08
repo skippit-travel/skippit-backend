@@ -58,6 +58,10 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
         return repo.findById(id).orElse(null);
     }
 
+    public Optional<T> findById(Long id) {
+        return repo.findById(id);
+    }
+
     public Optional<T> findOne(@Nullable Specification<T> specs) {
         return repo.findOne(specs);
     }

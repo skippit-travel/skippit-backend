@@ -12,7 +12,6 @@ import com.skippit.utils.RepositoryUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -31,15 +30,14 @@ public class UserBookingsRest {
     }
 
     @GetMapping
-    public ResponseEntity<Page<BookingDto>> get(
+    public Page<BookingDto> get(
             @CurrentUser AuthUser user,
             PageFilters pageFilters,
             @RequestParam(defaultValue = "insertedAt:DESC") String[] sort
     ) {
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
-        Page<BookingDto> orders = bookingService.findForUser(user.getId(), pageable)
+        return bookingService.findForUser(user.getId(), pageable)
                 .map(mediaItem -> TransformBooking.toDto(mediaItem, mediaUrls));
-        return ResponseEntity.ok(orders);
     }
 }
 

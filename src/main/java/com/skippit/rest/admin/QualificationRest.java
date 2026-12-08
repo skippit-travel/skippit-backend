@@ -7,7 +7,6 @@ import com.skippit.transform.product.crew.TransformQualification;
 import com.skippit.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,19 +24,17 @@ public class QualificationRest {
     }
 
     @GetMapping
-    public ResponseEntity<Object> get() {
+    public List<QualificationDto> get() {
         logger.info("Admin: Fetching all licences");
 
-        List<QualificationDto> qualifications = qualificationService.findAll()
+        return qualificationService.findAll()
                 .stream()
                 .map(TransformQualification::toDtoAdmin)
                 .collect(Collectors.toList());
-
-        return ResponseEntity.ok(qualifications);
     }
 
     @PutMapping
-    public ResponseEntity<Object> put(@RequestBody List<QualificationDto> dtos) {
+    public List<QualificationDto> put(@RequestBody List<QualificationDto> dtos) {
         logger.info("Admin: Saving licences");
 
         if ( !ListUtils.isEmpty(dtos) ) {
@@ -48,17 +45,15 @@ public class QualificationRest {
             qualificationService.save(licences);
         }
 
-        List<QualificationDto> saved = qualificationService
+        return qualificationService
                 .findAll()
                 .stream()
                 .map(TransformQualification::toDtoAdmin)
                 .collect(Collectors.toList());
-        return ResponseEntity.ok(saved);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> delete(@PathVariable Long id) {
+    public void delete(@PathVariable Long id) {
         qualificationService.delete(id);
-        return ResponseEntity.ok("");
     }
 }

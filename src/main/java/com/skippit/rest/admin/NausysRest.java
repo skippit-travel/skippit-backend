@@ -7,7 +7,6 @@ import com.skippit.model.product.BookingManagerSource;
 import com.skippit.nausys.service.NausysFacade;
 import com.skippit.service.admin.NausysSyncService;
 import com.skippit.service.availability.AvailabilityService;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -24,24 +23,21 @@ public class NausysRest {
     }
 
     @GetMapping("/sync")
-    public ResponseEntity<LastNausysSyncDto> getLastSynced() {
-        return ResponseEntity.ok(nausysSyncService.getLastSync());
+    public LastNausysSyncDto getLastSynced() {
+        return nausysSyncService.getLastSync();
     }
 
     @PostMapping("/sync/{type}")
-    public ResponseEntity<BaseModelDto> sync(@PathVariable String type) {
+    public BaseModelDto sync(@PathVariable String type) {
         var nausysSync = nausysFacade.sync(NausysSyncType.valueOf(type.toUpperCase()));
-        var lastSync = BaseModelDto.builder()
+        return BaseModelDto.builder()
             .id(nausysSync.getId())
             .insertedAt(nausysSync.getInsertedAt())
             .build();
-
-        return ResponseEntity.ok(lastSync);
     }
 
     @DeleteMapping("/availabilities")
-    public ResponseEntity<Void> deleteAvailabilities() {
+    public void deleteAvailabilities() {
         availabilityService.deleteDatesBySource(BookingManagerSource.NAUSYS);
-        return ResponseEntity.ok().build();
     }
 }

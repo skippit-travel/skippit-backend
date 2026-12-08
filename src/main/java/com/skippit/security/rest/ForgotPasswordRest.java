@@ -7,15 +7,14 @@ import com.skippit.service.user.RefreshTokenService;
 import com.skippit.service.user.UserService;
 import com.skippit.validation.groups.settings.PasswordForgotValidationGroup;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.time.ZonedDateTime;
-import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -41,7 +40,7 @@ public class ForgotPasswordRest {
     }
 
     @PostMapping
-    public ResponseEntity<Object> forgotPassword(@RequestBody String email) {
+    public void forgotPassword(@RequestBody String email) {
         userService.findByEmail(email).ifPresent(u -> {
             u.setForgotPasswordToken(UUID.randomUUID().toString());
             u.setForgotPasswordTokenExpiresAt(ZonedDateTime.now().plus(RESET_TOKEN_LIFETIME));
@@ -52,48 +51,34 @@ public class ForgotPasswordRest {
                     u.getForgotPasswordToken()
             );
         });
-
-        return ResponseEntity.ok("");
     }
 
     @PutMapping
-    public ResponseEntity<Object> forgotPasswordChange(
+    public void forgotPasswordChange(
             @RequestBody
             @Validated(value = { PasswordForgotValidationGroup.class })
             ChangePasswordDto dto
     ) {
         if ( StringUtils.isEmpty(dto.getToken()) ) {
-            return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
-                    .body("error.forgot.change.token.null");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
-        Optional<User> user = userService.findByForgotPasswordToken(dto.getToken())
-                .filter(u -> u.getForgotPasswordTokenExpiresAt() != null && ZonedDateTime.now().isBefore(u.getForgotPasswordTokenExpiresAt()));
-        if ( user.isEmpty() ) {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
-                    .body("");
-        }
+        User user = userService.findByForgotPasswordToken(dto.getToken())
+                .filter(u -> u.getForgotPasswordTokenExpiresAt() != null && ZonedDateTime.now().isBefore(u.getForgotPasswordTokenExpiresAt()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
         if ( !dto.getPasswordNew().equals(dto.getPasswordRepeat()) ) {
-            return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
-                    .body("error.forgot.change.passwords.not.match");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
-        user.ifPresent(u -> {
-            u.setForgotPasswordToken(null);
-            u.setForgotPasswordTokenExpiresAt(null);
-            u.getCredentials().setPassword(passwordEncoder.encode(dto.getPasswordNew()));
-            u = userService.save(u);
-            refreshTokenService.deleteByUserId(u.getId());
-            emailFacade.sendPasswordChanged(
-                    u.getCredentials().getEmail(),
-                    u.getUserDetails().getFirstName()
-            );
-        });
-
-        return ResponseEntity.ok("");
+        user.setForgotPasswordToken(null);
+        user.setForgotPasswordTokenExpiresAt(null);
+        user.getCredentials().setPassword(passwordEncoder.encode(dto.getPasswordNew()));
+        user = userService.save(user);
+        refreshTokenService.deleteByUserId(user.getId());
+        emailFacade.sendPasswordChanged(
+                user.getCredentials().getEmail(),
+                user.getUserDetails().getFirstName()
+        );
     }
 }

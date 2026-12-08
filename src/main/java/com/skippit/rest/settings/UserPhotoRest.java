@@ -8,10 +8,11 @@ import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.user.UserService;
 import com.skippit.transform.TransformFile;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping(value = "/api/settings/image")
@@ -26,15 +27,14 @@ public class UserPhotoRest {
     }
 
     @GetMapping
-    public ResponseEntity<Object> get(@CurrentUser AuthUser authUser) {
-        User user = userService.findOne(authUser.getId());
+    public ImageDto get(@CurrentUser AuthUser authUser) {
+        User user = userService.findById(authUser.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-        ImageDto dto = user.getUserDetails().getPhotos()
+        return user.getUserDetails().getPhotos()
                 .stream()
                 .findFirst()
                 .map(mediaItem -> TransformFile.toImage(mediaItem, mediaUrls))
                 .orElse(new ImageDto());
-
-        return ResponseEntity.ok(dto);
     }
 }

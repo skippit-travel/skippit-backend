@@ -7,7 +7,6 @@ import com.skippit.transform.area.TransformAreaGroup;
 import com.skippit.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,17 +24,16 @@ public class AreaGroupRest {
     }
 
     @GetMapping
-    public ResponseEntity<List<AreaGroupDto>> get() {
-        List<AreaGroupDto> areaGroups = areaGroupService
+    public List<AreaGroupDto> get() {
+        return areaGroupService
                 .findAll()
                 .stream()
                 .map(TransformAreaGroup::toDtoAdmin)
                 .collect(Collectors.toList());
-        return ResponseEntity.ok(areaGroups);
     }
 
     @PutMapping
-    public ResponseEntity<Object> put(@RequestBody List<AreaGroupDto> dtos) {
+    public List<AreaGroupDto> put(@RequestBody List<AreaGroupDto> dtos) {
         logger.info("Admin: Saving AreaGroups");
 
         if ( !ListUtils.isEmpty(dtos) ) {
@@ -46,17 +44,15 @@ public class AreaGroupRest {
             areaGroupService.save(toBeSaved);
         }
 
-        List<AreaGroupDto> saved = areaGroupService
+        return areaGroupService
                 .findAll()
                 .stream()
                 .map(TransformAreaGroup::toDtoAdmin)
                 .collect(Collectors.toList());
-        return ResponseEntity.ok(saved);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> delete(@PathVariable Long id) {
+    public void delete(@PathVariable Long id) {
         areaGroupService.delete(id);
-        return ResponseEntity.ok("");
     }
 }

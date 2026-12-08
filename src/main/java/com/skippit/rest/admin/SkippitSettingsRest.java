@@ -4,7 +4,6 @@ import com.skippit.model.admin.SkippitSettings;
 import com.skippit.service.admin.SkippitSettingsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -19,20 +18,16 @@ public class SkippitSettingsRest {
     }
 
     @GetMapping
-    public ResponseEntity<SkippitSettings> get() {
+    public SkippitSettings get() {
         logger.info("Admin: Fetching skippit settings");
 
-        var settings = skippitSettingsService.settings();
-        return ResponseEntity.ok(settings);
+        return skippitSettingsService.settings();
     }
 
     @PutMapping
-    public ResponseEntity<SkippitSettings> update(@RequestBody SkippitSettings settings) {
+    public void update(@RequestBody SkippitSettings settings) {
         logger.info("Admin: Update skippit settings");
 
         skippitSettingsService.save(settings);
-        return ResponseEntity
-                .ok()
-                .build();
     }
 }

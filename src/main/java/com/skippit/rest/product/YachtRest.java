@@ -7,8 +7,9 @@ import com.skippit.model.product.yacht.Yacht;
 import com.skippit.service.product.yacht.YachtService;
 import com.skippit.transform.product.yacht.TransformYacht;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 
@@ -25,7 +26,7 @@ public class YachtRest {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<YachtDto> get(
+    public YachtDto get(
             @PathVariable Long id,
             @RequestParam(value = "from", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -34,8 +35,8 @@ public class YachtRest {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate to
     ) {
-        Yacht yacht = yachtService.findOne(id);
-        if (yacht == null) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(TransformYacht.toDto(yacht, from, to, mediaUrls));
+        Yacht yacht = yachtService.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return TransformYacht.toDto(yacht, from, to, mediaUrls);
     }
 }
