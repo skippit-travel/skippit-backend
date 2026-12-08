@@ -21,10 +21,10 @@ public class TransformAvailability {
                 .build();
     }
 
-    public static Availability get(Skipper crew) {
+    public static Availability get(Skipper skipper) {
         return Availability.builder()
                 .status(Status.AVAILABLE)
-                .product(crew)
+                .product(skipper)
                 .requireApproval(true)
                 .dates(new HashSet<>())
                 .build();

@@ -8,12 +8,12 @@ import com.skippit.service.file.storage.MediaUrls;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record SkipperListingTeaserResponse(Long id, Status status, String name, ImageResponse userPhoto) {
-    public static SkipperListingTeaserResponse from(Skipper crew, MediaUrls mediaUrls) {
+    public static SkipperListingTeaserResponse from(Skipper skipper, MediaUrls mediaUrls) {
         return new SkipperListingTeaserResponse(
-                crew.getId(),
-                crew.getStatus(),
-                crew.getName(true),
-                crew.getUser()
+                skipper.getId(),
+                skipper.getStatus(),
+                skipper.getName(true),
+                skipper.getUser()
                         .getUserDetails()
                         .getPhotos()
                         .stream()

@@ -39,7 +39,7 @@ public class Newsletter extends BaseModel {
     @Type(JsonType.class)
     @Column(name = "crew_types", columnDefinition = "jsonb")
     @Basic(fetch = FetchType.LAZY)
-    private List<SkipperType> crewTypes;
+    private List<SkipperType> skipperTypes;
 
     @Column(name = "unsubscribe_token")
     private String unsubscribeToken;

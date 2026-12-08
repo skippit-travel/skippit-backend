@@ -9,7 +9,7 @@ import com.skippit.service.file.storage.MediaUrls;
 
 public interface ProductTeaserResponse {
     static ProductTeaserResponse from(Product product, MediaUrls mediaUrls) {
-        if (product instanceof Skipper crew) return SkipperTeaserResponse.from(crew, mediaUrls);
+        if (product instanceof Skipper skipper) return SkipperTeaserResponse.from(skipper, mediaUrls);
         if (product instanceof Yacht yacht) return YachtTeaserResponse.from(yacht);
         return null;
     }

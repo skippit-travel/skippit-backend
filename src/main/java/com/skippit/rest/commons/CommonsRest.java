@@ -69,7 +69,7 @@ public class CommonsRest {
     }
 
     @GetMapping(value = "/crew-types")
-    public List<SkipperType> getCrewTypes() {
+    public List<SkipperType> getSkipperTypes() {
         return Arrays.asList(
                 SkipperType.SKIPPER,
                 SkipperType.DECKHAND,

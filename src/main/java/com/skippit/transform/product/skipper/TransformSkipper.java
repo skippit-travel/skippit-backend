@@ -27,11 +27,11 @@ public class TransformSkipper {
     private TransformSkipper() {}
 
     public static Skipper getNew(User user) {
-        var crew = new Skipper();
-        crew.setStatus(Status.DRAFT);
-        crew.setStep(SkipperStep.STEP_0);
-        crew.setUser(user);
-        return crew;
+        var skipper = new Skipper();
+        skipper.setStatus(Status.DRAFT);
+        skipper.setStep(SkipperStep.STEP_0);
+        skipper.setUser(user);
+        return skipper;
     }
 
     public static SkipperListingDto toListingDto(Skipper ent, MediaUrls mediaUrls) {
@@ -138,15 +138,15 @@ public class TransformSkipper {
     }
 
     public static Skipper copyFromDto(SkipperListingDto dto, Skipper ent, CompanyDetails company) {
-        var crew = ent.copy();
+        var skipper = ent.copy();
         // Only allow step change if the new step is after to the current one
-        if (dto.getStep() != null && dto.getStep().getOrder() > ent.getStep().getOrder()) crew.setStep(dto.getStep());
-        if (StringUtils.hasText(dto.getBio())) crew.setBio(dto.getBio());
-        if (dto.getBirthday() != null) crew.setBirthday(dto.getBirthday());
-        if (dto.getPhone() != null) crew.setPhone(TransformPhone.update(dto.getPhone(), ent.getPhone()));
-        if (!ListUtils.isEmpty(dto.getLicenceTypes())) crew.setLicenceTypes(new HashSet<>(dto.getLicenceTypes()));
-        if (!ListUtils.isEmpty(dto.getTypes())) crew.setTypes(new HashSet<>(dto.getTypes()));
-        if (!ListUtils.isEmpty(dto.getLanguages())) crew.setLanguages(new HashSet<>(dto.getLanguages()));
+        if (dto.getStep() != null && dto.getStep().getOrder() > ent.getStep().getOrder()) skipper.setStep(dto.getStep());
+        if (StringUtils.hasText(dto.getBio())) skipper.setBio(dto.getBio());
+        if (dto.getBirthday() != null) skipper.setBirthday(dto.getBirthday());
+        if (dto.getPhone() != null) skipper.setPhone(TransformPhone.update(dto.getPhone(), ent.getPhone()));
+        if (!ListUtils.isEmpty(dto.getLicenceTypes())) skipper.setLicenceTypes(new HashSet<>(dto.getLicenceTypes()));
+        if (!ListUtils.isEmpty(dto.getTypes())) skipper.setTypes(new HashSet<>(dto.getTypes()));
+        if (!ListUtils.isEmpty(dto.getLanguages())) skipper.setLanguages(new HashSet<>(dto.getLanguages()));
 
         // Only deletes here: SkippersListingRest.addQualification adds qualifications
         if ( !ListUtils.isEmpty(dto.getQualifications()) ) {
@@ -155,19 +155,19 @@ public class TransformSkipper {
                 .map(SkipperQualificationDto::getId)
                 .toList();
 
-            crew.setQualifications(
-                crew.getQualifications()
+            skipper.setQualifications(
+                skipper.getQualifications()
                     .stream()
                     .filter(assoc -> qualificationIds.contains(assoc.getId()))
                     .collect(Collectors.toSet())
             );
         }
         else {
-            crew.setQualifications(Collections.emptySet());
+            skipper.setQualifications(Collections.emptySet());
         }
 
         if ( !ListUtils.isEmpty(dto.getRegions()) ) {
-            crew.setRegions(
+            skipper.setRegions(
                 dto.getRegions()
                     .stream()
                     .map(TransformLocation::fromDto)
@@ -176,7 +176,7 @@ public class TransformSkipper {
         }
 
         if ( !ListUtils.isEmpty(dto.getAreaGroups()) ) {
-            crew.setAreaGroups(
+            skipper.setAreaGroups(
                 dto.getAreaGroups()
                     .stream()
                     .map(ag -> TransformAreaGroup.fromDto(ag, true))
@@ -185,7 +185,7 @@ public class TransformSkipper {
         }
 
         if ( !ListUtils.isEmpty(dto.getTags()) ) {
-            crew.setTags(
+            skipper.setTags(
                 dto.getTags()
                     .stream()
                     .map(TransformTag::fromDto)
@@ -193,8 +193,8 @@ public class TransformSkipper {
             );
         }
 
-        crew.setCompany(company);
+        skipper.setCompany(company);
 
-        return crew;
+        return skipper;
     }
 }

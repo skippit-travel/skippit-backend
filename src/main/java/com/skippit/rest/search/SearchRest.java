@@ -15,11 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping(value = "/api/search")
 public class SearchRest {
-    private final SkipperService crewService;
+    private final SkipperService skipperService;
     private final YachtService yachtService;
 
-    public SearchRest(SkipperService crewService, YachtService yachtService) {
-        this.crewService = crewService;
+    public SearchRest(SkipperService skipperService, YachtService yachtService) {
+        this.skipperService = skipperService;
         this.yachtService = yachtService;
     }
 
@@ -29,7 +29,7 @@ public class SearchRest {
             PageFilters pageFilters,
             @RequestParam(defaultValue = "insertedAt:ASC") String[] sort
     ) {
-        return crewService.search(searchFilters, pageFilters, sort);
+        return skipperService.search(searchFilters, pageFilters, sort);
     }
 
     @GetMapping("/yachts")

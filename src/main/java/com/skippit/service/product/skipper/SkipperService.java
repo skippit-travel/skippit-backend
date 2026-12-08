@@ -59,9 +59,9 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
         this.skippitSettingsService = skippitSettingsService;
     }
 
-    public Map<Long, Integer> getCompletedBookingCountsForCrews(List<Long> crewIds) {
+    public Map<Long, Integer> getCompletedBookingCountsForSkippers(List<Long> skipperIds) {
         return bookingRepository
-            .getCompletedBookingCountsForProducts(crewIds, LocalDate.now(ZoneOffset.UTC))
+            .getCompletedBookingCountsForProducts(skipperIds, LocalDate.now(ZoneOffset.UTC))
             .stream().collect(Collectors.toMap(
                     row -> ((Number) row[0]).longValue(),
                     row -> ((Number) row[1]).intValue()
@@ -76,25 +76,25 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
         return repo.countByUserIdAndStatusNot(userId, Status.DELETED);
     }
 
-    public Optional<Skipper> findByUserAndCrew(Long userId, Long crewId) {
-        return repo.findByIdAndUserIdAndStatusNot(crewId, userId, Status.DELETED);
+    public Optional<Skipper> findByUserAndSkipper(Long userId, Long skipperId) {
+        return repo.findByIdAndUserIdAndStatusNot(skipperId, userId, Status.DELETED);
     }
 
-    public boolean isOwner(AuthUser user, Long crewId) {
+    public boolean isOwner(AuthUser user, Long skipperId) {
         if ( user == null ) {
             return false;
         }
-        return repo.findByIdAndUserIdAndStatusNot(crewId, user.getId(), Status.DELETED)
+        return repo.findByIdAndUserIdAndStatusNot(skipperId, user.getId(), Status.DELETED)
                 .isPresent();
     }
 
     @Transactional(readOnly = true)
-    public Optional<SkipperProfileResponse> findProfileVisibleTo(AuthUser user, Long crewId) {
-        return findById(crewId)
-                .filter(crew -> crew.anyStatus(Status.ACTIVE)
-                        || (crew.anyStatus(Status.PENDING, Status.DRAFT, Status.HIDDEN) && isOwner(user, crewId)))
-                .map(crew -> SkipperProfileResponse.from(
-                        crew, getCompletedBookingCountsForCrews(List.of(crew.getId())).get(crew.getId()), mediaUrls));
+    public Optional<SkipperProfileResponse> findProfileVisibleTo(AuthUser user, Long skipperId) {
+        return findById(skipperId)
+                .filter(skipper -> skipper.anyStatus(Status.ACTIVE)
+                        || (skipper.anyStatus(Status.PENDING, Status.DRAFT, Status.HIDDEN) && isOwner(user, skipperId)))
+                .map(skipper -> SkipperProfileResponse.from(
+                        skipper, getCompletedBookingCountsForSkippers(List.of(skipper.getId())).get(skipper.getId()), mediaUrls));
     }
 
     @Transactional(readOnly = true)
@@ -106,14 +106,14 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
     }
 
     @Transactional(readOnly = true)
-    public Optional<SkipperListingDto> findAdminListing(Long crewId) {
-        return findById(crewId).map(crew -> TransformSkipper.toAdminListingDto(crew, mediaUrls));
+    public Optional<SkipperListingDto> findAdminListing(Long skipperId) {
+        return findById(skipperId).map(skipper -> TransformSkipper.toAdminListingDto(skipper, mediaUrls));
     }
 
-    public Optional<SkipperListingSummaryResponse> changeStatus(Long crewId, Status status) {
-        return findById(crewId).map(crew -> {
-            crew.setStatus(status);
-            return SkipperListingSummaryResponse.from(crew);
+    public Optional<SkipperListingSummaryResponse> changeStatus(Long skipperId, Status status) {
+        return findById(skipperId).map(skipper -> {
+            skipper.setStatus(status);
+            return SkipperListingSummaryResponse.from(skipper);
         });
     }
 
@@ -121,7 +121,7 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
         return repo.markDeletedByUserId(userId);
     }
 
-    public int deleteCrew(Long skipperId, Long userId) {
+    public int deleteSkipper(Long skipperId, Long userId) {
         return repo.markDeletedByIdAndUserId(skipperId, userId);
     }
 
@@ -135,36 +135,36 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
                 ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
                 : Collections.singletonList(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS));
 
-        QSkipper crew = QSkipper.skipper;
+        QSkipper skipper = QSkipper.skipper;
         BooleanBuilder predicate = new BooleanBuilder();
-        predicate.and(crew.status.eq(Status.ACTIVE));
+        predicate.and(skipper.status.eq(Status.ACTIVE));
 
         if (!ListUtils.isEmpty(searchFilters.getTypes())) {
-            predicate.and(crew.types.any().in(searchFilters.getTypes()));
+            predicate.and(skipper.types.any().in(searchFilters.getTypes()));
         }
         if (!ListUtils.isEmpty(searchFilters.getLicenceTypes())) {
-            predicate.and(crew.licenceTypes.any().in(searchFilters.getLicenceTypes()));
+            predicate.and(skipper.licenceTypes.any().in(searchFilters.getLicenceTypes()));
         }
         if (!ListUtils.isEmpty(searchFilters.getLanguages())) {
-            predicate.and(crew.languages.any().code.in(searchFilters.getLanguages()));
+            predicate.and(skipper.languages.any().code.in(searchFilters.getLanguages()));
         }
         if (!ListUtils.isEmpty(searchFilters.getLocations())) {
             BooleanBuilder regionFilters = new BooleanBuilder()
-                .or(crew.regions.any().code.in(searchFilters.getLocations()))
-                .or(crew.regions.any().locations.any().code.in(searchFilters.getLocations()));
+                .or(skipper.regions.any().code.in(searchFilters.getLocations()))
+                .or(skipper.regions.any().locations.any().code.in(searchFilters.getLocations()));
             predicate.and(regionFilters);
         }
         if (!days.isEmpty()) {
-            predicate.and(AvailabilityPredicates.validateMinMaxDays(crew.availability, days.size()));
-            predicate.and(SearchProductPredicates.isAvailableForDates(crew._super, days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
-            predicate.and(BookingPredicates.hasNotBookingForDates(crew._super, days));
+            predicate.and(AvailabilityPredicates.validateMinMaxDays(skipper.availability, days.size()));
+            predicate.and(SearchProductPredicates.isAvailableForDates(skipper._super, days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
+            predicate.and(BookingPredicates.hasNotBookingForDates(skipper._super, days));
         }
 
         Page<Skipper> page = SearchProductPredicates.fetchPage(
-                entityManager, crew, predicate, SearchProductPredicates.orderBy(crew._super, sortArray, days), pageable);
+                entityManager, skipper, predicate, SearchProductPredicates.orderBy(skipper._super, sortArray, days), pageable);
 
-        List<Long> crewIds = page.getContent().stream().map(Skipper::getId).toList();
-        Map<Long, Integer> completedBookings = getCompletedBookingCountsForCrews(crewIds);
+        List<Long> skipperIds = page.getContent().stream().map(Skipper::getId).toList();
+        Map<Long, Integer> completedBookings = getCompletedBookingCountsForSkippers(skipperIds);
 
         SkippitSettings settings = skippitSettingsService.settings();
         return page.map(product -> SkipperSearchResultResponse.from(product, days, settings, completedBookings.get(product.getId()), mediaUrls));

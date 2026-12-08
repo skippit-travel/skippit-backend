@@ -26,16 +26,16 @@ import java.io.IOException;
 public class UploadFacade {
     private static final Logger log = LoggerFactory.getLogger(UploadFacade.class);
     private final SkippitFileService skippitFileService;
-    private final SkipperService crewService;
+    private final SkipperService skipperService;
     private final UserService userService;
     private final MediaProcessor processor;
     private final S3ObjectStorage storage;
     private final TransactionTemplate transaction;
 
-    public UploadFacade(SkippitFileService skippitFileService, SkipperService crewService, UserService userService,
+    public UploadFacade(SkippitFileService skippitFileService, SkipperService skipperService, UserService userService,
                         MediaProcessor processor, S3ObjectStorage storage, TransactionTemplate transaction) {
         this.skippitFileService = skippitFileService;
-        this.crewService = crewService;
+        this.skipperService = skipperService;
         this.userService = userService;
         this.processor = processor;
         this.storage = storage;
@@ -74,10 +74,10 @@ public class UploadFacade {
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
                 file.setUserDetails(user.getUserDetails());
             }
-            case CV, QUALIFICATION, GALLERY -> file.setProduct(crewService.findById(owner).orElse(null));
+            case CV, QUALIFICATION, GALLERY -> file.setProduct(skipperService.findById(owner).orElse(null));
             case IDENTITY_CARD -> {
                 file.setStatus(Status.HIDDEN);
-                file.setProduct(crewService.findById(owner).orElse(null));
+                file.setProduct(skipperService.findById(owner).orElse(null));
             }
             case COMPANY_LOGO -> {
             }

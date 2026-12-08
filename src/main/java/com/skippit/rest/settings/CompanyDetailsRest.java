@@ -86,14 +86,14 @@ public class CompanyDetailsRest {
     public CompanyDetailsResponse uploadLogo(
             @CurrentUser AuthUser user,
             @RequestParam MultipartFile file,
-            @RequestParam(required = false) Long crewId,
+            @RequestParam(value = "crewId", required = false) Long skipperId,
             @RequestParam(required = false) String meta
     ) throws IOException {
-        if (crewId != null && !skippersListingFacade.isOwner(user, crewId)) {
+        if (skipperId != null && !skippersListingFacade.isOwner(user, skipperId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         CompanyDetails company = companyDetailsFacade.createCompanyAndUploadLogo(user.getId(), file, meta);
-        if (crewId != null) skippersListingFacade.addCompany(crewId, company);
+        if (skipperId != null) skippersListingFacade.addCompany(skipperId, company);
         return CompanyDetailsResponse.from(company, mediaUrls);
     }
 

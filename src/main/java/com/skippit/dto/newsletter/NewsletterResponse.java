@@ -24,7 +24,7 @@ public record NewsletterResponse(
                 newsletter.getType(),
                 newsletter.getEmail(),
                 newsletter.getUnsubscribeToken(),
-                newsletter.getCrewTypes()
+                newsletter.getSkipperTypes()
         );
     }
 }

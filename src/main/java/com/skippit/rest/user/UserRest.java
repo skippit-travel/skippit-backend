@@ -16,11 +16,11 @@ import java.util.List;
 @RequestMapping(value = "/api/users")
 public class UserRest {
     private final UserService userService;
-    private final SkipperService crewService;
+    private final SkipperService skipperService;
 
-    public UserRest(UserService userService, SkipperService crewService) {
+    public UserRest(UserService userService, SkipperService skipperService) {
         this.userService = userService;
-        this.crewService = crewService;
+        this.skipperService = skipperService;
     }
 
     @GetMapping
@@ -30,7 +30,7 @@ public class UserRest {
 
     @DeleteMapping
     public void delete(@CurrentUser AuthUser user) {
-        crewService.deleteAllForUser(user.getId());
+        skipperService.deleteAllForUser(user.getId());
         userService.softDelete(user.getId());
     }
 }

@@ -28,22 +28,22 @@ public class ReviewRest {
     }
 
     @GetMapping
-    public List<ReviewResponse> get(@RequestParam("crew") Long crew) {
-        return reviewService.getReviewsByCrew(crew);
+    public List<ReviewResponse> get(@RequestParam("crew") Long skipperId) {
+        return reviewService.getReviewsBySkipper(skipperId);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Long post(@CurrentUser AuthUser authUser, @RequestBody @Validated ReviewDto dto) {
         if ( dto.getCrew() == null || dto.getCrew().id() == null ) {
-            logger.info("Crew id not provided");
+            logger.info("Skipper id not provided");
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
         User user = TransformUser.authToUser(authUser);
         return reviewService.createReview(user, dto)
                 .orElseThrow(() -> {
-                    logger.info("Could not find crew with id: {}", dto.getCrew().id());
+                    logger.info("Could not find skipper with id: {}", dto.getCrew().id());
                     return new ResponseStatusException(HttpStatus.NOT_FOUND);
                 });
     }

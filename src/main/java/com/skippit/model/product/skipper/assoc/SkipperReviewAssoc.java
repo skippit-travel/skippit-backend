@@ -23,9 +23,9 @@ public class SkipperReviewAssoc {
 
     @NonNull
     @ManyToOne
-    @MapsId("crewFk")
+    @MapsId("skipperFk")
     @JoinColumn(name = "crew_fk")
-    private Skipper crew;
+    private Skipper skipper;
 
     @NonNull
     @ManyToOne
@@ -39,7 +39,7 @@ public class SkipperReviewAssoc {
     @AllArgsConstructor
     public static class ID implements Serializable {
         @Column(name = "crew_fk")
-        private Long crewFk;
+        private Long skipperFk;
 
         @Column(name = "review_fk")
         private Long reviewFk;

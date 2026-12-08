@@ -9,15 +9,15 @@ import org.springframework.stereotype.Service;
 @Service
 public class IdTokenProvider {
     private final UserRepository userRepository;
-    private final SkipperRepository crewRepository;
+    private final SkipperRepository skipperRepository;
 
-    public IdTokenProvider(UserRepository userRepository, SkipperRepository crewRepository) {
+    public IdTokenProvider(UserRepository userRepository, SkipperRepository skipperRepository) {
         this.userRepository = userRepository;
-        this.crewRepository = crewRepository;
+        this.skipperRepository = skipperRepository;
     }
 
     public IdToken createToken(Long userId) {
-        boolean hasListings = crewRepository.countByUserId(userId) > 0;
+        boolean hasListings = skipperRepository.countByUserId(userId) > 0;
         return userRepository.findById(userId)
                 .map(TransformIdToken::toIdToken)
                 .map(idToken -> {

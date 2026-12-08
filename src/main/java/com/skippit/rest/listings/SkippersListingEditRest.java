@@ -28,7 +28,7 @@ public class SkippersListingEditRest {
             @PathVariable Long id,
             @RequestBody @Valid SkipperBioEditDto dto
     ) {
-        logger.info("Edit crew bio, user id: {}", authUser.getId());
+        logger.info("Edit skipper bio, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editBio(id, authUser.getId(), dto.bio());
         if (!didSave) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -41,7 +41,7 @@ public class SkippersListingEditRest {
             @PathVariable Long id,
             @RequestBody @Valid SkipperLanguagesEditDto dto
     ) {
-        logger.info("Edit crew languages, user id: {}", authUser.getId());
+        logger.info("Edit skipper languages, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editLanguages(id, authUser.getId(), dto.languages());
         if (!didSave) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -54,7 +54,7 @@ public class SkippersListingEditRest {
             @PathVariable Long id,
             @RequestBody @Valid SkipperRegionsEditDto dto
     ) {
-        logger.info("Edit crew working areas, user id: {}", authUser.getId());
+        logger.info("Edit skipper working areas, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editRegions(id, authUser.getId(), dto.regions());
         if (!didSave) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -67,7 +67,7 @@ public class SkippersListingEditRest {
             @PathVariable Long id,
             @RequestBody @Valid SkipperTagsEditDto dto
     ) {
-        logger.info("Edit crew tags, user id: {}", authUser.getId());
+        logger.info("Edit skipper tags, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editTags(id, authUser.getId(), dto.tags());
         if (!didSave) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -80,7 +80,7 @@ public class SkippersListingEditRest {
             @PathVariable Long id,
             @RequestBody @Valid SkipperPhoneEditDto dto
     ) {
-        logger.info("Edit crew phone, user id: {}", authUser.getId());
+        logger.info("Edit skipper phone, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editPhone(id, authUser.getId(), dto.phone());
         if (!didSave) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -93,7 +93,7 @@ public class SkippersListingEditRest {
             @PathVariable Long id,
             @RequestBody @Valid SkipperBirthEditDto dto
     ) {
-        logger.info("Edit crew birthdate, user id: {}", authUser.getId());
+        logger.info("Edit skipper birthdate, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editBirth(id, authUser.getId(), dto.birthday());
         if (!didSave) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);

@@ -20,14 +20,14 @@ public record SkipperTeaserResponse(
         String name,
         List<SkipperType> types
 ) implements ProductTeaserResponse {
-    public static SkipperTeaserResponse from(Skipper crew, MediaUrls mediaUrls) {
+    public static SkipperTeaserResponse from(Skipper skipper, MediaUrls mediaUrls) {
         return new SkipperTeaserResponse(
-                crew.getId(),
-                crew.getInsertedAt(),
-                crew.getDiscriminator(),
-                UserIdPhotoResponse.from(crew.getUser(), mediaUrls),
-                crew.getUser() != null ? crew.getUser().getName() : null,
-                List.copyOf(crew.getTypes())
+                skipper.getId(),
+                skipper.getInsertedAt(),
+                skipper.getDiscriminator(),
+                UserIdPhotoResponse.from(skipper.getUser(), mediaUrls),
+                skipper.getUser() != null ? skipper.getUser().getName() : null,
+                List.copyOf(skipper.getTypes())
         );
     }
 }

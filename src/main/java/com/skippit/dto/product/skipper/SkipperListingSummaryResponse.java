@@ -21,18 +21,18 @@ public record SkipperListingSummaryResponse(
         PhoneResponse phone,
         LocalDate birthday
 ) {
-    public static SkipperListingSummaryResponse from(Skipper crew) {
-        var user = crew.getUser();
+    public static SkipperListingSummaryResponse from(Skipper skipper) {
+        var user = skipper.getUser();
         return new SkipperListingSummaryResponse(
-                crew.getId(),
-                crew.getStatus(),
-                crew.getStep(),
-                List.copyOf(crew.getTypes()),
+                skipper.getId(),
+                skipper.getStatus(),
+                skipper.getStep(),
+                List.copyOf(skipper.getTypes()),
                 user != null ? user.getCredentials().getEmail() : null,
                 user != null ? user.getName() : null,
-                crew.getBio(),
-                PhoneResponse.from(crew.getPhone()),
-                crew.getBirthday()
+                skipper.getBio(),
+                PhoneResponse.from(skipper.getPhone()),
+                skipper.getBirthday()
         );
     }
 }

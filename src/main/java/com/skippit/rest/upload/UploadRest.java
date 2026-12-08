@@ -26,12 +26,12 @@ public class UploadRest {
     private final MediaUrls mediaUrls;
 
     private final UploadFacade uploadFacade;
-    private final SkipperService crewService;
+    private final SkipperService skipperService;
     private final JsonMapper jsonMapper;
 
-    public UploadRest(UploadFacade uploadFacade, SkipperService crewService, MediaUrls mediaUrls, JsonMapper jsonMapper) {
+    public UploadRest(UploadFacade uploadFacade, SkipperService skipperService, MediaUrls mediaUrls, JsonMapper jsonMapper) {
         this.mediaUrls = mediaUrls;
-        this.crewService = crewService;
+        this.skipperService = skipperService;
         this.uploadFacade = uploadFacade;
         this.jsonMapper = jsonMapper;
     }
@@ -80,7 +80,7 @@ public class UploadRest {
         return switch (uploadType) {
             case USER -> owner.equals(user.getId());
             case COMPANY_LOGO -> true;
-            case CV, GALLERY, QUALIFICATION, IDENTITY_CARD -> crewService.isOwner(user, owner);
+            case CV, GALLERY, QUALIFICATION, IDENTITY_CARD -> skipperService.isOwner(user, owner);
         };
     }
 }

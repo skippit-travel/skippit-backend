@@ -26,25 +26,25 @@ public class AdminListingsSkippersRest {
 
     private final Logger logger = LoggerFactory.getLogger(AdminListingsSkippersRest.class);
 
-    private final SkipperService crewService;
+    private final SkipperService skipperService;
     private final SkippitFileService fileService;
 
-    public AdminListingsSkippersRest(SkipperService crewService, SkippitFileService fileService, MediaUrls mediaUrls) {
+    public AdminListingsSkippersRest(SkipperService skipperService, SkippitFileService fileService, MediaUrls mediaUrls) {
         this.mediaUrls = mediaUrls;
-        this.crewService = crewService;
+        this.skipperService = skipperService;
         this.fileService = fileService;
     }
 
     @GetMapping
     public List<SkipperListingSummaryResponse> get() {
-        logger.info("Admin: Fetching all crew");
+        logger.info("Admin: Fetching all skippers");
 
-        return crewService.findAllSummaries();
+        return skipperService.findAllSummaries();
     }
 
     @GetMapping("/{skipperId}")
     public SkipperListingDto get(@PathVariable Long skipperId) {
-        SkipperListingDto dto = crewService.findAdminListing(skipperId)
+        SkipperListingDto dto = skipperService.findAdminListing(skipperId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         List<SkippitFile> idPhotos = fileService.findIdPhotos(skipperId);
 
@@ -62,7 +62,7 @@ public class AdminListingsSkippersRest {
 
     @PutMapping
     public SkipperListingSummaryResponse status(@RequestParam Long id, @RequestParam Status status) {
-        return crewService.changeStatus(id, status)
+        return skipperService.changeStatus(id, status)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 }

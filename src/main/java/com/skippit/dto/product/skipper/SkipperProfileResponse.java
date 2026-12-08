@@ -42,39 +42,39 @@ public record SkipperProfileResponse(
         Integer completedTrips,
         Boolean requireApproval
 ) {
-    public static SkipperProfileResponse from(Skipper crew, Integer completedTrips, MediaUrls mediaUrls) {
+    public static SkipperProfileResponse from(Skipper skipper, Integer completedTrips, MediaUrls mediaUrls) {
         return new SkipperProfileResponse(
-                crew.getId(),
-                crew.getStatus(),
-                crew.getInsertedAt(),
-                crew.getDiscriminator(),
-                UserPhotoResponse.from(crew.getUser(), mediaUrls),
-                crew.getUser() != null ? crew.getUser().getName() : null,
-                crew.getBio(),
-                List.copyOf(crew.getTypes()),
-                List.copyOf(crew.getLanguages()),
-                crew.getRegions().stream().map(region -> RegionResponse.from(region, Locale.ENGLISH)).toList(),
-                crew.getAreaGroups().stream().map(AreaGroupResponse::from).toList(),
-                List.copyOf(crew.getLicenceTypes()),
-                crew.getQualifications()
+                skipper.getId(),
+                skipper.getStatus(),
+                skipper.getInsertedAt(),
+                skipper.getDiscriminator(),
+                UserPhotoResponse.from(skipper.getUser(), mediaUrls),
+                skipper.getUser() != null ? skipper.getUser().getName() : null,
+                skipper.getBio(),
+                List.copyOf(skipper.getTypes()),
+                List.copyOf(skipper.getLanguages()),
+                skipper.getRegions().stream().map(region -> RegionResponse.from(region, Locale.ENGLISH)).toList(),
+                skipper.getAreaGroups().stream().map(AreaGroupResponse::from).toList(),
+                List.copyOf(skipper.getLicenceTypes()),
+                skipper.getQualifications()
                         .stream()
                         .map(qualification -> SkipperQualificationResponse.from(qualification, mediaUrls))
                         .sorted(Comparator.comparing(SkipperQualificationResponse::id))
                         .toList(),
-                crew.getTags().stream().map(TagResponse::from).toList(),
-                crew.getFiles()
+                skipper.getTags().stream().map(TagResponse::from).toList(),
+                skipper.getFiles()
                         .stream()
                         .filter(file -> UploadType.CV.equals(file.getUploadType()))
                         .findFirst()
                         .map(file -> FileResponse.from(file, mediaUrls))
                         .orElse(null),
-                crew.getFiles()
+                skipper.getFiles()
                         .stream()
                         .filter(file -> UploadType.GALLERY.equals(file.getUploadType()))
                         .map(file -> ImageResponse.from(file, mediaUrls))
                         .toList(),
                 completedTrips,
-                crew.getAvailability() != null ? crew.getAvailability().getRequireApproval() : null
+                skipper.getAvailability() != null ? skipper.getAvailability().getRequireApproval() : null
         );
     }
 }

@@ -29,7 +29,7 @@ public class SkipperQualificationAssoc implements Serializable {
 
     @ManyToOne
     @JoinColumn(name = "crew_fk")
-    private Skipper crew;
+    private Skipper skipper;
 
     @ManyToOne
     @JoinColumn(name = "qualification_fk")

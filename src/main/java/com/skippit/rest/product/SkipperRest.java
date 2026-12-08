@@ -16,22 +16,22 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping(value = "/api/product/crew")
 public class SkipperRest {
-    private final SkipperService crewService;
+    private final SkipperService skipperService;
 
-    public SkipperRest(SkipperService crewService) {
-        this.crewService = crewService;
+    public SkipperRest(SkipperService skipperService) {
+        this.skipperService = skipperService;
     }
 
     @GetMapping(value = "/{id}")
     public SkipperProfileResponse get(@CurrentUser AuthUser user, @PathVariable Long id) {
-        return crewService.findProfileVisibleTo(user, id)
+        return skipperService.findProfileVisibleTo(user, id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @GetMapping(value = "/{id}/me-info")
     public UserInfoDto getMeInfo(@CurrentUser AuthUser user, @PathVariable Long id) {
         return UserInfoDto.builder()
-                .isOwner(crewService.isOwner(user, id))
+                .isOwner(skipperService.isOwner(user, id))
                 .build();
     }
 }

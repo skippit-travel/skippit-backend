@@ -63,7 +63,7 @@ public class CompanyDetails extends BaseModel {
     private User user;
 
     @OneToMany(mappedBy = "company")
-    private List<Skipper> crews;
+    private List<Skipper> skippers;
 
     public String getName() {
         if (!StringUtils.isEmpty(registeredName)) return registeredName;

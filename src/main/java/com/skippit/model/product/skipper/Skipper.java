@@ -60,7 +60,7 @@ public class Skipper extends Product {
     @Builder.Default
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
-    @OneToMany(mappedBy = "crew", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "skipper", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<SkipperQualificationAssoc> qualifications = new HashSet<>();
 
     @Builder.Default

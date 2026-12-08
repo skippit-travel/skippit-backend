@@ -29,7 +29,7 @@ public record SkipperSearchResultResponse(
         OfferResponse offer
 ) {
     public static SkipperSearchResultResponse from(
-            Skipper crew,
+            Skipper skipper,
             List<LocalDate> days,
             SkippitSettings settings,
             Integer completedTrips,
@@ -37,19 +37,19 @@ public record SkipperSearchResultResponse(
     ) {
         Offer offer = null;
         if (!ListUtils.isEmpty(days)) {
-            var dates = Optional.ofNullable(crew.getAvailability())
+            var dates = Optional.ofNullable(skipper.getAvailability())
                     .map(Availability::getDates)
                     .orElse(null);
             offer = Offer.forDates(days, dates, settings);
         }
 
         return new SkipperSearchResultResponse(
-                crew.getId(),
-                crew.getInsertedAt(),
-                crew.getDiscriminator(),
-                UserPhotoResponse.from(crew.getUser(), mediaUrls),
-                crew.getUser() != null ? crew.getUser().getName() : null,
-                List.copyOf(crew.getTypes()),
+                skipper.getId(),
+                skipper.getInsertedAt(),
+                skipper.getDiscriminator(),
+                UserPhotoResponse.from(skipper.getUser(), mediaUrls),
+                skipper.getUser() != null ? skipper.getUser().getName() : null,
+                List.copyOf(skipper.getTypes()),
                 completedTrips,
                 OfferResponse.from(offer)
         );
