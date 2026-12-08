@@ -1,5 +1,6 @@
 package com.skippit.nausys.service;
 
+import com.skippit.dto.location.AdminNausysLocationDto;
 import com.skippit.nausys.model.NssLocation;
 import com.skippit.nausys.repository.NssLocationRepository;
 import org.springframework.stereotype.Service;
@@ -17,8 +18,12 @@ public class NssLocationService {
         this.nssLocationRepository = nssLocationRepository;
     }
 
-    public List<NssLocation> getAll() {
-        return nssLocationRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<AdminNausysLocationDto> findAllForAdmin() {
+        return nssLocationRepository.findAll()
+                .stream()
+                .map(location -> new AdminNausysLocationDto(location.getNausysId(), location.getName().getTextEN()))
+                .toList();
     }
 
     public List<NssLocation> saveLocations(List<NssLocation> locations) {
