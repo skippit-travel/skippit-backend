@@ -9,10 +9,7 @@ import java.time.format.DateTimeFormatter;
 
 class CustomDateDeserializer extends StdDeserializer<LocalDate> {
     public CustomDateDeserializer() {
-        this(null);
-    }
-    public CustomDateDeserializer(Class<LocalDate> t) {
-        super(t);
+        super(LocalDate.class);
     }
     @Override
     public LocalDate deserialize(JsonParser parser, DeserializationContext context) {
