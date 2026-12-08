@@ -45,6 +45,18 @@ spring:
     multipart:
       max-file-size: 10240KB
       max-request-size: 10240KB
+  jackson:
+    mapper:
+      sort-properties-alphabetically: false
+    datatype:
+      enum:
+        read-enums-using-to-string: false
+        write-enums-using-to-string: false
+    deserialization:
+      fail-on-null-for-primitives: false
+    json:
+      write:
+        combine-unicode-surrogates-in-utf8: false
   main:
     allow-bean-definition-overriding: true # we need this to override the spring's token endpoints
 
