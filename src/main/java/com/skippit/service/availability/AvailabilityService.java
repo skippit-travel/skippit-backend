@@ -3,9 +3,12 @@ package com.skippit.service.availability;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.model.product.BookingManagerSource;
+import com.skippit.model.product.crew.Crew;
 import com.skippit.repository.availability.AvailabilityDateRepository;
 import com.skippit.repository.availability.AvailabilityRepository;
 import com.skippit.service.AbstractService;
+import com.skippit.transform.TransformAvailability;
+import com.skippit.transform.TransformAvailabilityDate;
 import com.skippit.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jpa.domain.Specification;
@@ -73,5 +76,12 @@ public class AvailabilityService extends AbstractService<Availability, Availabil
 
     public void deleteDatesBySource(BookingManagerSource source) {
         availabilityDateRepository.deleteAllByAvailabilityProductExternalSourceSource(source);
+    }
+
+    public List<AvailabilityDate> replaceDates(Crew crew, LocalDate startDate, LocalDate endDate, Integer amount, Integer discount) {
+        deleteDates(crew.getId(), startDate, endDate);
+        Availability availability = findByProductId(crew.getId())
+                .orElseGet(() -> save(TransformAvailability.get(crew)));
+        return saveDates(TransformAvailabilityDate.get(availability, startDate, endDate, amount, discount));
     }
 }

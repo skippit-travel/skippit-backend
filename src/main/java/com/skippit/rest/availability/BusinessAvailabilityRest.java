@@ -82,7 +82,7 @@ public class BusinessAvailabilityRest {
         }
 
         Availability availability = Optional.ofNullable(crew.getAvailability())
-                .orElse(availabilityService.save(TransformAvailability.get(crew)));
+                .orElseGet(() -> availabilityService.save(TransformAvailability.get(crew)));
 
         TransformAvailability.copyOptionsFromDto(availability, dto);
         availability = availabilityService.save(availability);
@@ -118,16 +118,7 @@ public class BusinessAvailabilityRest {
             return ResponseEntity.notFound().build();
         }
 
-        // Delete the dates from startDate to endDate for crew
-        availabilityService.deleteDates(crew.getId(), startDate, endDate);
-
-        // Get the availability data for crew
-        Availability availability = availabilityService.findByProductId(crew.getId())
-                .orElseGet(() -> availabilityService.save(TransformAvailability.get(crew)));
-
-        // Replace the deleted dates with the new ones
-        List<AvailabilityDate> dates = TransformAvailabilityDate.get(availability, startDate, endDate, amount, discount);
-        availabilityService.saveDates(dates);
+        List<AvailabilityDate> dates = availabilityService.replaceDates(crew, startDate, endDate, amount, discount);
 
         return ResponseEntity.ok(
             dates.stream()
