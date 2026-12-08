@@ -11,11 +11,6 @@ import lombok.experimental.SuperBuilder;
 
 import java.util.List;
 
-/**
- *
- * @author TnT
- *
- */
 @Data
 @SuperBuilder
 @NoArgsConstructor
@@ -23,7 +18,6 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class AvailabilityDto extends BaseModelDto {
-
 	private Integer minDays;
 	private Integer maxDays;
 	private Boolean requireApproval;

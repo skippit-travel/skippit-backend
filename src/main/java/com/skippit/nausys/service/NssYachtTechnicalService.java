@@ -10,11 +10,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-@Service(NssYachtTechnicalService.SPRING_KEY)
+@Service
 @Transactional(propagation=Propagation.REQUIRED)
 public class NssYachtTechnicalService {
-    public static final String SPRING_KEY = "com.skippit.nausys.service.NssYachtTechnicalService";
-
     private final NssSailTypeRepository nssSailTypeRepository;
     private final NssSteeringTypeRepository nssSteeringTypeRepository;
 

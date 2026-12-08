@@ -20,9 +20,6 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * @author TnT
- */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -32,7 +29,6 @@ import java.util.Set;
 @Table(name = "skp_crew")
 @DiscriminatorValue(ProductType.SKIPPER_DISCRIMINATOR)
 public class Crew extends Product {
-
     @Enumerated(EnumType.STRING)
     @Column(name = "step")
     private CrewStep step;
@@ -129,30 +125,14 @@ public class Crew extends Product {
 		return super.getUpdatedAt();
 	}
 
-    /**
-     * Find connected user's name
-     *
-     * @return User name
-     */
     public String getName() {
         return getUser().getName(false);
     }
 
-	/**
-	 * Find connected user's name
-	 *
-	 * @return User name
-	 */
 	public String getName(boolean getFullName) {
 		return getUser().getName(getFullName);
 	}
 
-    /**
-     * Creates a deep copy of the current Crew object by creating a new instance of CrewBuilder
-     * and setting all the properties of the current Crew object to the new instance.
-     *
-     * @return Crew
-     */
     public Crew copy() {
         return this.toBuilder().build();
     }

@@ -5,9 +5,6 @@ import lombok.*;
 
 import java.time.Instant;
 
-/**
- * @author TnT
- */
 @Getter
 @Setter
 @Builder
@@ -23,7 +20,6 @@ import java.time.Instant;
         @Index(columnList = "user_fk", name = "refresh_token_user_fk_idx")
     })
 public class RefreshToken {
-
     @Id
     @Column(nullable = false, updatable = false, unique = true, columnDefinition="TEXT")
     private String token;

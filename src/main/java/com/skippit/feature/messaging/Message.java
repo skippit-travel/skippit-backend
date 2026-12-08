@@ -26,7 +26,6 @@ import java.time.ZonedDateTime;
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 @EntityListeners(AuditingEntityListener.class)
 public class Message implements Serializable {
-
     @Id
     @Column
     @GeneratedValue(strategy = GenerationType.SEQUENCE)

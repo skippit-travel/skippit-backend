@@ -6,7 +6,6 @@ import com.skippit.service.email.EmailFacade;
 import com.skippit.service.user.RefreshTokenService;
 import com.skippit.service.user.UserService;
 import com.skippit.validation.groups.settings.PasswordForgotValidationGroup;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,9 +18,6 @@ import java.time.ZonedDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * @author TnT
- */
 @RestController
 @RequestMapping(value = "/authentication/forgot")
 public class ForgotPasswordRest {
@@ -32,14 +28,6 @@ public class ForgotPasswordRest {
 	private final PasswordEncoder passwordEncoder;
 	private final RefreshTokenService refreshTokenService;
 
-	/**
-	 * Constructor
-	 *
-	 * @param emailFacade EmailFacade
-	 * @param userService UserService
-	 * @param passwordEncoder PasswordEncoder
-	 */
-	@Autowired
 	public ForgotPasswordRest(
 			EmailFacade emailFacade,
 			UserService userService,
@@ -52,15 +40,8 @@ public class ForgotPasswordRest {
 		this.refreshTokenService = refreshTokenService;
 	}
 
-	/**
-	 * Forgot Password endpoint
-	 *
-	 * @param email Email for which to reset password
-	 * @return Forgot password response
-	 */
 	@PostMapping
 	public ResponseEntity<Object> forgotPassword(@RequestBody String email) {
-
 		userService.findByEmail(email).ifPresent(u -> {
 			u.setForgotPasswordToken(UUID.randomUUID().toString());
 			u.setForgotPasswordTokenExpiresAt(ZonedDateTime.now().plus(RESET_TOKEN_LIFETIME));
@@ -75,11 +56,6 @@ public class ForgotPasswordRest {
 		return ResponseEntity.ok("");
 	}
 
-	/**
-	 *
-	 * @param dto New password dto
-	 * @return The forgot password change response
-	 */
 	@PutMapping
 	public ResponseEntity<Object> forgotPasswordChange(
 			@RequestBody

@@ -7,18 +7,8 @@ import com.skippit.transform.booking.TransformBooking;
 import com.skippit.transform.TransformUser;
 
 public class TransformConversation {
-
-    /**
-     * Private constructor to hide the implicit public one
-     */
     private TransformConversation() {}
 
-    /**
-     * Converts a Conversation object to a ConversationDto object with only the id field populated.
-     *
-     * @param conversation Conversation
-     * @return ConversationDto
-     */
     public static ConversationDto toDtoId(Conversation conversation) {
         if (conversation == null) return null;
         return ConversationDto.builder()
@@ -26,12 +16,6 @@ public class TransformConversation {
                 .build();
     }
 
-    /**
-     * Converts a Conversation object to a ConversationDto object.
-     *
-     * @param conversation Conversation
-     * @return ConversationDto
-     */
     public static ConversationDto toDto(Conversation conversation, MediaUrls mediaUrls) {
         if (conversation == null) return null;
         return ConversationDto.builder()

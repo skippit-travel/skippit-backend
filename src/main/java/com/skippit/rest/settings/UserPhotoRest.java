@@ -8,29 +8,18 @@ import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.user.UserService;
 import com.skippit.transform.TransformFile;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * @author TnT
- */
 @RestController
 @RequestMapping(value = "/api/settings/image")
 public class UserPhotoRest {
     private final MediaUrls mediaUrls;
 
-
 	private final UserService userService;
 
-	/**
-	 * Constructor
-	 *
-	 * @param userService UserService
-	 */
-	@Autowired
 	public UserPhotoRest(UserService userService, MediaUrls mediaUrls) {
         this.mediaUrls = mediaUrls;
 		this.userService = userService;

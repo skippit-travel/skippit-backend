@@ -5,7 +5,6 @@ import com.skippit.security.utils.CurrentUser;
 import com.skippit.dto.payments.PayoutOptionDto;
 import com.skippit.service.settings.PayoutOptionService;
 import com.skippit.transform.settings.TransformPayoutOption;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -14,18 +13,11 @@ import org.springframework.web.bind.annotation.*;
 import java.io.Serializable;
 import java.util.List;
 
-/**
- *
- * @author TnT
- *
- */
 @RestController
 @RequestMapping(value = "/api/settings/payouts")
 public class PayoutOptionRest {
-
 	public final PayoutOptionService payoutOptionService;
 
-	@Autowired
 	public PayoutOptionRest(PayoutOptionService payoutOptionService) {
 		this.payoutOptionService = payoutOptionService;
 	}

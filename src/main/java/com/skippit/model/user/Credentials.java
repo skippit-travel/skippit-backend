@@ -8,13 +8,9 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * @author TnT
- */
 @Data
 @Embeddable
 public class Credentials implements Serializable {
-
 	@Column(name = "email")
 	private String email;
 

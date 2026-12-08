@@ -21,16 +21,9 @@ import java.util.List;
 @AllArgsConstructor
 @Entity
 @Table(name = "nss_equipment_category", indexes = {
-//        @Index(columnList = "id", name = "equipment_category_id_idx"),
         @Index(columnList = "nausys_id", name = "equipment_category_nausysId_idx")
 })
 public class NssEquipmentCategory extends BaseModel {
-
-//    @Id
-//    @Column
-//    @GeneratedValue(strategy = GenerationType.SEQUENCE)
-//    protected Long id;
-
     @Id
     @Column(name = "nausys_id")
     private Long nausysId;
@@ -41,7 +34,6 @@ public class NssEquipmentCategory extends BaseModel {
     private Translation name;
 
     @OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "equipmentCategory")
-//    @Where(clause = "status = 'ACTIVE'")
     private List<NssEquipment> equipment;
 
     @Override

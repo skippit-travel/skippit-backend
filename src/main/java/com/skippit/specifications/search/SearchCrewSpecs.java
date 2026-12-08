@@ -14,16 +14,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 
-/**
- *
- * @author TnT
- *
- */
 public class SearchCrewSpecs {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
 	private SearchCrewSpecs() {}
 
     public static Specification<Crew> id(Long id) {
@@ -79,7 +70,6 @@ public class SearchCrewSpecs {
             query.distinct(true);
             Join<Crew, Region> regionsJoin = root.join("regions", JoinType.LEFT);
             Join<Region, Location> locationsJoin = regionsJoin.join("locations", JoinType.LEFT);
-//            return locationsJoin.<String>get("code").in(locations);
             return criteriaBuilder.or(
                 regionsJoin.<String>get("code").in(locations),
                 locationsJoin.<String>get("code").in(locations)

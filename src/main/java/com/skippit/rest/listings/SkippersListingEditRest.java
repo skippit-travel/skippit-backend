@@ -13,9 +13,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.io.Serializable;
 
-/**
- * @author TnT
- */
 @RestController
 @RequestMapping(value = "/api/business/listings/skippers/{id}")
 public class SkippersListingEditRest {
@@ -23,11 +20,6 @@ public class SkippersListingEditRest {
 
 	private final SkippersListingFacade skippersListingFacade;
 
-	/**
-	 * Constructor
-	 *
-	 * @param skippersListingFacade CrewListingFacade
-	 */
 	public SkippersListingEditRest(SkippersListingFacade skippersListingFacade) {
 		this.skippersListingFacade = skippersListingFacade;
 	}
@@ -67,7 +59,6 @@ public class SkippersListingEditRest {
 			@RequestBody @Validated(CrewEditRegionsValidation.class) CrewListingDto dto
 	) {
 		logger.info("Edit crew working areas, user id: {}", authUser.getId());
-//        boolean didSave = skippersListingFacade.editAreas(id, authUser.getId(), dto.getAreaGroups());
         boolean didSave = skippersListingFacade.editRegions(id, authUser.getId(), dto.getRegions());
         if (!didSave) {
             return ResponseEntity.badRequest().build();

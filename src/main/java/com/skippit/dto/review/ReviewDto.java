@@ -11,11 +11,6 @@ import lombok.Data;
 import java.io.Serial;
 import java.io.Serializable;
 
-/**
- *
- * @author TnT
- *
- */
 @Data
 public class ReviewDto implements Serializable {
 	@Serial

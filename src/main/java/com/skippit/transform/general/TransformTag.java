@@ -5,14 +5,7 @@ import com.skippit.model.base.Status;
 import com.skippit.model.general.Tag;
 import org.springframework.util.StringUtils;
 
-/**
- * @author TnT
- */
 public class TransformTag {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
 	private TransformTag() {}
 
 	public static Tag get(Long id, String title) {

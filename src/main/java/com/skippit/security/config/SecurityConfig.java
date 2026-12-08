@@ -35,12 +35,6 @@ public class SecurityConfig {
     private final TokenProvider tokenProvider;
     private final SkippitProperties skippitProperties;
 
-    /**
-     * Constructor
-     *
-     * @param tokenProvider TokenProvider
-     * @param skippitProperties SkippitProperties
-     */
     public SecurityConfig(
             TokenProvider tokenProvider,
             SkippitProperties skippitProperties

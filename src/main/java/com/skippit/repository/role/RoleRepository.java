@@ -6,9 +6,6 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
-/**
- * @author TnT
- */
 @Repository
 public interface RoleRepository extends AbstractRepository<Role> {
 	Role findOneByCode(String code);

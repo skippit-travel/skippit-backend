@@ -3,7 +3,6 @@ package com.skippit.service.user;
 import com.skippit.model.user.RefreshToken;
 import com.skippit.repository.user.RefreshTokenRepository;
 import com.skippit.repository.user.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -13,24 +12,15 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
-@Service(RefreshTokenService.SPRING_KEY)
+@Service
 @Transactional(propagation=Propagation.REQUIRED)
 public class RefreshTokenService {
-    public static final String SPRING_KEY = "com.skippit.service.user.RefreshTokenService";
-
     @Value("${skippit.security.authentication.jwt.refresh-token-validity-in-seconds}")
     private Long refreshTokenValiditySeconds;
 
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
 
-    /**
-     * Constructor
-     *
-     * @param userRepository UserRepository
-     * @param refreshTokenRepository RefreshTokenRepository
-     */
-    @Autowired
     public RefreshTokenService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;

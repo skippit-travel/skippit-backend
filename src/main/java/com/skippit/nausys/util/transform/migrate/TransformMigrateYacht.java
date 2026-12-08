@@ -22,10 +22,6 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class TransformMigrateYacht {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformMigrateYacht() {}
 
     public static Yacht toYacht(NAUSYS_RestYacht nausysYacht, Long productId, YachtModel model, SailType sailType, SteeringType steeringType, Location location) {

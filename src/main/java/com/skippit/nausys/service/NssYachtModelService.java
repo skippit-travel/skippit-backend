@@ -7,27 +7,16 @@ import com.skippit.nausys.repository.NssYachtBuilderRepository;
 import com.skippit.nausys.repository.NssYachtCategoryRepository;
 import com.skippit.nausys.repository.NssYachtModelRepository;
 import com.skippit.service.AbstractService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.function.UnaryOperator;
 
-@Service(NssYachtModelService.SPRING_KEY)
+@Service
 public class NssYachtModelService extends AbstractService<NssYachtModel, NssYachtModelRepository>  {
-    public static final String SPRING_KEY = "com.skippit.nausys.service.NssYachtModelService";
-
     private final NssYachtBuilderRepository builderRepository;
     private final NssYachtCategoryRepository categoryRepository;
 
-    /**
-     * Constructor
-     *
-     * @param repo Entity repository extending AbstractRepository
-     * @param builderRepository YachtBuilderRepository
-     * @param categoryRepository YachtCategoryRepository
-     */
-    @Autowired
     protected NssYachtModelService(
             NssYachtModelRepository repo,
             NssYachtBuilderRepository builderRepository,
@@ -39,7 +28,6 @@ public class NssYachtModelService extends AbstractService<NssYachtModel, NssYach
     }
 
     public List<NssYachtModel> saveModels(List<NssYachtModel> models) {
-
         UnaryOperator<NssYachtModel> fetchReferences = model -> model.toBuilder()
                 .category(categoryRepository.getReferenceById(model.getCategory().getId()))
                 .builder(builderRepository.getReferenceById(model.getBuilder().getId()))

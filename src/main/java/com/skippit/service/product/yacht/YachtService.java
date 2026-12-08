@@ -20,23 +20,18 @@ import com.skippit.repository.product.yacht.YachtEquipmentAssocRepository;
 import com.skippit.repository.product.yacht.YachtRepository;
 import com.skippit.service.AbstractService;
 import com.skippit.specifications.BookingSpecification;
-import com.skippit.specifications.base.BaseModelSpecs;
 import com.skippit.specifications.search.SearchProductSpecs;
 import com.skippit.transform.TransformOptions;
 import com.skippit.transform.product.yacht.TransformYacht;
 import com.skippit.utils.ActiveTimezones;
 import com.skippit.utils.DateUtils;
-import com.skippit.utils.RepositoryUtils;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.support.Querydsl;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -46,22 +41,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-@Service(YachtService.SPRING_KEY)
+@Service
 public class YachtService extends AbstractService<Yacht, YachtRepository> {
-    public static final String SPRING_KEY = "com.skippit.service.product.yacht.YachtService";
-
     @PersistenceContext
     private EntityManager entityManager;
 
     private final YachtEquipmentAssocRepository yachtEquipmentAssocRepository;
 
-    /**
-     * Constructor
-     *
-     * @param yachtRepository YachtRepository
-     * @param yachtEquipmentAssocRepository YachtEquipmentAssocRepository
-     */
-    @Autowired
     public YachtService(YachtRepository yachtRepository, YachtEquipmentAssocRepository yachtEquipmentAssocRepository) {
         super(yachtRepository);
         this.yachtEquipmentAssocRepository = yachtEquipmentAssocRepository;
@@ -80,8 +66,6 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
     }
 
     public Page<YachtTeaserDto> search(SearchFilters searchFilters, PageFilters pageFilters, String[] sortArray) {
-
-//        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sortArray));
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
         List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)
                 ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
@@ -92,12 +76,10 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         predicates.and(yacht.status.eq(Status.ACTIVE));
 
         if ( !days.isEmpty() ) {
-//            predicates.and(AvailabilitySpecification.validateMinMaxDays(yacht.availability, days.size()));
             predicates.and(SearchProductSpecs.isAvailableForDates(yacht._super, days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
             predicates.and(BookingSpecification.hasNotBookingForDates(yacht._super, days));
         }
 
-        // Calculate sorting
         List<OrderSpecifier<?>> orderSpecifiers = new ArrayList<>();
         for (String sort : sortArray) {
             String[] parts = sort.split(":");
@@ -132,14 +114,13 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
             }
         }
 
-        // Do the query
         JPAQuery<Yacht> query = new JPAQuery<>(entityManager);
         query.select(yacht)
                 .from(yacht)
                 .where(predicates)
-                .orderBy(orderSpecifiers.toArray(new OrderSpecifier[0])) // Add sorting
-                .offset(pageable.getOffset()) // Add pagination
-                .limit(pageable.getPageSize()); // Add pagination
+                .orderBy(orderSpecifiers.toArray(new OrderSpecifier[0]))
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize());
 
         Querydsl querydsl = new Querydsl(entityManager, (new PathBuilderFactory()).create(Yacht.class));
         long total = querydsl.applyPagination(pageable, query).fetchCount();
@@ -147,7 +128,6 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         List<Yacht> resultList = query.fetch();
 
         List<Long> yachtIds = resultList.stream().map(Yacht::getId).toList();
-//        Map<Long, Integer> completedBookings = getCompletedBookingCountsForCrews(yachtIds);
         TransformOptions options = TransformOptions.of("id", "name", "types", "user.photo", "completedTrips", "offer", "insertedAt");
 
         List<YachtTeaserDto> dtoList = resultList.stream()
@@ -157,13 +137,6 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         return new PageImpl<>(dtoList, pageable, total);
     }
 
-
-    /**
-     * Find equipment by yacht IDs
-     *
-     * @param yachtIds List<Long> - List of yacht IDs to find equipment for
-     * @return Map<Long, List<Equipment>> - Map yacht IDs to equipment
-     */
     public Map<Long, List<YachtEquipmentAssoc>> getEquipmentForYachtIds(List<Long> yachtIds) {
         return yachtEquipmentAssocRepository.findAllByYachtIdIn(yachtIds)
             .stream()
@@ -173,21 +146,10 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
             ));
     }
 
-    /**
-     * Save equipment
-     *
-     * @param equipment List<YachtEquipmentAssoc> - List of equipment to save
-     * @return List<YachtEquipmentAssoc> - List of saved equipment
-     */
     public List<YachtEquipmentAssoc> saveEquipment(List<YachtEquipmentAssoc> equipment) {
         return yachtEquipmentAssocRepository.saveAll(equipment);
     }
 
-    /**
-     * Delete equipment
-     *
-     * @param equipment List<YachtEquipmentAssoc> - List of equipment to delete
-     */
     public void deleteEquipment(List<YachtEquipmentAssoc> equipment) {
         yachtEquipmentAssocRepository.deleteAll(equipment);
     }

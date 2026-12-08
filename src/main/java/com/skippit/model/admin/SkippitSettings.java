@@ -20,29 +20,19 @@ import java.time.LocalDate;
     @Index(columnList = "id", name = "skp_settings_id_idx"),
 })
 public class SkippitSettings extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-    //
-    // PRICING
-    //
     private Integer vat = 24;
     private Integer commission = 10;
     private CommissionType commissionType = CommissionType.PERCENTAGE;
     private Boolean skipPayment = false;
 
-    //
-    // SEASON
-    //
     private LocalDate highSeasonDateFrom;
     private LocalDate highSeasonDateTo;
 
-    //
-    // CANCELLATION
-    //
     private Integer lowSeasonFullRefundDays = 60;
     private Integer lowSeasonPartialRefundDays = 30;
     private Integer highSeasonFullRefundDays = 90;

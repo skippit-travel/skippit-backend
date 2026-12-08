@@ -16,7 +16,6 @@ import lombok.Setter;
     @Index(columnList = "id", name = "qualification_id_idx"),
 })
 public class Qualification extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)

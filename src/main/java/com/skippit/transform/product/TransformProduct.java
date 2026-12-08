@@ -15,18 +15,8 @@ import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.transform.product.yacht.TransformYacht;
 
 public class TransformProduct {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformProduct() {}
 
-    /**
-     * Converts a given Product object to a ProductDto in a teaser format based on the type of product.
-     *
-     * @param product Product
-     * @return ProductDto
-     */
     public static ProductDto toTeaser(Product product, MediaUrls mediaUrls) {
         if (product instanceof Crew crew) {
             return TransformCrew.toDto(crew, TransformOptions.of(TransformCrew.SKIPPER_TEASER), mediaUrls);
@@ -37,13 +27,6 @@ public class TransformProduct {
         return null;
     }
 
-    /**
-     * Converts a Product object to a ProductDto object based on the specified TransformOptions.
-     *
-     * @param product Product
-     * @param options TransformOptions
-     * @return ProductDto
-     */
     public static ProductDto toDto(Product product, TransformOptions options, MediaUrls mediaUrls) {
         if (ProductType.SKIPPER.equals(product.getDiscriminator())) {
             return populateProductFields((CrewDto.CrewDtoBuilder) CrewDto.builder(), product, options, mediaUrls);

@@ -8,10 +8,6 @@ import com.skippit.nausys.model.NssSteeringType;
 import com.skippit.nausys.util.transform.TransformTranslation;
 
 public class TransformNssYachtTechnical {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformNssYachtTechnical() {}
 
     public static NssSailType getSailType(Long id) {

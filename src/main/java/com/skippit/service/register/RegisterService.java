@@ -22,28 +22,16 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * @author TnT
- */
 @Transactional
-@Service(value = RegisterService.SPRING_KEY)
+@Service
 public class RegisterService {
     private static final Set<String> SELF_ASSIGNABLE_ROLES = Set.of(Role.USER, Role.BUSINESS);
-    public static final String SPRING_KEY = "com.skippit.service.register.RegisterService";
 
     private final RoleService roleService;
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final UserDetailsService userDetailsService;
 
-    /**
-     * Constructor
-     *
-     * @param roleService RoleService
-     * @param userService UserService
-     * @param passwordEncoder PasswordEncoder
-     * @param userDetailsService UserDetailsService
-     */
     public RegisterService(
             RoleService roleService,
             UserService userService,
@@ -56,67 +44,42 @@ public class RegisterService {
         this.userDetailsService = userDetailsService;
     }
 
-    /**
-     * Create User from native register flow
-     * 1. Create User and UserDetails
-     * 2. Add User role
-     * 3. Add the user to ArangoDB
-     *
-     * @param dto Dto from which to create user
-     * @return The newly created user
-     */
     public User createNativeUser(RegisterDto dto) {
         List<Role> roles = findSelfAssignableRoles(dto.getRoles());
 
-        // Create user details for new user
         UserDetails userDetails = new UserDetails();
         userDetails.setFirstName(dto.getFirstName());
         userDetails.setLastName(dto.getLastName());
         userDetails = userDetailsService.save(userDetails);
 
-        // Create new user
         User user = new User();
         user.setRoles(new HashSet<>(roles));
         user.setUserDetails(userDetails);
-        user.setStatus(Status.PENDING); // Make status PENDING until user confirms their email
+        user.setStatus(Status.PENDING);
         user.setLastLogin(ZonedDateTime.now());
         user.getCredentials().setEmail(dto.getEmail().toLowerCase());
         user.getCredentials().setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
-        user.setConfirmationToken(UUID.randomUUID().toString()); // Generate random 36-character string token for confirmation link
+        user.setConfirmationToken(UUID.randomUUID().toString());
         user = userService.save(user);
 
         return user;
     }
 
-    /**
-     * Create native user from a Social Provider
-     *
-     * @param id User id
-     * @param email User email
-     * @param firstName User first name
-     * @param lastName User last name
-     * @param roles User roles
-     * @param provider Social provider (eg FACEBOOK, TWITTER, GOOGLE)
-     * @return The created user
-     */
     public User createSocialUser(String id, String email, String firstName, String lastName, List<String> roles, AuthProvider provider) {
         Set<Role> roleSet = new HashSet<>(findSelfAssignableRoles(roles));
 
-        // Create user details for new user
         UserDetails userDetails = new UserDetails();
         userDetails.setFirstName(firstName);
         userDetails.setLastName(lastName);
         userDetails = userDetailsService.save(userDetails);
 
-        // Create new user
         User user = new User();
         user.setRoles(roleSet);
         user.setUserDetails(userDetails);
         user.setStatus(Status.ACTIVE);
         user.setLastLogin(ZonedDateTime.now());
         user.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
-//        user.getCredentials().setEmail(AuthUtils.SOCIAL_USERNAME_SSO);
         user.getCredentials().setPassword(AuthUtils.SOCIAL_PASSWORD_SSO);
         user.getCredentials().setSocialId(id, provider);
         user.getCredentials().setSocialEmail(email == null ? null : email.toLowerCase(), provider);

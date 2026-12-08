@@ -12,10 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class AvailabilityDateSpecification {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private AvailabilityDateSpecification() {}
 
     public static Specification<AvailabilityDate> forProduct(Long product) {
@@ -48,12 +44,6 @@ public class AvailabilityDateSpecification {
         return (root, query, builder) -> root.get("date").in(days);
     }
 
-    /**
-     * Find if active bookings exist for each day
-     *
-     * @param days List<LocalDate>
-     * @return Specification<AvailabilityDate>
-     */
     public static Specification<AvailabilityDate> hasNotBookingForDates(List<LocalDate> days) {
         return (root, query, builder) -> {
             Path<Long> productIdPath = root.get("availability").get("product").get("id");

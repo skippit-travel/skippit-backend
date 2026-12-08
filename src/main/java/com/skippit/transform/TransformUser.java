@@ -6,28 +6,14 @@ import com.skippit.dto.RoleDto;
 import com.skippit.dto.SettingsDto;
 import com.skippit.dto.UserDto;
 import com.skippit.dto.file.ImageDto;
-import com.skippit.model.base.Status;
-import com.skippit.model.role.Role;
 import com.skippit.model.user.User;
-import com.skippit.model.user.UserDetails;
 import com.skippit.security.model.AuthUser;
 import com.skippit.utils.ListUtils;
 
-import java.time.LocalDate;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- *
- * @author TnT
- *
- */
 public class TransformUser {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
 	private TransformUser() {}
 
     public static final String[] TEASER = { "id", "name", "photo" };
@@ -38,15 +24,6 @@ public class TransformUser {
 		return user;
 	}
 
-
-
-
-	/**
-	 * Transform User to UserDto
-	 *
-	 * @param ent User to be transformed
-	 * @return The transformed UserDto
-	 */
 	public static UserDto toDto(User ent) {
 		if ( ent == null ) return null;
 		UserDto dto = new UserDto();
@@ -62,12 +39,6 @@ public class TransformUser {
 		return dto;
 	}
 
-    /**
-     * Transform User to UserDto
-     *
-     * @param user User
-     * @return UserDto
-     */
     public static UserDto toDtoMin(User user) {
         if ( user == null ) return null;
         return UserDto.builder()
@@ -76,12 +47,6 @@ public class TransformUser {
             .build();
     }
 
-	/**
-	 * Transform AuthUser to User
-	 *
-	 * @param authUser The user to be transformed
-	 * @return The transformed User
-	 */
 	public static User authToUser(AuthUser authUser) {
 		if ( authUser == null ) return null;
 		User user = new User();
@@ -89,12 +54,6 @@ public class TransformUser {
 		return user;
 	}
 
-	/**
-	 * User to SettingsDto
-	 *
-	 * @param ent The user to be transformed
-	 * @return The transformed SettingsDto
-	 */
 	public static SettingsDto toSettingsDto(User ent) {
 		SettingsDto dto = new SettingsDto();
 		dto.setEmail(ent.getCredentials().getEmail());
@@ -104,13 +63,6 @@ public class TransformUser {
 		return dto;
 	}
 
-    /**
-     * Transform User to UserDto based on the given TransformOptions.
-     *
-     * @param user User
-     * @param options TransformOptions
-     * @return UserDto
-     */
     public static UserDto toDto(User user, TransformOptions options, MediaUrls mediaUrls) {
         if (user == null) return null;
 

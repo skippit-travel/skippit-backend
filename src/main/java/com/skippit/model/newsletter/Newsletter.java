@@ -12,9 +12,6 @@ import org.hibernate.annotations.Type;
 
 import java.util.List;
 
-/**
- * @author TnT
- */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -26,7 +23,6 @@ import java.util.List;
 	uniqueConstraints = { @UniqueConstraint(columnNames = "email", name = "skp_newsletter_unique_email") }
 )
 public class Newsletter extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "skp_newsletter_generator")
     @SequenceGenerator(name = "skp_newsletter_generator", sequenceName = "skp_newsletter_seq")

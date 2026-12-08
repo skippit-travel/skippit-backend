@@ -42,15 +42,6 @@ public class NausysFacade {
     private final MigrateSyncService migrateSyncService;
     private final CharterCompanyService charterCompanyService;
 
-
-    /**
-     * Constructor
-     *
-     * @param cloneSyncService CloneSyncService
-     * @param nausysSyncService NausysSyncService
-     * @param migrateSyncService TransformSyncService
-     * @param charterCompanyService CharterCompanyService
-     */
     public NausysFacade(
             CloneSyncService cloneSyncService,
             NausysSyncService nausysSyncService,
@@ -133,7 +124,6 @@ public class NausysFacade {
         cloneSyncService.syncYachtBuilders(restYachtBuilderList);
         logger.info("Finished yachtBuilders sync");
     }
-
 
     public void syncYachtModels() {
         NAUSYS_RestYachtModelList restYachtModelList = restTemplate.postForObject(NausysApi.YACHT_MODELS_URL, request, NAUSYS_RestYachtModelList.class);

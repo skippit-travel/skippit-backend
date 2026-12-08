@@ -13,7 +13,6 @@ import org.springframework.web.cors.CorsConfiguration;
         ignoreUnknownFields = true
 )
 public class SkippitProperties {
-
     @Getter
     private final Security security = new Security();
 

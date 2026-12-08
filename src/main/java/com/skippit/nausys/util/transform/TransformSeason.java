@@ -6,10 +6,6 @@ import com.skippit.nausys.dto.NAUSYS_RestSeason;
 import com.skippit.nausys.util.transform.clone.TransformNssLocation;
 
 public class TransformSeason {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformSeason() {}
 
     public static Season get(Long id) {

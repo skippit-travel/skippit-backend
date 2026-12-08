@@ -1,26 +1,13 @@
 package com.skippit.transform.email;
 
 import com.skippit.dto.email.EmailTranslationDto;
-import com.skippit.model.base.Status;
 import com.skippit.model.email.EmailTranslation;
 
 import java.util.Locale;
 
-/**
- * @author TnT
- */
 public class TransformEmailTranslation {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
 	private TransformEmailTranslation() {}
 
-	/**
-	 *
-	 * @param entity ArEmailDetails entity to be transformed
-	 * @return The transformed EmailDetailsDto
-	 */
 	public static EmailTranslationDto toDto(EmailTranslation entity) {
 		return EmailTranslationDto.builder()
 				.id(entity.getId())
@@ -30,12 +17,6 @@ public class TransformEmailTranslation {
 				.build();
 	}
 
-	/**
-	 *
-	 * @param locale The locale of translation
-	 * @param dto EmailDetailsDto entity to be transformed
-	 * @return The transformed ArEmailDetails
-	 */
 	public static EmailTranslation fromDto(Locale locale, EmailTranslationDto dto) {
 		EmailTranslation entity = new EmailTranslation();
 		entity.setId(dto.getId());

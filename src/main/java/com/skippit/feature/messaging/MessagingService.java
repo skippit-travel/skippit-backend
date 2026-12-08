@@ -1,6 +1,5 @@
 package com.skippit.feature.messaging;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -11,21 +10,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.ZonedDateTime;
 import java.util.Optional;
 
-@Service(MessagingService.SPRING_KEY)
+@Service
 @Transactional(propagation=Propagation.REQUIRED)
 public class MessagingService {
-    public static final String SPRING_KEY = "com.skippit.feature.messaging.MessagingService";
-
     private final MessageRepository messageRepository;
     private final ConversationRepository conversationRepository;
 
-    /**
-     * Constructor
-     *
-     * @param messageRepository MessageRepository
-     * @param conversationRepository ConversationRepository
-     */
-    @Autowired
     public MessagingService(MessageRepository messageRepository, ConversationRepository conversationRepository) {
         this.messageRepository = messageRepository;
         this.conversationRepository = conversationRepository;

@@ -8,9 +8,6 @@ import jakarta.validation.constraints.NotEmpty;
 import java.io.Serializable;
 import java.util.Locale;
 
-/**
- * @author TnT
- */
 @Data
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class EmailTemplateTestDto implements Serializable {

@@ -16,7 +16,6 @@ import java.io.Serializable;
     @Index(columnList = "sail_type_fk,external_sail_type_id,source", name = "ycht_sail_type_mapping_idx")
 })
 public class SailTypeMapping {
-
     @EmbeddedId
     private ID id;
 
@@ -38,7 +37,6 @@ public class SailTypeMapping {
     @Setter
     @Embeddable
     public static class ID implements Serializable {
-
         @Column(name = "sail_type_fk")
         private Long sailTypeFk;
 

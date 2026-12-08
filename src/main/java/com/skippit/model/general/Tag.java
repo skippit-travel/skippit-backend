@@ -7,9 +7,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/**
- * @author TnT
- */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -19,7 +16,6 @@ import lombok.Setter;
 		@Index(columnList = "id", name = "tag_id_idx")
 })
 public class Tag extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)

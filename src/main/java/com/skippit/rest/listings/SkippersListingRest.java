@@ -20,7 +20,6 @@ import com.skippit.transform.product.crew.TransformCrewQualification;
 import com.skippit.utils.RepositoryUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -35,9 +34,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * @author TnT
- */
 @RestController
 @RequestMapping(value = "/api/business/listings/skippers")
 public class SkippersListingRest {
@@ -48,23 +44,11 @@ public class SkippersListingRest {
 
 	private final SkippersListingFacade skippersListingFacade;
 
-	/**
-	 * Constructor
-	 *
-     * @param skippersListingFacade CrewListingFacade
-     */
-    @Autowired
 	public SkippersListingRest(SkippersListingFacade skippersListingFacade, MediaUrls mediaUrls) {
         this.mediaUrls = mediaUrls;
 		this.skippersListingFacade = skippersListingFacade;
 	}
 
-    /**
-     * Get a crew listing teaser
-     *
-     * @param user AuthUser
-     * @return CrewListingTeaserDto
-     */
     @GetMapping
     public ResponseEntity<Page<CrewListingTeaserDto>> getListings(
             @CurrentUser AuthUser user,
@@ -75,12 +59,6 @@ public class SkippersListingRest {
         return ResponseEntity.ok(skippersListingFacade.getListings(user.getId(), pageable));
     }
 
-    /**
-     * Create a new crew listing
-     *
-     * @param user AuthUser
-     * @return Long
-     */
     @PostMapping
     public ResponseEntity<ObjectNode> create(@CurrentUser AuthUser user) {
         return skippersListingFacade.createDraft(user.getId())
@@ -91,11 +69,6 @@ public class SkippersListingRest {
             .orElseGet(() -> ResponseEntity.status(HttpStatus.BAD_REQUEST).build());
     }
 
-	/**
-	 *
-	 * @param user Logged in user
-	 * @return The response
-	 */
 	@GetMapping("/{crewId}")
 	public ResponseEntity<ObjectNode> get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
         Crew crew = skippersListingFacade.get(user.getId(), crewId);
@@ -108,13 +81,6 @@ public class SkippersListingRest {
         );
 	}
 
-	/**
-	 * Save profile draft
-	 *
-	 * @param authUser Logged in user
-	 * @param dto CrewListingDto dto
-	 * @return The update basics response
-	 */
 	@PutMapping("/{crewId}")
 	public ResponseEntity<ObjectNode> saveDraft(
 			@CurrentUser AuthUser authUser,
@@ -134,16 +100,6 @@ public class SkippersListingRest {
             .orElseGet(() -> ResponseEntity.notFound().build());
 	}
 
-    /**
-     * Submit for review
-     *
-     * @param user Logged in user
-     * @param frontFile Front side identity card
-     * @param frontMeta Front side identity card metadata
-     * @param backFile Back side identity card
-     * @param backMeta Back side identity card metadata
-     * @return ObjectNode
-     */
     @PostMapping("/{crewId}")
     public ResponseEntity<ObjectNode> submitForReview(
             @CurrentUser AuthUser user,
@@ -170,13 +126,6 @@ public class SkippersListingRest {
                 .build();
     }
 
-    /**
-     * Retrieves the name of a skipper identified by the given skipperId if the current user is authorized.
-     *
-     * @param user the current authenticated user
-     * @param skipperId the ID of the skipper whose name is to be retrieved
-     * @return ResponseEntity<String>
-     */
     @GetMapping("/{skipperId}/name")
     public ResponseEntity<String> getName(@CurrentUser AuthUser user, @PathVariable Long skipperId) {
         if (!skippersListingFacade.isOwner(user, skipperId)) {
@@ -186,17 +135,6 @@ public class SkippersListingRest {
         return ResponseEntity.ok(name);
     }
 
-    /**
-     * Add qualification to crew
-     *
-     * @param user Logged in user
-     * @param file Qualification photo to be uploaded
-     * @param meta Qualification photo metadata
-     * @param other Other property of CrewQualificationAssoc
-     * @param qualification Qualification property of CrewQualificationAssoc
-     * @return List<ProfileQualificationDto>
-     * @throws IOException Serialization or file write exception
-     */
     @PostMapping("/{crewId}/qualifications")
     public ResponseEntity<List<CrewQualificationDto>> addQualification(
             @CurrentUser AuthUser user,
@@ -214,13 +152,6 @@ public class SkippersListingRest {
         );
     }
 
-    /**
-     * Delete qualification from crew by id
-     *
-     * @param user Logged in user
-     * @param id Qualification id to delete
-     * @return void
-     */
     @DeleteMapping("/{crewId}/qualifications/{id}")
     public ResponseEntity<Serializable> deleteQualification(@CurrentUser AuthUser user, @PathVariable Long crewId, @PathVariable Long id) {
         skippersListingFacade.deleteQualification(user.getId(), crewId, id);
@@ -229,13 +160,6 @@ public class SkippersListingRest {
                 .build();
     }
 
-    /**
-     * Retrieves the status of a skipper for the current user.
-     *
-     * @param user        The authenticated user requesting the skipper's status.
-     * @param skipperId   The unique identifier of the skipper whose status is being requested.
-     * @return ResponseEntity<Status>
-     */
     @GetMapping("/{skipperId}/status")
     public ResponseEntity<Status> getStatus(@CurrentUser AuthUser user, @PathVariable Long skipperId) {
         if (!skippersListingFacade.isOwner(user, skipperId)) {
@@ -245,14 +169,6 @@ public class SkippersListingRest {
         return ResponseEntity.ok(status);
     }
 
-    /**
-     * Change the crew status
-     *
-     * @param user AuthUser
-     * @param crewId Crew id
-     * @param body ObjectNode
-     * @return Void
-     */
     @PutMapping("/{crewId}/status")
     public ResponseEntity<Void> changeStatus(@CurrentUser AuthUser user, @PathVariable Long crewId, @RequestBody ObjectNode body) {
         Status status = Optional.ofNullable(body.get("status"))
@@ -274,14 +190,6 @@ public class SkippersListingRest {
         return ResponseEntity.ok().build();
     }
 
-    /**
-     * Deletes the skipper with the specified skipperId.
-     * This method marks the skipper as deleted in the database by updating the status field to "DELETED".
-     *
-     * @param user      The authenticated user
-     * @param skipperId The ID of the skipper to be deleted
-     * @return ResponseEntity<Void>
-     */
     @DeleteMapping("/{skipperId}")
     public ResponseEntity<Void> delete(@CurrentUser AuthUser user, @PathVariable Long skipperId) {
         boolean result = skippersListingFacade.delete(skipperId, user.getId());

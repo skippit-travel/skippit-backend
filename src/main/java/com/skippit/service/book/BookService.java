@@ -13,9 +13,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * @author TnT
- */
 public interface BookService {
 	List<ProductType> getTypes();
     Optional<BookingsRestError> validate(CreateBookingDto request);

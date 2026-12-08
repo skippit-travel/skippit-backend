@@ -7,20 +7,10 @@ import org.springframework.stereotype.Service;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * @author TnT
- */
-@Service(UploadDatabaseGenericService.SPRING_KEY)
+@Service
 public class UploadDatabaseGenericService implements UploadDatabaseService {
-	public static final String SPRING_KEY = "com.skippit.service.file.UploadDatabaseGenericService";
-
 	private final SkippitFileService skippitFileService;
 
-	/**
-	 * Constructor
-	 *
-	 * @param skippitFileService SkippitFileService
-	 */
 	public UploadDatabaseGenericService(SkippitFileService skippitFileService) {
 		this.skippitFileService = skippitFileService;
 	}
@@ -35,8 +25,6 @@ public class UploadDatabaseGenericService implements UploadDatabaseService {
 			Long owner,
 			SkippitFile skippitFile
 	) {
-
-		// Save and return new file
 		return skippitFileService.save(skippitFile);
 	}
 }

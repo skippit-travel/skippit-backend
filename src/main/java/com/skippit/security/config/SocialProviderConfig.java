@@ -11,14 +11,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
-/**
- * Social Login Configuration
- *
- * @author TnT
- */
 @Configuration
 public class SocialProviderConfig {
-
     @Bean
     @Qualifier(value = "FacebookService")
     public OAuth20Service facebookService(Environment env) {

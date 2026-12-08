@@ -37,11 +37,6 @@ public class NausysSyncCommonsScheduler {
                 .forJob(job)
                 .withIdentity(TriggerKey.triggerKey("NausysSyncCommonsScheduler_trigger"))
                 .withDescription("Nausys sync commons trigger")
-//                .withSchedule(
-//                        CronScheduleBuilder
-//                                .weeklyOnDayAndHourAndMinute(2, 0, 0) //day 2 is monday
-//                                .inTimeZone(TimeZone.getDefault())
-//                )
 				.withSchedule(
 					SimpleScheduleBuilder.simpleSchedule()
 						.withIntervalInMinutes(10)

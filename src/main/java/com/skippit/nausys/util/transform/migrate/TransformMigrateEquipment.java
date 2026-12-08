@@ -6,10 +6,6 @@ import com.skippit.model.product.yacht.YachtEquipmentAssoc;
 import com.skippit.nausys.dto.NAUSYS_RestYachtEquipment;
 
 public class TransformMigrateEquipment {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformMigrateEquipment() {}
 
     public static YachtEquipmentAssoc fromNausys(NAUSYS_RestYachtEquipment dto, Yacht yacht, Equipment equipment) {

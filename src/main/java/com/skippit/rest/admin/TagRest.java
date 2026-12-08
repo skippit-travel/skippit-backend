@@ -13,9 +13,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * @author TnT
- */
 @RestController
 @RequestMapping(value = "/api/admin/tags")
 public class TagRest {
@@ -23,20 +20,10 @@ public class TagRest {
 
 	private final TagService tagService;
 
-	/**
-	 * Constructor
-	 *
-	 * @param tagService TagService
-	 */
 	public TagRest(TagService tagService) {
 		this.tagService = tagService;
 	}
 
-	/**
-	 * Get all Tags from database
-	 *
-	 * @return List of all Tags
-	 */
 	@GetMapping
 	public ResponseEntity<List<TagDto>> get() {
 		List<TagDto> tags = tagService
@@ -47,17 +34,10 @@ public class TagRest {
 		return ResponseEntity.ok(tags);
 	}
 
-	/**
-	 * Save a list of Tags
-	 *
-	 * @param dtos List of all Tags after the save
-	 * @return
-	 */
 	@PutMapping
 	public ResponseEntity<Object> put(@RequestBody List<TagDto> dtos) {
 		logger.info("Admin: Saving Tags");
 
-		// Save the tags
 		if ( !ListUtils.isEmpty(dtos) ) {
 			List<Tag> toBeSaved = dtos.stream()
 					.map(TransformTag::fromDtoAdmin)
@@ -65,7 +45,6 @@ public class TagRest {
 			tagService.save(toBeSaved);
 		}
 
-		// Prepare and send the response
 		List<TagDto> saved = tagService
 				.findAll()
 				.stream()
@@ -74,11 +53,6 @@ public class TagRest {
 		return ResponseEntity.ok(saved);
 	}
 
-	/**
-	 *
-	 * @param id ID of tag to delete
-	 * @return Delete response
-	 */
 	@DeleteMapping("/{id}")
 	public ResponseEntity<String> delete(@PathVariable Long id) {
 		tagService.delete(id);

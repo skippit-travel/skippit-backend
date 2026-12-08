@@ -8,11 +8,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
-/**
- *
- * @author TnT
- *
- */
 @Getter
 @Setter
 @SuperBuilder
@@ -24,7 +19,6 @@ import lombok.experimental.SuperBuilder;
     @Index(columnList = "area_group_fk", name = "area_area_group_fk_idx")
 })
 public class Area extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "skp_area_generator")
     @SequenceGenerator(name = "skp_area_generator", sequenceName = "skp_area_seq")

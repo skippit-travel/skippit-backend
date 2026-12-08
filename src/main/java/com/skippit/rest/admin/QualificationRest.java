@@ -7,16 +7,12 @@ import com.skippit.transform.product.crew.TransformQualification;
 import com.skippit.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * @author TnT
- */
 @RestController
 @RequestMapping(value = "/api/admin/qualifications")
 public class QualificationRest {
@@ -24,20 +20,10 @@ public class QualificationRest {
 
 	private final QualificationService qualificationService;
 
-	/**
-	 * Constructor
-	 *
-	 * @param qualificationService QualificationService
-	 */
-	@Autowired
 	public QualificationRest(QualificationService qualificationService) {
 		this.qualificationService = qualificationService;
 	}
 
-	/**
-	 *
-	 * @return The response
-	 */
 	@GetMapping
 	public ResponseEntity<Object> get() {
 		logger.info("Admin: Fetching all licences");
@@ -50,16 +36,10 @@ public class QualificationRest {
 		return ResponseEntity.ok(qualifications);
 	}
 
-	/**
-	 *
-	 * @param dtos Licences to be saved
-	 * @return The response
-	 */
 	@PutMapping
 	public ResponseEntity<Object> put(@RequestBody List<QualificationDto> dtos) {
 		logger.info("Admin: Saving licences");
 
-		// Save/Update Licences
 		if ( !ListUtils.isEmpty(dtos) ) {
 			List<Qualification> licences = dtos
 					.stream()
@@ -68,7 +48,6 @@ public class QualificationRest {
 			qualificationService.save(licences);
 		}
 
-		// Prepare and send the response
 		List<QualificationDto> saved = qualificationService
 				.findAll()
 				.stream()
@@ -77,11 +56,6 @@ public class QualificationRest {
 		return ResponseEntity.ok(saved);
 	}
 
-	/**
-	 *
-	 * @param id ID of licence to delete
-	 * @return Delete response
-	 */
 	@DeleteMapping("/{id}")
 	public ResponseEntity<String> delete(@PathVariable Long id) {
 		qualificationService.delete(id);

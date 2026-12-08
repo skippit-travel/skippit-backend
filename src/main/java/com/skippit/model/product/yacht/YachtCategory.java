@@ -21,7 +21,6 @@ import org.hibernate.annotations.Type;
         @Index(columnList = "id", name = "ycht_category_id_idx")
 })
 public class YachtCategory extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "ycht_category_generator")
     @SequenceGenerator(name = "ycht_category_generator", sequenceName = "ycht_category_seq")

@@ -7,13 +7,9 @@ import jakarta.persistence.Embeddable;
 import java.io.Serializable;
 import java.util.Locale;
 
-/**
- * @author TnT
- */
 @Data
 @Embeddable
 public class EmailTemplateTest implements Serializable {
-
 	@Column(name = "test_locale")
 	private Locale locale;
 

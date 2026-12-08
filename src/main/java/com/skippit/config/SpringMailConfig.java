@@ -9,7 +9,6 @@ import org.thymeleaf.templateresolver.StringTemplateResolver;
 
 @Configuration
 public class SpringMailConfig {
-
 	@Bean
 	@Primary
 	public TemplateEngine emailTemplateEngine() {

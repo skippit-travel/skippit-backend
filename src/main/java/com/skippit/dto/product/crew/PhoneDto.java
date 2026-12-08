@@ -15,7 +15,6 @@ import java.io.Serializable;
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class PhoneDto implements Serializable {
-
 	private String dialCode;
 	private String rawValue;
 

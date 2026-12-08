@@ -4,24 +4,14 @@ import com.skippit.model.admin.CommissionType;
 import com.skippit.model.admin.SkippitSettings;
 import com.skippit.repository.admin.SkippitSettingsRepository;
 import com.skippit.service.AbstractService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 
-@Service(SkippitSettingsService.SPRING_KEY)
+@Service
 public class SkippitSettingsService extends AbstractService<SkippitSettings, SkippitSettingsRepository> {
-    public static final String SPRING_KEY = "com.skippit.service.admin.SkippitSettingsService";
-
-    // Settings cache
     private SkippitSettings skippitSettings;
 
-    /**
-     * Constructor
-     *
-     * @param repo SkippitSettingsRepository
-     */
-    @Autowired
     protected SkippitSettingsService(SkippitSettingsRepository repo) {
         super(repo);
     }
@@ -44,22 +34,10 @@ public class SkippitSettingsService extends AbstractService<SkippitSettings, Ski
         return skippitSettings;
     }
 
-    /**
-     * Calculates the VAT based on the cost and VAT percentage from the settings.
-     *
-     * @param cost The cost of the product.
-     * @return Integer
-     */
     public Integer calculateVat(Integer cost) {
         return cost * settings().getVat() / 100;
     }
 
-    /**
-     * Calculates the commission based on the cost and commission type from the settings.
-     *
-     * @param cost The cost of the product
-     * @return Integer
-     */
     public Integer calculateCommission(Integer cost) {
         if (CommissionType.FIXED.equals(settings().getCommissionType())) {
             return settings().getCommission();
@@ -70,12 +48,6 @@ public class SkippitSettingsService extends AbstractService<SkippitSettings, Ski
         return 0;
     }
 
-    /**
-     * Determines if a given booking date falls within the high season.
-     *
-     * @param bookingDate the date of the booking
-     * @return boolean
-     */
     public boolean isHighSeason(LocalDate bookingDate) {
         return (
             bookingDate.isEqual(settings().getHighSeasonDateFrom()) ||
@@ -84,12 +56,6 @@ public class SkippitSettingsService extends AbstractService<SkippitSettings, Ski
         );
     }
 
-    /**
-     * Calculates the full refund date for a booking based on the booking date.
-     *
-     * @param bookingDate the date of the booking
-     * @return LocalDate
-     */
     public LocalDate calculateFullRefundDate(LocalDate bookingDate) {
         return bookingDate.minusDays(
             isHighSeason(bookingDate)
@@ -98,12 +64,6 @@ public class SkippitSettingsService extends AbstractService<SkippitSettings, Ski
         );
     }
 
-    /**
-     * Calculates the partial refund date for a booking based on the booking date.
-     *
-     * @param bookingDate the date of the booking
-     * @return LocalDate
-     */
     public LocalDate calculatePartialRefundDate(LocalDate bookingDate) {
         return bookingDate.minusDays(
             isHighSeason(bookingDate)

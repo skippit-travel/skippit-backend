@@ -7,7 +7,6 @@ import com.skippit.dto.validation.ErrorDto;
 import com.skippit.dto.validation.ValidationsDto;
 import com.skippit.service.location.LocationService;
 import com.skippit.transform.location.TransformLocation;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -20,42 +19,21 @@ import java.util.Locale;
 @RestController
 @RequestMapping(value = "/api/admin/countries")
 public class AdminCountriesRest {
-
     private final LocationService locationService;
 
-    /**
-     * Constructor
-     *
-     * @param locationService LocationService
-     */
-    @Autowired
     public AdminCountriesRest(LocationService locationService) {
         this.locationService = locationService;
     }
 
-    /**
-     * Retrieves a paginated list of locations.
-     *
-     * @param pageFilters PageFilters
-     * @return ResponseEntity<Page<LocationDto>>
-     */
     @GetMapping
     public ResponseEntity<Page<AdminCountryDto>> getCountries(
             PageFilters pageFilters,
             @RequestParam(defaultValue = "en") Locale locale
     ) {
         Pageable pageable = Pageable.unpaged();
-//        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
-//        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
         return ResponseEntity.ok(locationService.findAllCountries(pageable).map(TransformLocation::toAdminDto));
     }
 
-    /**
-     * Handles the creation of a new country.
-     *
-     * @param adminCountry RestResponse - The region information provided in the request body, validated as {@code AdminCountryDto}.
-     * @return ResponseEntity<AdminRegionDto>
-     */
     @PostMapping
     public ResponseEntity<RestResponse> postCountry(@RequestBody AdminCountryDto adminCountry) {
         var validations = validateCountry(adminCountry, false);
@@ -63,19 +41,12 @@ public class AdminCountriesRest {
             return ResponseEntity.badRequest().body(validations);
         }
 
-        // Create the location
         var country = TransformLocation.fromDto(adminCountry);
         country = locationService.saveCountry(country);
 
         return ResponseEntity.ok(TransformLocation.toAdminDto(country));
     }
 
-    /**
-     * Updates the country information for the specified location.
-     *
-     * @param adminCountry AdminCountryDto - The details of the region to update, provided in the request body as a validated DTO.
-     * @return ResponseEntity<RestResponse>
-     */
     @PutMapping
     public ResponseEntity<RestResponse> putCountry(@RequestBody AdminCountryDto adminCountry) {
         var validations = validateCountry(adminCountry, true);
@@ -83,18 +54,11 @@ public class AdminCountriesRest {
             return ResponseEntity.badRequest().body(validations);
         }
 
-        // Update the location
         var location = locationService.saveCountry(TransformLocation.fromDto(adminCountry));
 
         return ResponseEntity.ok(TransformLocation.toAdminDto(location));
     }
 
-    /**
-     * Deletes a country specified by its ID. This operation is restricted to users with admin privileges.
-     *
-     * @param countryId Long - the ID of the country to be deleted
-     * @return ResponseEntity<Void>
-     */
     @DeleteMapping("/{countryId}")
     public ResponseEntity<Void> deleteCountry(@PathVariable Long countryId) {
         if (locationService.hasRegionsForCountry(countryId)) {
@@ -107,13 +71,6 @@ public class AdminCountriesRest {
         return ResponseEntity.ok().build();
     }
 
-    /**
-     * Validates the country data of the provided admin region.
-     *
-     * @param adminCountry AdminCountryDto
-     * @param isPut indicates whether the validation is for a PUT request
-     * @return ValidationsDto
-     */
     private ValidationsDto validateCountry(AdminCountryDto adminCountry, boolean isPut) {
         var validations = ValidationsDto.create();
         if (isPut && adminCountry.getId() == null) {

@@ -25,5 +25,4 @@ public class StorageDeletionService {
         }
         jdbc.update("delete from skp_storage_deletion where filename = ?", filename);
     }
-
 }

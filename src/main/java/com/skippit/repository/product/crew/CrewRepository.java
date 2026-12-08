@@ -13,14 +13,8 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
-/**
- *
- * @author TnT
- *
- */
 @Repository
 public interface CrewRepository extends AbstractRepository<Crew>, QuerydslPredicateExecutor<Crew> {
-
     long countByUserId(Long userId);
     long countByUserIdAndStatusNot(Long userId, Status status);
 

@@ -12,9 +12,6 @@ import lombok.Data;
 
 import java.util.List;
 
-/**
- * @author TnT
- */
 @Data
 public class CommonsDto {
 	private List<CrewType> crewTypes;

@@ -8,11 +8,6 @@ import jakarta.persistence.Embeddable;
 import java.io.Serial;
 import java.io.Serializable;
 
-/**
- *
- * @author TnT
- *
- */
 @Getter
 @Setter
 @Embeddable

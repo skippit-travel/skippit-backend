@@ -15,9 +15,6 @@ import jakarta.validation.constraints.NotNull;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * @author TnT
- */
 @Data
 @SuperBuilder
 @NoArgsConstructor
@@ -25,7 +22,6 @@ import java.util.Map;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class EmailTemplateDto extends BaseModelDto {
-
 	@NotNull(message = "email.template.event.null")
 	private EmailEvent event;
 

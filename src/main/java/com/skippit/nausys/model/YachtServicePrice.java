@@ -26,7 +26,6 @@ import java.util.List;
         @Index(columnList = "price_measure_fk", name = "yacht_service_price_price_measure_fk_idx")
 })
 public class YachtServicePrice {
-
     @ManyToOne
     @JoinColumn(name = "yacht_fk", referencedColumnName = "yacht_fk")
     @JoinColumn(name = "season_fk", referencedColumnName = "season_fk")

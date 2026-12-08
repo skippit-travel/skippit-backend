@@ -35,7 +35,6 @@ import com.skippit.utils.booking.BookingUtils;
 import com.skippit.utils.booking.BookingsRestError;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -48,11 +47,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-/**
- *
- * @author TnT
- *
- */
 @RestController
 @RequestMapping(value = "/api/bookings")
 public class BookingsRest {
@@ -69,19 +63,6 @@ public class BookingsRest {
     private final CancellationFacade cancellationFacade;
     private final SkippitSettingsService skippitSettingsService;
 
-    /**
-     * Constructor
-     *
-     * @param emailFacade EmailFacade
-     * @param bookFacade CrewBookFacade
-     * @param productService ProductService
-     * @param bookingService BookingService
-     * @param messagingFacade MessagingFacade
-     * @param locationService LocationService
-     * @param cancellationFacade CancellationFacade
-     * @param skippitSettingsService SkippitSettingsService
-     */
-    @Autowired
     public BookingsRest(
             EmailFacade emailFacade,
             BookFacade bookFacade,
@@ -103,13 +84,6 @@ public class BookingsRest {
         this.skippitSettingsService = skippitSettingsService;
     }
 
-    /**
-     *
-     * @param productId Product to get
-     * @param from Date from
-     * @param to Date to
-     * @return The response
-     */
     @GetMapping("/overview")
     public ResponseEntity<ObjectNode> overview(
             @RequestParam("product") Long productId,
@@ -120,11 +94,9 @@ public class BookingsRest {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate to,
             @RequestParam(required = false) Integer guests,
-//            @RequestParam(required = false) Long departure,
             @RequestParam(required = false) String departure,
             @RequestParam(defaultValue = "en") Locale locale
     ) {
-
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
         Product product = productService.getAvailableProductForDates(productId, dates);
         if ( product == null ) {
@@ -152,38 +124,11 @@ public class BookingsRest {
         return ResponseEntity.ok(response);
     }
 
-    /**
-     *
-     * @param authUser Logged in user
-     * @param dto Booking to be created
-     * @return The response
-     */
     @PostMapping
     public ResponseEntity<ObjectNode> create(@CurrentUser AuthUser authUser, @RequestBody CreateBookingDto dto) {
-
         ProductType type = productService.getType(dto.getProduct());
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(dto.getFrom(), dto.getTo());
-//        var product = productService.getAvailableProductForDates(dto.getProduct(), dates);
-//        if ( product == null ) {
-//            return ResponseEntity
-//                    .notFound()
-//                    .build();
-//        }
-//
-//        // If product owner is the same with currently logged-in user,
-//        // we cannot allow to book themselves
-//        var isTryingToBookSelf = user.getId().equals(
-//            Optional.ofNullable(product.getUser())
-//                .map(User::getId)
-//                .orElse(null)
-//        );
-//        if (isTryingToBookSelf) {
-//            return ResponseEntity
-//                    .status(HttpStatus.FORBIDDEN)
-//                    .build();
-//        }
 
-        // Do before book checks
         Optional<BookingsRestError> error = bookFacade.createBookingChecks(type, authUser.getId(), dto, dates);
         if (error.isPresent()) {
             if (error.filter(BookingsRestError.PRODUCT_NOT_AVAILABLE::equals).isPresent()) {
@@ -198,7 +143,6 @@ public class BookingsRest {
             return ResponseEntity.internalServerError().build();
         }
 
-        // Create and save the booking
         User user = TransformUser.authToUser(authUser);
         Booking booking = bookFacade.createBooking(type, user, dto.getProduct(), dto.getGuests(), dto.getDeparture(), dates);
         if (booking == null) {
@@ -207,13 +151,11 @@ public class BookingsRest {
                     .build();
         }
 
-        // Send the message
         if (StringUtils.hasText(dto.getMessage()) && booking.getConversation() != null) {
             messagingFacade.saveMessage(authUser.getId(), booking.getConversation().getId(), dto.getMessage());
         }
 
         try {
-            // Send the request booking emails
             emailFacade.sendBookingRequestUser(authUser.getUsername());
             if (booking.getProduct().getUser() != null) {
                 emailFacade.sendBookingRequestBusiness(booking.getProduct().getUser().getCredentials().getEmail());
@@ -224,7 +166,6 @@ public class BookingsRest {
             logger.error("Could not send email", e);
         }
 
-        // Prepare and send response
         ObjectNode response = JsonNodeFactory.instance.objectNode();
         response.put("bookingId", booking.getId());
         response.put("skipPayment", skippitSettingsService.settings().getSkipPayment());
@@ -234,13 +175,6 @@ public class BookingsRest {
                 .body(response);
     }
 
-    /**
-     * Get a booking by id for logged-in user
-     *
-     * @param user Logged in user
-     * @param bookingId Booking id
-     * @return ResponseEntity<BookingDto>
-     */
     @GetMapping("/{bookingId}")
     public ResponseEntity<BookingDto> get(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
         Optional<Booking> booking = bookingService.findByIdForUser(bookingId, user.getId());
@@ -249,13 +183,6 @@ public class BookingsRest {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    /**
-     * Retrieves the user information for a specific booking.
-     *
-     * @param user The authenticated user making the request.
-     * @param bookingId The ID of the booking to retrieve the user information for.
-     * @return ResponseEntity<UserInfoDto>
-     */
     @GetMapping("/{bookingId}/me-info")
     public ResponseEntity<UserInfoDto> getMeInfo(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
         Optional<Booking> booking = bookingService.findByIdAndProductUser(bookingId, user.getId());

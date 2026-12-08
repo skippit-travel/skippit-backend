@@ -19,7 +19,6 @@ import java.util.List;
 @AllArgsConstructor
 @Entity
 @Table(name = "nss_yacht", indexes = {
-//        @Index(columnList = "id", name = "yacht_id_idx"),
         @Index(columnList = "nausys_id", name = "yacht_nausys_id_idx"),
         @Index(columnList = "company_fk", name = "yacht_company_fk_idx"),
         @Index(columnList = "base_fk", name = "yacht_base_fk_idx"),
@@ -29,22 +28,11 @@ import java.util.List;
         @Index(columnList = "model_fk", name = "yacht_model_fk_idx")
 })
 public class NssYacht extends BaseModel {
-
-//    @Id
-//    @Column
-//    @GeneratedValue(strategy = GenerationType.SEQUENCE)
-//    protected Long id;
-
     @Id
     @Column(name = "nausys_id")
     private Long nausysId;
     private String name;
 
-    //
-    // Yacht Model properties
-    // ======================
-
-    // aka draft
     private Float draught;
     private Float enginePower;
     private Long genoaTypeId;
@@ -55,9 +43,6 @@ public class NssYacht extends BaseModel {
     private Integer cabins;
     private Integer berths;
     private Integer maxPersons;
-    // ==========================
-    // End Yacht Model properties
-    //
 
     @Type(JsonType.class)
     @Column(columnDefinition = "jsonb", name = "check_in_periods")

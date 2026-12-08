@@ -23,14 +23,10 @@ import java.util.List;
 @Table(name = "skp_yacht")
 @DiscriminatorValue(ProductType.YACHT_DISCRIMINATOR)
 public class Yacht extends Product {
-
     @Column
     private String name;
 
-    //
-    // Yacht Model properties
-    // ======================
-    private Float draught; // aka draft
+    private Float draught;
     private Float enginePower;
     private Long genoaTypeId;
 
@@ -40,9 +36,6 @@ public class Yacht extends Product {
     private Integer cabins;
     private Integer berths;
     private Integer maxPersons;
-    // ==========================
-    // End Yacht Model properties
-    //
 
     private LocalTime checkInTime;
     private LocalTime checkOutTime;

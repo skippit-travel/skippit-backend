@@ -19,33 +19,18 @@ import com.skippit.utils.booking.PricingUtils;
 import com.skippit.validation.groups.booking.CreateBookingYachtValidation;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.*;
 
-/**
- * @author TnT
- */
-@Service(BookYachtService.SPRING_KEY)
+@Service
 public class BookYachtService implements BookService {
-    public static final String SPRING_KEY = "com.skippit.service.book.BookYachtService";
-
     private final Validator validator;
     private final YachtService yachtService;
     private final CancellationFacade cancellationFacade;
     private final AvailabilityService availabilityService;
 
-    /**
-     * Constructor
-     *
-     * @param validator Validator
-     * @param yachtService YachtService
-     * @param cancellationFacade CancellationFacade
-     * @param availabilityService AvailabilityService
-     */
-    @Autowired
     public BookYachtService(Validator validator, YachtService yachtService, CancellationFacade cancellationFacade, AvailabilityService availabilityService) {
         this.validator = validator;
         this.yachtService = yachtService;
@@ -58,12 +43,6 @@ public class BookYachtService implements BookService {
         return Collections.singletonList(ProductType.YACHT);
     }
 
-    /**
-     * Validates the given booking request against specific constraints.
-     *
-     * @param request the CreateBookingDto object containing the booking details to be validated
-     * @return an Optional containing a BookingsRestError if validation errors are found, or an empty Optional if the request is valid
-     */
     public Optional<BookingsRestError> validate(CreateBookingDto request) {
         Set<ConstraintViolation<CreateBookingDto>> violations = validator.validate(request, CreateBookingYachtValidation.class);
         if (!violations.isEmpty()) {
@@ -72,13 +51,6 @@ public class BookYachtService implements BookService {
         return Optional.empty();
     }
 
-    /**
-     * Get an offer for skipper
-     *
-     * @param availabilities List of availabilities to calculate cost for
-     * @param days List of days
-     * @return Calculated cost
-     */
     @Override
     public Offer createOffer(List<AvailabilityDate> availabilities, List<LocalDate> days) {
         if (ListUtils.isEmpty(availabilities) || ListUtils.isEmpty(days)) return null;
@@ -96,13 +68,6 @@ public class BookYachtService implements BookService {
                 .build();
     }
 
-    /**
-     * Create a new booking based on the user and booking parameters.
-     *
-     * @param user           The user for whom the booking is created.
-     * @param bookingParams  The booking parameters.
-     * @return Booking
-     */
     @Override
     public Booking createBooking(User user, CreateBookingParams bookingParams) {
         CreateProductBookingParams params = (CreateProductBookingParams) bookingParams;
@@ -141,7 +106,6 @@ public class BookYachtService implements BookService {
                         .map(Availability::getRequireApproval)
                         .orElse(Boolean.TRUE)
                 )
-//                .conversation(Conversation.create(user, yacht.getUser()))
                 .cancellation(cancellation)
                 .build();
     }

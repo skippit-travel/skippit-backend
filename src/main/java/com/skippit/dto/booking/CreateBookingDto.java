@@ -13,7 +13,6 @@ import java.time.LocalDate;
 @Data
 @Builder(toBuilder = true)
 public class CreateBookingDto {
-
     @NotNull(groups = { CreateBookingSkipperValidation.class, CreateBookingYachtValidation.class })
     private Long product;
 

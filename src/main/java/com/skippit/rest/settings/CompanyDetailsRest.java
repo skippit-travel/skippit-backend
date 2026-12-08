@@ -13,7 +13,6 @@ import com.skippit.service.settings.CompanyDetailsFacade;
 import com.skippit.service.settings.CompanyDetailsService;
 import com.skippit.transform.TransformFile;
 import com.skippit.transform.settings.TransformCompanyDetails;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -23,29 +22,15 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.List;
 
-/**
- *
- * @author TnT
- *
- */
 @RestController
 @RequestMapping(value = "/api/companies")
 public class CompanyDetailsRest {
     private final MediaUrls mediaUrls;
 
-
     private final SkippersListingFacade skippersListingFacade;
     private final CompanyDetailsFacade companyDetailsFacade;
     private final CompanyDetailsService companyDetailsService;
 
-    /**
-     * Constructor
-     *
-     * @param skippersListingFacade CrewListingFacade
-     * @param companyDetailsFacade CompanyDetailsFacade
-     * @param companyDetailsService CompanyDetailsService
-     */
-    @Autowired
     public CompanyDetailsRest(
             SkippersListingFacade skippersListingFacade,
             CompanyDetailsFacade companyDetailsFacade,
@@ -103,12 +88,6 @@ public class CompanyDetailsRest {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    /**
-     * Delete company by id
-     *
-     * @param id Long
-     * @return Void
-     */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@CurrentUser AuthUser user, @PathVariable Long id) {
         if (!companyDetailsService.deleteForUser(id, user.getId())) {
@@ -117,16 +96,6 @@ public class CompanyDetailsRest {
         return ResponseEntity.ok().build();
     }
 
-    /**
-     * Upload logo creating new company
-     *
-     * @param user AuthUser
-     * @param file MultipartFile
-     * @param crewId Long
-     * @param meta String
-     * @return CompanyDetailsDto
-     * @throws IOException upload file exception
-     */
     @PostMapping("/logo")
     public ResponseEntity<CompanyDetailsDto> uploadLogo(
             @CurrentUser AuthUser user,
@@ -142,15 +111,6 @@ public class CompanyDetailsRest {
         return ResponseEntity.ok(TransformCompanyDetails.toDto(company, mediaUrls));
     }
 
-    /**
-     * Upload company logo
-     *
-     * @param id Company details id
-     * @param file MultipartFile1
-     * @param meta String
-     * @return CompanyDetailsDto
-     * @throws IOException upload file exception
-     */
     @PostMapping("/{id}/logo")
     public ResponseEntity<IFileDto> uploadLogo(
             @CurrentUser AuthUser user,
@@ -163,12 +123,6 @@ public class CompanyDetailsRest {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    /**
-     * Delete company logo by company id
-     *
-     * @param id Long
-     * @return Void
-     */
     @DeleteMapping("/{id}/logo")
     public ResponseEntity<Void> deleteLogo(@CurrentUser AuthUser user, @PathVariable Long id) {
         if (!companyDetailsFacade.deleteLogo(user.getId(), id)) {

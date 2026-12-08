@@ -2,7 +2,6 @@ package com.skippit.feature.messaging;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.skippit.security.model.AuthUser;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.SendTo;
@@ -13,15 +12,8 @@ import org.springframework.util.StringUtils;
 
 @Controller
 public class MessageController {
-
     private final MessagingFacade messagingFacade;
 
-    /**
-     * Constructor
-     *
-     * @param messagingFacade MessagingFacade
-     */
-    @Autowired
     public MessageController(MessagingFacade messagingFacade) {
         this.messagingFacade = messagingFacade;
     }

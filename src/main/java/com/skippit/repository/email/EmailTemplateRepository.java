@@ -6,9 +6,6 @@ import com.skippit.model.email.EmailTemplate;
 import com.skippit.repository.AbstractRepository;
 import org.springframework.stereotype.Repository;
 
-/**
- * @author TnT
- */
 @Repository
 public interface EmailTemplateRepository extends AbstractRepository<EmailTemplate> {
 	EmailTemplate findOneByStatusAndEvent(Status status, EmailEvent event);

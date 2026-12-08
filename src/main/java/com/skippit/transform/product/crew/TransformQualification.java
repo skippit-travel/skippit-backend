@@ -5,14 +5,7 @@ import com.skippit.model.base.Status;
 import com.skippit.model.qualification.Qualification;
 import com.skippit.model.qualification.QualificationType;
 
-/**
- * @author TnT
- */
 public class TransformQualification {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
 	private TransformQualification() {}
 
     public static Qualification get(Long id) {

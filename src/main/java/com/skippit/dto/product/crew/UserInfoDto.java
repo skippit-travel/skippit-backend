@@ -8,9 +8,6 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 
-/**
- * @author TnT
- */
 @Data
 @Builder
 @NoArgsConstructor

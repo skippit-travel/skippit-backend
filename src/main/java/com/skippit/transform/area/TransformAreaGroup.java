@@ -6,14 +6,7 @@ import com.skippit.model.base.Status;
 
 import java.util.stream.Collectors;
 
-/**
- * @author TnT
- */
 public class TransformAreaGroup {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
 	private TransformAreaGroup() {}
 
 	public static AreaGroup get(Long id, String code) {

@@ -8,9 +8,6 @@ import lombok.*;
 
 import java.io.Serializable;
 
-/**
- * @author TnT
- */
 @Getter
 @Setter
 @Builder
@@ -24,7 +21,6 @@ import java.io.Serializable;
 		@Index(columnList = "photo_fk", name = "crew_qualification_assoc_photo_fk_idx")
 })
 public class CrewQualificationAssoc implements Serializable {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "skp_crew_qualification_assoc_generator")
     @SequenceGenerator(name = "skp_crew_qualification_assoc_generator", sequenceName = "skp_crew_qualification_assoc_seq")

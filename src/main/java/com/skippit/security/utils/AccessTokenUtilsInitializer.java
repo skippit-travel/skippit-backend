@@ -6,12 +6,8 @@ import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
 
-/**
- * @author TnT
- */
 @Service
 public class AccessTokenUtilsInitializer {
-
     @Value("${skippit.security.authentication.jwt.refresh-token-cookie.domain}")
     private String domain;
 

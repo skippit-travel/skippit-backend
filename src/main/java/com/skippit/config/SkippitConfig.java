@@ -6,15 +6,9 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.context.support.ReloadableResourceBundleMessageSource;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 
-/**
- *
- * @author TnT
- *
- */
 @Configuration
 @EnableJpaAuditing
 public class SkippitConfig {
-
     @Primary
     @Bean(name = "messageSource")
     public ReloadableResourceBundleMessageSource messageSource() {

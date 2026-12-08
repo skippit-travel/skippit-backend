@@ -1,12 +1,6 @@
 package com.skippit.model.product.crew;
 
-/**
- *
- * @author TnT
- *
- */
 public enum CrewType {
-
 	SKIPPER(Values.SKIPPER),
 	DECKHAND(Values.DECKHAND),
 	HOSTESS(Values.HOSTESS),
@@ -15,13 +9,12 @@ public enum CrewType {
 	OTHER(Values.OTHER);
 
 	CrewType(String value) {
-		// force equality between name of enum instance, and value of constant
 		if (!this.name().equals(value))
 			throw new IllegalArgumentException("Incorrect use of CrewType");
 	}
 
 	public static class Values {
-		private Values() {} // Private constructor to hide the public implicit one
+		private Values() {}
 		public static final String SKIPPER = "SKIPPER";
 		public static final String DECKHAND = "DECKHAND";
 		public static final String HOSTESS = "HOSTESS";

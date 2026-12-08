@@ -5,9 +5,6 @@ import lombok.Data;
 import java.io.Serializable;
 import java.util.List;
 
-/**
- * @author TnT
- */
 @Data
 public class TwitterDto implements Serializable {
     private List<String> roles;

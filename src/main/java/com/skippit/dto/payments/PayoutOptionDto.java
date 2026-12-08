@@ -11,18 +11,12 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-/**
- *
- * @author TnT
- *
- */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder(toBuilder = true)
 @EqualsAndHashCode(callSuper = true)
 public class PayoutOptionDto extends BaseModelDto {
-
     @NotNull
 	private PayoutType type;
 

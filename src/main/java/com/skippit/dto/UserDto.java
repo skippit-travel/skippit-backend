@@ -2,7 +2,6 @@ package com.skippit.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.dto.base.BaseModelDto;
-import com.skippit.dto.file.FileDto;
 import com.skippit.dto.file.ImageDto;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -11,11 +10,6 @@ import lombok.experimental.SuperBuilder;
 
 import java.util.List;
 
-/**
- *
- * @author TnT
- *
- */
 @Data
 @SuperBuilder(toBuilder = true)
 @EqualsAndHashCode(callSuper = true)
@@ -29,12 +23,6 @@ public class UserDto extends BaseModelDto {
     private ImageDto photo;
 	private List<RoleDto> roles;
 
-	/**
-	 * Constructor
-	 *
-	 * @param firstName String
-	 * @param lastName String
-	 */
 	public UserDto(String firstName, String lastName) {
 		this.firstName = firstName;
 		this.lastName = lastName;

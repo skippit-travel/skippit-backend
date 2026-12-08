@@ -4,16 +4,7 @@ import com.skippit.model.base.BaseModel;
 import com.skippit.model.base.Status;
 import org.springframework.data.jpa.domain.Specification;
 
-/**
- *
- * @author TnT
- *
- */
 public class BaseModelSpecs {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
 	private BaseModelSpecs() {}
 
 	public static <T extends BaseModel> Specification<T> isActive() {

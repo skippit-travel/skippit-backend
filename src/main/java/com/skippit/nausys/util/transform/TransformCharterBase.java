@@ -6,10 +6,6 @@ import com.skippit.nausys.model.CharterBase;
 import com.skippit.nausys.util.transform.clone.TransformNssLocation;
 
 public class TransformCharterBase {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformCharterBase() {}
 
     public static CharterBase get(Long id) {

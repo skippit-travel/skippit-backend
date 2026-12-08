@@ -9,20 +9,11 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * @author TnT
- */
 @RestController
 @RequestMapping(value = "/api/commons/locales")
 public class CommonsLocalesRest {
-
-	/**
-	 *
-	 * @return The list of all supported locales
-	 */
 	@GetMapping
 	public ResponseEntity<Object> get() {
-
 		List<Locale> locales = Arrays.asList(
 				Locale.ENGLISH,
 				Locale.of("el")

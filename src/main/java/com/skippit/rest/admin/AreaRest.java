@@ -13,11 +13,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- *
- * @author TnT
- *
- */
 @RestController
 @RequestMapping(value = "/api/admin/areas")
 public class AreaRest {
@@ -25,20 +20,10 @@ public class AreaRest {
 
 	private final AreaService areaService;
 
-	/**
-	 * Constructor
-	 *
-	 * @param areaService AreaService
-	 */
 	public AreaRest(AreaService areaService) {
 		this.areaService = areaService;
 	}
 
-	/**
-	 * Get all Areas from database
-	 *
-	 * @return List of all Areas
-	 */
 	@GetMapping
 	public ResponseEntity<List<AreaDto>> get() {
 		List<AreaDto> areas = areaService
@@ -49,17 +34,10 @@ public class AreaRest {
 		return ResponseEntity.ok(areas);
 	}
 
-	/**
-	 * Save a list of Areas
-	 *
-	 * @param dtos List of all Areas after the save
-	 * @return
-	 */
 	@PutMapping
 	public ResponseEntity<Object> put(@RequestBody List<AreaDto> dtos) {
 		logger.info("Admin: Saving Areas");
 
-		// Save the areas
 		if ( !ListUtils.isEmpty(dtos) ) {
 			List<Area> toBeSaved = dtos.stream()
 					.map(TransformArea::fromDtoAdmin)
@@ -67,7 +45,6 @@ public class AreaRest {
 			areaService.save(toBeSaved);
 		}
 
-		// Prepare and send the response
 		List<AreaDto> saved = areaService
 				.findAll()
 				.stream()
@@ -76,11 +53,6 @@ public class AreaRest {
 		return ResponseEntity.ok(saved);
 	}
 
-	/**
-	 *
-	 * @param id ID of area to delete
-	 * @return Delete response
-	 */
 	@DeleteMapping("/{id}")
 	public ResponseEntity<String> delete(@PathVariable Long id) {
 		areaService.delete(id);

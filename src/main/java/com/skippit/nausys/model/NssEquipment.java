@@ -19,16 +19,9 @@ import org.hibernate.annotations.Type;
 @AllArgsConstructor
 @Entity
 @Table(name = "nss_equipment", indexes = {
-//        @Index(columnList = "id", name = "equipment_id_idx"),
         @Index(columnList = "nausys_id", name = "equipment_nausysId_idx")
 })
 public class NssEquipment extends BaseModel {
-
-//    @Id
-//    @Column
-//    @GeneratedValue(strategy = GenerationType.SEQUENCE)
-//    protected Long id;
-
     @Id
     @Column(name = "nausys_id")
     private Long nausysId;

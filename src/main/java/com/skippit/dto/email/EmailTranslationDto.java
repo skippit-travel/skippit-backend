@@ -9,15 +9,11 @@ import lombok.NoArgsConstructor;
 import jakarta.validation.constraints.NotEmpty;
 import java.io.Serializable;
 
-/**
- * @author TnT
- */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class EmailTranslationDto implements Serializable {
-
 	private Long id;
 	private Status status;
 

@@ -13,13 +13,9 @@ import org.hibernate.validator.constraints.Length;
 
 import java.time.LocalDate;
 
-/**
- * @author TnT
- */
 @Data
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class SettingsDto {
-
     @NotEmpty(message = "error.email.empty", groups = EmailValidationGroup.class)
     @Email(groups = EmailValidationGroup.class)
 	private String email;

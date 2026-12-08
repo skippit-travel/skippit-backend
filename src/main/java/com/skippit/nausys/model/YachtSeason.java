@@ -20,7 +20,6 @@ import java.util.List;
         @Index(columnList = "location_fk", name = "yacht_season_location_fk_idx"),
 })
 public class YachtSeason implements Serializable {
-
     @EmbeddedId
     private ID id;
 
@@ -58,7 +57,6 @@ public class YachtSeason implements Serializable {
     @AllArgsConstructor
     @Embeddable
     public static class ID implements Serializable {
-
         @Column(name = "yacht_fk")
         private Long yachtFk;
 

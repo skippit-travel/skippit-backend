@@ -9,7 +9,6 @@ import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.book.BookingService;
 import com.skippit.transform.booking.TransformBooking;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,35 +16,18 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Optional;
 
-/**
- *
- * @author TnT
- *
- */
 @RestController
 @RequestMapping(value = "/api/business/bookings")
 public class BusinessBookingsRest {
     private final MediaUrls mediaUrls;
 
-
 	private final BookingService bookingService;
 
-	/**
-	 * Constructor
-	 *
-	 * @param bookingService OrderService
-	 */
-	@Autowired
 	public BusinessBookingsRest(BookingService bookingService, MediaUrls mediaUrls) {
         this.mediaUrls = mediaUrls;
 		this.bookingService = bookingService;
 	}
 
-	/**
-	 *
-	 * @param user Logged in user
-	 * @return The response
-	 */
 	@GetMapping
 	public ResponseEntity<Page<BookingDto>> get(
             @CurrentUser AuthUser user,
@@ -60,13 +42,6 @@ public class BusinessBookingsRest {
 		return ResponseEntity.ok(orders);
 	}
 
-    /**
-     * Get an order by id for logged-in user
-     *
-     * @param user Logged in user
-     * @param id Booking id
-     * @return ResponseEntity<BookingDto>
-     */
     @GetMapping("/{id}")
     public ResponseEntity<BookingDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
         Optional<Booking> order = bookingService.findByIdAndProductUser(id, user.getId());

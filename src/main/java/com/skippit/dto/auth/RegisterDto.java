@@ -9,9 +9,6 @@ import jakarta.validation.constraints.NotEmpty;
 import java.io.Serializable;
 import java.util.List;
 
-/**
- * @author TnT
- */
 @Data
 public class RegisterDto implements Serializable {
     private static final long serialVersionUID = 1L;

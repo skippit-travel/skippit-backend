@@ -16,11 +16,6 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-/**
- *
- * @author TnT
- *
- */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -28,7 +23,6 @@ import lombok.experimental.SuperBuilder;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class CompanyDetailsDto extends BaseModelDto {
-
     @NotEmpty(message = "null", groups = { CrewCreateStep4Validation.class })
     private String registeredName;
 

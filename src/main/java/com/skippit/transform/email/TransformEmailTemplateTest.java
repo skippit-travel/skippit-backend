@@ -6,23 +6,11 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.skippit.dto.email.EmailTemplateTestDto;
 import com.skippit.model.email.EmailTemplateTest;
 
-/**
- * @author TnT
- */
 public class TransformEmailTemplateTest {
-
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
 	private TransformEmailTemplateTest() {}
 
-	/**
-	 *
-	 * @param entity ArEmailTemplateTest entity to be transformed
-	 * @return The transformed EmailTemplateTestDto
-	 */
 	public static EmailTemplateTestDto toDto(EmailTemplateTest entity) {
 		if ( entity == null ) return null;
 		try {
@@ -38,11 +26,6 @@ public class TransformEmailTemplateTest {
 		}
 	}
 
-	/**
-	 *
-	 * @param dto EmailTemplateTestDto entity to be transformed
-	 * @return The transformed ArEmailTemplateTest
-	 */
 	public static EmailTemplateTest fromDto(EmailTemplateTestDto dto) {
 		if ( dto == null ) return null;
 		try {

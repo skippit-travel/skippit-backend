@@ -2,17 +2,8 @@ package com.skippit.transform.area;
 
 import com.skippit.dto.area.AreaDto;
 import com.skippit.model.area.Area;
-import com.skippit.model.area.AreaGroup;
-import com.skippit.model.base.Status;
 
-/**
- * @author TnT
- */
 public class TransformArea {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
 	private TransformArea() {}
 
     public static Area fromDto(AreaDto dto) {

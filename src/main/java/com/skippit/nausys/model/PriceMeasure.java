@@ -19,7 +19,6 @@ import org.hibernate.annotations.Type;
 @AllArgsConstructor
 @Entity
 @Table(name = "nss_price_measure", indexes = {
-//        @Index(columnList = "id", name = "yacht_id_idx"),
         @Index(columnList = "nausys_id", name = "price_measure_nausys_id_idx")
 })
 public class PriceMeasure extends BaseModel {

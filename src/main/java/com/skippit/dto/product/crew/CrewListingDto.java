@@ -29,9 +29,6 @@ import org.hibernate.validator.constraints.Length;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * @author TnT
- */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -39,7 +36,6 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class CrewListingDto extends BaseModelDto {
-
     @NotNull(message = "null", groups = { CrewCreateStep1Validation.class, CrewCreateStep2Validation.class, CrewCreateStep3Validation.class })
     private CrewStep step;
 
@@ -80,7 +76,6 @@ public class CrewListingDto extends BaseModelDto {
     @NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class, CrewEditRegionsValidation.class })
     private List<RegionDto> regions;
 
-//	@NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class, CrewEditRegionsValidation.class })
 	private List<AreaGroupDto> areaGroups;
 
 	private IFileDto cv;
@@ -97,6 +92,5 @@ public class CrewListingDto extends BaseModelDto {
     @NotNull(message = "null", groups = { CrewCreateStep4Validation.class })
     private CompanyDetailsDto company;
 
-    // Admin only
     private List<ImageDto> idPhotos;
 }

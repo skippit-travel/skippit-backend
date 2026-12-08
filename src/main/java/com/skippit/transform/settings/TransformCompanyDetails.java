@@ -16,24 +16,9 @@ import com.skippit.transform.area.TransformCountry;
 
 import java.util.Optional;
 
-/**
- *
- * @author Tnt
- *
- */
 public class TransformCompanyDetails {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
 	private TransformCompanyDetails() {}
 
-    /**
-     * Get an instance of CompanyDetails with id
-     *
-     * @param id Long
-     * @return CompanyDetails
-     */
     public static CompanyDetails get(Long id) {
         return CompanyDetails
                 .builder()
@@ -50,12 +35,6 @@ public class TransformCompanyDetails {
                 .build();
     }
 
-	/**
-	 * Transform CompanyDetails to CompanyDetailsDto
-	 *
-	 * @param entity The entity to be transformed
-	 * @return The transformed dto
-	 */
 	public static CompanyDetailsDto toDto(CompanyDetails entity, MediaUrls mediaUrls) {
 		return CompanyDetailsDto.builder()
 				.id(entity.getId())
@@ -78,12 +57,6 @@ public class TransformCompanyDetails {
                 .build();
 	}
 
-	/**
-	 * Transform CompanyDetailsDto to CompanyDetails
-	 *
-	 * @param dto The dto to be transformed
-	 * @return The transformed entity
-	 */
 	public static CompanyDetails fromDto(CompanyDetailsDto dto, User user) {
 		return CompanyDetails.builder()
                 .id(dto.getId())

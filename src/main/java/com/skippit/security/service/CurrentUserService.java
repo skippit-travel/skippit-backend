@@ -1,15 +1,12 @@
 package com.skippit.security.service;
 
 import com.skippit.security.model.AuthUser;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
 public class CurrentUserService {
-
     private final CustomUserDetailsService customUserDetailsService;
 
-    @Autowired
     public CurrentUserService(CustomUserDetailsService customUserDetailsService) {
         this.customUserDetailsService = customUserDetailsService;
     }

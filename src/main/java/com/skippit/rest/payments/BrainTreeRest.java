@@ -4,7 +4,6 @@ import com.braintreegateway.*;
 import com.skippit.model.book.Booking;
 import com.skippit.model.book.PaymentStatus;
 import com.skippit.service.book.BookingService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,15 +11,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 
-/**
- *
- * @author TnT
- *
- */
 @RestController
 @RequestMapping(value = "/api/payments/braintree")
 public class BrainTreeRest {
-
     @Value("${braintree.merchant-id}")
     private String merchantId;
 
@@ -33,20 +26,10 @@ public class BrainTreeRest {
     private static BraintreeGateway gateway;
     private final BookingService bookingService;
 
-    /**
-     * Constructor
-     *
-     * @param bookingService BookingService
-     */
-    @Autowired
     public BrainTreeRest(BookingService bookingService) {
         this.bookingService = bookingService;
     }
 
-    /**
-     *
-     * @return
-     */
     private BraintreeGateway getGateway() {
         if ( gateway == null ) {
             gateway = new BraintreeGateway(
@@ -59,22 +42,12 @@ public class BrainTreeRest {
         return gateway;
     }
 
-    /**
-     *
-     * @return
-     */
     @GetMapping("/client_token")
     public ResponseEntity generateClientToken() {
         String clientToken = getGateway().clientToken().generate();
         return ResponseEntity.ok(clientToken);
     }
 
-    /**
-     * @param bookingId
-     * @param nonce
-     * @param settle
-     * @return
-     */
     @PostMapping("/checkout")
     public ResponseEntity checkOut(@RequestParam("bookingId") Long bookingId, @RequestParam("nonce") String nonce, @RequestParam("settle") boolean settle) {
         TransactionRequest request = new TransactionRequest()
@@ -98,11 +71,6 @@ public class BrainTreeRest {
         return ResponseEntity.ok(result);
     }
 
-    /**
-     *
-     * @param bookingId
-     * @return
-     */
     @PostMapping(value = "/checkout/settle", params = {"bookingId"})
     public ResponseEntity checkOut(@RequestParam("bookingId") Long bookingId) {
         Booking booking = bookingService.findOne(bookingId);
@@ -113,7 +81,6 @@ public class BrainTreeRest {
             return ResponseEntity.ok(HttpStatus.OK);
         }
 
-        // TODO: Investigate and return proper error codes
         return ResponseEntity.ok(HttpStatus.INTERNAL_SERVER_ERROR);
     }
 }

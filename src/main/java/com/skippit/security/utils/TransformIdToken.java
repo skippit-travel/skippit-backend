@@ -4,10 +4,6 @@ import com.skippit.security.model.jwt.IdToken;
 import com.skippit.model.user.User;
 
 public class TransformIdToken {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
 	private TransformIdToken() {}
 
 	public static IdToken toIdToken(User user) {

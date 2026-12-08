@@ -9,22 +9,11 @@ import org.springframework.stereotype.Service;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * @author TnT
- */
-@Service(UploadDatabaseSkipperIDService.SPRING_KEY)
+@Service
 public class UploadDatabaseSkipperIDService implements UploadDatabaseService {
-	public static final String SPRING_KEY = "com.skippit.service.file.UploadDatabaseSkipperIDService";
-
 	private final CrewService crewService;
 	private final SkippitFileService skippitFileService;
 
-	/**
-	 * Constructor
-	 *
-	 * @param crewService CrewService
-	 * @param skippitFileService SkippitFileService
-	 */
 	public UploadDatabaseSkipperIDService(CrewService crewService, SkippitFileService skippitFileService) {
 		this.crewService = crewService;
 		this.skippitFileService = skippitFileService;
@@ -45,7 +34,6 @@ public class UploadDatabaseSkipperIDService implements UploadDatabaseService {
         skippitFile.setStatus(Status.HIDDEN);
 		skippitFile.setProduct(skipper);
 
-		// Save and return new file
 		return skippitFileService.save(skippitFile);
 	}
 }

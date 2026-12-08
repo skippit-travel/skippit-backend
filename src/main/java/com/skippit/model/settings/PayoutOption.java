@@ -9,11 +9,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
-/**
- *
- * @author TnT
- *
- */
 @Getter
 @Setter
 @SuperBuilder
@@ -24,7 +19,6 @@ import lombok.experimental.SuperBuilder;
     @Index(columnList = "id", name = "payout_option_id_idx")
 })
 public class PayoutOption extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)

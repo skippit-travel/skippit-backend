@@ -7,23 +7,19 @@ import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
 
 import java.security.Key;
 
-@Service(JwtParserFactory.SPRING_KEY)
+@Service
 public class JwtParserFactory {
-    public static final String SPRING_KEY = "com.skippit.security.jwt.JwtParserFactory";
     private final Logger logger = LoggerFactory.getLogger(JwtParserFactory.class);
 
     private static Key signingKey;
     private static JwtParser jwtParser;
 
-    @Autowired
     private JwtParserFactory(SkippitProperties skippitProperties) {
-
         String base64Secret = skippitProperties.getSecurity().getAuthentication().getJwt().getBase64Secret();
         if (ObjectUtils.isEmpty(base64Secret)) {
             throw new SecurityException("No base 64 secret has been set. Check property base64-secret");
@@ -36,20 +32,10 @@ public class JwtParserFactory {
         jwtParser = Jwts.parserBuilder().setSigningKey(signingKey).build();
     }
 
-    /**
-     * Get an instance of JwtParser
-     *
-     * @return JwtParser
-     */
     public static JwtParser get() {
         return jwtParser;
     }
 
-    /**
-     * Get the signing key
-     *
-     * @return Key
-     */
     public static Key getSigningKey() {
         return signingKey;
     }

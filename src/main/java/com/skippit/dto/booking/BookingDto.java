@@ -19,11 +19,6 @@ import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/**
- *
- * @author TnT
- *
- */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -31,7 +26,6 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class BookingDto extends BaseModelDto {
-
 	private UserDto user;
     private ProductType productType;
 	private BookStatus bookStatus;

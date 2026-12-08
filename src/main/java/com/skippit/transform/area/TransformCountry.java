@@ -5,14 +5,7 @@ import com.skippit.model.location.Country;
 
 import java.util.Locale;
 
-/**
- * @author TnT
- */
 public class TransformCountry {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
 	private TransformCountry() {}
 
     public static Country getCountry(Long id) {
@@ -26,7 +19,6 @@ public class TransformCountry {
                 .builder()
                 .id(country.getId())
                 .iso(country.getIso())
-                // TODO: Receive locale in params and choose the correct text
                 .name(country.getName() != null ? country.getName().get(Locale.ENGLISH) : null)
                 .build();
     }

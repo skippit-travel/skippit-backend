@@ -5,11 +5,7 @@ import jakarta.validation.ConstraintValidatorContext;
 import java.time.LocalDate;
 import java.time.Period;
 
-/**
- * @author TnT
- */
 class IsAdultImpl implements ConstraintValidator<IsAdult, LocalDate> {
-
     @Override
     public boolean isValid(LocalDate dob, ConstraintValidatorContext context) {
         if (dob == null) {

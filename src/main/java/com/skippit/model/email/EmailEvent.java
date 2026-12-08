@@ -1,8 +1,5 @@
 package com.skippit.model.email;
 
-/**
- * @author TnT
- */
 public enum EmailEvent {
 	REGISTER,
 	PASSWORD_FORGOT,

@@ -21,33 +21,18 @@ import com.skippit.utils.booking.PricingUtils;
 import com.skippit.validation.groups.booking.CreateBookingSkipperValidation;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.*;
 
-/**
- * @author TnT
- */
-@Service(BookSkipperService.SPRING_KEY)
+@Service
 public class BookSkipperService implements BookService {
-    public static final String SPRING_KEY = "com.skippit.service.book.BookSkipperService";
-
     private final Validator validator;
     private final CrewService crewService;
     private final CancellationFacade cancellationFacade;
     private final AvailabilityService availabilityService;
 
-    /**
-     * Constructor
-     *
-     * @param validator Validator
-     * @param crewService CrewService
-     * @param cancellationFacade CancellationFacade
-     * @param availabilityService AvailabilityService
-     */
-    @Autowired
     public BookSkipperService(Validator validator, CrewService crewService, CancellationFacade cancellationFacade, AvailabilityService availabilityService) {
         this.validator = validator;
         this.crewService = crewService;
@@ -60,15 +45,6 @@ public class BookSkipperService implements BookService {
         return Collections.singletonList(ProductType.SKIPPER);
     }
 
-    /**
-     * Validates the given CreateBookingDto request object against specific validation constraints.
-     * If any constraint violations are found, returns an Optional containing the appropriate error.
-     * If no violations are found, returns an empty Optional.
-     *
-     * @param request the CreateBookingDto object to be validated
-     * @return an Optional containing BookingsRestError.REQUEST_PARAMS_ERRORS if validation fails,
-     *         or an empty Optional if the request is valid
-     */
     public Optional<BookingsRestError> validate(CreateBookingDto request) {
         Set<ConstraintViolation<CreateBookingDto>> violations = validator.validate(request, CreateBookingSkipperValidation.class);
         if (!violations.isEmpty()) {
@@ -77,13 +53,6 @@ public class BookSkipperService implements BookService {
         return Optional.empty();
     }
 
-    /**
-     * Get an offer for skipper
-     *
-     * @param availabilities List of availabilities to calculate cost for
-     * @param days List of days
-     * @return Calculated cost
-     */
     @Override
     public Offer createOffer(List<AvailabilityDate> availabilities, List<LocalDate> days) {
         if (ListUtils.isEmpty(availabilities) || ListUtils.isEmpty(days)) return null;
@@ -101,13 +70,6 @@ public class BookSkipperService implements BookService {
                 .build();
     }
 
-    /**
-     * Create a new booking based on the user and booking parameters.
-     *
-     * @param user           The user for whom the booking is created.
-     * @param bookingParams  The booking parameters.
-     * @return Booking
-     */
     @Override
     public Booking createBooking(User user, CreateBookingParams bookingParams) {
         CreateSkipperBookingParams params = (CreateSkipperBookingParams) bookingParams;

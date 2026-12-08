@@ -9,7 +9,6 @@ import org.springframework.data.web.config.EnableSpringDataWebSupport;
 @ConfigurationPropertiesScan
 @EnableSpringDataWebSupport(pageSerializationMode = EnableSpringDataWebSupport.PageSerializationMode.VIA_DTO)
 public class SkippitBackendApplication {
-
     public static void main(String[] args) {
         SpringApplication.run(SkippitBackendApplication.class, args);
     }

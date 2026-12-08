@@ -6,7 +6,6 @@ import com.skippit.dto.product.yacht.YachtDto;
 import com.skippit.model.product.yacht.Yacht;
 import com.skippit.service.product.yacht.YachtService;
 import com.skippit.transform.product.yacht.TransformYacht;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,15 +17,8 @@ import java.time.LocalDate;
 public class YachtRest {
     private final MediaUrls mediaUrls;
 
-
     private final YachtService yachtService;
 
-    /**
-     * Constructor
-     *
-     * @param yachtService YachtService
-     */
-    @Autowired
     public YachtRest(YachtService yachtService, MediaUrls mediaUrls) {
         this.mediaUrls = mediaUrls;
         this.yachtService = yachtService;

@@ -13,11 +13,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Optional;
 
-/**
- * @author TnT
- */
 public class AccessTokenUtils {
-
 	@Setter
 	private static String domain;
 
@@ -34,19 +30,9 @@ public class AccessTokenUtils {
     @Getter
     private static JwtParser jwtParser;
 
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
 	private AccessTokenUtils() {}
 
-    /**
-     * Set refresh token in a cookie
-     *
-     * @param refreshToken RefreshToken
-     * @param response HttpServletResponse
-     */
     public static void createRefreshTokenCookie(RefreshToken refreshToken, HttpServletResponse response) {
-
         int refreshCookieExpiration = (int) refreshToken.getExpiration()
                 .minus(Instant.now().getEpochSecond(), ChronoUnit.SECONDS)
                 .getEpochSecond();
@@ -57,18 +43,12 @@ public class AccessTokenUtils {
         cookie.setHttpOnly(httpOnly);
         if (sameSite != null && !sameSite.isBlank()) cookie.setAttribute("SameSite", sameSite);
         cookie.setMaxAge(refreshCookieExpiration);
-        // We used to have issues with CustomTokenEndpoint being ignored and not working.
-        // The problem was that the path was set to something else than "/"
+        // The cookie path must stay "/": any other path stopped the token endpoint from receiving it
         cookie.setPath("/");
         response.addCookie(cookie);
     }
 
-	/**
-	 * Remove the refresh token cookie
-	 * @param response The server response from which to remove the cookie
-	 */
 	public static void removeRefreshTokenCookie(HttpServletResponse response) {
-		// Set the refresh_token cookie to the response with 0 expiration
 		Cookie cookie = new Cookie(AuthenticationConstants.COOKIE_REFRESH_TOKEN, "");
 		if (domain != null && !domain.isBlank()) cookie.setDomain(domain);
 		cookie.setSecure(secure);
@@ -79,13 +59,6 @@ public class AccessTokenUtils {
 		response.addCookie(cookie);
 	}
 
-
-    /**
-     * Get the refresh token
-     *
-     * @param request HttpServletRequest
-     * @return String
-     */
     public static Optional<String> getRefreshToken(HttpServletRequest request) {
         return Optional.ofNullable(request.getCookies())
                 .stream()

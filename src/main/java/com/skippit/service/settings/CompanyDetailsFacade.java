@@ -7,28 +7,18 @@ import com.skippit.model.file.UploadType;
 import com.skippit.model.settings.CompanyDetails;
 import com.skippit.service.file.UploadFacade;
 import com.skippit.transform.settings.TransformCompanyDetails;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.Optional;
 
-@Service(CompanyDetailsFacade.SPRING_KEY)
+@Service
 public class CompanyDetailsFacade {
-    public static final String SPRING_KEY = "com.skippit.service.settings.CompanyDetailsFacade";
-
     private final UploadFacade uploadFacade;
     private final CompanyDetailsService companyDetailsService;
     private final ObjectMapper objectMapper;
 
-    /**
-     * Constructor
-     *
-     * @param uploadFacade UploadFacade
-     * @param companyDetailsService CompanyDetailsService
-     */
-    @Autowired
     public CompanyDetailsFacade(UploadFacade uploadFacade, CompanyDetailsService companyDetailsService, ObjectMapper objectMapper) {
         this.uploadFacade = uploadFacade;
         this.companyDetailsService = companyDetailsService;

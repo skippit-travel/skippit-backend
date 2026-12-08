@@ -15,9 +15,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * @author TnT
- */
 @Getter
 @Setter
 @Entity
@@ -31,7 +28,6 @@ import java.util.Map;
 	@Index(columnList = "product_fk", name = "file_product_fk_idx"),
 })
 public class SkippitFile extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)
@@ -130,6 +126,5 @@ public class SkippitFile extends BaseModel {
 		SIZE(Integer width) {
 			this.width = width;
 		}
-
 	}
 }

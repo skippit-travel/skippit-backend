@@ -12,11 +12,6 @@ import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
 
-/**
- *
- * @author TnT
- *
- */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -30,7 +25,6 @@ import java.time.LocalDate;
         @Index(columnList = "product_fk", name = "booking_product_fk_idx")
     })
 public class Booking extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)

@@ -13,12 +13,7 @@ import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 
-/**
- * Filters incoming requests and installs a Spring Security principal if a header corresponding to a valid user is
- * found.
- */
 public class JWTFilter extends GenericFilterBean {
-
     private final TokenProvider tokenProvider;
 
     public JWTFilter(TokenProvider tokenProvider) {

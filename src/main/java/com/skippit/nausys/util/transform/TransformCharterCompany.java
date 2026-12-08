@@ -7,10 +7,6 @@ import com.skippit.nausys.dto.NAUSYS_RestCharterCompany;
 import com.skippit.nausys.util.transform.clone.TransformNssLocation;
 
 public class TransformCharterCompany {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformCharterCompany() {}
 
     public static CharterCompany get(Long id) {

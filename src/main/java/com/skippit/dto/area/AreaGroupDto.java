@@ -7,11 +7,6 @@ import lombok.EqualsAndHashCode;
 
 import java.util.List;
 
-/**
- *
- * @author TnT
- *
- */
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class AreaGroupDto extends BaseModelDto {

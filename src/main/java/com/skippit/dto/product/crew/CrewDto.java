@@ -19,9 +19,6 @@ import lombok.experimental.SuperBuilder;
 
 import java.util.List;
 
-/**
- * @author TnT
- */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

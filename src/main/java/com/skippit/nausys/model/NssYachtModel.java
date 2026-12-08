@@ -15,19 +15,17 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @Entity
 @Table(name = "nss_yacht_model", indexes = {
-//        @Index(columnList = "id", name = "yacht_id_idx"),
         @Index(columnList = "nausys_id", name = "yacht_model_nausys_id_idx")
 })
 public class NssYachtModel extends BaseModel {
-
     @Id
     @Column(name = "nausys_id")
     private Long nausysId;
 
     private String name;
-    private Float beam; // aka width
-    private Float length; // aka loa(length overall)
-    private Float draught; // aka draft
+    private Float beam;
+    private Float length;
+    private Float draught;
     private Integer fuelTank;
     private Integer waterTank;
     private Integer wc;
@@ -46,10 +44,4 @@ public class NssYachtModel extends BaseModel {
     public Long getId() {
         return nausysId;
     }
-
-//    private Float enginePower;
-//    private Long sailTypeId;
-//    private Long genoaTypeId;
-//    private Integer berths;
-//    private Integer maxPersons;
 }

@@ -7,9 +7,6 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
-/**
- * @author TnT
- */
 @Repository
 public interface SkippitFileRepository extends AbstractRepository<SkippitFile> {
 	SkippitFile findOneByFilename(String filename);

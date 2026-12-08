@@ -12,11 +12,6 @@ import lombok.Setter;
 
 import java.util.Optional;
 
-/**
- *
- * @author TnT
- *
- */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -27,7 +22,6 @@ import java.util.Optional;
     @Index(columnList = "user_fk", name = "review_user_fk_idx")
 })
 public class Review extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)
@@ -43,20 +37,10 @@ public class Review extends BaseModel {
 	@Column
 	private String description;
 
-	/**
-	 * Constructor
-	 *
-	 * @param dto ReviewDto
-	 */
 	public Review(ReviewDto dto) {
 		fromDto(dto);
 	}
 
-	/**
-	 * Copy from ReviewDto
-	 *
-	 * @param dto ReviewDto
-	 */
 	public void fromDto(ReviewDto dto) {
 		if ( dto == null ) return;
 		rating = dto.getRating();
@@ -65,11 +49,6 @@ public class Review extends BaseModel {
                 .orElse(null);
 	}
 
-	/**
-	 * Convert to ReviewDto
-	 *
-	 * @return ReviewDto
-	 */
 	public ReviewDto toDto() {
 		ReviewDto dto = new ReviewDto();
 		dto.setId(id);

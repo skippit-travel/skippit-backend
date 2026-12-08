@@ -1,9 +1,6 @@
 package com.skippit.nausys.util;
 
 public class NausysApi {
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private NausysApi() {}
 
     public static final String CHARTER_BASES_URL = "https://ws.nausys.com/CBMS-external/rest/catalogue/v6/charterBases";

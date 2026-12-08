@@ -8,15 +8,10 @@ import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
 public class AvailabilitySpecification {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private AvailabilitySpecification() {}
 
     public static Specification<Availability> validateMinMaxDays(Path<Availability> availability, Integer daysCount) {
         return (root, query, builder) -> {
-
             Predicate minDays = builder.or(
                     availability.get("minDays").isNull(),
                     builder.lessThanOrEqualTo(availability.get("minDays"), daysCount)
@@ -32,7 +27,6 @@ public class AvailabilitySpecification {
     }
 
     public static BooleanBuilder validateMinMaxDays(QAvailability availability, Integer daysCount) {
-
         BooleanBuilder minDaysFilters = new BooleanBuilder()
                 .or(availability.minDays.isNull())
                 .or(availability.minDays.loe(daysCount));

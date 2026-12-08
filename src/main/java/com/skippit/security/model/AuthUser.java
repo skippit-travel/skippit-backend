@@ -9,17 +9,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 
-/**
- *
- * AuthUser for Authentication Server
- *
- * @author TnT
- *
- */
 @Builder
 @AllArgsConstructor
 public class AuthUser implements UserDetails {
-
 	@Getter
 	private final Long id;
 	private final String username;
@@ -61,22 +53,12 @@ public class AuthUser implements UserDetails {
 		return true;
 	}
 
-    /**
-     * Does user have admin ADMIN_AUTHORITY
-     *
-     * @return Is the user admin
-     */
     public boolean isAdmin() {
         return authorities
                 .stream()
                 .anyMatch(a -> a.getAuthority().equals(PermissionEnum.ADMIN_AUTHORITY.toString()));
     }
 
-    /**
-     * Does user have admin BUSINESS_AUTHORITY
-     *
-     * @return Is the user admin
-     */
     public boolean isBusiness() {
         return authorities
                 .stream()

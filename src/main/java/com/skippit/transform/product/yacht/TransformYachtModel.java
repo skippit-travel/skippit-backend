@@ -10,16 +10,11 @@ import com.skippit.model.product.yacht.YachtModel;
 import java.util.Locale;
 
 public class TransformYachtModel {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformYachtModel() {}
 
     public static YachtCategoryDto toDto(YachtCategory category) {
         return YachtCategoryDto.builder()
                 .id(category.getId())
-                // TODO: Receive locale in params and choose the correct text
                 .name(category.getName().get(Locale.ENGLISH))
                 .build();
     }

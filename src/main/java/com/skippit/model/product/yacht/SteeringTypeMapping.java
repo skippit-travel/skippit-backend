@@ -16,7 +16,6 @@ import java.io.Serializable;
     @Index(columnList = "steering_type_fk,external_steering_type_id,source", name = "ycht_steering_type_mapping_idx")
 })
 public class SteeringTypeMapping {
-
     @EmbeddedId
     private ID id;
 
@@ -38,7 +37,6 @@ public class SteeringTypeMapping {
     @Setter
     @Embeddable
     public static class ID implements Serializable {
-
         @Column(name = "steering_type_fk")
         private Long steeringTypeFk;
 

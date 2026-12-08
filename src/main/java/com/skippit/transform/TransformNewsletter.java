@@ -6,14 +6,7 @@ import com.skippit.model.newsletter.Newsletter;
 
 import java.util.UUID;
 
-/**
- * @author TnT
- */
 public class TransformNewsletter {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
 	private TransformNewsletter() {}
 
 	public static NewsletterDto toDtoAdmin(Newsletter entity) {

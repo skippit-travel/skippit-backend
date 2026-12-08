@@ -22,7 +22,6 @@ import org.hibernate.annotations.Type;
         @Index(columnList = "id", name = "skp_country_id_idx")
 })
 public class Country extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "skp_country_generator")
     @SequenceGenerator(name = "skp_country_generator", sequenceName = "skp_country_seq")

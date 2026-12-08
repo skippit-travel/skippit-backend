@@ -4,10 +4,6 @@ import com.skippit.model.base.Translation;
 import com.skippit.nausys.dto.NAUSYS_RestInternationalText;
 
 public class TransformTranslation {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformTranslation() {}
 
     public static Translation fromNausys(NAUSYS_RestInternationalText dto) {

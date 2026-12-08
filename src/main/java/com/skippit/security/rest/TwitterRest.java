@@ -13,7 +13,6 @@ import com.skippit.security.model.AuthenticationError;
 import com.skippit.security.model.AuthenticationResponse;
 import com.skippit.security.service.AuthenticationService;
 import com.skippit.service.user.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,30 +24,15 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
-/**
- * Twitter Rest
- *
- * @author TnT
- */
 @RestController
 @RequestMapping(value = "/authentication/twitter")
 public class TwitterRest {
-
     private final UserService userService;
     private final AuthenticationService authenticationService;
     private final OAuth10aService twitterLinkService;
     private final OAuth10aService twitterLoginService;
     private final ObjectMapper objectMapper;
 
-    /**
-     * Constructor
-     *
-     * @param userService UserService
-     * @param authenticationService LoginService
-     * @param twitterLinkService OAuth10aService
-     * @param twitterLoginService OAuth10aService
-     */
-    @Autowired
     public TwitterRest(
             UserService userService,
             AuthenticationService authenticationService,
@@ -65,19 +49,10 @@ public class TwitterRest {
         this.objectMapper = objectMapper;
     }
 
-    /**
-     *
-     * @param context "connect" or "link"
-     * @return The response
-     * @throws InterruptedException TwitterService possible exception
-     * @throws ExecutionException TwitterService possible exception
-     * @throws IOException TwitterService possible exception
-     */
     @PostMapping(value = "/url")
     public ResponseEntity<Object> token(@RequestParam(value = "context", required = false) String context)
             throws InterruptedException, ExecutionException, IOException
     {
-
         OAuth1RequestToken requestToken =
                 "link".equals(context)
                         ? twitterLinkService.getRequestToken()
@@ -92,19 +67,9 @@ public class TwitterRest {
         responseMap.put("tokenSecret", requestToken.getTokenSecret());
         responseMap.put("authUrl", authUrl);
 
-        // Send the response
         return ResponseEntity.ok(responseMap);
     }
 
-    /**
-     *
-     * @param dto Twitter sign in details
-     * @param response The http response where we set the refresh token cookie
-     * @return The response
-     * @throws InterruptedException TwitterService possible exception
-     * @throws ExecutionException TwitterService possible exception
-     * @throws IOException TwitterService possible exception
-     */
     @PostMapping("/login")
     public ResponseEntity<AuthenticationResponse> login(@RequestBody TwitterDto dto, HttpServletResponse response)
             throws InterruptedException, ExecutionException, IOException
@@ -126,15 +91,6 @@ public class TwitterRest {
         return authenticationService.socialLogin(socialId, email, email != null, firstName, lastName, dto.getRoles(), AuthProvider.TWITTER, response);
     }
 
-    /**
-     *
-     * @param authUser Logged in user
-     * @param dto Twitter sign in details
-     * @return The response
-     * @throws InterruptedException TwitterService possible exception
-     * @throws ExecutionException TwitterService possible exception
-     * @throws IOException TwitterService possible exception
-     */
     @PostMapping("/link")
     public ResponseEntity<Object> link(@CurrentUser AuthUser authUser, @RequestBody TwitterDto dto)
             throws InterruptedException, ExecutionException, IOException
@@ -169,15 +125,6 @@ public class TwitterRest {
         return ResponseEntity.ok("");
     }
 
-    /**
-     *
-     * @param twitterService OAuth10aService
-     * @param dto Twitter sign in details
-     * @return The response
-     * @throws IOException TwitterService possible exception
-     * @throws ExecutionException TwitterService possible exception
-     * @throws InterruptedException TwitterService possible exception
-     */
     private JsonNode callTwitter(OAuth10aService twitterService, TwitterDto dto)
             throws IOException, ExecutionException, InterruptedException
     {
@@ -185,11 +132,9 @@ public class TwitterRest {
         String tokenSecret = dto.getTokenSecret();
         String oauthVerifier = dto.getOauthVerifier();
 
-        // Get the access token
         OAuth1RequestToken requestToken = new OAuth1RequestToken(token, tokenSecret);
         OAuth1AccessToken accessToken = twitterService.getAccessToken(requestToken, oauthVerifier);
 
-        // Get twitter user info
         OAuthRequest request = new OAuthRequest(Verb.GET, "https://api.twitter.com/1.1/account/verify_credentials.json");
         request.addParameter("include_email", "true");
         twitterService.signRequest(accessToken, request);

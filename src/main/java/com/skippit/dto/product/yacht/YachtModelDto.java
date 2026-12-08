@@ -10,9 +10,9 @@ import lombok.experimental.SuperBuilder;
 @EqualsAndHashCode(callSuper = true)
 public class YachtModelDto extends BaseModelDto {
     private String name;
-    private Float beam; // aka width
-    private Float length; // aka loa(length overall)
-    private Float draught; // aka draft
+    private Float beam;
+    private Float length;
+    private Float draught;
     private Integer fuelTank;
     private Integer waterTank;
     private Integer wc;

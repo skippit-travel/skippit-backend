@@ -13,7 +13,6 @@ import lombok.*;
 @AllArgsConstructor
 @Embeddable
 public class ExternalSource {
-
     @Column(name = "external_source_id")
     private String id;
 

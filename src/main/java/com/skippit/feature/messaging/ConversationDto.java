@@ -16,8 +16,8 @@ import java.time.LocalDateTime;
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class ConversationDto implements Serializable {
     private Long id;
-    private UserDto participant1; // client
-    private UserDto participant2; // business
+    private UserDto participant1;
+    private UserDto participant2;
     private MessageDto lastMessage;
     private LocalDateTime updatedAt;
     private BookingDto booking;

@@ -2,9 +2,6 @@ package com.skippit.model.product;
 
 import lombok.Getter;
 
-/**
- * @author TnT
- */
 @Getter
 public enum ProductType {
     CREW,

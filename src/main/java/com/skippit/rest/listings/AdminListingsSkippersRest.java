@@ -14,15 +14,11 @@ import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/**
- * @author TnT
- */
 @RestController
 @RequestMapping(value = "/api/admin/listings/skippers")
 public class AdminListingsSkippersRest {
@@ -33,24 +29,12 @@ public class AdminListingsSkippersRest {
 	private final CrewService crewService;
     private final SkippitFileService fileService;
 
-	/**
-	 * Constructor
-	 *
-	 * @param crewService CrewService
-     * @param fileService SkippitFileService
-	 */
-	@Autowired
 	public AdminListingsSkippersRest(CrewService crewService, SkippitFileService fileService, MediaUrls mediaUrls) {
         this.mediaUrls = mediaUrls;
 		this.crewService = crewService;
         this.fileService = fileService;
 	}
 
-	/**
-	 * Get all profiles
-	 *
-	 * @return List of profiles
-	 */
 	@GetMapping
 	public ResponseEntity<List<CrewListingDto>> get() {
 		logger.info("Admin: Fetching all crew");
@@ -63,12 +47,6 @@ public class AdminListingsSkippersRest {
 		return ResponseEntity.ok(profiles);
 	}
 
-    /**
-     * Retrieves the crew listing for a specific skipper.
-     *
-     * @param skipperId The ID of the skipper.
-     * @return CrewListingDto
-     */
     @GetMapping("/{skipperId}")
     public ResponseEntity<CrewListingDto> get(@PathVariable Long skipperId) {
         Crew crew = crewService.findOne(skipperId);
@@ -87,15 +65,8 @@ public class AdminListingsSkippersRest {
         return ResponseEntity.ok(dto);
     }
 
-	/**
-	 * Approve profile, that is change it's status to ACTIVE
-	 *
-	 * @param id Profile id to approve
-	 * @return Updated profile
-	 */
 	@PutMapping
 	public ResponseEntity<Object> status(@RequestParam Long id, @RequestParam Status status) {
-
 		var profile = crewService.findOne(id);
 		profile.setStatus(status);
 		profile = crewService.save(profile);

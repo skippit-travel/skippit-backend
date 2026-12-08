@@ -23,27 +23,19 @@ import com.skippit.security.model.AuthUser;
 import com.skippit.service.AbstractService;
 import com.skippit.specifications.BookingSpecification;
 import com.skippit.specifications.availability.AvailabilitySpecification;
-import com.skippit.specifications.base.BaseModelSpecs;
-import com.skippit.specifications.search.SearchCrewSpecs;
 import com.skippit.specifications.search.SearchProductSpecs;
 import com.skippit.transform.TransformOptions;
 import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.utils.ActiveTimezones;
 import com.skippit.utils.DateUtils;
 import com.skippit.utils.ListUtils;
-import com.skippit.utils.RepositoryUtils;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.support.Querydsl;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -51,29 +43,15 @@ import java.time.ZoneOffset;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * @author TnT
- */
-@Service(CrewService.SPRING_KEY)
+@Service
 public class CrewService extends AbstractService<Crew, CrewRepository> {
     private final MediaUrls mediaUrls;
-
-	public static final String SPRING_KEY = "com.skippit.service.crew.CrewService";
-	private final Logger logger = LoggerFactory.getLogger(CrewService.class);
 
     @PersistenceContext
     private EntityManager entityManager;
 
     private final BookingRepository bookingRepository;
 
-
-    /**
-	 * Constructor
-	 *
-	 * @param repo CrewRepository
-     * @param bookingRepository BookingRepository
-	 */
-	@Autowired
 	public CrewService(
 			CrewRepository repo,
             BookingRepository bookingRepository,
@@ -83,12 +61,6 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
         this.bookingRepository = bookingRepository;
     }
 
-    /**
-     * Retrieves the completed booking counts for crews.
-     *
-     * @param crewIds The crew ids for which to retrieve the counts
-     * @return Map<Long, Integer>
-     */
     public Map<Long, Integer> getCompletedBookingCountsForCrews(List<Long> crewIds) {
         return bookingRepository
             .getCompletedBookingCountsForProducts(crewIds, LocalDate.now(ZoneOffset.UTC))
@@ -98,44 +70,18 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
             ));
     }
 
-
-    /**
-     * Find all skippers by user id
-     *
-     * @param userId Long
-     * @return List<Crew>
-     */
     public Page<Crew> findAllByUser(Long userId, Pageable pageable) {
         return getRepo().findAllByUserIdAndStatusNot(userId, Status.DELETED, pageable);
     }
 
-    /**
-     * Count of all skippers associated with a user.
-     *
-     * @param userId The ID of the user.
-     * @return long
-     */
     public long findAllByUserCount(Long userId) {
         return getRepo().countByUserIdAndStatusNot(userId, Status.DELETED);
     }
 
-    /**
-     * Find crew by user and crew id
-     *
-     * @param userId User id
-     * @param crewId Crew id
-     * @return Optional<Crew>
-     */
     public Optional<Crew> findByUserAndCrew(Long userId, Long crewId) {
         return getRepo().findByIdAndUserIdAndStatusNot(crewId, userId, Status.DELETED);
     }
 
-	/**
-	 *
-	 * @param user Logged in user
-	 * @param crewId Profile id to check if {@param user} is the owner
-	 * @return Is owner?
-	 */
 	public boolean isOwner(AuthUser user, Long crewId) {
 		if ( user == null ) {
             return false;
@@ -148,50 +94,29 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 		return getRepo().markDeletedByUserId(userId);
 	}
 
-    /**
-     * Deletes the crew associated with the given userId and crewId.
-     * This method marks the crew as deleted in the database by updating the status field to "DELETED".
-     *
-     * @param skipperId The ID of the skipper to be deleted
-     * @param userId The ID of the user associated with the crew
-     * @return The number of rows affected in the database (should be 1 if successful)
-     */
     public int deleteCrew(Long skipperId, Long userId) {
         return getRepo().markDeletedByIdAndUserId(skipperId, userId);
     }
 
-    /**
-     * Searches for crew members based on the provided search filters, pagination settings,
-     * and sorting criteria. Returns a paginated result set of crew details.
-     *
-     * @param searchFilters the filters to apply for the search, including types, licence types, languages,
-     *                      locations, and date ranges
-     * @param pageFilters the pagination settings, including the page number and page size
-     * @param sortArray an array of sorting criteria, with each entry specified in the format "property:direction"
-     *                  where "property" is the field to sort by and "direction" is either "ASC" or "DESC"
-     * @return Page<CrewDto>
-     */
     public Page<CrewDto> search(SearchFilters searchFilters, PageFilters pageFilters, String[] sortArray) {
-
         if (!DateUtils.isValidDateRange(searchFilters.getFrom(), searchFilters.getTo(), true)) {
             return Page.empty();
         }
 
-//        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sortArray));
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
         List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)
                 ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
                 : Collections.singletonList(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS));
 
         QCrew crew = QCrew.crew;
-        BooleanBuilder predicate = new BooleanBuilder(); // Use BooleanBuilder to construct dynamic predicates
+        BooleanBuilder predicate = new BooleanBuilder();
         predicate.and(crew.status.eq(Status.ACTIVE));
 
         if (!ListUtils.isEmpty(searchFilters.getTypes())) {
-            predicate.and(crew.types.any().in(searchFilters.getTypes())); // SearchCrewSpecs.hasTypes()
+            predicate.and(crew.types.any().in(searchFilters.getTypes()));
         }
         if (!ListUtils.isEmpty(searchFilters.getLicenceTypes())) {
-            predicate.and(crew.licenceTypes.any().in(searchFilters.getLicenceTypes())); // SearchCrewSpecs.hasLicenceTypes()
+            predicate.and(crew.licenceTypes.any().in(searchFilters.getLicenceTypes()));
         }
         if (!ListUtils.isEmpty(searchFilters.getLanguages())) {
             predicate.and(crew.languages.any().code.in(searchFilters.getLanguages()));
@@ -208,7 +133,6 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
             predicate.and(BookingSpecification.hasNotBookingForDates(crew._super, days));
         }
 
-        // Calculate sorting
         QCrew qCrew = QCrew.crew;
         List<OrderSpecifier<?>> orderSpecifiers = new ArrayList<>();
         for (String sort : sortArray) {
@@ -244,14 +168,13 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
             }
         }
 
-        // Do the query
         JPAQuery<Crew> query = new JPAQuery<>(entityManager);
         query.select(crew)
                 .from(crew)
                 .where(predicate)
-                .orderBy(orderSpecifiers.toArray(new OrderSpecifier[0])) // Add sorting
-                .offset(pageable.getOffset()) // Add pagination
-                .limit(pageable.getPageSize()); // Add pagination
+                .orderBy(orderSpecifiers.toArray(new OrderSpecifier[0]))
+                .offset(pageable.getOffset())
+                .limit(pageable.getPageSize());
 
         Querydsl querydsl = new Querydsl(entityManager, (new PathBuilderFactory()).create(Crew.class));
         long total = querydsl.applyPagination(pageable, query).fetchCount();
@@ -268,5 +191,4 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 
         return new PageImpl<>(dtoList, pageable, total);
     }
-
 }

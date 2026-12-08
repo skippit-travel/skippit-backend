@@ -4,14 +4,7 @@ import com.skippit.dto.language.LanguageDto;
 import com.skippit.model.base.Status;
 import com.skippit.model.language.Language;
 
-/**
- * @author TnT
- */
 public class TransformLanguage {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
 	private TransformLanguage() {}
 
 	public static Language get(Long id, String code, String description, String iso) {
@@ -47,7 +40,6 @@ public class TransformLanguage {
 		return LanguageDto.builder()
 				.id(entity.getId())
 				.status(entity.getStatus())
-//				.insertedAt(entity.getInsertedAt())
 				.iso(entity.getIso())
 				.code(entity.getCode())
 				.description(entity.getDescription())

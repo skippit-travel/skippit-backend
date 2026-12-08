@@ -3,9 +3,6 @@ package com.skippit.feature.messaging;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.model.jwt.TokenProvider;
 import lombok.NonNull;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -31,18 +28,10 @@ import java.util.regex.Pattern;
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private static final String BEARER_PREFIX = "Bearer ";
-    private final Logger logger = LoggerFactory.getLogger(WebSocketConfig.class);
     private static final Pattern CONVERSATION_TOPIC = Pattern.compile("/topic/conversations/(\\d+)/messages(/updates)?");
     private final TokenProvider tokenProvider;
     private final MessagingService messagingService;
 
-    /**
-     * Constructor
-     *
-     * @param tokenProvider TokenProvider
-     * @param messagingService MessagingService
-     */
-    @Autowired
     public WebSocketConfig(TokenProvider tokenProvider, @Lazy MessagingService messagingService) {
         this.tokenProvider = tokenProvider;
         this.messagingService = messagingService;
@@ -70,15 +59,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         registration.interceptors(authInterceptor());
     }
 
-    /**
-     * Authenticates the session on CONNECT (or its STOMP alias) with the bearer token, and
-     * authorizes every later frame: SEND needs an authenticated session, SUBSCRIBE is allowed only
-     * to the conversation topics of a conversation the user takes part in.
-     */
     @Bean
     public ChannelInterceptor authInterceptor() {
         return new ChannelInterceptor() {
-
             @Override
             public Message<?> preSend(@NonNull Message<?> message, @NonNull MessageChannel channel) {
                 StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
