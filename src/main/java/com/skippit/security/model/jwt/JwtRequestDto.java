@@ -22,5 +22,6 @@ public class JwtRequestDto {
     @Size(min = 4, max = 100)
     private String password;
 
+    @NotNull
     private String scope;
 }

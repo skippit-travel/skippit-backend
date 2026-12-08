@@ -13,5 +13,6 @@ public class RefreshRequestDto {
     @JsonProperty("grant_type")
     private String grantType;
 
+    @NotNull
     private String scope;
 }

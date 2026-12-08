@@ -132,9 +132,12 @@ public class SkippersListingFacade {
 
     public ObjectNode validate(CrewListingDto dto) {
         if (dto == null) return null;
+        return validateUpTo(dto, dto.getStep());
+    }
 
+    private ObjectNode validateUpTo(CrewListingDto dto, CrewStep lastStep) {
         var errors = JsonNodeFactory.instance.objectNode();
-        int stepOrder = dto.getStep() == null ? 0 : dto.getStep().getOrder();
+        int stepOrder = lastStep == null ? 0 : lastStep.getOrder();
         if (stepOrder >= CrewStep.STEP_1.getOrder()) {
             putViolations(errors, "types", dto, CrewCreateTypeValidation.class);
         }
@@ -221,7 +224,7 @@ public class SkippersListingFacade {
                     .put("status", "wrong state of status");
         }
 
-        ObjectNode errors = validate(values);
+        ObjectNode errors = validateUpTo(values, CrewStep.STEP_4);
         if (!errors.isEmpty()) return errors;
 
         MediaMetadata frontMediaMeta = objectMapper.readValue(frontMeta, MediaMetadata.class);
