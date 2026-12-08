@@ -72,14 +72,14 @@ public class GoogleRest {
     }
 
     @PostMapping("/link")
-    public User google(@CurrentUser AuthUser authUser, @RequestBody GoogleDto googleDto)
+    public void link(@CurrentUser AuthUser authUser, @RequestBody GoogleDto googleDto)
             throws InterruptedException, ExecutionException, IOException
     {
         if ( authUser == null ) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
 
-        return socialAuthService.link(authUser, AuthProvider.GOOGLE, callGoogle(googleLinkService, googleDto.getAuthenticationCode()));
+        socialAuthService.link(authUser, AuthProvider.GOOGLE, callGoogle(googleLinkService, googleDto.getAuthenticationCode()));
     }
 
     private Optional<Profile> callGoogle(OAuth20Service googleService, String authenticationCode)

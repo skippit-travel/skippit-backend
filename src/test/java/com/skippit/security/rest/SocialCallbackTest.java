@@ -73,7 +73,7 @@ class SocialCallbackTest {
         var dto = new GoogleDto();
         dto.setAuthenticationCode("code");
 
-        assertThatNoException().isThrownBy(() -> google.google(user, dto));
+        assertThatNoException().isThrownBy(() -> google.link(user, dto));
         verifyNoInteractions(googleLogin);
     }
 
