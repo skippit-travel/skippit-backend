@@ -47,6 +47,6 @@ public class ConfirmRest {
         userService.save(user);
         logger.info("User confirmed: {}", user.getCredentials().getEmail());
 
-        return authenticationService.nativeWebLogin(user, response);
+        return authenticationService.nativeWebLogin(user.getId(), response);
     }
 }

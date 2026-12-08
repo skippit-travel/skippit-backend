@@ -1,7 +1,6 @@
 package com.skippit.rest.product;
 
 import com.skippit.dto.product.yacht.YachtDetailsResponse;
-import com.skippit.model.product.yacht.Yacht;
 import com.skippit.service.product.yacht.YachtService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -29,8 +28,7 @@ public class YachtRest {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate to
     ) {
-        Yacht yacht = yachtService.findById(id)
+        return yachtService.findDetails(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return YachtDetailsResponse.from(yacht);
     }
 }

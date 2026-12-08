@@ -2,6 +2,7 @@ package com.skippit.repository.user;
 
 import com.skippit.model.user.User;
 import com.skippit.repository.AbstractRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -11,8 +12,10 @@ import java.util.Optional;
 
 @Repository
 public interface UserRepository extends AbstractRepository<User> {
+    @EntityGraph(attributePaths = "userDetails")
     Optional<User> findByCredentialsEmailIgnoreCase(String email);
     User findByConfirmationToken(String confirmationToken);
+    @EntityGraph(attributePaths = "userDetails")
     Optional<User> findByForgotPasswordToken(String forgotPasswordToken);
 
     Optional<User> findByCredentialsGoogleId(String googleId);

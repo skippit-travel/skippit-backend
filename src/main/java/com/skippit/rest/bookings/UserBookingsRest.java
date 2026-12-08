@@ -1,7 +1,5 @@
 package com.skippit.rest.bookings;
 
-import com.skippit.service.file.storage.MediaUrls;
-
 import com.skippit.dto.booking.BookingResponse;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.security.model.AuthUser;
@@ -19,12 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping(value = "/api/user/bookings")
 public class UserBookingsRest {
-    private final MediaUrls mediaUrls;
-
     private final BookingService bookingService;
 
-    public UserBookingsRest(BookingService bookingService, MediaUrls mediaUrls) {
-        this.mediaUrls = mediaUrls;
+    public UserBookingsRest(BookingService bookingService) {
         this.bookingService = bookingService;
     }
 
@@ -35,8 +30,7 @@ public class UserBookingsRest {
             @RequestParam(defaultValue = "insertedAt:DESC") String[] sort
     ) {
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
-        return bookingService.findForUser(user.getId(), pageable)
-                .map(mediaItem -> BookingResponse.from(mediaItem, mediaUrls));
+        return bookingService.findForUser(user.getId(), pageable);
     }
 }
 

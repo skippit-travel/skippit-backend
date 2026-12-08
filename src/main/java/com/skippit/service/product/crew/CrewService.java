@@ -5,6 +5,9 @@ import com.skippit.service.file.storage.MediaUrls;
 import com.querydsl.core.BooleanBuilder;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.filters.SearchFilters;
+import com.skippit.dto.product.crew.CrewListingDto;
+import com.skippit.dto.product.crew.CrewListingSummaryResponse;
+import com.skippit.dto.product.crew.CrewProfileResponse;
 import com.skippit.dto.product.crew.CrewSearchResultResponse;
 import com.skippit.model.admin.SkippitSettings;
 import com.skippit.model.base.Status;
@@ -18,6 +21,7 @@ import com.skippit.repository.product.crew.CrewRepository;
 import com.skippit.security.model.AuthUser;
 import com.skippit.service.AbstractService;
 import com.skippit.service.admin.SkippitSettingsService;
+import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.utils.ActiveTimezones;
 import com.skippit.utils.DateUtils;
 import com.skippit.utils.ListUtils;
@@ -27,6 +31,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -83,10 +88,33 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
                 .isPresent();
     }
 
-    public Optional<Crew> findVisibleTo(AuthUser user, Long crewId) {
+    @Transactional(readOnly = true)
+    public Optional<CrewProfileResponse> findProfileVisibleTo(AuthUser user, Long crewId) {
         return findById(crewId)
                 .filter(crew -> crew.anyStatus(Status.ACTIVE)
-                        || (crew.anyStatus(Status.PENDING, Status.DRAFT, Status.HIDDEN) && isOwner(user, crewId)));
+                        || (crew.anyStatus(Status.PENDING, Status.DRAFT, Status.HIDDEN) && isOwner(user, crewId)))
+                .map(crew -> CrewProfileResponse.from(
+                        crew, getCompletedBookingCountsForCrews(List.of(crew.getId())).get(crew.getId()), mediaUrls));
+    }
+
+    @Transactional(readOnly = true)
+    public List<CrewListingSummaryResponse> findAllSummaries() {
+        return repo.findAll()
+                .stream()
+                .map(CrewListingSummaryResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<CrewListingDto> findAdminListing(Long crewId) {
+        return findById(crewId).map(crew -> TransformCrew.toAdminListingDto(crew, mediaUrls));
+    }
+
+    public Optional<CrewListingSummaryResponse> changeStatus(Long crewId, Status status) {
+        return findById(crewId).map(crew -> {
+            crew.setStatus(status);
+            return CrewListingSummaryResponse.from(crew);
+        });
     }
 
     public int deleteAllForUser(Long userId) {

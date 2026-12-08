@@ -68,7 +68,7 @@ public class RegisterRest {
         }
 
         logger.info("User: {} logged in after registration", user.getCredentials().getEmail());
-        ResponseEntity<AuthenticationResponse> res = authenticationService.nativeWebLogin(user, response);
+        ResponseEntity<AuthenticationResponse> res = authenticationService.nativeWebLogin(user.getId(), response);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(res.getBody());

@@ -15,7 +15,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.validation.Valid;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping(value = "/api/newsletter")
@@ -32,10 +31,7 @@ public class NewsletterRest {
 
     @GetMapping
     public List<NewsletterResponse> get() {
-        return newsletterService.findAll()
-                .stream()
-                .map(NewsletterResponse::from)
-                .collect(Collectors.toList());
+        return newsletterService.findAllResponses();
     }
 
     @PostMapping

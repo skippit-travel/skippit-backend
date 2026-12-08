@@ -1,7 +1,5 @@
 package com.skippit.rest.bookings;
 
-import com.skippit.service.file.storage.MediaUrls;
-
 import com.skippit.dto.booking.BookingDetailsResponse;
 import com.skippit.dto.booking.BookingResponse;
 import com.skippit.dto.filters.PageFilters;
@@ -16,12 +14,9 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping(value = "/api/business/bookings")
 public class BusinessBookingsRest {
-    private final MediaUrls mediaUrls;
-
     private final BookingService bookingService;
 
-    public BusinessBookingsRest(BookingService bookingService, MediaUrls mediaUrls) {
-        this.mediaUrls = mediaUrls;
+    public BusinessBookingsRest(BookingService bookingService) {
         this.bookingService = bookingService;
     }
 
@@ -40,8 +35,7 @@ public class BusinessBookingsRest {
 
     @GetMapping("/{id}")
     public BookingDetailsResponse get(@CurrentUser AuthUser user, @PathVariable Long id) {
-        return bookingService.findByIdAndProductUser(id, user.getId())
-            .map(mediaItem -> BookingDetailsResponse.from(mediaItem, mediaUrls))
+        return bookingService.findDetailsByIdAndProductUser(id, user.getId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 }

@@ -6,6 +6,7 @@ import com.skippit.model.user.UserDetails;
 import com.skippit.service.role.RoleService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -28,6 +29,7 @@ public class UserFacade {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
+    @Transactional
     public User updateName(Long user, String firstName, String lastName) {
         User userDb = userService.findById(user)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

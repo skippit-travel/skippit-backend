@@ -1,9 +1,6 @@
 package com.skippit.rest.settings;
 
-import com.skippit.service.file.storage.MediaUrls;
-
 import com.skippit.dto.file.ImageResponse;
-import com.skippit.model.user.User;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.user.UserService;
@@ -16,24 +13,15 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping(value = "/api/settings/image")
 public class UserPhotoRest {
-    private final MediaUrls mediaUrls;
-
     private final UserService userService;
 
-    public UserPhotoRest(UserService userService, MediaUrls mediaUrls) {
-        this.mediaUrls = mediaUrls;
+    public UserPhotoRest(UserService userService) {
         this.userService = userService;
     }
 
     @GetMapping
     public ImageResponse get(@CurrentUser AuthUser authUser) {
-        User user = userService.findById(authUser.getId())
+        return userService.findPhoto(authUser.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-
-        return user.getUserDetails().getPhotos()
-                .stream()
-                .findFirst()
-                .map(mediaItem -> ImageResponse.from(mediaItem, mediaUrls))
-                .orElseGet(ImageResponse::empty);
     }
 }

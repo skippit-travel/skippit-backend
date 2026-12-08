@@ -32,7 +32,7 @@ public class AdminCountriesRest {
             @RequestParam(defaultValue = "en") Locale locale
     ) {
         Pageable pageable = Pageable.unpaged();
-        return locationService.findAllCountries(pageable).map(AdminCountryResponse::from);
+        return locationService.findAllCountries(pageable);
     }
 
     @PostMapping

@@ -74,7 +74,7 @@ public class ForgotPasswordRest {
         user.setForgotPasswordToken(null);
         user.setForgotPasswordTokenExpiresAt(null);
         user.getCredentials().setPassword(passwordEncoder.encode(dto.getPasswordNew()));
-        user = userService.save(user);
+        userService.save(user);
         refreshTokenService.deleteByUserId(user.getId());
         emailFacade.sendPasswordChanged(
                 user.getCredentials().getEmail(),

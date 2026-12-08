@@ -7,7 +7,6 @@ import com.skippit.dto.availability.AvailabilityResponse;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.listing.SkippersListingFacade;
-import com.skippit.utils.ActiveTimezones;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -27,8 +26,7 @@ public class BusinessAvailabilityRest {
 
     @GetMapping
     public AvailabilityResponse get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
-        var availability = skippersListingFacade.getAvailability(user.getId(), crewId);
-        return AvailabilityResponse.from(availability, ActiveTimezones.EUROPE_ATHENS);
+        return skippersListingFacade.getAvailability(user.getId(), crewId);
     }
 
     @PostMapping

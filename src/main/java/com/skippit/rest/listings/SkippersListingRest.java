@@ -1,7 +1,6 @@
 package com.skippit.rest.listings;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.skippit.service.file.storage.MediaUrls;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -10,12 +9,9 @@ import com.skippit.dto.product.crew.CrewListingDto;
 import com.skippit.dto.product.crew.CrewListingTeaserResponse;
 import com.skippit.dto.product.crew.CrewQualificationResponse;
 import com.skippit.model.base.Status;
-import com.skippit.model.product.crew.Crew;
-import com.skippit.model.product.crew.assoc.CrewQualificationAssoc;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.listing.SkippersListingFacade;
-import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.utils.RepositoryUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,14 +33,12 @@ import java.util.Set;
 @RequestMapping(value = "/api/business/listings/skippers")
 public class SkippersListingRest {
     private static final Set<String> USER_SETTABLE_STATUSES = Set.of(Status.ACTIVE.name(), Status.HIDDEN.name());
-    private final MediaUrls mediaUrls;
 
     private final Logger logger = LoggerFactory.getLogger(SkippersListingRest.class);
 
     private final SkippersListingFacade skippersListingFacade;
 
-    public SkippersListingRest(SkippersListingFacade skippersListingFacade, MediaUrls mediaUrls) {
-        this.mediaUrls = mediaUrls;
+    public SkippersListingRest(SkippersListingFacade skippersListingFacade) {
         this.skippersListingFacade = skippersListingFacade;
     }
 
@@ -69,8 +63,7 @@ public class SkippersListingRest {
 
     @GetMapping("/{crewId}")
     public ObjectNode get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
-        Crew crew = skippersListingFacade.get(user.getId(), crewId);
-        CrewListingDto values = TransformCrew.toListingDto(crew, mediaUrls);
+        CrewListingDto values = skippersListingFacade.getListing(user.getId(), crewId);
         ObjectNode errors = skippersListingFacade.validate(values);
         return JsonNodeFactory.instance.objectNode()
                 .putPOJO("values", values)
@@ -85,7 +78,6 @@ public class SkippersListingRest {
     ) {
         logger.info("Save profile, user id: {}", authUser.getId());
         return skippersListingFacade.saveDraft(authUser.getId(), crewId, dto)
-            .map(mediaItem -> TransformCrew.toListingDto(mediaItem, mediaUrls))
             .map(values -> {
                 ObjectNode errors = skippersListingFacade.validate(values);
                 return JsonNodeFactory.instance.objectNode()
@@ -130,10 +122,7 @@ public class SkippersListingRest {
             @RequestParam(required = false) String other,
             @RequestParam(required = false) Long qualification
     ) throws IOException {
-        Set<CrewQualificationAssoc> qualifications = skippersListingFacade.addQualification(user.getId(), crewId, file, meta, qualification, other);
-        return qualifications.stream()
-                .map(assoc -> CrewQualificationResponse.from(assoc, mediaUrls))
-                .toList();
+        return skippersListingFacade.addQualification(user.getId(), crewId, file, meta, qualification, other);
     }
 
     @DeleteMapping("/{crewId}/qualifications/{id}")

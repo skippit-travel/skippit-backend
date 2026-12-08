@@ -1,6 +1,14 @@
 package com.skippit.service.location;
 
+import com.skippit.dto.location.AdminCountryResponse;
 import com.skippit.dto.location.AdminLocationDto;
+import com.skippit.dto.location.AdminLocationResponse;
+import com.skippit.dto.location.AdminRegionDto;
+import com.skippit.dto.location.AdminRegionResponse;
+import com.skippit.dto.location.CountryResponse;
+import com.skippit.dto.location.LocationResponse;
+import com.skippit.dto.location.LocationTeaserResponse;
+import com.skippit.dto.location.RegionResponse;
 import com.skippit.model.base.Status;
 import com.skippit.model.location.Country;
 import com.skippit.model.location.Location;
@@ -17,9 +25,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -50,12 +60,17 @@ public class LocationService extends AbstractService<Location, LocationRepositor
         return countryRepository.findById(id);
     }
 
-    public Page<Country> findAllCountries(Pageable pageable) {
-        return countryRepository.findAll(pageable);
+    @Transactional(readOnly = true)
+    public Page<AdminCountryResponse> findAllCountries(Pageable pageable) {
+        return countryRepository.findAll(pageable).map(AdminCountryResponse::from);
     }
 
-    public List<Country> findAllActiveCountries() {
-        return countryRepository.findAllByStatus(Status.ACTIVE);
+    @Transactional(readOnly = true)
+    public List<CountryResponse> findAllActiveCountries(Locale locale) {
+        return countryRepository.findAllByStatus(Status.ACTIVE)
+                .stream()
+                .map(country -> CountryResponse.from(country, locale))
+                .toList();
     }
 
     public boolean hasRegionsForCountry(Long countryId) {
@@ -66,20 +81,33 @@ public class LocationService extends AbstractService<Location, LocationRepositor
         countryRepository.deleteById(id);
     }
 
-    public Region saveRegion(Region region) {
-        return regionRepository.save(region);
+    public AdminRegionResponse createRegion(AdminRegionDto dto) {
+        var country = getCountry(dto.getCountry().getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
+        var region = TransformLocation.fromDto(dto);
+        region.setCountry(country);
+        return AdminRegionResponse.from(regionRepository.save(region));
+    }
+
+    public AdminRegionResponse updateRegion(AdminRegionDto dto) {
+        return AdminRegionResponse.from(regionRepository.save(TransformLocation.fromDto(dto)));
     }
 
     public Optional<Region> getRegion(Long id) {
         return regionRepository.findById(id);
     }
 
-    public Page<Region> findAllRegions(Pageable pageable) {
-        return regionRepository.findAll(pageable);
+    @Transactional(readOnly = true)
+    public Page<AdminRegionResponse> findAllRegions(Pageable pageable) {
+        return regionRepository.findAll(pageable).map(AdminRegionResponse::from);
     }
 
-    public List<Region> findAllActiveRegions() {
-        return regionRepository.findAllByStatus(Status.ACTIVE);
+    @Transactional(readOnly = true)
+    public List<RegionResponse> findAllActiveRegions(Locale locale) {
+        return regionRepository.findAllByStatus(Status.ACTIVE)
+                .stream()
+                .map(region -> RegionResponse.from(region, locale))
+                .toList();
     }
 
     public boolean hasLocationsForRegion(Long regionId) {
@@ -94,8 +122,25 @@ public class LocationService extends AbstractService<Location, LocationRepositor
         return repo.findOneByCode(code);
     }
 
-    public List<Location> findAllActiveLocations() {
-        return repo.findAllByStatus(Status.ACTIVE);
+    @Transactional(readOnly = true)
+    public Page<AdminLocationResponse> findAllLocations(Pageable pageable) {
+        return repo.findAll(pageable).map(AdminLocationResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public List<LocationResponse> findAllActiveLocations(Locale locale) {
+        return repo.findAllByStatus(Status.ACTIVE)
+                .stream()
+                .map(location -> LocationResponse.from(location, locale))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<LocationTeaserResponse> findAllActiveLocationTeasers(Locale locale) {
+        return repo.findAllByStatus(Status.ACTIVE)
+                .stream()
+                .map(location -> LocationTeaserResponse.from(location, locale))
+                .toList();
     }
 
     public Optional<LocationMapping> getMapping(BookingManagerSource source, Long externalLocationId) {
@@ -116,7 +161,7 @@ public class LocationService extends AbstractService<Location, LocationRepositor
         locationMappingRepository.deleteByLocationId(locationId);
     }
 
-    public Location createLocation(AdminLocationDto dto) {
+    public AdminLocationResponse createLocation(AdminLocationDto dto) {
         var region = getRegion(dto.getRegion().getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
 
@@ -132,10 +177,10 @@ public class LocationService extends AbstractService<Location, LocationRepositor
             );
             location.setNausysMapping(saveMapping(mapping));
         }
-        return location;
+        return AdminLocationResponse.from(location);
     }
 
-    public Location updateLocation(Long locationId, AdminLocationDto dto) {
+    public AdminLocationResponse updateLocation(Long locationId, AdminLocationDto dto) {
         var location = save(TransformLocation.fromDto(dto));
 
         var mappingDto = dto.getNausysLocationMapping();
@@ -148,7 +193,7 @@ public class LocationService extends AbstractService<Location, LocationRepositor
                     .orElseGet(() -> TransformLocation.newLocationMapping(location, mappingDto.externalLocationId(), mappingDto.source()));
             location.setNausysMapping(saveMapping(mapping));
         }
-        return location;
+        return AdminLocationResponse.from(location);
     }
 
     public void deleteLocation(Long locationId) {

@@ -49,9 +49,8 @@ public class PersonalSettingsRest {
 
     @GetMapping
     public SettingsResponse settings(@CurrentUser AuthUser authUser) {
-        User user = userService.findById(authUser.getId())
+        return userService.findSettings(authUser.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return SettingsResponse.from(user);
     }
 
     @PutMapping("/name")
@@ -83,7 +82,7 @@ public class PersonalSettingsRest {
         userDb.getCredentials().setEmail(dto.getEmail().toLowerCase());
         userDb = userService.save(userDb);
 
-        return authenticationService.nativeWebLogin(userDb, response);
+        return authenticationService.nativeWebLogin(userDb.getId(), response);
     }
 
     @PutMapping("/password")
@@ -106,6 +105,6 @@ public class PersonalSettingsRest {
         userDb.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
         userDb = userService.save(userDb);
 
-        return authenticationService.nativeWebLogin(userDb, response);
+        return authenticationService.nativeWebLogin(userDb.getId(), response);
     }
 }

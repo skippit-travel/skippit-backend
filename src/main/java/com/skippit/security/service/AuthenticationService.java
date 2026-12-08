@@ -13,12 +13,14 @@ import com.skippit.security.utils.AuthenticationConstants;
 import com.skippit.service.register.RegisterService;
 import com.skippit.service.user.RefreshTokenService;
 import com.skippit.service.user.UserService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.ZonedDateTime;
@@ -48,7 +50,9 @@ public class AuthenticationService {
         this.refreshTokenService = refreshTokenService;
     }
 
-    public ResponseEntity<AuthenticationResponse> nativeWebLogin(User user, HttpServletResponse response) {
+    public ResponseEntity<AuthenticationResponse> nativeWebLogin(Long userId, HttpServletResponse response) {
+        User user = userService.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         AuthUser principal = AuthUser.builder()
                 .id(user.getId())
                 .username(user.getCredentials().getEmail())

@@ -34,7 +34,7 @@ public class EmailTemplateRest {
 
     @GetMapping("/{id}")
     public EmailTemplateResponse get(@PathVariable Long id) {
-        return emailTemplateService.findById(id)
+        return emailTemplateService.findWithTranslations(id)
                 .map(EmailTemplateResponse::from)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
