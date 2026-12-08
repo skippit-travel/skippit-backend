@@ -28,6 +28,7 @@ import java.util.UUID;
 @Transactional
 @Service(value = RegisterService.SPRING_KEY)
 public class RegisterService {
+    private static final Set<String> SELF_ASSIGNABLE_ROLES = Set.of(Role.USER, Role.BUSINESS);
     public static final String SPRING_KEY = "com.skippit.service.register.RegisterService";
 
     private final RoleService roleService;
@@ -65,7 +66,7 @@ public class RegisterService {
      * @return The newly created user
      */
     public User createNativeUser(RegisterDto dto) {
-        List<Role> roles = roleService.findAllByCodes(dto.getRoles());
+        List<Role> roles = findSelfAssignableRoles(dto.getRoles());
 
         // Create user details for new user
         UserDetails userDetails = new UserDetails();
@@ -100,7 +101,7 @@ public class RegisterService {
      * @return The created user
      */
     public User createSocialUser(String id, String email, String firstName, String lastName, List<String> roles, AuthProvider provider) {
-        Set<Role> roleSet = new HashSet<>(roleService.findAllByCodes(roles));
+        Set<Role> roleSet = new HashSet<>(findSelfAssignableRoles(roles));
 
         // Create user details for new user
         UserDetails userDetails = new UserDetails();
@@ -122,5 +123,13 @@ public class RegisterService {
         user = userService.save(user);
 
         return user;
+    }
+
+    private List<Role> findSelfAssignableRoles(List<String> requestedCodes) {
+        if (requestedCodes == null) {
+            return List.of();
+        }
+        List<String> codes = requestedCodes.stream().filter(SELF_ASSIGNABLE_ROLES::contains).toList();
+        return roleService.findAllByCodes(codes);
     }
 }
