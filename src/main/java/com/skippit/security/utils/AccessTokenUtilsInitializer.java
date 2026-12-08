@@ -1,31 +1,25 @@
 package com.skippit.security.utils;
 
+import com.skippit.config.SkippitProperties;
 import com.skippit.security.model.jwt.JwtParserFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
 
 @Service
 public class AccessTokenUtilsInitializer {
-    @Value("${skippit.security.authentication.jwt.refresh-token-cookie.domain}")
-    private String domain;
+    private final SkippitProperties.Security.Authentication.Jwt.RefreshTokenCookie cookie;
 
-    @Value("${skippit.security.authentication.jwt.refresh-token-cookie.secure}")
-    private Boolean secure;
-
-    @Value("${skippit.security.authentication.jwt.refresh-token-cookie.http-only}")
-    private Boolean httpOnly;
-
-    @Value("${skippit.security.authentication.jwt.refresh-token-cookie.same-site:}")
-    private String sameSite;
+    public AccessTokenUtilsInitializer(SkippitProperties skippitProperties) {
+        this.cookie = skippitProperties.getSecurity().getAuthentication().getJwt().getRefreshTokenCookie();
+    }
 
     @PostConstruct
     public void init() {
-        AccessTokenUtils.setDomain(domain);
-        AccessTokenUtils.setSecure(secure);
-        AccessTokenUtils.setHttpOnly(httpOnly);
-        AccessTokenUtils.setSameSite(sameSite);
+        AccessTokenUtils.setDomain(cookie.getDomain());
+        AccessTokenUtils.setSecure(cookie.getSecure());
+        AccessTokenUtils.setHttpOnly(cookie.getHttpOnly());
+        AccessTokenUtils.setSameSite(cookie.getSameSite());
         AccessTokenUtils.setJwtParser(JwtParserFactory.get());
     }
 }
