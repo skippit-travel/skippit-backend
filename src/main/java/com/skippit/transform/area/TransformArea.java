@@ -15,16 +15,6 @@ public class TransformArea {
 	 */
 	private TransformArea() {}
 
-	public static Area get(Long id, String code, AreaGroup areaGroup) {
-		var area = new Area();
-		area.setStatus(Status.ACTIVE);
-		area.setId(id);
-		area.setCode(code);
-		area.setIsPort(Boolean.FALSE);
-		area.setAreaGroup(areaGroup);
-		return area;
-	}
-
     public static Area fromDto(AreaDto dto) {
         return fromDto(dto, false);
     }

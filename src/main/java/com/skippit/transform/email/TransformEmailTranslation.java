@@ -16,16 +16,6 @@ public class TransformEmailTranslation {
 	 */
 	private TransformEmailTranslation() {}
 
-	public static EmailTranslation get(Long id, Locale locale, String subject, String body) {
-		var translation = new EmailTranslation();
-		translation.setId(id);
-		translation.setStatus(Status.ACTIVE);
-		translation.setLocale(locale);
-		translation.setSubject(subject);
-		translation.setBody(body);
-		return translation;
-	}
-
 	/**
 	 *
 	 * @param entity ArEmailDetails entity to be transformed

@@ -519,28 +519,6 @@ public class SkippersListingFacade {
                 .isPresent();
     }
 
-	/**
-	 * Edit working areas
-	 *
-     * @param crewId Crew id
-	 * @param userId User id
-	 * @param areas List of area groups
-     * @return boolean
-	 */
-	public boolean editAreas(Long crewId, Long userId, List<AreaGroupDto> areas) {
-        if (ListUtils.isEmpty(areas)) return false;
-        return crewService.findByUserAndCrew(userId, crewId)
-                .map(skipper -> {
-                    skipper.setAreaGroups(
-                        areas
-                            .stream()
-                            .map(ag -> TransformAreaGroup.fromDto(ag, true))
-                            .collect(Collectors.toSet())
-                    );
-                    return crewService.save(skipper);
-                })
-                .isPresent();
-	}
 
 	/**
 	 * Edit languages

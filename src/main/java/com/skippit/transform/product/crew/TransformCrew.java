@@ -50,12 +50,6 @@ public class TransformCrew {
             "qualifications", "tags", "cv", "user.photo", "galleryPhotos"
     };
 
-    public static Crew get(Long id) {
-        return Crew.builder()
-                .id(id)
-                .build();
-    }
-
 	public static Crew getNew(User user) {
 		var crew = new Crew();
 		crew.setStatus(Status.DRAFT);

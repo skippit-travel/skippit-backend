@@ -79,19 +79,6 @@ public class AccessTokenUtils {
 		response.addCookie(cookie);
 	}
 
-    /**
-     * Check if there is a refresh token cookie set
-     *
-     * @param request HttpServletRequest
-     * @return boolean
-     */
-    public static boolean hasRefreshToken(HttpServletRequest request) {
-        return Optional.ofNullable(request.getCookies())
-                .stream()
-                .flatMap(Arrays::stream)
-                .map(Cookie::getName)
-                .anyMatch(AuthenticationConstants.COOKIE_REFRESH_TOKEN::equals);
-    }
 
     /**
      * Get the refresh token

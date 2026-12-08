@@ -43,7 +43,7 @@ public class CrewListingDto extends BaseModelDto {
     @NotNull(message = "null", groups = { CrewCreateStep1Validation.class, CrewCreateStep2Validation.class, CrewCreateStep3Validation.class })
     private CrewStep step;
 
-    @NotEmpty(message = "null", groups = { CrewCreateTypeValidation.class, CrewEditTypeValidation.class })
+    @NotEmpty(message = "null", groups = CrewCreateTypeValidation.class)
     private List<CrewType> types;
 
     private String email;

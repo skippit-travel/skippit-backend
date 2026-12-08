@@ -131,15 +131,6 @@ public class CloneSyncService {
         nssLocationService.saveCountries(countries);
     }
 
-    /**
-     * Synchronizes a list of country states by mapping the provided list of
-     * NAUSYS_RestCountryStateList objects and logging the action.
-     *
-     * @param restCountryStateList NAUSYS_RestCountryStateList
-     */
-    public void syncCountryStates(NAUSYS_RestCountryStateList restCountryStateList) {
-        Optional.ofNullable(restCountryStateList);
-    }
 
     /**
      * Synchronizes a list of price measures with the local database by mapping the provided

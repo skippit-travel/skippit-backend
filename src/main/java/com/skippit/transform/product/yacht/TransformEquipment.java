@@ -14,12 +14,6 @@ public class TransformEquipment {
      */
     private TransformEquipment() {}
 
-    public static Equipment get(Long id) {
-        return Equipment.builder()
-                .id(id)
-                .build();
-    }
-
     public static EquipmentDto toDto(Equipment equipment) {
         if (equipment == null) return null;
         return EquipmentDto.builder()

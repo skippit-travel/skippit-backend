@@ -41,12 +41,4 @@ public class NausysSyncService extends AbstractService<NausysSync, NausysSyncRep
     public NausysSync logYachtsSync() {
         return getRepo().save(NausysSync.of(NausysSyncType.YACHTS));
     }
-
-    public List<NausysSync> logSyncAll() {
-        return getRepo().saveAll(
-            Arrays.asList(
-                NausysSync.of(NausysSyncType.COMMONS),
-                NausysSync.of(NausysSyncType.YACHTS))
-        );
-    }
 }

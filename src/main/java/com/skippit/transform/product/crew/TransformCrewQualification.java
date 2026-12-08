@@ -32,18 +32,4 @@ public class TransformCrewQualification {
 				.build();
 	}
 
-	/**
-	 * Transform QualificationDto to Qualification
-	 *
-	 * @param dto QualificationDto to be transformed
-	 * @return Transformed Qualification
-	 */
-	public static CrewQualificationAssoc fromDto(CrewQualificationDto dto) {
-		if ( dto == null ) return null;
-		CrewQualificationAssoc ent = new CrewQualificationAssoc();
-		ent.setId(dto.getId());
-		ent.setQualification(TransformQualification.fromDtoAdmin(dto.getQualification()));
-		ent.setOther(dto.getOther());
-		return ent;
-	}
 }

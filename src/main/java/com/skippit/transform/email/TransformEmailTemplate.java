@@ -19,15 +19,6 @@ public class TransformEmailTemplate {
 	 */
 	private TransformEmailTemplate() {}
 
-	public static EmailTemplate get(Long id, EmailEvent event, Set<EmailTranslation> translations) {
-		var template = new EmailTemplate();
-		template.setId(id);
-		template.setStatus(Status.ACTIVE);
-		template.setEvent(event);
-		template.setTranslations(translations);
-		return template;
-	}
-
 	/**
 	 *
 	 * @param entity ArEmailTemplate entity to be transformed

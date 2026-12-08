@@ -38,34 +38,8 @@ public class TransformUser {
 		return user;
 	}
 
-	public static User get(Set<Role> roles, String email, String password, UserDetails userDetails) {
-		return TransformUser.get(null, roles, email, password, userDetails);
-	}
 
-	public static User get(Long id, Set<Role> roles, String email, String password, UserDetails userDetails) {
-		var user = new User();
-		user.setStatus(Status.ACTIVE);
-		user.setId(id);
-		user.setRoles(roles);
-		user.getCredentials().setEmail(email);
-		user.getCredentials().setPassword(password);
-		user.setPasswordLastChanged(LocalDate.now());
-		user.setUserDetails(userDetails);
-		return user;
-	}
 
-	/**
-	 * Transform UserDto to User
-	 *
-	 * @param dto The dto to be transformed
-	 * @return The transform User
-	 */
-	public static User fromDto(UserDto dto) {
-		User ent = new User();
-        ent.setId(dto.getId());
-		ent.setUserDetails(TransformUserDetails.fromDto(dto));
-		return ent;
-	}
 
 	/**
 	 * Transform User to UserDto

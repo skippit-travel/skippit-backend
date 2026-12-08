@@ -25,13 +25,4 @@ public class LanguageService extends AbstractService<Language, LanguageRepositor
         super(repo);
     }
 
-    /**
-     * Get Languages by ids
-     *
-     * @param ids
-     * @return
-     */
-    public List<Language> findByIdIn(List<Long> ids) {
-        return getRepo().findByIdIn(ids);
-    }
 }

@@ -54,29 +54,6 @@ public class TransformAvailability {
                 .build();
     }
 
-	/**
-	 * Transform AvailabilityDto to Availability
-	 *
-	 * @param crew Crew listing
-	 * @param dto AvailabilityDto
-	 * @return The transformed entity
-	 */
-	public static Availability fromDto(Crew crew, AvailabilityDto dto) {
-		Availability ent = new Availability();
-		ent.setId(dto.getId());
-		ent.setStatus(Status.AVAILABLE);
-		ent.setMinDays(dto.getMinDays());
-		ent.setMaxDays(dto.getMaxDays());
-		ent.setRequireApproval(dto.getRequireApproval());
-		ent.setProduct(crew);
-        ent.setDates(
-            dto.getDates()
-                .stream()
-                .map(date -> TransformAvailabilityDate.fromDto(ent, date))
-                .collect(Collectors.toSet())
-        );
-		return ent;
-	}
 
     /**
      * Copy options from AvailabilityDto to Availability object.

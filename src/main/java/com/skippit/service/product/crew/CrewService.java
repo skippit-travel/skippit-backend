@@ -98,14 +98,6 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
             ));
     }
 
-    /**
-	 *
-	 * @param id Business crew id to fetch
-	 * @return The business crew
-	 */
-	public Optional<Crew> getActiveById(Long id) {
-		return getRepo().findOneByIdAndStatus(id, Status.ACTIVE);
-	}
 
     /**
      * Find all skippers by user id
@@ -277,53 +269,4 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
         return new PageImpl<>(dtoList, pageable, total);
     }
 
-    /**
-     * Search profile listings
-     *
-     * @param searchFilters Search filters
-     * @param pageFilters Page filters
-     * @return Page<CrewDto>
-     */
-    @Deprecated
-    public Page<CrewDto> searchOld(SearchFilters searchFilters, PageFilters pageFilters, @Nullable String[] sort) {
-
-        if (!DateUtils.isValidDateRange(searchFilters.getFrom(), searchFilters.getTo(), true)) {
-            return Page.empty();
-        }
-
-        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
-        List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)
-                ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
-                : Collections.singletonList(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS));
-        Specification<Crew> specs = Specification.where(BaseModelSpecs.isActive());
-        if ( !ListUtils.isEmpty(searchFilters.getTypes()) ) {
-            specs = specs.and(SearchCrewSpecs.hasTypes(searchFilters.getTypes()));
-        }
-        if ( !ListUtils.isEmpty(searchFilters.getLicenceTypes()) ) {
-            specs = specs.and(SearchCrewSpecs.hasLicenceTypes(searchFilters.getLicenceTypes()));
-        }
-        if ( !ListUtils.isEmpty(searchFilters.getLanguages()) ) {
-            specs = specs.and(SearchCrewSpecs.speaks(searchFilters.getLanguages()));
-        }
-        if ( !ListUtils.isEmpty(searchFilters.getLocations()) ) {
-//            specs = specs.and(SearchCrewSpecs.worksInArea(searchFilters.getLocations()));
-            specs = specs.and(SearchCrewSpecs.worksInRegionOrLocation(searchFilters.getLocations()));
-        }
-        if ( !days.isEmpty() ) {
-            specs = specs
-                    .and(SearchProductSpecs.validateMinMaxDays(days.size()))
-                    .and(SearchProductSpecs.isAvailableForDates(days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()))
-                    .and(SearchProductSpecs.hasNotBookingForDates(days));
-        }
-
-//        specs.and(SearchProductSpecs.withComputedPriceSorting(Sort.Direction.ASC));
-
-        Page<Crew> crews = getRepo().findAll(specs, pageable);
-//        Page<Crew> crews = findWithSort(specs, pageable);
-
-        List<Long> crewIds = crews.map(Crew::getId).stream().toList();
-        Map<Long, Integer> completedBookings = getCompletedBookingCountsForCrews(crewIds);
-        TransformOptions options = TransformOptions.of("id", "name", "types", "user.photo", "completedTrips", "offer", "insertedAt");
-        return crews.map(crew -> TransformCrew.toDto(crew, days, completedBookings.get(crew.getId()), options, mediaUrls));
-    }
 }

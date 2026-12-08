@@ -47,14 +47,6 @@ public class MessagingService {
         return conversationRepository.findAllByParticipant1IdOrParticipant2Id(userId, userId, pageable);
     }
 
-    public Page<Conversation> getClientConversations(Long userId) {
-        return conversationRepository.findAllByParticipant1Id(userId, Pageable.unpaged());
-    }
-
-    public Page<Conversation> getBusinessConversations(Long userId) {
-        return conversationRepository.findAllByParticipant2Id(userId, Pageable.unpaged());
-    }
-
     public Optional<Message> getMessage(Long conversationId, Long messageId, Long userId) {
         return messageRepository.findByIdAndConversationId(messageId, conversationId)
                 .filter(message -> message.getConversation().isParticipant(userId));

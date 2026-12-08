@@ -157,33 +157,6 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         return new PageImpl<>(dtoList, pageable, total);
     }
 
-    /**
-     * Search profile listings
-     *
-     * @param searchFilters Search filters
-     * @param pageFilters Page filters
-     * @return The search result
-     */
-    @Deprecated
-    public Page<YachtTeaserDto> searchOld(SearchFilters searchFilters, PageFilters pageFilters, @Nullable String[] sort) {
-
-        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
-        List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)
-                ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
-                : Collections.singletonList(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS));
-
-        Specification<Yacht> specs = Specification.where(BaseModelSpecs.isActive());
-        if ( !days.isEmpty() ) {
-            specs = specs
-                    .and(SearchProductSpecs.validateMinMaxDays(days.size()))
-                    .and(SearchProductSpecs.isAvailableForDates(days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()))
-                    .and(SearchProductSpecs.hasNotBookingForDates(days));
-        }
-
-        return getRepo()
-                .findAll(specs, pageable)
-                .map(yacht -> TransformYacht.toTeaser(yacht, days));
-    }
 
     /**
      * Find equipment by yacht IDs

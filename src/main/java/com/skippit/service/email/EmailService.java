@@ -83,13 +83,4 @@ public class EmailService {
         send(from, new String[] {to}, template.getSubject(null), template.getBody(null), params);
     }
 
-    /**
-     * Send email
-     *
-     * @param email The email to be sent
-     */
-    @Async
-    public void send(SimpleMailMessage email) {
-        mailSender.send(email);
-    }
 }

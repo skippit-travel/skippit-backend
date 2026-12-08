@@ -26,10 +26,6 @@ public class SkippitFileService extends AbstractService<SkippitFile, SkippitFile
 		super(repo);
 	}
 
-	public SkippitFile findByFilename(String filename) {
-		return getRepo().findOneByFilename(filename);
-	}
-
     public List<SkippitFile> findIdPhotos(Long productId) {
         return getRepo().findAllByProductIdAndUploadType(productId, UploadType.IDENTITY_CARD);
     }

@@ -11,5 +11,4 @@ import java.util.List;
  */
 @Repository
 public interface LanguageRepository extends AbstractRepository<Language> {
-    List<Language> findByIdIn(List<Long> ids);
 }

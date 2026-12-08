@@ -79,7 +79,7 @@ public class SkippersListingEditRest {
 	public ResponseEntity<Serializable> editTags(
 			@CurrentUser AuthUser authUser,
             @PathVariable Long id,
-			@RequestBody @Validated(CrewEditTagsValidation.class) CrewListingDto dto
+			@RequestBody CrewListingDto dto
 	) {
 		logger.info("Edit crew tags, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editTags(id, authUser.getId(), dto.getTags());

@@ -105,12 +105,6 @@ public class NausysFacade {
         logger.info("Finished countries sync");
     }
 
-    public void syncCountryStates() {
-        NAUSYS_RestCountryStateList restCountryStateList = restTemplate.postForObject(NausysApi.COUNTRY_STATES_URL, request, NAUSYS_RestCountryStateList.class);
-        cloneSyncService.syncCountryStates(restCountryStateList);
-        logger.info("Finished countrystates sync");
-    }
-
     public void syncPriceMeasures() {
         NAUSYS_RestPriceMeasureList restPriceMeasureList = restTemplate.postForObject(NausysApi.PRICE_MEASURES_URL, request, NAUSYS_RestPriceMeasureList.class);
         cloneSyncService.syncPriceMeasures(restPriceMeasureList);
@@ -200,7 +194,6 @@ public class NausysFacade {
         syncCountries();
         syncRegions();
         syncLocations();
-        syncCountryStates();
         syncPriceMeasures();
 
         syncSailTypes();

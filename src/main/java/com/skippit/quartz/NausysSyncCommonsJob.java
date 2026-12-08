@@ -34,7 +34,6 @@ public class NausysSyncCommonsJob implements Job {
         nausysFacade.syncCountries();
         nausysFacade.syncRegions();
         nausysFacade.syncLocations();
-        nausysFacade.syncCountryStates();
         nausysFacade.syncPriceMeasures();
 
         nausysFacade.syncSailTypes();

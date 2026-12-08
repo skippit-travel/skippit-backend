@@ -23,15 +23,6 @@ public class TransformOptions {
             .build();
     }
 
-    /**
-     *
-     * @param field Add field to be added to the DTO
-     * @return This to enable chaining
-     */
-    public TransformOptions addField(String field) {
-        this.fields.add(field);
-        return this;
-    }
 
     /**
      *
@@ -46,15 +37,6 @@ public class TransformOptions {
         );
     }
 
-    /**
-     *
-     * @param fields The fields to look for
-     * @return Are the {@param fields} included in fields
-     */
-    public boolean hasAny(String ...fields) {
-        if ( ListUtils.isEmpty(this.fields) ) return false;
-        return !Collections.disjoint(this.fields, Arrays.asList(fields));
-    }
 
     /**
      * Retrieves the provided value if the specified field exists in the current instance, otherwise returns null.

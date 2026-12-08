@@ -13,5 +13,4 @@ import java.util.List;
  */
 @Repository
 public interface AreaGroupRepository extends AbstractRepository<AreaGroup> {
-    List<AreaGroup> findByIdIn(List<Long> ids);
 }

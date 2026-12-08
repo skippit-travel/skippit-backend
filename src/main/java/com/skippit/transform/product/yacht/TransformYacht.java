@@ -34,12 +34,6 @@ public class TransformYacht {
             "checkInTime", "checkOutTime", "checkInDays", "checkOutDays", "model", "sailType", "steeringType", "location", "equipment", "images"
     };
 
-    public static Yacht get(Long id) {
-        return Yacht.builder()
-                .id(id)
-                .build();
-    }
-
     public static YachtTeaserDto toTeaser(Yacht yacht, List<LocalDate> days) {
         Offer offer = null;
         if (!ListUtils.isEmpty(days)) {
