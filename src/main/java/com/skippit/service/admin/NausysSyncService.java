@@ -14,8 +14,8 @@ public class NausysSyncService extends AbstractService<NausysSync, NausysSyncRep
     }
 
     public LastNausysSyncDto getLastSync() {
-        var commons = getRepo().findFirstByTypeOrderByInsertedAtDesc(NausysSyncType.COMMONS);
-        var yachts = getRepo().findFirstByTypeOrderByInsertedAtDesc(NausysSyncType.YACHTS);
+        var commons = repo.findFirstByTypeOrderByInsertedAtDesc(NausysSyncType.COMMONS);
+        var yachts = repo.findFirstByTypeOrderByInsertedAtDesc(NausysSyncType.YACHTS);
         return LastNausysSyncDto.builder()
             .commons(commons.map(NausysSync::getInsertedAt).orElse(null))
             .yachts(yachts.map(NausysSync::getInsertedAt).orElse(null))
@@ -23,10 +23,10 @@ public class NausysSyncService extends AbstractService<NausysSync, NausysSyncRep
     }
 
     public NausysSync logCommonsSync() {
-        return getRepo().save(NausysSync.of(NausysSyncType.COMMONS));
+        return repo.save(NausysSync.of(NausysSyncType.COMMONS));
     }
 
     public NausysSync logYachtsSync() {
-        return getRepo().save(NausysSync.of(NausysSyncType.YACHTS));
+        return repo.save(NausysSync.of(NausysSyncType.YACHTS));
     }
 }

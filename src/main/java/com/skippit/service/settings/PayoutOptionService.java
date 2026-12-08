@@ -23,19 +23,19 @@ public class PayoutOptionService extends AbstractService<PayoutOption, PayoutOpt
     }
 
     public List<PayoutOption> findAllByUserId(Long id) {
-        return StreamSupport.stream(getRepo().findAllByUserIdAndStatus(id, Status.ACTIVE).spliterator(), false)
+        return StreamSupport.stream(repo.findAllByUserIdAndStatus(id, Status.ACTIVE).spliterator(), false)
                 .toList();
     }
 
     public PayoutOptionDto createPayout(AuthUser authUser, PayoutOptionDto dto) {
         User user = TransformUser.authToUser(authUser);
         PayoutOption payout = TransformPayoutOption.fromDto(dto, user);
-        payout = getRepo().save(payout);
+        payout = repo.save(payout);
         return TransformPayoutOption.toDto(payout);
     }
 
     public void deleteForUser(Long id, Long userId) {
-        PayoutOption payout = getRepo().findByIdAndUserId(id, userId)
+        PayoutOption payout = repo.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         delete(payout.getId());
     }

@@ -23,7 +23,7 @@ public class CharterCompanyService extends AbstractService<CharterCompany, Chart
                 .country(nssCountryRepository.getReferenceById(company.getCountry().getId()))
                 .build();
 
-        return getRepo().saveAll(
+        return repo.saveAll(
             companies.stream()
                 .map(fetchReferences)
                 .toList()

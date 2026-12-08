@@ -16,14 +16,10 @@ import java.util.Optional;
 
 @Transactional(propagation=Propagation.REQUIRED)
 public abstract class AbstractService<T extends BaseModel, R extends AbstractRepository<T>> {
-    private final R repo;
+    protected final R repo;
 
     protected AbstractService(R repo) {
         this.repo = repo;
-    }
-
-    public R getRepo() {
-        return repo;
     }
 
     public T save(T rec) {

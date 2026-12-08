@@ -76,22 +76,22 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
     }
 
     public Page<Crew> findAllByUser(Long userId, Pageable pageable) {
-        return getRepo().findAllByUserIdAndStatusNot(userId, Status.DELETED, pageable);
+        return repo.findAllByUserIdAndStatusNot(userId, Status.DELETED, pageable);
     }
 
     public long findAllByUserCount(Long userId) {
-        return getRepo().countByUserIdAndStatusNot(userId, Status.DELETED);
+        return repo.countByUserIdAndStatusNot(userId, Status.DELETED);
     }
 
     public Optional<Crew> findByUserAndCrew(Long userId, Long crewId) {
-        return getRepo().findByIdAndUserIdAndStatusNot(crewId, userId, Status.DELETED);
+        return repo.findByIdAndUserIdAndStatusNot(crewId, userId, Status.DELETED);
     }
 
     public boolean isOwner(AuthUser user, Long crewId) {
         if ( user == null ) {
             return false;
         }
-        return getRepo().findByIdAndUserIdAndStatusNot(crewId, user.getId(), Status.DELETED)
+        return repo.findByIdAndUserIdAndStatusNot(crewId, user.getId(), Status.DELETED)
                 .isPresent();
     }
 
@@ -102,11 +102,11 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
     }
 
     public int deleteAllForUser(Long userId) {
-        return getRepo().markDeletedByUserId(userId);
+        return repo.markDeletedByUserId(userId);
     }
 
     public int deleteCrew(Long skipperId, Long userId) {
-        return getRepo().markDeletedByIdAndUserId(skipperId, userId);
+        return repo.markDeletedByIdAndUserId(skipperId, userId);
     }
 
     public Page<CrewDto> search(SearchFilters searchFilters, PageFilters pageFilters, String[] sortArray) {

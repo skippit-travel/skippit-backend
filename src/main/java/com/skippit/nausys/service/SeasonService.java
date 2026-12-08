@@ -37,7 +37,7 @@ public class SeasonService extends AbstractService<Season, SeasonRepository>  {
                 : null
             ).build();
 
-        return getRepo().saveAll(
+        return repo.saveAll(
             seasons.stream()
                 .map(fetchCompanyReference)
                 .toList()
@@ -48,7 +48,7 @@ public class SeasonService extends AbstractService<Season, SeasonRepository>  {
         return seasonLocationAssocRepository.saveAll(
             locationAssocs.stream()
                 .map(assoc -> assoc.toBuilder()
-                        .season(getRepo().getReferenceById(assoc.getSeason().getId()))
+                        .season(repo.getReferenceById(assoc.getSeason().getId()))
                         .location(nssLocationRepository.getReferenceById(assoc.getLocation().getId()))
                         .build()
                 )

@@ -15,15 +15,15 @@ public class SkippitFileService extends AbstractService<SkippitFile, SkippitFile
     }
 
     public List<SkippitFile> findIdPhotos(Long productId) {
-        return getRepo().findAllByProductIdAndUploadType(productId, UploadType.IDENTITY_CARD);
+        return repo.findAllByProductIdAndUploadType(productId, UploadType.IDENTITY_CARD);
     }
 
     public void deleteByUser(Long id) {
-        getRepo().deleteByUserDetailsId(id);
+        repo.deleteByUserDetailsId(id);
     }
 
     public void deleteForOwner(Long id, Long user) {
-        getRepo().deleteByIdAndUserDetailsId(id, user);
-        getRepo().deleteByIdAndProductUserId(id, user);
+        repo.deleteByIdAndUserDetailsId(id, user);
+        repo.deleteByIdAndProductUserId(id, user);
     }
 }
