@@ -169,6 +169,7 @@ class StorageIntegrationTest {
         var file = uploads.upload(-301L, UploadType.COMPANY_LOGO,
                 new MockMultipartFile("file", "photo.jpg", "image/jpeg", MediaProcessorTest.image("jpg")), null);
         var company = companies.save(CompanyDetails.builder().logo(file).build());
+        jdbc.update("update skp_company_details set user_fk = -301 where id = ?", company.getId());
         var headers = new HttpHeaders();
         headers.setBearerAuth(tokens.createToken(new UsernamePasswordAuthenticationToken(authUser(), "", authUser().getAuthorities()), false));
         var response = rest.exchange("/api/companies/" + company.getId() + "/logo", HttpMethod.DELETE,
