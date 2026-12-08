@@ -209,8 +209,8 @@ unless you ask for them.
      `@ManyToMany` collections, plus their repositories and `CrewAssociationsService`.
    - Replace `@Data` on entities with `@Getter @Setter`.
    - Add `hibernate.default_batch_fetch_size: 50`.
-   - Rename the QueryDSL `*Specification` classes to `*Predicates`, so they aren't
-     confused with JPA `Specification`.
+   - Move the QueryDSL methods out of `specifications/` into `predicates/*Predicates`;
+     `specifications/` keeps only JPA `Specification` factories.
 6. **Search.** Extract the ~60 shared lines of crew and yacht search (sort, price
    subquery, paging). Replace the deprecated `fetchCount`.
 7. **Smaller over-abstractions.**
