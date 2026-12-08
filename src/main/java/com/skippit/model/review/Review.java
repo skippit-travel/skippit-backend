@@ -1,6 +1,5 @@
 package com.skippit.model.review;
 
-import com.skippit.dto.UserDto;
 import com.skippit.dto.review.ReviewDto;
 import com.skippit.model.base.BaseModel;
 import com.skippit.model.user.User;
@@ -47,14 +46,5 @@ public class Review extends BaseModel {
         description = Optional.ofNullable(dto.getDescription())
                 .map(String::trim)
                 .orElse(null);
-    }
-
-    public ReviewDto toDto() {
-        ReviewDto dto = new ReviewDto();
-        dto.setId(id);
-        dto.setRating(rating);
-        dto.setDescription(description);
-        dto.setUser(new UserDto(user.getUserDetails().getFirstName(), user.getUserDetails().getLastName()));
-        return dto;
     }
 }
