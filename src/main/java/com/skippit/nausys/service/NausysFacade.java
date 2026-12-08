@@ -47,8 +47,8 @@ public class NausysFacade {
     ) {
         this.properties = properties;
         this.restTemplate = restTemplateBuilder
-                .setConnectTimeout(Duration.ofSeconds(10))
-                .setReadTimeout(Duration.ofMinutes(2))
+                .connectTimeout(Duration.ofSeconds(10))
+                .readTimeout(Duration.ofMinutes(2))
                 .build();
         this.cloneSyncService = cloneSyncService;
         this.nausysSyncService = nausysSyncService;

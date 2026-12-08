@@ -25,13 +25,13 @@ public class GenericAvailabilityService implements ProductAvailabilityService {
 
     @Override
     public List<AvailabilityDate> fetchAvailability(Long product) {
-        Specification<AvailabilityDate> specification = Specification.where(AvailabilityDateSpecification.available(product));
+        Specification<AvailabilityDate> specification = AvailabilityDateSpecification.available(product);
         return availabilityService.findAllDates(specification);
     }
 
     @Override
     public List<AvailabilityDate> check(Long crew, List<LocalDate> days) {
-        Specification<AvailabilityDate> specs = Specification.where(AvailabilityDateSpecification.forProduct(crew))
+        Specification<AvailabilityDate> specs = AvailabilityDateSpecification.forProduct(crew)
                 .and(AvailabilityDateSpecification.validateMinMaxDays(days.size()))
                 .and(AvailabilityDateSpecification.isAvailableForDates(days))
                 .and(AvailabilityDateSpecification.hasNotBookingForDates(days));
