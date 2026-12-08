@@ -10,6 +10,7 @@ import com.skippit.transform.TransformUser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -33,7 +34,7 @@ public class ReviewRest {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Long post(@CurrentUser AuthUser authUser, @RequestBody ReviewDto dto) {
+    public Long post(@CurrentUser AuthUser authUser, @RequestBody @Validated ReviewDto dto) {
         if ( dto.getCrew() == null || dto.getCrew().id() == null ) {
             logger.info("Crew id not provided");
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
