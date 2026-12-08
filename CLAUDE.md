@@ -6,15 +6,23 @@ Security (JWT), STOMP chat, S3-compatible media and the Nausys yacht sync. The f
 
 ## Layout (`src/main/java/com/skippit`)
 
-- `rest/` controllers by area (`admin`, `bookings`, `listings`, `settings`, ...); routes start with
-  `/api`, `/api/admin` or `/authentication` (the latter in `security/rest/`).
-- `service/` business logic. Services extend `AbstractService`, which is `@Transactional`.
-  `*Facade` classes combine several services for one use case.
-- `model/` JPA entities, `repository/` Spring Data repositories, `dto/` request/response types.
-- `transform/` static `Transform*` mappers between entities and DTOs.
-- `security/` JWT, login, social providers, `SecurityConfig`. `feature/messaging/` is chat.
-- `nausys/` the Nausys sync; `NausysSyncScheduler` runs it when `skippit.nausys.scheduler.enabled`.
-  `specifications/` JPA Specifications, `predicates/` QueryDSL search predicates.
+One flat package per feature, holding its controllers (`*Rest`), services, entities, repositories,
+DTOs, static `Transform*` mappers, JPA Specifications and QueryDSL predicates. `*Facade` classes
+combine several services for one use case. Admin controllers (`/api/admin/**`) live in the feature
+they administer.
+
+- `booking`, `availability`, `search`, `product` (shared `Product` base of skippers and yachts),
+  `skipper`, `yacht`, `listing` (business listing flow and admin review), `review`, `messaging` (chat).
+- `user` (users, roles, registration, personal settings), `company`, `payment` (payout options,
+  Braintree), `settings` (Skippit settings), `location` (countries, regions, locations, areas),
+  `reference` (languages, qualifications, tags, `/api/commons`).
+- `email`, `newsletter`, `storage` (uploads, S3 media, deletion drain).
+- `nausys` the Nausys sync (`dto/` holds its API types); `NausysSyncScheduler` runs it when
+  `skippit.nausys.scheduler.enabled`.
+- `security` JWT, login, social providers, `SecurityConfig`; routes under `/authentication`.
+- `common` code with no single owner: `AbstractService` (`@Transactional`; services extend it),
+  `AbstractRepository`, `BaseModel`, `Translation`, `Phone`, validation constraints, utils.
+- `config` app-wide Spring configuration.
 - Schema: `src/main/resources/db/migration` (Flyway). Hibernate only validates (`ddl-auto: validate`).
 
 ## Commands
