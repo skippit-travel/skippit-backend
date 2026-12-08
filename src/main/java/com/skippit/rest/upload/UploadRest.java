@@ -10,7 +10,7 @@ import com.skippit.dto.file.MediaMetadata;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
 import com.skippit.service.file.UploadFacade;
-import com.skippit.service.product.crew.CrewService;
+import com.skippit.service.product.skipper.SkipperService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -26,10 +26,10 @@ public class UploadRest {
     private final MediaUrls mediaUrls;
 
     private final UploadFacade uploadFacade;
-    private final CrewService crewService;
+    private final SkipperService crewService;
     private final JsonMapper jsonMapper;
 
-    public UploadRest(UploadFacade uploadFacade, CrewService crewService, MediaUrls mediaUrls, JsonMapper jsonMapper) {
+    public UploadRest(UploadFacade uploadFacade, SkipperService crewService, MediaUrls mediaUrls, JsonMapper jsonMapper) {
         this.mediaUrls = mediaUrls;
         this.crewService = crewService;
         this.uploadFacade = uploadFacade;

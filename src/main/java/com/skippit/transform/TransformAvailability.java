@@ -4,7 +4,7 @@ import com.skippit.dto.availability.AvailabilityDto;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.Product;
-import com.skippit.model.product.crew.Crew;
+import com.skippit.model.product.skipper.Skipper;
 
 import java.util.HashSet;
 
@@ -21,7 +21,7 @@ public class TransformAvailability {
                 .build();
     }
 
-    public static Availability get(Crew crew) {
+    public static Availability get(Skipper crew) {
         return Availability.builder()
                 .status(Status.AVAILABLE)
                 .product(crew)

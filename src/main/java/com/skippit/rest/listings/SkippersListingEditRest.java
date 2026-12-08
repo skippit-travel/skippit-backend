@@ -1,6 +1,6 @@
 package com.skippit.rest.listings;
 
-import com.skippit.dto.product.crew.*;
+import com.skippit.dto.product.skipper.*;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.listing.SkippersListingFacade;
@@ -26,7 +26,7 @@ public class SkippersListingEditRest {
     public void editBio(
             @CurrentUser AuthUser authUser,
             @PathVariable Long id,
-            @RequestBody @Valid CrewBioEditDto dto
+            @RequestBody @Valid SkipperBioEditDto dto
     ) {
         logger.info("Edit crew bio, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editBio(id, authUser.getId(), dto.bio());
@@ -39,7 +39,7 @@ public class SkippersListingEditRest {
     public void editLanguages(
             @CurrentUser AuthUser authUser,
             @PathVariable Long id,
-            @RequestBody @Valid CrewLanguagesEditDto dto
+            @RequestBody @Valid SkipperLanguagesEditDto dto
     ) {
         logger.info("Edit crew languages, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editLanguages(id, authUser.getId(), dto.languages());
@@ -52,7 +52,7 @@ public class SkippersListingEditRest {
     public void editRegions(
             @CurrentUser AuthUser authUser,
             @PathVariable Long id,
-            @RequestBody @Valid CrewRegionsEditDto dto
+            @RequestBody @Valid SkipperRegionsEditDto dto
     ) {
         logger.info("Edit crew working areas, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editRegions(id, authUser.getId(), dto.regions());
@@ -65,7 +65,7 @@ public class SkippersListingEditRest {
     public void editTags(
             @CurrentUser AuthUser authUser,
             @PathVariable Long id,
-            @RequestBody @Valid CrewTagsEditDto dto
+            @RequestBody @Valid SkipperTagsEditDto dto
     ) {
         logger.info("Edit crew tags, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editTags(id, authUser.getId(), dto.tags());
@@ -78,7 +78,7 @@ public class SkippersListingEditRest {
     public void editPhone(
             @CurrentUser AuthUser authUser,
             @PathVariable Long id,
-            @RequestBody @Valid CrewPhoneEditDto dto
+            @RequestBody @Valid SkipperPhoneEditDto dto
     ) {
         logger.info("Edit crew phone, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editPhone(id, authUser.getId(), dto.phone());
@@ -91,7 +91,7 @@ public class SkippersListingEditRest {
     public void editBirth(
             @CurrentUser AuthUser authUser,
             @PathVariable Long id,
-            @RequestBody @Valid CrewBirthEditDto dto
+            @RequestBody @Valid SkipperBirthEditDto dto
     ) {
         logger.info("Edit crew birthdate, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editBirth(id, authUser.getId(), dto.birthday());

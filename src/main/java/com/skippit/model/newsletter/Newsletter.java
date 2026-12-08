@@ -1,6 +1,6 @@
 package com.skippit.model.newsletter;
 
-import com.skippit.model.product.crew.CrewType;
+import com.skippit.model.product.skipper.SkipperType;
 import com.skippit.model.base.BaseModel;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
@@ -39,7 +39,7 @@ public class Newsletter extends BaseModel {
     @Type(JsonType.class)
     @Column(name = "crew_types", columnDefinition = "jsonb")
     @Basic(fetch = FetchType.LAZY)
-    private List<CrewType> crewTypes;
+    private List<SkipperType> crewTypes;
 
     @Column(name = "unsubscribe_token")
     private String unsubscribeToken;

@@ -1,0 +1,139 @@
+package com.skippit.model.product.skipper;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.skippit.model.area.AreaGroup;
+import com.skippit.model.general.Tag;
+import com.skippit.model.language.Language;
+import com.skippit.model.location.Region;
+import com.skippit.model.product.Product;
+import com.skippit.model.product.ProductType;
+import com.skippit.model.product.skipper.assoc.SkipperQualificationAssoc;
+import com.skippit.model.qualification.LicenceType;
+import com.skippit.model.settings.CompanyDetails;
+import jakarta.persistence.*;
+import lombok.*;
+import lombok.experimental.SuperBuilder;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@SuperBuilder(toBuilder = true)
+@Entity
+@Table(name = "skp_crew")
+@DiscriminatorValue(ProductType.SKIPPER_DISCRIMINATOR)
+public class Skipper extends Product {
+    @Enumerated(EnumType.STRING)
+    @Column(name = "step")
+    private SkipperStep step;
+
+    @Column(name = "bio", columnDefinition="TEXT")
+    private String bio;
+
+    @Column(name = "birthday")
+    private LocalDate birthday;
+
+    @Embedded
+    @Builder.Default
+    private Phone phone = new Phone();
+
+    @Builder.Default
+    @ElementCollection(targetClass = SkipperType.class)
+    @CollectionTable(name = "skp_crew_type_assoc", joinColumns = @JoinColumn(name = "crew_fk"))
+    @Column(name = "type", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private Set<SkipperType> types = new HashSet<>();
+
+    @Builder.Default
+    @ElementCollection(targetClass = LicenceType.class)
+    @CollectionTable(name = "skp_crew_licence_type_assoc", joinColumns = @JoinColumn(name = "crew_fk"))
+    @Column(name = "type", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private Set<LicenceType> licenceTypes = new HashSet<>();
+
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "crew", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<SkipperQualificationAssoc> qualifications = new HashSet<>();
+
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "skp_crew_language_assoc",
+            joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
+            inverseJoinColumns = @JoinColumn(name = "language_fk", referencedColumnName = "id")
+    )
+    private Set<Language> languages = new HashSet<>();
+
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "skp_crew_area_group_assoc",
+            joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
+            inverseJoinColumns = @JoinColumn(name = "area_group_fk", referencedColumnName = "id")
+    )
+    private Set<AreaGroup> areaGroups = new HashSet<>();
+
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "skp_crew_region_assoc",
+            joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
+            inverseJoinColumns = @JoinColumn(name = "region_fk", referencedColumnName = "id")
+    )
+    private Set<Region> regions = new HashSet<>();
+
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToMany
+    @JoinTable(
+            name = "skp_crew_tag_assoc",
+            joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
+            inverseJoinColumns = @JoinColumn(name = "tag_fk", referencedColumnName = "id")
+    )
+    private Set<Tag> tags = new HashSet<>();
+
+    @JoinColumn(name = "company_fk")
+    @ManyToOne(fetch = FetchType.LAZY)
+    private CompanyDetails company;
+
+    @JsonProperty
+    @JsonInclude
+    @Override
+    public LocalDateTime getInsertedAt() {
+        return super.getInsertedAt();
+    }
+
+    @JsonProperty
+    @JsonInclude
+    @Override
+    public LocalDateTime getUpdatedAt() {
+        return super.getUpdatedAt();
+    }
+
+    public String getName() {
+        return getUser().getName(false);
+    }
+
+    public String getName(boolean getFullName) {
+        return getUser().getName(getFullName);
+    }
+
+    public Skipper copy() {
+        return this.toBuilder().build();
+    }
+}

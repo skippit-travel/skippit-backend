@@ -3,7 +3,7 @@ package com.skippit.validation.constraints;
 import com.google.i18n.phonenumbers.NumberParseException;
 import com.google.i18n.phonenumbers.PhoneNumberUtil;
 import com.google.i18n.phonenumbers.Phonenumber;
-import com.skippit.dto.product.crew.PhoneDto;
+import com.skippit.dto.product.skipper.PhoneDto;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import org.springframework.util.StringUtils;

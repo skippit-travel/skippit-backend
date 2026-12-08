@@ -1,7 +1,7 @@
 package com.skippit.transform;
 
-import com.skippit.dto.product.crew.PhoneDto;
-import com.skippit.model.product.crew.Phone;
+import com.skippit.dto.product.skipper.PhoneDto;
+import com.skippit.model.product.skipper.Phone;
 import org.springframework.util.StringUtils;
 
 public class TransformPhone {

@@ -3,7 +3,7 @@ package com.skippit.dto.newsletter;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.model.newsletter.Newsletter;
 import com.skippit.model.newsletter.NewsletterType;
-import com.skippit.model.product.crew.CrewType;
+import com.skippit.model.product.skipper.SkipperType;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -15,7 +15,7 @@ public record NewsletterResponse(
         NewsletterType type,
         String email,
         String unsubscribeToken,
-        List<CrewType> crewTypes
+        List<SkipperType> crewTypes
 ) {
     public static NewsletterResponse from(Newsletter newsletter) {
         return new NewsletterResponse(

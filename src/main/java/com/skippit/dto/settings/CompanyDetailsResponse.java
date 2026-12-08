@@ -3,7 +3,7 @@ package com.skippit.dto.settings;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.dto.file.ImageResponse;
 import com.skippit.dto.location.CountryTeaserResponse;
-import com.skippit.dto.product.crew.PhoneResponse;
+import com.skippit.dto.product.skipper.PhoneResponse;
 import com.skippit.model.base.Status;
 import com.skippit.model.settings.CompanyDetails;
 import com.skippit.service.file.storage.MediaUrls;

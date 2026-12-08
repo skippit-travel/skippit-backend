@@ -4,7 +4,7 @@ import tools.jackson.databind.node.ObjectNode;
 import com.skippit.dto.booking.BookingDetailsResponse;
 import com.skippit.dto.booking.BookingResponse;
 import com.skippit.dto.booking.CreateBookingDto;
-import com.skippit.dto.product.crew.UserInfoDto;
+import com.skippit.dto.product.skipper.UserInfoDto;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.book.BookingService;

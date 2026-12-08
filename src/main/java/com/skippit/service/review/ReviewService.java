@@ -2,11 +2,11 @@ package com.skippit.service.review;
 
 import com.skippit.dto.review.ReviewDto;
 import com.skippit.dto.review.ReviewResponse;
-import com.skippit.model.product.crew.assoc.CrewReviewAssoc;
+import com.skippit.model.product.skipper.assoc.SkipperReviewAssoc;
 import com.skippit.model.review.Review;
 import com.skippit.model.user.User;
-import com.skippit.repository.product.crew.CrewRepository;
-import com.skippit.repository.product.crew.assoc.CrewReviewRepository;
+import com.skippit.repository.product.skipper.SkipperRepository;
+import com.skippit.repository.product.skipper.assoc.SkipperReviewRepository;
 import com.skippit.repository.review.ReviewRepository;
 import com.skippit.service.AbstractService;
 import com.skippit.utils.ListUtils;
@@ -19,10 +19,10 @@ import java.util.Optional;
 
 @Service
 public class ReviewService extends AbstractService<Review, ReviewRepository> {
-    private final CrewRepository crewRepository;
-    private final CrewReviewRepository crewReviewRepository;
+    private final SkipperRepository crewRepository;
+    private final SkipperReviewRepository crewReviewRepository;
 
-    public ReviewService(ReviewRepository repo, CrewRepository crewRepository, CrewReviewRepository crewReviewRepository) {
+    public ReviewService(ReviewRepository repo, SkipperRepository crewRepository, SkipperReviewRepository crewReviewRepository) {
         super(repo);
         this.crewRepository = crewRepository;
         this.crewReviewRepository = crewReviewRepository;
@@ -30,13 +30,13 @@ public class ReviewService extends AbstractService<Review, ReviewRepository> {
 
     @Transactional(readOnly = true)
     public List<ReviewResponse> getReviewsByCrew(Long id) {
-        List<CrewReviewAssoc> crewReviewAssocs = crewReviewRepository.findAllByCrewId(id);
+        List<SkipperReviewAssoc> crewReviewAssocs = crewReviewRepository.findAllByCrewId(id);
         if ( ListUtils.isEmpty(crewReviewAssocs) ) {
             return new ArrayList<>();
         }
         return crewReviewAssocs
                 .stream()
-                .map(CrewReviewAssoc::getReview)
+                .map(SkipperReviewAssoc::getReview)
                 .map(ReviewResponse::from)
                 .toList();
     }
@@ -48,7 +48,7 @@ public class ReviewService extends AbstractService<Review, ReviewRepository> {
                     review.setUser(user);
                     review = save(review);
 
-                    crewReviewRepository.save(new CrewReviewAssoc(new CrewReviewAssoc.ID(crew.getId(), review.getId()), crew, review));
+                    crewReviewRepository.save(new SkipperReviewAssoc(new SkipperReviewAssoc.ID(crew.getId(), review.getId()), crew, review));
 
                     return review.getId();
                 });

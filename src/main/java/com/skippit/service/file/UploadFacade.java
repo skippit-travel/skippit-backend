@@ -8,7 +8,7 @@ import com.skippit.model.file.UploadType;
 import com.skippit.service.file.storage.MediaProcessor;
 import com.skippit.service.file.storage.S3ObjectStorage;
 import com.skippit.service.file.storage.MediaKeys;
-import com.skippit.service.product.crew.CrewService;
+import com.skippit.service.product.skipper.SkipperService;
 import com.skippit.service.user.UserService;
 import com.skippit.transform.TransformFile;
 import org.slf4j.Logger;
@@ -26,13 +26,13 @@ import java.io.IOException;
 public class UploadFacade {
     private static final Logger log = LoggerFactory.getLogger(UploadFacade.class);
     private final SkippitFileService skippitFileService;
-    private final CrewService crewService;
+    private final SkipperService crewService;
     private final UserService userService;
     private final MediaProcessor processor;
     private final S3ObjectStorage storage;
     private final TransactionTemplate transaction;
 
-    public UploadFacade(SkippitFileService skippitFileService, CrewService crewService, UserService userService,
+    public UploadFacade(SkippitFileService skippitFileService, SkipperService crewService, UserService userService,
                         MediaProcessor processor, S3ObjectStorage storage, TransactionTemplate transaction) {
         this.skippitFileService = skippitFileService;
         this.crewService = crewService;

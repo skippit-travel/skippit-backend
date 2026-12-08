@@ -5,9 +5,9 @@ import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 import com.skippit.dto.filters.PageFilters;
-import com.skippit.dto.product.crew.CrewListingDto;
-import com.skippit.dto.product.crew.CrewListingTeaserResponse;
-import com.skippit.dto.product.crew.CrewQualificationResponse;
+import com.skippit.dto.product.skipper.SkipperListingDto;
+import com.skippit.dto.product.skipper.SkipperListingTeaserResponse;
+import com.skippit.dto.product.skipper.SkipperQualificationResponse;
 import com.skippit.model.base.Status;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
@@ -43,7 +43,7 @@ public class SkippersListingRest {
     }
 
     @GetMapping
-    public Page<CrewListingTeaserResponse> getListings(
+    public Page<SkipperListingTeaserResponse> getListings(
             @CurrentUser AuthUser user,
             PageFilters pageFilters,
             @RequestParam(defaultValue = "insertedAt:ASC") String[] sort
@@ -63,7 +63,7 @@ public class SkippersListingRest {
 
     @GetMapping("/{crewId}")
     public ObjectNode get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
-        CrewListingDto values = skippersListingFacade.getListing(user.getId(), crewId);
+        SkipperListingDto values = skippersListingFacade.getListing(user.getId(), crewId);
         ObjectNode errors = skippersListingFacade.validate(values);
         return JsonNodeFactory.instance.objectNode()
                 .putPOJO("values", values)
@@ -74,7 +74,7 @@ public class SkippersListingRest {
     public ObjectNode saveDraft(
             @CurrentUser AuthUser authUser,
             @PathVariable Long crewId,
-            @RequestBody CrewListingDto dto
+            @RequestBody SkipperListingDto dto
     ) {
         logger.info("Save profile, user id: {}", authUser.getId());
         return skippersListingFacade.saveDraft(authUser.getId(), crewId, dto)
@@ -114,7 +114,7 @@ public class SkippersListingRest {
     }
 
     @PostMapping("/{crewId}/qualifications")
-    public List<CrewQualificationResponse> addQualification(
+    public List<SkipperQualificationResponse> addQualification(
             @CurrentUser AuthUser user,
             @PathVariable Long crewId,
             @RequestParam MultipartFile file,

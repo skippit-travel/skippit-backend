@@ -4,7 +4,7 @@ import com.skippit.dto.qualification.AdminQualificationResponse;
 import com.skippit.dto.qualification.QualificationDto;
 import com.skippit.model.qualification.Qualification;
 import com.skippit.service.qualification.QualificationService;
-import com.skippit.transform.product.crew.TransformQualification;
+import com.skippit.transform.product.skipper.TransformQualification;
 import com.skippit.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
