@@ -16,6 +16,8 @@ import jakarta.persistence.EntityManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -55,6 +57,9 @@ public class SearchProductPredicates {
         List<OrderSpecifier<?>> orderSpecifiers = new ArrayList<>();
         for (String sort : sortArray) {
             String[] parts = sort.split(":");
+            if (parts.length == 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            }
 
             String property = parts[0].trim();
             Order direction = parts.length > 1 && parts[1].trim().equalsIgnoreCase("ASC") ? Order.ASC : Order.DESC;
