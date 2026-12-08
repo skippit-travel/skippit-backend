@@ -57,6 +57,13 @@ import java.util.stream.Collectors;
 
 @Service
 public class SkippersListingFacade {
+    private static final Map<CrewStep, Class<?>> STEP_GROUPS = new EnumMap<>(Map.of(
+            CrewStep.STEP_1, CrewCreateStep1Validation.class,
+            CrewStep.STEP_2, CrewCreateStep2Validation.class,
+            CrewStep.STEP_3, CrewCreateStep3Validation.class,
+            CrewStep.STEP_4, CrewCreateStep4Validation.class
+    ));
+
     private final MediaUrls mediaUrls;
 
     private final Logger logger = LoggerFactory.getLogger(SkippersListingFacade.class);
@@ -118,52 +125,24 @@ public class SkippersListingFacade {
     public ObjectNode validate(CrewListingDto dto) {
         if (dto == null) return null;
 
-        var types = JsonNodeFactory.instance.objectNode();
-        var step1 = JsonNodeFactory.instance.objectNode();
-        var step2 = JsonNodeFactory.instance.objectNode();
-        var step3 = JsonNodeFactory.instance.objectNode();
-        var step4 = JsonNodeFactory.instance.objectNode();
-
-        if (
-                CrewStep.STEP_1.equals(dto.getStep()) ||
-                CrewStep.STEP_2.equals(dto.getStep()) ||
-                CrewStep.STEP_3.equals(dto.getStep()) ||
-                CrewStep.STEP_4.equals(dto.getStep())
-        ) {
-            validator.validate(dto, CrewCreateTypeValidation.class)
-                .forEach(violation -> types.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
-            validator.validate(dto, CrewCreateStep1Validation.class)
-                .forEach(violation -> step1.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
-        }
-        if (
-                CrewStep.STEP_2.equals(dto.getStep()) ||
-                CrewStep.STEP_3.equals(dto.getStep()) ||
-                CrewStep.STEP_4.equals(dto.getStep())
-        ) {
-            validator.validate(dto, CrewCreateStep2Validation.class)
-                .forEach(violation -> step2.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
-        }
-        if (
-                CrewStep.STEP_3.equals(dto.getStep()) ||
-                CrewStep.STEP_4.equals(dto.getStep())
-        ) {
-            validator.validate(dto, CrewCreateStep3Validation.class)
-                .forEach(violation -> step3.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
-        }
-        if (
-                CrewStep.STEP_4.equals(dto.getStep())
-        ) {
-            validator.validate(dto, CrewCreateStep4Validation.class)
-                    .forEach(violation -> step4.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
-        }
-
         var errors = JsonNodeFactory.instance.objectNode();
-        if (!types.isEmpty()) errors.putPOJO("types", types);
-        if (!step1.isEmpty()) errors.putPOJO(CrewStep.STEP_1.toString(), step1);
-        if (!step2.isEmpty()) errors.putPOJO(CrewStep.STEP_2.toString(), step2);
-        if (!step3.isEmpty()) errors.putPOJO(CrewStep.STEP_3.toString(), step3);
-        if (!step4.isEmpty()) errors.putPOJO(CrewStep.STEP_4.toString(), step4);
+        int stepOrder = dto.getStep() == null ? 0 : dto.getStep().getOrder();
+        if (stepOrder >= CrewStep.STEP_1.getOrder()) {
+            putViolations(errors, "types", dto, CrewCreateTypeValidation.class);
+        }
+        STEP_GROUPS.forEach((step, group) -> {
+            if (stepOrder >= step.getOrder()) {
+                putViolations(errors, step.toString(), dto, group);
+            }
+        });
         return errors;
+    }
+
+    private void putViolations(ObjectNode errors, String key, CrewListingDto dto, Class<?> group) {
+        var violations = JsonNodeFactory.instance.objectNode();
+        validator.validate(dto, group)
+                .forEach(violation -> violations.put(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
+        if (!violations.isEmpty()) errors.set(key, violations);
     }
 
     public Optional<Crew> createDraft(Long userId) {
