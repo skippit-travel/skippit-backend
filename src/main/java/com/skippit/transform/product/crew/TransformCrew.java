@@ -2,8 +2,8 @@ package com.skippit.transform.product.crew;
 
 import com.skippit.service.file.storage.MediaUrls;
 
+import com.skippit.dto.location.RegionDto;
 import com.skippit.dto.product.crew.CrewListingDto;
-import com.skippit.dto.product.crew.CrewListingTeaserDto;
 import com.skippit.dto.product.crew.CrewQualificationDto;
 import com.skippit.model.base.Status;
 import com.skippit.model.file.UploadType;
@@ -12,7 +12,6 @@ import com.skippit.model.product.crew.CrewStep;
 import com.skippit.model.settings.CompanyDetails;
 import com.skippit.model.user.User;
 import com.skippit.transform.TransformFile;
-import com.skippit.transform.TransformOptions;
 import com.skippit.transform.TransformPhone;
 import com.skippit.transform.area.TransformAreaGroup;
 import com.skippit.transform.general.TransformTag;
@@ -33,42 +32,6 @@ public class TransformCrew {
         crew.setStep(CrewStep.STEP_0);
         crew.setUser(user);
         return crew;
-    }
-
-    public static CrewListingTeaserDto toListingTeaserDto(Crew ent, MediaUrls mediaUrls) {
-        return CrewListingTeaserDto.builder()
-                .id(ent.getId())
-                .status(ent.getStatus())
-                .name(ent.getName(true))
-                .userPhoto(
-                    ent.getUser()
-                        .getUserDetails()
-                        .getPhotos()
-                        .stream()
-                        .findFirst()
-                        .map(mediaItem -> TransformFile.toImage(mediaItem, mediaUrls))
-                        .orElse(null)
-                )
-                .build();
-    }
-
-    public static CrewListingDto toListingDtoMin(Crew ent) {
-        CrewListingDto dto = CrewListingDto.builder()
-                .id(ent.getId())
-                .step(ent.getStep())
-                .status(ent.getStatus())
-                .types(new ArrayList<>(ent.getTypes()))
-                .bio(ent.getBio())
-                .phone(TransformPhone.toDto(ent.getPhone()))
-                .birthday(ent.getBirthday())
-                .build();
-
-        if (ent.getUser() != null) {
-            dto.setName(ent.getUser().getName());
-            dto.setEmail(ent.getUser().getCredentials().getEmail());
-        }
-
-        return dto;
     }
 
     public static CrewListingDto toListingDto(Crew ent, MediaUrls mediaUrls) {
@@ -113,7 +76,12 @@ public class TransformCrew {
             dto.setRegions(
                 ent.getRegions()
                     .stream()
-                    .map(region -> TransformLocation.toDto(region, Locale.ENGLISH, TransformOptions.of("id", "code", "name")))
+                    .<RegionDto>map(region -> RegionDto.builder()
+                        .id(region.getId())
+                        .code(region.getCode())
+                        .name(region.getName() != null ? region.getName().get(Locale.ENGLISH) : null)
+                        .build()
+                    )
                     .toList()
             );
         }

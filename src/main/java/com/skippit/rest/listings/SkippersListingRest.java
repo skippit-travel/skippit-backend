@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.product.crew.CrewListingDto;
-import com.skippit.dto.product.crew.CrewListingTeaserDto;
+import com.skippit.dto.product.crew.CrewListingTeaserResponse;
 import com.skippit.dto.product.crew.CrewQualificationResponse;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.crew.Crew;
@@ -49,7 +49,7 @@ public class SkippersListingRest {
     }
 
     @GetMapping
-    public Page<CrewListingTeaserDto> getListings(
+    public Page<CrewListingTeaserResponse> getListings(
             @CurrentUser AuthUser user,
             PageFilters pageFilters,
             @RequestParam(defaultValue = "insertedAt:ASC") String[] sort
