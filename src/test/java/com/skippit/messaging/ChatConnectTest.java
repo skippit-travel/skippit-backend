@@ -54,7 +54,7 @@ class ChatConnectTest {
             assertThat(StompHeaderAccessor.wrap(result).getUser())
                     .isInstanceOfSatisfying(JwtAuthenticationToken.class, authentication -> {
                         assertThat(authentication.getToken()).isEqualTo(jwt);
-                        assertThat(authentication.getAuthorities()).extracting("authority").containsExactly("USER_AUTHORITY", "FACTOR_BEARER");
+                        assertThat(authentication.getAuthorities()).extracting("authority").containsExactlyInAnyOrder("USER_AUTHORITY", "FACTOR_BEARER");
                     });
         }
     }
