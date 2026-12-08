@@ -65,7 +65,6 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
     private EntityManager entityManager;
 
     private final BookingRepository bookingRepository;
-	private final CrewAssociationsService crewAssociationsService;
 
 
     /**
@@ -73,17 +72,15 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 	 *
 	 * @param repo CrewRepository
      * @param bookingRepository BookingRepository
-	 * @param crewAssociationsService CrewAssociationsService
 	 */
 	@Autowired
 	public CrewService(
 			CrewRepository repo,
             BookingRepository bookingRepository,
-			CrewAssociationsService crewAssociationsService, MediaUrls mediaUrls) {
+			MediaUrls mediaUrls) {
 		super(repo);
         this.mediaUrls = mediaUrls;
         this.bookingRepository = bookingRepository;
-		this.crewAssociationsService = crewAssociationsService;
     }
 
     /**
@@ -155,16 +152,8 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
                 .isPresent();
 	}
 
-	/**
-	 * 1. Delete crew associations
-	 * 2. Delete user - crew association
-	 * 3. Delete crew
-	 *
-	 * @param crewId The crew to be deleted
-	 */
-	public void deleteCrew(Long crewId) {
-		crewAssociationsService.deleteAssociations(crewId);
-		getRepo().markDeleted(crewId);
+	public int deleteAllForUser(Long userId) {
+		return getRepo().markDeletedByUserId(userId);
 	}
 
     /**

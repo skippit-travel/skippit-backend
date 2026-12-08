@@ -62,11 +62,8 @@ public class UserRest {
 	@DeleteMapping
     public ResponseEntity<Object> delete(@CurrentUser AuthUser user) {
 
-		// Delete crew with associations and user
-		crewService.deleteCrew(user.getId());
-    	userService.delete(user.getId());
-
-    	// Send the response
+		crewService.deleteAllForUser(user.getId());
+		userService.delete(user.getId());
 		return ResponseEntity.ok("");
 	}
 }

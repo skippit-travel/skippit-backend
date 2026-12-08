@@ -35,4 +35,8 @@ public interface CrewRepository extends AbstractRepository<Crew>, QuerydslPredic
     @Modifying
     @Query("UPDATE #{#entityName} e SET e.status = com.skippit.model.base.Status.DELETED WHERE e.id = :id AND e.user.id = :userId")
     int markDeletedByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId);
+
+    @Modifying
+    @Query("UPDATE #{#entityName} e SET e.status = com.skippit.model.base.Status.DELETED WHERE e.user.id = :userId")
+    int markDeletedByUserId(@Param("userId") Long userId);
 }
