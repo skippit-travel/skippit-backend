@@ -6,6 +6,7 @@ import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.booking.BookingDto;
 import com.skippit.model.book.BookStatus;
 import com.skippit.model.book.Booking;
+import com.skippit.security.model.AuthUser;
 import com.skippit.repository.book.BookingRepository;
 import com.skippit.service.AbstractService;
 import com.skippit.specifications.BookingsSpecs;
@@ -106,14 +107,11 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return getRepo().findOneByIdAndUserId(id, userId);
     }
 
-    /**
-     * Updates the status of a booking.
-     *
-     * @param bookingId The ID of the booking to update
-     * @param status    The updated status of the booking
-     * @return The number of bookings updated (should be 1 or 0)
-     */
-    public int updateBookingStatus(Long bookingId, BookStatus status) {
-        return getRepo().updateBookingStatus(bookingId, status);
+    public Optional<Booking> changeStatus(Long bookingId, AuthUser actor, BookStatus status) {
+        Optional<Booking> booking = actor.isAdmin()
+                ? getRepo().findById(bookingId)
+                : getRepo().findByIdAndProductUserId(bookingId, actor.getId());
+        booking.ifPresent(found -> found.setBookStatus(status));
+        return booking;
     }
 }
