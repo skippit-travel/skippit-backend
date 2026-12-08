@@ -1,13 +1,10 @@
 package com.skippit.rest.admin.email;
 
-import com.skippit.security.model.AuthUser;
-import com.skippit.security.utils.CurrentUser;
 import com.skippit.dto.email.EmailTemplateDto;
 import com.skippit.model.base.Status;
 import com.skippit.model.email.EmailTemplate;
 import com.skippit.service.email.EmailTemplateService;
 import com.skippit.transform.email.TransformEmailTemplate;
-import com.skippit.utils.RestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,7 +12,6 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
 import java.io.Serializable;
-import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -40,17 +36,10 @@ public class EmailTemplateRest {
 
 	/**
 	 *
-	 * @param user Logged in user
 	 * @return List of email templates
 	 */
 	@GetMapping
-	public ResponseEntity<List<EmailTemplateDto>> get(@CurrentUser AuthUser user) {
-
-		if ( !RestUtils.isAdmin(user) ) {
-			return ResponseEntity
-					.status(HttpStatus.FORBIDDEN)
-					.body(Collections.emptyList());
-		}
+	public ResponseEntity<List<EmailTemplateDto>> get() {
 
 		List<EmailTemplateDto> dtos = emailTemplateService
 				.findAllByStatus(Status.ACTIVE)
@@ -63,18 +52,11 @@ public class EmailTemplateRest {
 
 	/**
 	 *
-	 * @param user Logged in user
 	 * @param id The id of the email template to fetch
 	 * @return The found email template
 	 */
 	@GetMapping("/{id}")
-	public ResponseEntity<EmailTemplateDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
-
-		if ( !RestUtils.isAdmin(user) ) {
-			return ResponseEntity
-					.status(HttpStatus.FORBIDDEN)
-					.body(new EmailTemplateDto());
-		}
+	public ResponseEntity<EmailTemplateDto> get(@PathVariable Long id) {
 
 		if ( id == null ) {
 			return ResponseEntity
@@ -95,18 +77,11 @@ public class EmailTemplateRest {
 
 	/**
 	 *
-	 * @param user Logged in user
 	 * @param dto EmailTemplateDto to be created
 	 * @return The create response
 	 */
 	@PostMapping
-	public ResponseEntity<EmailTemplateDto> post(@CurrentUser AuthUser user, @RequestBody @Valid EmailTemplateDto dto) {
-
-		if ( !RestUtils.isAdmin(user) ) {
-			return ResponseEntity
-					.status(HttpStatus.FORBIDDEN)
-					.body(new EmailTemplateDto());
-		}
+	public ResponseEntity<EmailTemplateDto> post(@RequestBody @Valid EmailTemplateDto dto) {
 
 		// When creating new template, if there is already on with the same event, then it's a conflict
 		if ( dto.getId() == null ) {
@@ -126,18 +101,11 @@ public class EmailTemplateRest {
 
 	/**
 	 *
-	 * @param user Logged in user
 	 * @param id Email template id to delete
 	 * @return The delete response
 	 */
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Serializable> delete(@CurrentUser AuthUser user, @PathVariable Long id) {
-
-		if ( !RestUtils.isAdmin(user) ) {
-			return ResponseEntity
-					.status(HttpStatus.FORBIDDEN)
-					.body("");
-		}
+	public ResponseEntity<Serializable> delete(@PathVariable Long id) {
 
 		emailTemplateService.delete(id);
 		return ResponseEntity.ok("");

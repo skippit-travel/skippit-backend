@@ -5,11 +5,8 @@ import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.location.AdminCountryDto;
 import com.skippit.dto.validation.ErrorDto;
 import com.skippit.dto.validation.ValidationsDto;
-import com.skippit.security.model.AuthUser;
-import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.location.LocationService;
 import com.skippit.transform.location.TransformLocation;
-import com.skippit.utils.RestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -58,18 +55,11 @@ public class AdminCountriesRest {
     /**
      * Handles the creation of a new country.
      *
-     * @param user AuthUser - The authenticated user making the request, annotated with {@code @CurrentUser}.
      * @param adminCountry RestResponse - The region information provided in the request body, validated as {@code AdminCountryDto}.
      * @return ResponseEntity<AdminRegionDto>
      */
     @PostMapping
-    public ResponseEntity<RestResponse> postCountry(@CurrentUser AuthUser user, @RequestBody AdminCountryDto adminCountry) {
-        if ( !RestUtils.isAdmin(user) ) {
-            return ResponseEntity
-                    .status(HttpStatus.FORBIDDEN)
-                    .build();
-        }
-
+    public ResponseEntity<RestResponse> postCountry(@RequestBody AdminCountryDto adminCountry) {
         var validations = validateCountry(adminCountry, false);
         if (validations.hasErrors()) {
             return ResponseEntity.badRequest().body(validations);
@@ -85,16 +75,11 @@ public class AdminCountriesRest {
     /**
      * Updates the country information for the specified location.
      *
-     * @param user AuthUser - The authenticated user making the request. Must have administrative privileges.
      * @param adminCountry AdminCountryDto - The details of the region to update, provided in the request body as a validated DTO.
      * @return ResponseEntity<RestResponse>
      */
     @PutMapping
-    public ResponseEntity<RestResponse> putCountry(@CurrentUser AuthUser user, @RequestBody AdminCountryDto adminCountry) {
-        if ( !RestUtils.isAdmin(user) ) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-        }
-
+    public ResponseEntity<RestResponse> putCountry(@RequestBody AdminCountryDto adminCountry) {
         var validations = validateCountry(adminCountry, true);
         if (validations.hasErrors()) {
             return ResponseEntity.badRequest().body(validations);
@@ -109,18 +94,11 @@ public class AdminCountriesRest {
     /**
      * Deletes a country specified by its ID. This operation is restricted to users with admin privileges.
      *
-     * @param user AuthUser
      * @param countryId Long - the ID of the country to be deleted
      * @return ResponseEntity<Void>
      */
     @DeleteMapping("/{countryId}")
-    public ResponseEntity<Void> deleteCountry(@CurrentUser AuthUser user, @PathVariable Long countryId) {
-        if ( !RestUtils.isAdmin(user) ) {
-            return ResponseEntity
-                    .status(HttpStatus.FORBIDDEN)
-                    .build();
-        }
-
+    public ResponseEntity<Void> deleteCountry(@PathVariable Long countryId) {
         if (locationService.hasRegionsForCountry(countryId)) {
             return ResponseEntity
                     .status(HttpStatus.CONFLICT)

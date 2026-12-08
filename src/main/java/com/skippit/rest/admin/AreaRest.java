@@ -1,18 +1,12 @@
 package com.skippit.rest.admin;
 
-import com.skippit.security.model.AuthUser;
-import com.skippit.security.utils.CurrentUser;
 import com.skippit.dto.area.AreaDto;
-import com.skippit.dto.validation.ErrorDto;
 import com.skippit.model.area.Area;
 import com.skippit.service.area.AreaService;
-import com.skippit.service.message.ErrorService;
 import com.skippit.transform.area.TransformArea;
 import com.skippit.utils.ListUtils;
-import com.skippit.utils.RestUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,17 +24,14 @@ public class AreaRest {
 	private final Logger logger = LoggerFactory.getLogger(AreaRest.class);
 
 	private final AreaService areaService;
-	private final ErrorService errorService;
 
 	/**
 	 * Constructor
 	 *
 	 * @param areaService AreaService
-	 * @param errorService ErrorMessageService
 	 */
-	public AreaRest(AreaService areaService, ErrorService errorService) {
+	public AreaRest(AreaService areaService) {
 		this.areaService = areaService;
-		this.errorService = errorService;
 	}
 
 	/**
@@ -61,21 +52,12 @@ public class AreaRest {
 	/**
 	 * Save a list of Areas
 	 *
-	 * @param user Logged in user
 	 * @param dtos List of all Areas after the save
 	 * @return
 	 */
 	@PutMapping
-	public ResponseEntity<Object> put(@CurrentUser AuthUser user, @RequestBody List<AreaDto> dtos) {
+	public ResponseEntity<Object> put(@RequestBody List<AreaDto> dtos) {
 		logger.info("Admin: Saving Areas");
-
-		if ( !RestUtils.isAdmin(user) ) {
-			logger.info("Forbidden action post Areas");
-			ErrorDto error = errorService.getError("error.forbidden");
-			return ResponseEntity
-					.status(HttpStatus.FORBIDDEN)
-					.body(error);
-		}
 
 		// Save the areas
 		if ( !ListUtils.isEmpty(dtos) ) {

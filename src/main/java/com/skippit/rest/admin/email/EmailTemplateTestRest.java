@@ -2,14 +2,11 @@ package com.skippit.rest.admin.email;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeType;
-import com.skippit.security.model.AuthUser;
-import com.skippit.security.utils.CurrentUser;
 import com.skippit.dto.email.EmailTemplateTestDto;
 import com.skippit.model.email.EmailTemplate;
 import com.skippit.service.email.EmailService;
 import com.skippit.service.email.EmailTemplateService;
 import com.skippit.transform.email.TransformEmailTemplateTest;
-import com.skippit.utils.RestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -50,19 +47,12 @@ public class EmailTemplateTestRest {
 
 	/**
 	 *
-	 * @param user Logged in user
 	 * @param id Email template id for which to save a test
 	 * @param dto Email template test to be saved
 	 * @return The save response
 	 */
 	@PutMapping("/{id}")
-	public ResponseEntity<EmailTemplate> put(@CurrentUser AuthUser user, @PathVariable Long id, @RequestBody EmailTemplateTestDto dto) {
-
-		if ( !RestUtils.isAdmin(user) ) {
-			return ResponseEntity
-					.status(HttpStatus.FORBIDDEN)
-					.body(new EmailTemplate());
-		}
+	public ResponseEntity<EmailTemplate> put(@PathVariable Long id, @RequestBody EmailTemplateTestDto dto) {
 
 		if ( id == null ) {
 			return ResponseEntity
@@ -84,23 +74,15 @@ public class EmailTemplateTestRest {
 
 	/**
 	 *
-	 * @param user Logged in user
 	 * @param id The email template id for which to send test email
 	 * @param dto Email template test to be send
 	 * @return The test send response
 	 */
 	@PostMapping("/{id}")
 	public ResponseEntity<Object> post(
-			@CurrentUser AuthUser user,
 			@PathVariable Long id,
 			@RequestBody @Valid EmailTemplateTestDto dto
 	) {
-
-		if ( !RestUtils.isAdmin(user) ) {
-			return ResponseEntity
-					.status(HttpStatus.FORBIDDEN)
-					.body(new EmailTemplate());
-		}
 
 		if ( id == null ) {
 			return ResponseEntity

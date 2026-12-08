@@ -5,15 +5,11 @@ import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.location.AdminLocationDto;
 import com.skippit.dto.validation.ErrorDto;
 import com.skippit.dto.validation.ValidationsDto;
-import com.skippit.security.model.AuthUser;
-import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.location.LocationService;
 import com.skippit.transform.location.TransformLocation;
-import com.skippit.utils.RestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
@@ -61,18 +57,11 @@ public class AdminLocationsRest {
      * Converts the provided location data transfer object into a domain model, saves it,
      * and creates a new mapping if necessary.
      *
-     * @param user AuthUser - the currently authenticated user making the request
      * @param adminLocation AdminLocationDto - the location data transfer object containing location information
      * @return ResponseEntity<AdminLocationDto>
      */
     @PostMapping
-    public ResponseEntity<RestResponse> postLocation(@CurrentUser AuthUser user, @RequestBody AdminLocationDto adminLocation) {
-        if ( !RestUtils.isAdmin(user) ) {
-            return ResponseEntity
-                .status(HttpStatus.FORBIDDEN)
-                .build();
-        }
-
+    public ResponseEntity<RestResponse> postLocation(@RequestBody AdminLocationDto adminLocation) {
         var validations = validateLocation(adminLocation, false);
         if (validations.hasErrors()) {
             return ResponseEntity.badRequest().body(validations);
@@ -106,19 +95,12 @@ public class AdminLocationsRest {
      * Updates the location information and its associated location mapping based on the provided location ID.
      * If a mapping does not exist, creates a new one with the provided details.
      *
-     * @param user AuthUser
      * @param locationId Long
      * @param adminLocation AdminLocationDto
      * @return ResponseEntity<AdminLocationDto>
      */
     @PutMapping("/{locationId}")
-    public ResponseEntity<RestResponse> putLocation(@CurrentUser AuthUser user, @PathVariable Long locationId, @RequestBody AdminLocationDto adminLocation) {
-        if ( !RestUtils.isAdmin(user) ) {
-            return ResponseEntity
-                .status(HttpStatus.FORBIDDEN)
-                .build();
-        }
-
+    public ResponseEntity<RestResponse> putLocation(@PathVariable Long locationId, @RequestBody AdminLocationDto adminLocation) {
         var validations = validateLocation(adminLocation, true);
         if (validations.hasErrors()) {
             return ResponseEntity.badRequest().body(validations);
@@ -144,17 +126,11 @@ public class AdminLocationsRest {
     /**
      * Deletes a location specified by its ID. This operation is restricted to users with admin privileges.
      *
-     * @param user AuthUser
      * @param locationId Long - the ID of the location to be deleted
      * @return ResponseEntity<Void>
      */
     @DeleteMapping("/{locationId}")
-    public ResponseEntity<Void> deleteLocation(@CurrentUser AuthUser user, @PathVariable Long locationId) {
-        if ( !RestUtils.isAdmin(user) ) {
-            return ResponseEntity
-                .status(HttpStatus.FORBIDDEN)
-                .build();
-        }
+    public ResponseEntity<Void> deleteLocation(@PathVariable Long locationId) {
         locationService.deleteMappings(locationId);
         locationService.hardDelete(locationId);
         return ResponseEntity.ok().build();

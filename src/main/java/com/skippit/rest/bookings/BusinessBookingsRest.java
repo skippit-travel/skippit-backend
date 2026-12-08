@@ -9,7 +9,6 @@ import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.book.BookingService;
 import com.skippit.transform.booking.TransformBooking;
-import com.skippit.utils.RestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -54,7 +53,7 @@ public class BusinessBookingsRest {
             String quickFilter,
             @RequestParam(defaultValue = "insertedAt:DESC") String[] sort
     ) {
-        if (!RestUtils.isBusiness(user)) {
+        if (!user.isBusiness()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
 		Page<BookingDto> orders = bookingService.findForUser(user.getId(), pageFilters, quickFilter, sort);

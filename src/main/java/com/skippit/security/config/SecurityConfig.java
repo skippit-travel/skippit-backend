@@ -1,6 +1,7 @@
 package com.skippit.security.config;
 
 import com.skippit.config.SkippitProperties;
+import com.skippit.model.role.PermissionEnum;
 import com.skippit.security.model.jwt.JWTConfigurer;
 import com.skippit.security.model.jwt.TokenProvider;
 import org.slf4j.Logger;
@@ -113,6 +114,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/commons/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/availability/**").permitAll()
+
+                .requestMatchers("/api/admin/**").hasAuthority(PermissionEnum.ADMIN_AUTHORITY.name())
+                .requestMatchers(HttpMethod.GET, "/api/users").hasAuthority(PermissionEnum.ADMIN_AUTHORITY.name())
 
                 .requestMatchers("/chat/**").permitAll()
                 .requestMatchers(EndpointRequest.to(HealthEndpoint.class)).permitAll()
