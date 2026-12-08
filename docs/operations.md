@@ -8,7 +8,7 @@ values and the env file supplies the secrets (see `.env.example`).
 ### Build with Docker
 
 ```bash
-docker compose build
+docker build -t skippit-backend .
 ```
 
 ### Run with Docker
