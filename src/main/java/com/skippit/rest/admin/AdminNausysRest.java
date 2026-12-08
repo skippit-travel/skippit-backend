@@ -19,9 +19,6 @@ public class AdminNausysRest {
 
     @GetMapping("/locations")
     public List<AdminNausysLocationDto> getLocationsMappings() {
-        return nssLocationService.getAll()
-                .stream()
-                .map(location -> new AdminNausysLocationDto(location.getNausysId(), location.getName().getTextEN()))
-                .toList();
+        return nssLocationService.findAllForAdmin();
     }
 }

@@ -1,4 +1,4 @@
-package com.skippit.nausys.util.transform.migrate;
+package com.skippit.nausys.util.transform;
 
 import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;

@@ -30,9 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 public class LocationService extends AbstractService<Location, LocationRepository> {
@@ -149,12 +147,6 @@ public class LocationService extends AbstractService<Location, LocationRepositor
 
     public LocationMapping saveMapping(LocationMapping mapping) {
         return locationMappingRepository.save(mapping);
-    }
-
-    public Map<Long, Location> getMappings(BookingManagerSource source) {
-        return locationMappingRepository.findAllBySource(source)
-                .stream()
-                .collect(Collectors.toMap(LocationMapping::getExternalLocationId, LocationMapping::getLocation));
     }
 
     public void deleteMappings(Long locationId) {
