@@ -1,17 +1,15 @@
 package com.skippit.rest.admin;
 
-import com.skippit.dto.RestResponse;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.location.AdminRegionDto;
-import com.skippit.dto.validation.ErrorDto;
-import com.skippit.dto.validation.ValidationsDto;
 import com.skippit.service.location.LocationService;
 import com.skippit.transform.location.TransformLocation;
+import com.skippit.validation.groups.admin.AdminUpdateValidation;
+import jakarta.validation.Valid;
+import jakarta.validation.groups.Default;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -37,12 +35,7 @@ public class AdminRegionsRest {
     }
 
     @PostMapping
-    public ResponseEntity<RestResponse> postRegion(@RequestBody AdminRegionDto adminRegion) {
-        var validations = validateRegion(adminRegion, false);
-        if (validations.hasErrors()) {
-            return ResponseEntity.badRequest().body(validations);
-        }
-
+    public AdminRegionDto postRegion(@RequestBody @Valid AdminRegionDto adminRegion) {
         var country = locationService.getCountry(adminRegion.getCountry().getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
 
@@ -50,19 +43,14 @@ public class AdminRegionsRest {
         region.setCountry(country);
         region = locationService.saveRegion(region);
 
-        return ResponseEntity.ok(TransformLocation.toAdminDto(region));
+        return TransformLocation.toAdminDto(region);
     }
 
     @PutMapping
-    public ResponseEntity<RestResponse> putRegion(@RequestBody @Validated AdminRegionDto adminRegion) {
-        var validations = validateRegion(adminRegion, true);
-        if (validations.hasErrors()) {
-            return ResponseEntity.badRequest().body(validations);
-        }
-
+    public AdminRegionDto putRegion(@RequestBody @Validated({ Default.class, AdminUpdateValidation.class }) AdminRegionDto adminRegion) {
         var location = locationService.saveRegion(TransformLocation.fromDto(adminRegion));
 
-        return ResponseEntity.ok(TransformLocation.toAdminDto(location));
+        return TransformLocation.toAdminDto(location);
     }
 
     @DeleteMapping("/{regionId}")
@@ -72,19 +60,5 @@ public class AdminRegionsRest {
         }
 
         locationService.hardDeleteRegion(regionId);
-    }
-
-    private ValidationsDto validateRegion(AdminRegionDto adminRegion, boolean isPut) {
-        var validations = ValidationsDto.create();
-        if (isPut && adminRegion.getId() == null) {
-            validations.add(new ErrorDto("region.id.null", "id is required"));
-        }
-        if (adminRegion.getNameTranslations() == null || !StringUtils.hasText(adminRegion.getNameTranslations().getTextEN())) {
-            validations.add(new ErrorDto("region.nameTranslations.textEN.null", "nameTranslations.textEN is required"));
-        }
-        if (adminRegion.getCountry() == null || adminRegion.getCountry().getId() == null) {
-            validations.add(new ErrorDto("region.country.id.null", "country.id is required"));
-        }
-        return validations;
     }
 }

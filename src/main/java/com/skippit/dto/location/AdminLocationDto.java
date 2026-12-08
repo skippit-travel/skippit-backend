@@ -1,7 +1,8 @@
 package com.skippit.dto.location;
 
-import com.skippit.dto.RestResponse;
 import com.skippit.model.base.Translation;
+import com.skippit.validation.constraints.HasEnglishText;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -13,7 +14,10 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
-public class AdminLocationDto extends LocationDto implements RestResponse {
+public class AdminLocationDto extends LocationDto {
+    @HasEnglishText(message = "location.nameTranslations.textEN.null")
     private Translation nameTranslations;
+
+    @Valid
     private LocationMappingDto nausysLocationMapping;
 }
