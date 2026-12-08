@@ -1,6 +1,6 @@
 # Codebase quality refactor (back, web, hosting)
 
-Status: proposed, waiting for owner decisions and a go per phase.
+Status: approved.
 
 This plan covers all three repositories. Each phase ships as its own PR in the
 repository it touches. Security fixes come first. Mechanical cleanups come before
@@ -84,7 +84,7 @@ unless you ask for them.
 
 1. **Safety net first.**
    - Add a `test.yml` workflow (`./mvnw -B test` on PRs).
-   - Delete `contextLoads`, or run it on Testcontainers (decision D10).
+   - Run `contextLoads` against a PostgreSQL service in CI (decision D10).
    - Commit a `dev` profile with dummy secrets, so a fresh clone runs without
      hand-making `application-local.yml`.
 2. **Dead code.** Each item checked with grep:
@@ -263,7 +263,7 @@ unless you ask for them.
    - Copied admin CRUD pages become one component.
    - Hooks get one home (`src/hooks`); file names become kebab-case; drop the barrels.
 
-## Phase 5: large changes that need a decision first
+## Phase 5: large changes
 
 - **Response DTOs.** One record per response shape with a static `from(entity)`,
   replacing the string-keyed `TransformOptions`, 9 raw builder casts and the DTO
@@ -307,22 +307,22 @@ The hosting repository is in good shape. Findings:
   `StorageTool` backfill, and all 8 finished backend plans are one-off history. Delete
   them and move the deletion drain into an in-app `@Scheduled` job (decision D8).
 
-## Owner decisions
+## Decisions
 
-| # | Question | My recommendation |
+| # | Question | Decision |
 |---|---|---|
-| D1 | Backend packages: layer-first (today, inconsistent) or one folder per feature like `feature/messaging`? | Per feature. One folder per feature is easier for agents. It is a big move, so do it last. |
+| D1 | Backend packages: layer-first or one folder per feature? | One folder per feature, like `feature/messaging`. Done last, because it moves every file. |
 | D2 | Domain name: `Crew` (tables) or `Skipper` (URLs, product type)? | Rename Java to `Skipper`; keep table names. |
 | D3 | Frontend data library? | SWR. It is smaller than TanStack Query and fits the existing axios client. |
-| D4 | MUI X Pro `DateRangePicker` runs without a license key (likely shows a watermark in production). Buy a license or use two free `DatePicker`s? | Two free pickers, unless you already have a license. |
-| D5 | Styling: CSS modules only, or SCSS modules only? | SCSS modules plus one MUI theme. 36 of 37 SCSS files use the breakpoint mixin. |
-| D6 | Fake data shown to users (rating 4.9 from 345 reviews, "responds within 5 hours", fixed check-in times). Remove or hide? | Remove until real data exists. |
-| D7 | Nausys scheduler is disabled in production. Keep it on `@Scheduled`, or delete it and sync manually? | `@Scheduled`, off by default. |
-| D8 | Delete `releases/`, `scripts/*.sql`, the adoption SQL and the finished plans? | Yes. Git keeps the history. |
-| D9 | Keep the Ansible VM path in skippit-hosting now that production runs on yeet? | Keep only if you want a non-yeet fallback; otherwise delete. |
-| D10 | `contextLoads` test: delete, or run on Testcontainers (Docker in CI)? | Delete now; add Testcontainers when OSIV/DTO work starts. |
-| D11 | Storybook is broken (missing addon, stale stories). Fix or delete? | Delete. |
-| D12 | Greek translation can't be reached (`setLocale` is never called). Ship a switcher or delete `i18n.el.js`? | Delete until needed. |
+| D4 | MUI X Pro `DateRangePicker` runs without a license key. | Two free `DatePicker`s; remove `@mui/x-date-pickers-pro`. |
+| D5 | Styling: CSS modules or SCSS modules? | SCSS modules plus one MUI theme. 36 of 37 SCSS files use the breakpoint mixin. |
+| D6 | Fake data shown to users (rating 4.9 from 345 reviews, "responds within 5 hours", fixed check-in times). | Remove until real data exists. |
+| D7 | Nausys scheduler is disabled in production. | `@Scheduled`, off by default. |
+| D8 | `releases/`, `scripts/*.sql`, the adoption SQL and the finished plans. | Delete. Git keeps the history. |
+| D9 | The unused Ansible VM path in skippit-hosting. | Delete; production runs on yeet. |
+| D10 | `contextLoads` needs PostgreSQL. | Keep it; the CI workflow starts a PostgreSQL service. |
+| D11 | Storybook is broken (missing addon, stale stories). | Delete. |
+| D12 | Greek translation can't be reached (`setLocale` is never called). | Delete `i18n.el.js` until needed. |
 
 ## Proposed split into PRs
 
@@ -330,5 +330,5 @@ The hosting repository is in good shape. Findings:
 2. back: Phase 1 mechanical cleanup + CI + CLAUDE.md.
 3. web: Phase 2 quick wins + CI + CLAUDE.md.
 4. back: Phase 3, one PR per numbered item.
-5. web: Phase 4, one PR per numbered item. SWR and the auth store need D3.
-6. Phase 5 items and hosting, one PR each, after the matching decisions.
+5. web: Phase 4, one PR per numbered item, plus D4, D6, D11 and D12.
+6. Phase 5 items and hosting, one PR each.
