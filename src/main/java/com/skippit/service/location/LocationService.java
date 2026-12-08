@@ -54,6 +54,10 @@ public class LocationService extends AbstractService<Location, LocationRepositor
         return countryRepository.findAll(pageable);
     }
 
+    public List<Country> findAllActiveCountries() {
+        return countryRepository.findAllByStatus(Status.ACTIVE);
+    }
+
     public boolean hasRegionsForCountry(Long countryId) {
         return regionRepository.existsByCountryId(countryId);
     }
