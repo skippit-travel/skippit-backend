@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.skipper.Skipper;
 import com.skippit.model.product.skipper.SkipperStep;
-import com.skippit.model.product.skipper.SkipperType;
+import com.skippit.model.product.skipper.CrewType;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -14,7 +14,7 @@ public record SkipperListingSummaryResponse(
         Long id,
         Status status,
         SkipperStep step,
-        List<SkipperType> types,
+        List<CrewType> types,
         String email,
         String name,
         String bio,

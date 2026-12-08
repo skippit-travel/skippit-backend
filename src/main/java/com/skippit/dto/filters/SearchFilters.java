@@ -1,6 +1,6 @@
 package com.skippit.dto.filters;
 
-import com.skippit.model.product.skipper.SkipperType;
+import com.skippit.model.product.skipper.CrewType;
 import com.skippit.model.qualification.LicenceType;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -19,7 +19,7 @@ public class SearchFilters implements Serializable {
     private LocalDate to;
 
     private List<LicenceType> licenceTypes = new ArrayList<>();
-    private List<SkipperType> types = new ArrayList<>();
+    private List<CrewType> types = new ArrayList<>();
     private List<String> languages = new ArrayList<>();
     private List<String> locations = new ArrayList<>();
     private Integer priceFrom;

@@ -1,6 +1,6 @@
 package com.skippit.dto.newsletter;
 
-import com.skippit.model.product.skipper.SkipperType;
+import com.skippit.model.product.skipper.CrewType;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -18,5 +18,5 @@ public class LaunchNewsletterDto {
     private String email;
 
     @NotEmpty
-    private List<SkipperType> crewTypes;
+    private List<CrewType> crewTypes;
 }

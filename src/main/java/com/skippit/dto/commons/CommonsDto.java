@@ -7,14 +7,14 @@ import com.skippit.dto.language.LanguageResponse;
 import com.skippit.dto.location.LocationResponse;
 import com.skippit.dto.location.RegionResponse;
 import com.skippit.dto.qualification.QualificationResponse;
-import com.skippit.model.product.skipper.SkipperType;
+import com.skippit.model.product.skipper.CrewType;
 import lombok.Data;
 
 import java.util.List;
 
 @Data
 public class CommonsDto {
-    private List<SkipperType> crewTypes;
+    private List<CrewType> crewTypes;
     private List<QualificationResponse> qualifications;
     private List<CountryResponse> countries;
     private List<RegionResponse> regions;

@@ -1,6 +1,6 @@
 package com.skippit.model.product.skipper;
 
-public enum SkipperType {
+public enum CrewType {
     SKIPPER(Values.SKIPPER),
     DECKHAND(Values.DECKHAND),
     HOSTESS(Values.HOSTESS),
@@ -8,9 +8,9 @@ public enum SkipperType {
     CLIENT(Values.CLIENT),
     OTHER(Values.OTHER);
 
-    SkipperType(String value) {
+    CrewType(String value) {
         if (!this.name().equals(value))
-            throw new IllegalArgumentException("Incorrect use of SkipperType");
+            throw new IllegalArgumentException("Incorrect use of CrewType");
     }
 
     public static class Values {

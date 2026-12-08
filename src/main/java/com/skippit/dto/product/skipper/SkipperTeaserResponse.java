@@ -5,7 +5,7 @@ import com.skippit.dto.UserIdPhotoResponse;
 import com.skippit.dto.product.ProductTeaserResponse;
 import com.skippit.model.product.ProductType;
 import com.skippit.model.product.skipper.Skipper;
-import com.skippit.model.product.skipper.SkipperType;
+import com.skippit.model.product.skipper.CrewType;
 import com.skippit.service.file.storage.MediaUrls;
 
 import java.time.LocalDateTime;
@@ -18,7 +18,7 @@ public record SkipperTeaserResponse(
         ProductType type,
         UserIdPhotoResponse user,
         String name,
-        List<SkipperType> types
+        List<CrewType> types
 ) implements ProductTeaserResponse {
     public static SkipperTeaserResponse from(Skipper skipper, MediaUrls mediaUrls) {
         return new SkipperTeaserResponse(

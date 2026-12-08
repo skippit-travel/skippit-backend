@@ -11,7 +11,7 @@ import com.skippit.dto.location.RegionDto;
 import com.skippit.dto.settings.CompanyDetailsDto;
 import com.skippit.model.language.Language;
 import com.skippit.model.product.skipper.SkipperStep;
-import com.skippit.model.product.skipper.SkipperType;
+import com.skippit.model.product.skipper.CrewType;
 import com.skippit.model.qualification.LicenceType;
 import com.skippit.validation.constraints.IsAdult;
 import com.skippit.validation.constraints.IsPhoneValid;
@@ -41,7 +41,7 @@ public class SkipperListingDto extends BaseModelDto {
     private SkipperStep step;
 
     @NotEmpty(message = "null", groups = SkipperCreateTypeValidation.class)
-    private List<SkipperType> types;
+    private List<CrewType> types;
 
     private String email;
     private String name;

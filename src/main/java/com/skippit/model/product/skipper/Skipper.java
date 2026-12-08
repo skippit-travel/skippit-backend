@@ -44,11 +44,11 @@ public class Skipper extends Product {
     private Phone phone = new Phone();
 
     @Builder.Default
-    @ElementCollection(targetClass = SkipperType.class)
+    @ElementCollection(targetClass = CrewType.class)
     @CollectionTable(name = "skp_crew_type_assoc", joinColumns = @JoinColumn(name = "crew_fk"))
     @Column(name = "type", nullable = false)
     @Enumerated(EnumType.STRING)
-    private Set<SkipperType> types = new HashSet<>();
+    private Set<CrewType> types = new HashSet<>();
 
     @Builder.Default
     @ElementCollection(targetClass = LicenceType.class)

@@ -8,7 +8,7 @@ import com.skippit.model.availability.Availability;
 import com.skippit.model.book.Offer;
 import com.skippit.model.product.ProductType;
 import com.skippit.model.product.skipper.Skipper;
-import com.skippit.model.product.skipper.SkipperType;
+import com.skippit.model.product.skipper.CrewType;
 import com.skippit.service.file.storage.MediaUrls;
 import com.skippit.utils.ListUtils;
 
@@ -24,7 +24,7 @@ public record SkipperSearchResultResponse(
         ProductType type,
         UserPhotoResponse user,
         String name,
-        List<SkipperType> types,
+        List<CrewType> types,
         Integer completedTrips,
         OfferResponse offer
 ) {

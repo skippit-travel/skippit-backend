@@ -6,7 +6,7 @@ import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.model.language.Language;
 import com.skippit.model.product.Product;
-import com.skippit.model.product.skipper.SkipperType;
+import com.skippit.model.product.skipper.CrewType;
 import com.skippit.model.qualification.LicenceType;
 import com.skippit.specifications.availability.AvailabilityDateSpecification;
 import com.skippit.specifications.availability.AvailabilitySpecification;
@@ -35,10 +35,10 @@ public class SearchProductSpecs {
         };
     }
 
-    public static Specification<Product> hasTypes(List<SkipperType> types) {
+    public static Specification<Product> hasTypes(List<CrewType> types) {
         return (root, query, criteriaBuilder) -> {
             query.distinct(true);
-            Join<Product, SkipperType> join = root.join("types", JoinType.LEFT);
+            Join<Product, CrewType> join = root.join("types", JoinType.LEFT);
             return join.in(types);
         };
     }

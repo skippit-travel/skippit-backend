@@ -10,7 +10,7 @@ import com.skippit.dto.location.LocationTeaserResponse;
 import com.skippit.dto.location.RegionResponse;
 import com.skippit.dto.qualification.QualificationResponse;
 import com.skippit.model.base.Status;
-import com.skippit.model.product.skipper.SkipperType;
+import com.skippit.model.product.skipper.CrewType;
 import com.skippit.service.area.AreaGroupService;
 import com.skippit.service.area.AreaService;
 import com.skippit.service.general.TagService;
@@ -56,7 +56,7 @@ public class CommonsRest {
     @GetMapping
     public CommonsDto get(@RequestParam(defaultValue = "en") Locale locale) {
         CommonsDto commons = new CommonsDto();
-        commons.setCrewTypes(Arrays.asList(SkipperType.SKIPPER, SkipperType.DECKHAND, SkipperType.HOSTESS));
+        commons.setCrewTypes(Arrays.asList(CrewType.SKIPPER, CrewType.DECKHAND, CrewType.HOSTESS));
         commons.setQualifications(qualificationService.findAllByStatus(Status.ACTIVE).stream().map(QualificationResponse::from).toList());
         commons.setCountries(locationService.findAllActiveCountries(locale));
         commons.setRegions(locationService.findAllActiveRegions(locale));
@@ -69,11 +69,11 @@ public class CommonsRest {
     }
 
     @GetMapping(value = "/crew-types")
-    public List<SkipperType> getSkipperTypes() {
+    public List<CrewType> getCrewTypes() {
         return Arrays.asList(
-                SkipperType.SKIPPER,
-                SkipperType.DECKHAND,
-                SkipperType.HOSTESS
+                CrewType.SKIPPER,
+                CrewType.DECKHAND,
+                CrewType.HOSTESS
         );
     }
 

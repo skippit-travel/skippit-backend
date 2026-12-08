@@ -5,7 +5,7 @@ public enum NewsletterType {
 
     NewsletterType(String value) {
         if (!this.name().equals(value))
-            throw new IllegalArgumentException("Incorrect use of SkipperType");
+            throw new IllegalArgumentException("Incorrect use of CrewType");
     }
 
     public static class Values {

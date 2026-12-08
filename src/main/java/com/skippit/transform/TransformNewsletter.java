@@ -11,7 +11,7 @@ public class TransformNewsletter {
     public static Newsletter fromDto(LaunchNewsletterDto dto) {
         Newsletter entity = new Newsletter();
         entity.setEmail(dto.getEmail());
-        entity.setSkipperTypes(dto.getCrewTypes());
+        entity.setCrewTypes(dto.getCrewTypes());
         entity.setUnsubscribeToken(UUID.randomUUID().toString());
         return entity;
     }

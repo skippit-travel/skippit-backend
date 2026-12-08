@@ -12,7 +12,7 @@ import com.skippit.model.file.UploadType;
 import com.skippit.model.language.Language;
 import com.skippit.model.product.ProductType;
 import com.skippit.model.product.skipper.Skipper;
-import com.skippit.model.product.skipper.SkipperType;
+import com.skippit.model.product.skipper.CrewType;
 import com.skippit.model.qualification.LicenceType;
 import com.skippit.service.file.storage.MediaUrls;
 
@@ -30,7 +30,7 @@ public record SkipperProfileResponse(
         UserPhotoResponse user,
         String name,
         String bio,
-        List<SkipperType> types,
+        List<CrewType> types,
         List<Language> languages,
         List<RegionResponse> regions,
         List<AreaGroupResponse> areaGroups,
