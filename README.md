@@ -1,7 +1,13 @@
 # skippit-back
 
 Spring Boot 4 backend for Skippit: REST API, authentication, chat (STOMP over WebSocket), media
-uploads to S3-compatible storage and the Nausys yacht sync. The frontend lives in `../skippit-web`.
+uploads to S3-compatible storage and the Nausys yacht sync.
+
+| Repository | Contents |
+| --- | --- |
+| `skippit-back` (this one) | backend API |
+| `skippit-web` | Next.js frontend |
+| `skippit-hosting` | production media storage (MinIO) |
 
 ## Prerequisites
 
@@ -18,14 +24,21 @@ docker compose -f dev_setup/docker-compose.yml up -d
 ```
 
 The API listens on `http://localhost:8080`. The `dev` profile needs no secrets: it ships dummy
-values that work only against the local services. Emails land in Mailpit at
-`http://localhost:8025`. Flyway creates the schema and reference data on first start.
+values that work only against the local services. Flyway creates the schema and reference data on
+first start.
+
+| Service | Address |
+| --- | --- |
+| PostgreSQL | `localhost:5432`, database, user and password `skippit` |
+| MinIO (S3) | `http://localhost:9000`, console `http://localhost:9001` |
+| Mailpit (caught emails) | `http://localhost:8025` |
 
 Then start the frontend from `../skippit-web` (see its README) and open `http://localhost:3000`.
 Create an account through **Signup**.
 
-Stop everything with Ctrl+C and `docker compose -f dev_setup/docker-compose.yml down`. Named
-volumes keep the data.
+Stop the backend with Ctrl+C and the services with
+`docker compose -f dev_setup/docker-compose.yml down`. Named volumes keep the data; `down -v`
+deletes it.
 
 ## Tests
 
@@ -33,7 +46,7 @@ volumes keep the data.
 SPRING_PROFILES_ACTIVE=dev ./mvnw test
 ```
 
-`contextLoads` needs the local PostgreSQL. CI (`.github/workflows/test.yml`) runs the same command
+The tests need the local PostgreSQL. CI (`.github/workflows/test.yml`) runs the same command
 against a PostgreSQL service on every pull request. The storage integration tests are opt-in; see
 `docs/media-storage.md`.
 
@@ -51,9 +64,16 @@ against a PostgreSQL service on every pull request. The storage integration test
 Flyway applies `src/main/resources/db/migration` at startup and Hibernate only validates the
 schema. Every schema change is a new migration.
 
+## Deployment
+
+Production runs on [yeet](https://yeet.tourik.dev) at `https://api.skippit.gr`, defined in
+`yeet/`. Run the **Deploy to yeet** workflow from the repository's Actions tab to deploy. See
+`docs/operations.md` for secrets, rollback and backups.
+
 ## More
 
+- `AGENTS.md`: code layout, conventions and checks, for contributors and coding agents
 - `docs/local-development.md`: local services, private configuration, social provider setup
-- `docs/operations.md`: Docker image, production on yeet, rollback, external database, backups
 - `docs/routing-and-auth.md`: origins, refresh cookie, request protection, edge proxy contract
 - `docs/media-storage.md`: S3 storage, deletion queue, storage tests
+- `docs/operations.md`: Docker image, production on yeet, rollback, external database, backups
