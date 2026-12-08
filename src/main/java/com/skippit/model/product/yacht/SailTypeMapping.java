@@ -33,8 +33,7 @@ public class SailTypeMapping {
     @Enumerated(EnumType.STRING)
     private BookingManagerSource source;
 
-    @Getter
-    @Setter
+    @Data
     @Embeddable
     public static class ID implements Serializable {
         @Column(name = "sail_type_fk")

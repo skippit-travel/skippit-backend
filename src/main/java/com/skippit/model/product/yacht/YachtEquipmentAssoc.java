@@ -34,7 +34,7 @@ public class YachtEquipmentAssoc {
     @JoinColumn(name = "equipment_fk")
     private Equipment equipment;
 
-    @Setter
+    @Data
     @Builder
     @Embeddable
     @NoArgsConstructor

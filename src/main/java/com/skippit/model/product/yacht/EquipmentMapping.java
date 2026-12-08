@@ -33,8 +33,7 @@ public class EquipmentMapping {
     @Enumerated(EnumType.STRING)
     private BookingManagerSource source;
 
-    @Getter
-    @Setter
+    @Data
     @Embeddable
     public static class ID implements Serializable {
         @Column(name = "equipment_fk")
