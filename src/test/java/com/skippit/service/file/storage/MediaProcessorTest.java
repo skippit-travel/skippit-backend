@@ -55,7 +55,7 @@ class MediaProcessorTest {
     }
 
     @Test
-    void rotatesJpegAndDoesNotRotateStoredOriginalAgain() throws Exception {
+    void rotatesJpeg() throws Exception {
         var input = new MockMultipartFile("file", "photo.jpg", "image/jpeg", image("jpg"));
         var file = TransformFile.get(input, UploadType.USER);
         var meta = new MediaMetadata();
@@ -65,8 +65,6 @@ class MediaProcessorTest {
         var decoded = ImageIO.read(new ByteArrayInputStream(original));
         assertThat(decoded.getWidth()).isEqualTo(300);
         assertThat(decoded.getHeight()).isEqualTo(600);
-        assertThat(processor.backfill(file, original).get(MediaKeys.key(file.getFilename(), file.getContentType(), SkippitFile.SIZE.ORIGINAL)))
-                .isEqualTo(original);
     }
 
     @ParameterizedTest

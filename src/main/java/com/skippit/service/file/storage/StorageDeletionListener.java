@@ -26,7 +26,7 @@ public class StorageDeletionListener {
                 try {
                     deletions.deletePending(filename);
                 } catch (RuntimeException exception) {
-                    log.error("Storage deletion remains pending for {}. Retry with the storage tool.", filename, exception);
+                    log.error("Storage deletion remains pending for {}; the deletion drain retries it.", filename, exception);
                 }
             }
         });

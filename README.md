@@ -49,12 +49,11 @@ against a PostgreSQL service on every pull request. The storage integration test
 ## Database
 
 Flyway applies `src/main/resources/db/migration` at startup and Hibernate only validates the
-schema. Every schema change is a new migration. `releases/` and `scripts/` are not applied by the
-application.
+schema. Every schema change is a new migration.
 
 ## More
 
 - `docs/local-development.md`: local services, private configuration, social provider setup
 - `docs/operations.md`: Docker image, production on yeet, rollback, external database, backups
 - `docs/routing-and-auth.md`: origins, refresh cookie, request protection, edge proxy contract
-- `docs/media-storage.md`: S3 storage, deletion queue, snapshot transfer, storage tests
+- `docs/media-storage.md`: S3 storage, deletion queue, storage tests

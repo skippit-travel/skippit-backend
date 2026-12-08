@@ -28,69 +28,22 @@ Deleting a file queues its filename in `skp_storage_deletion` in the same databa
 transaction (Flyway V3). ORM deletion, including cascade/orphan deletion, attempts
 object cleanup after commit. Storage failures are logged and remain queued; a
 successful HTTP deletion means the row was removed, while public objects can
-remain accessible until retry succeeds. Inspect with
-`SELECT * FROM skp_storage_deletion ORDER BY queued_at;` and retry with the command
-below. Direct SQL deletion also queues work but requires that command to drain it.
-The drain command locks and commits one filename at a time. Failed files remain
-queued while other files continue; any failure gives the command a nonzero exit.
-No periodic scheduler is enabled by this phase. Run the drain command after a
-restart or outage. Deletes are idempotent; concurrent drainers lock queue rows.
+remain accessible until retry succeeds. Direct SQL deletion also queues work.
+Inspect the queue with `SELECT * FROM skp_storage_deletion ORDER BY queued_at;`.
 
-## Snapshot transfer and cutover
-
-Use an approved isolated copy first. The commands below read only explicit
-environment variables; they do not load Spring profiles or start the web server.
-They require Java 21 and the repository's Maven wrapper. Export the destination
-`SPRING_DATASOURCE_URL` (a JDBC URL), `SPRING_DATASOURCE_USERNAME`,
-`SPRING_DATASOURCE_PASSWORD`, and the storage variables from `.env.example` in
-your shell. Do not commit a filled-in environment file.
-
-1. Stop upload, replacement, and deletion traffic for the entire snapshot/transfer
-   window. Take a consistent PostgreSQL snapshot and copy the upload directory
-   with its `images/` and `docs/` subdirectories. Keep both immutable. Restore the
-   database copy to the destination and apply Flyway migrations through backend
-   startup before running the tool. Do not enable user traffic yet.
-2. From the backend repository, run:
-   ```sh
-   timeout 1800 scripts/storage-tool.sh backfill /absolute/snapshot/uploads /absolute/new-manifest.tsv
-   timeout 1800 scripts/storage-tool.sh verify /absolute/snapshot/uploads /absolute/verification.tsv
-   timeout 300 scripts/storage-tool.sh drain-deletions
-   ```
-   Each manifest path must be new. Backfill writes deterministic keys and can be
-   rerun with another manifest name. It retains original bytes and existing
-   variants (accepting old single-dash disk names), generates missing variants,
-   reads every object back, and compares bytes. Manifests map file id and upload
-   category to source, key, byte count, SHA-256 checksum, and public URL. The tool
-   prints record/object counts and fails if any record is missing or mismatched.
-   Resolve missing originals from backup; never accept a partial migration.
-3. Compare the successful record count to `SELECT count(*) FROM skp_file;`.
-   There must be five objects per image and one per document. Verify anonymous
-   HTTP access to the manifest URLs and open each upload category in the frontend.
-   The tool verifies the authenticated storage API; it cannot establish that a
-   CDN or bucket is publicly accessible. Freeze traffic until both checks pass.
-4. Rebuild the frontend with all selected storage hosts in `images.remotePatterns`.
-   Deploy the matching backend and frontend configuration. Remove the old Nginx
-   missing-file fallback. For bookmarked old `/images/...` and `/docs/...` URLs,
-   retain an explicit redirect from the old origin to the matching manifest URL
-   during transition. Old documents use their actual extension; never force
-   `.pdf`. Redirect configuration belongs to the hosting cutover, not application
-   runtime. Test bookmarked URLs before retiring the old host.
-5. Reopen traffic only after upload, download, variants, deletion, and restart
-   checks succeed. Preserve snapshots and manifests until cutover acceptance.
+`StorageDeletionDrain` drains the queue in the application: one minute after
+startup, then 10 minutes after each run ends, so two drains never overlap in one
+process. It locks and commits one filename at a time. Failed files remain queued
+for the next run while other files continue; each failure is logged. Deletes are
+idempotent; concurrent drainers, such as two backends during a deploy, lock queue
+rows.
 
 A failed S3 write or database save attempts cleanup of every possible new key.
 A failed replacement leaves the previous photo and objects intact. Image processing
 finishes before any writes. A process killed before cleanup, or an unavailable object store, can leave
-unreferenced objects. Compare bucket keys with the manifest/current file keys and
+unreferenced objects. Compare bucket keys with the current file keys and
 pending deletions before removing those objects; do not blindly delete a bucket.
 Database and S3 operations are not a distributed transaction.
-
-For rollback, stop writes first. Before reverting images/configuration, export all
-new stored objects and the current database together; map `--<width>` keys back to
-legacy `-<width>` filenames where necessary. Reconcile deletions as well. Restoring
-only the pre-cutover upload directory loses new uploads. Restore the matching old
-frontend/backend, database, and file snapshot only when losing post-snapshot writes
-has been explicitly accepted. Do not drop the deletion queue during an outage.
 
 ## Focused verification
 

@@ -1,2 +1,0 @@
-INSERT INTO public.skpr_language (id, active, code, descr, status, iso) VALUES (1, true, 'lang.greek', 'Greek', 'ACTIVE', 'GR');
-INSERT INTO public.skpr_language (id, active, code, descr, status, iso) VALUES (2, true, 'lang.english', 'English', 'ACTIVE', 'EN');

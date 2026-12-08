@@ -24,6 +24,6 @@ jobs:
         env:
           YEET_TOKEN: ${{ secrets.YEET_TOKEN }}
         run: |
-          npm install --global @tourik/yeet@latest
+          npm install --global @tourik/yeet@1.2.0
           yeet login https://yeet.tourik.dev "$YEET_TOKEN"
           yeet deploy

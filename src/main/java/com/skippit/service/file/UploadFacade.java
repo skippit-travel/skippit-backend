@@ -58,7 +58,7 @@ public class UploadFacade {
                 try {
                     storage.delete(key);
                 } catch (RuntimeException cleanupFailure) {
-                    log.error("Failed to remove abandoned upload object {}. Reconcile storage before cutover.", key, cleanupFailure);
+                    log.error("Failed to remove abandoned upload object {}.", key, cleanupFailure);
                     exception.addSuppressed(cleanupFailure);
                 }
             }

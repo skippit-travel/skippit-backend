@@ -1,2 +1,0 @@
-INSERT INTO public.skpr_character (id, active, code, descr, status) VALUES (1, true, 'char.party', 'Party', 'ACTIVE');
-INSERT INTO public.skpr_character (id, active, code, descr, status) VALUES (2, true, 'char.relax', 'Relax', 'ACTIVE');

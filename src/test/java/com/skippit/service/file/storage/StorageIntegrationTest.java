@@ -60,6 +60,7 @@ class StorageIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired TransactionTemplate transaction;
     @Autowired StorageDeletionService deletions;
+    @Autowired StorageDeletionDrain drain;
     @Autowired StorageProperties properties;
     @Autowired S3Client client;
     @Autowired TestRestTemplate rest;
@@ -168,6 +169,7 @@ class StorageIntegrationTest {
         var file = uploads.upload(-301L, UploadType.COMPANY_LOGO,
                 new MockMultipartFile("file", "photo.jpg", "image/jpeg", MediaProcessorTest.image("jpg")), null);
         var company = companies.save(CompanyDetails.builder().logo(file).build());
+        jdbc.update("update skp_company_details set user_fk = -301 where id = ?", company.getId());
         var headers = new HttpHeaders();
         headers.setBearerAuth(tokens.createToken(new UsernamePasswordAuthenticationToken(authUser(), "", authUser().getAuthorities()), false));
         var response = rest.exchange("/api/companies/" + company.getId() + "/logo", HttpMethod.DELETE,
@@ -217,14 +219,14 @@ class StorageIntegrationTest {
     }
 
     @Test
-    void manualDrainCommitsEachFileAndContinuesPastBadRows() throws Exception {
+    void drainCommitsEachFileAndContinuesPastBadRows() throws Exception {
         for (String filename : List.of("aaa-drain", "ccc-drain")) {
             storage.put(MediaKeys.key(filename, SkippitFile.ContentType.PDF, SkippitFile.SIZE.ORIGINAL), new byte[]{1}, "application/pdf");
             jdbc.update("insert into skp_storage_deletion(filename, content_type) values (?, 'PDF')", filename);
         }
         jdbc.update("insert into skp_storage_deletion(filename, content_type) values ('bbb-bad', 'INVALID')");
-        try (var connection = dataSource.getConnection()) {
-            assertThatThrownBy(() -> StorageTool.drainDeletions(connection, storage))
+        try {
+            assertThatThrownBy(() -> drain.drain())
                     .isInstanceOf(IllegalStateException.class).hasMessageContaining("1 failed files");
             for (String filename : List.of("aaa-drain", "ccc-drain")) {
                 assertThat(jdbc.queryForObject("select count(*) from skp_storage_deletion where filename = ?", Integer.class, filename)).isZero();
