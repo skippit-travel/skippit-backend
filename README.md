@@ -1,6 +1,6 @@
 # skippit-back
 
-Spring Boot 3 backend for Skippit: REST API, authentication, chat (STOMP over WebSocket), media
+Spring Boot 4 backend for Skippit: REST API, authentication, chat (STOMP over WebSocket), media
 uploads to S3-compatible storage and the Nausys yacht sync. The frontend lives in `../skippit-web`.
 
 ## Prerequisites

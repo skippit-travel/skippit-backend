@@ -1,6 +1,6 @@
 # skippit-back
 
-Spring Boot 3.3 (Java 21, Maven wrapper) backend for Skippit with PostgreSQL 18, Flyway, Spring
+Spring Boot 4.2 (Java 21, Maven wrapper) backend for Skippit with PostgreSQL 18, Flyway, Spring
 Security (JWT), STOMP chat, S3-compatible media and the Nausys yacht sync. The frontend is
 `../skippit-web`. Longer docs are in `docs/`.
 
@@ -37,7 +37,9 @@ The `dev` profile has dummy secrets and sends mail to Mailpit (`http://localhost
   from the service that finds the problem; do not build error `ResponseEntity`s or return null.
 - Schema changes are new Flyway migrations (`V<n>__description.sql`); never edit an applied one.
 - Constructor injection; no `@Autowired` on single constructors.
-- Inject Spring's `ObjectMapper` to parse JSON; build trees with `JsonNodeFactory.instance`.
+- JSON is Jackson 3 (`tools.jackson`). Inject Spring's `JsonMapper` to parse JSON; build trees with
+  `JsonNodeFactory.instance`. Never import Jackson 2 (`com.fasterxml.jackson.databind`), which some
+  libraries still pull in; only the annotations keep the `com.fasterxml.jackson.annotation` package.
 - No comments except to explain code a reader would mistake for a bug. No Javadoc.
 - `@CurrentUser` resolves the user through the `currentUserService` bean by name in SpEL, so the
   compiler cannot see that dependency.
