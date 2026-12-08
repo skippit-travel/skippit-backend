@@ -3,7 +3,7 @@ package com.skippit.service.product.yacht;
 import com.querydsl.core.BooleanBuilder;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.filters.SearchFilters;
-import com.skippit.dto.product.yacht.YachtTeaserDto;
+import com.skippit.dto.product.yacht.YachtSearchResultResponse;
 import com.skippit.model.admin.SkippitSettings;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.yacht.QYacht;
@@ -15,7 +15,6 @@ import com.skippit.repository.product.yacht.YachtEquipmentAssocRepository;
 import com.skippit.repository.product.yacht.YachtRepository;
 import com.skippit.service.AbstractService;
 import com.skippit.service.admin.SkippitSettingsService;
-import com.skippit.transform.product.yacht.TransformYacht;
 import com.skippit.utils.ActiveTimezones;
 import com.skippit.utils.DateUtils;
 import jakarta.persistence.EntityManager;
@@ -57,7 +56,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         return repo.saveAll(yachts);
     }
 
-    public Page<YachtTeaserDto> search(SearchFilters searchFilters, PageFilters pageFilters, String[] sortArray) {
+    public Page<YachtSearchResultResponse> search(SearchFilters searchFilters, PageFilters pageFilters, String[] sortArray) {
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
         List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)
                 ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
@@ -76,7 +75,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
                 entityManager, yacht, predicates, SearchProductPredicates.orderBy(yacht._super, sortArray, days), pageable);
 
         SkippitSettings settings = skippitSettingsService.settings();
-        return page.map(product -> TransformYacht.toTeaser(product, days, settings));
+        return page.map(product -> YachtSearchResultResponse.from(product, days, settings));
     }
 
     public Map<Long, List<YachtEquipmentAssoc>> getEquipmentForYachtIds(List<Long> yachtIds) {

@@ -3,6 +3,7 @@ package com.skippit.service.settings;
 import com.skippit.service.file.storage.MediaUrls;
 
 import com.skippit.dto.settings.CompanyDetailsDto;
+import com.skippit.dto.settings.CompanyDetailsResponse;
 import com.skippit.model.base.Status;
 import com.skippit.model.settings.CompanyDetails;
 import com.skippit.model.user.User;
@@ -36,7 +37,7 @@ public class CompanyDetailsService extends AbstractService<CompanyDetails, Compa
         return repo.findAllByUserId(userId);
     }
 
-    public Optional<CompanyDetailsDto> createUpdate(AuthUser authUser, CompanyDetailsDto dto) {
+    public Optional<CompanyDetailsResponse> createUpdate(AuthUser authUser, CompanyDetailsDto dto) {
         if (dto.getId() != null && findOneByIdAndUserId(dto.getId(), authUser.getId()).isEmpty()) {
             return Optional.empty();
         }
@@ -44,7 +45,7 @@ public class CompanyDetailsService extends AbstractService<CompanyDetails, Compa
         CompanyDetails company = TransformCompanyDetails.fromDto(dto, user);
         company.setStatus(Status.ACTIVE);
         company = repo.save(company);
-        return Optional.of(TransformCompanyDetails.toDto(company, mediaUrls));
+        return Optional.of(CompanyDetailsResponse.from(company, mediaUrls));
     }
 
     public boolean deleteForUser(Long companyId, Long userId) {

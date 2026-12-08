@@ -8,15 +8,6 @@ import java.util.Locale;
 public class TransformEmailTranslation {
     private TransformEmailTranslation() {}
 
-    public static EmailTranslationDto toDto(EmailTranslation entity) {
-        return EmailTranslationDto.builder()
-                .id(entity.getId())
-                .status(entity.getStatus())
-                .subject(entity.getSubject())
-                .body(entity.getBody())
-                .build();
-    }
-
     public static EmailTranslation fromDto(Locale locale, EmailTranslationDto dto) {
         EmailTranslation entity = new EmailTranslation();
         entity.setId(dto.getId());

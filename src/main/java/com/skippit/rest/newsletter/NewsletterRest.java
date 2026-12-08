@@ -1,7 +1,7 @@
 package com.skippit.rest.newsletter;
 
 import com.skippit.dto.newsletter.LaunchNewsletterDto;
-import com.skippit.dto.newsletter.NewsletterDto;
+import com.skippit.dto.newsletter.NewsletterResponse;
 import com.skippit.model.newsletter.Newsletter;
 import com.skippit.model.newsletter.NewsletterType;
 import com.skippit.service.email.EmailFacade;
@@ -31,10 +31,10 @@ public class NewsletterRest {
     }
 
     @GetMapping
-    public List<NewsletterDto> get() {
+    public List<NewsletterResponse> get() {
         return newsletterService.findAll()
                 .stream()
-                .map(TransformNewsletter::toDtoAdmin)
+                .map(NewsletterResponse::from)
                 .collect(Collectors.toList());
     }
 

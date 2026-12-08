@@ -35,17 +35,6 @@ public class TransformQualification {
                 .build();
     }
 
-    public static QualificationDto toDtoAdmin(Qualification ent) {
-        if (ent == null) return null;
-        return QualificationDto.builder()
-                .id(ent.getId())
-                .status(ent.getStatus())
-                .title(ent.getTitle())
-                .country(ent.getCountry())
-                .type(ent.getType())
-                .build();
-    }
-
     public static Qualification fromDtoAdmin(QualificationDto dto) {
         if (dto == null) return null;
         Qualification ent = new Qualification();

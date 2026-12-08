@@ -33,27 +33,4 @@ public class TransformArea {
         ent.setAreaGroup(TransformAreaGroup.fromDtoAdmin(dto.getAreaGroup()));
         return ent;
     }
-
-    public static AreaDto toDtoAdmin(Area ent) {
-        return AreaDto.builder()
-            .id(ent.getId())
-            .status(ent.getStatus())
-            .code(ent.getCode())
-            .order(ent.getOrder())
-            .isPort(ent.getIsPort())
-            .keywords(ent.getKeywords())
-            .areaGroup(TransformAreaGroup.toDtoAdmin(ent.getAreaGroup()))
-            .build();
-    }
-
-    public static AreaDto toDtoPublic(Area ent) {
-        return AreaDto.builder()
-            .id(ent.getId())
-            .code(ent.getCode())
-            .order(ent.getOrder())
-            .isPort(ent.getIsPort())
-            .keywords(ent.getKeywords())
-            .areaGroup(TransformAreaGroup.toDtoAdmin(ent.getAreaGroup()))
-            .build();
-    }
 }

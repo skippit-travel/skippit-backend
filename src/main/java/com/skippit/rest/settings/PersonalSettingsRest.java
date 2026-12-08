@@ -1,6 +1,7 @@
 package com.skippit.rest.settings;
 
 import com.skippit.dto.SettingsDto;
+import com.skippit.dto.SettingsResponse;
 import com.skippit.dto.auth.ChangePasswordDto;
 import com.skippit.model.user.User;
 import com.skippit.security.model.AuthUser;
@@ -10,7 +11,6 @@ import com.skippit.security.service.AuthenticationService;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.user.UserFacade;
 import com.skippit.service.user.UserService;
-import com.skippit.transform.TransformUser;
 import com.skippit.validation.groups.settings.EmailValidationGroup;
 import com.skippit.validation.groups.settings.NameValidationGroup;
 import com.skippit.validation.groups.settings.PasswordChangeValidationGroup;
@@ -48,10 +48,10 @@ public class PersonalSettingsRest {
     }
 
     @GetMapping
-    public SettingsDto settings(@CurrentUser AuthUser authUser) {
+    public SettingsResponse settings(@CurrentUser AuthUser authUser) {
         User user = userService.findById(authUser.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return TransformUser.toSettingsDto(user);
+        return SettingsResponse.from(user);
     }
 
     @PutMapping("/name")

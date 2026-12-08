@@ -1,7 +1,7 @@
 package com.skippit.rest.admin;
 
 import com.skippit.dto.admin.LastNausysSyncDto;
-import com.skippit.dto.base.BaseModelDto;
+import com.skippit.dto.admin.NausysSyncResponse;
 import com.skippit.model.admin.NausysSyncType;
 import com.skippit.model.product.BookingManagerSource;
 import com.skippit.nausys.service.NausysFacade;
@@ -28,12 +28,8 @@ public class NausysRest {
     }
 
     @PostMapping("/sync/{type}")
-    public BaseModelDto sync(@PathVariable String type) {
-        var nausysSync = nausysFacade.sync(NausysSyncType.valueOf(type.toUpperCase()));
-        return BaseModelDto.builder()
-            .id(nausysSync.getId())
-            .insertedAt(nausysSync.getInsertedAt())
-            .build();
+    public NausysSyncResponse sync(@PathVariable String type) {
+        return NausysSyncResponse.from(nausysFacade.sync(NausysSyncType.valueOf(type.toUpperCase())));
     }
 
     @DeleteMapping("/availabilities")

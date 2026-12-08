@@ -10,7 +10,7 @@ import com.skippit.dto.file.MediaMetadata;
 import com.skippit.dto.general.TagDto;
 import com.skippit.dto.location.RegionDto;
 import com.skippit.dto.product.crew.CrewListingDto;
-import com.skippit.dto.product.crew.CrewListingTeaserDto;
+import com.skippit.dto.product.crew.CrewListingTeaserResponse;
 import com.skippit.dto.product.crew.PhoneDto;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.availability.AvailabilityDate;
@@ -115,9 +115,9 @@ public class SkippersListingFacade {
                 .orElseGet(() -> TransformCrew.getNew(userFacade.getUser(userId)));
     }
 
-    public Page<CrewListingTeaserDto> getListings(Long userId, Pageable pageable) {
+    public Page<CrewListingTeaserResponse> getListings(Long userId, Pageable pageable) {
         return crewService.findAllByUser(userId, pageable)
-                .map(mediaItem -> TransformCrew.toListingTeaserDto(mediaItem, mediaUrls));
+                .map(crew -> CrewListingTeaserResponse.from(crew, mediaUrls));
     }
 
     public ObjectNode validate(CrewListingDto dto) {

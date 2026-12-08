@@ -1,6 +1,7 @@
 package com.skippit.rest.admin.email;
 
 import com.skippit.dto.email.EmailTemplateDto;
+import com.skippit.dto.email.EmailTemplateResponse;
 import com.skippit.model.base.Status;
 import com.skippit.model.email.EmailTemplate;
 import com.skippit.service.email.EmailTemplateService;
@@ -23,23 +24,23 @@ public class EmailTemplateRest {
     }
 
     @GetMapping
-    public List<EmailTemplateDto> get() {
+    public List<EmailTemplateResponse> get() {
         return emailTemplateService
                 .findAllByStatus(Status.ACTIVE)
                 .stream()
-                .map(TransformEmailTemplate::toDto)
+                .map(EmailTemplateResponse::from)
                 .collect(Collectors.toList());
     }
 
     @GetMapping("/{id}")
-    public EmailTemplateDto get(@PathVariable Long id) {
+    public EmailTemplateResponse get(@PathVariable Long id) {
         return emailTemplateService.findById(id)
-                .map(TransformEmailTemplate::toDto)
+                .map(EmailTemplateResponse::from)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @PostMapping
-    public EmailTemplateDto post(@RequestBody @Valid EmailTemplateDto dto) {
+    public EmailTemplateResponse post(@RequestBody @Valid EmailTemplateDto dto) {
         if ( dto.getId() == null ) {
             EmailTemplate conflictTemplate = emailTemplateService.findOneByEvent(dto.getEvent());
             if ( conflictTemplate != null ) {
@@ -49,7 +50,7 @@ public class EmailTemplateRest {
 
         EmailTemplate template = TransformEmailTemplate.fromDto(dto);
         template = emailTemplateService.save(template);
-        return TransformEmailTemplate.toDto(template);
+        return EmailTemplateResponse.from(template);
     }
 
     @DeleteMapping("/{id}")

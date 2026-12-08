@@ -38,7 +38,7 @@ public class ReviewService extends AbstractService<Review, ReviewRepository> {
     }
 
     public Optional<Long> createReview(User user, ReviewDto dto) {
-        return crewRepository.findById(dto.getCrew().getId())
+        return crewRepository.findById(dto.getCrew().id())
                 .map(crew -> {
                     Review review = new Review(dto);
                     review.setUser(user);

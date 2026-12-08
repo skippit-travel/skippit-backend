@@ -1,6 +1,7 @@
 package com.skippit.service.settings;
 
 import com.skippit.dto.payments.PayoutOptionDto;
+import com.skippit.dto.payments.PayoutOptionResponse;
 import com.skippit.model.base.Status;
 import com.skippit.model.settings.PayoutOption;
 import com.skippit.model.user.User;
@@ -27,11 +28,11 @@ public class PayoutOptionService extends AbstractService<PayoutOption, PayoutOpt
                 .toList();
     }
 
-    public PayoutOptionDto createPayout(AuthUser authUser, PayoutOptionDto dto) {
+    public PayoutOptionResponse createPayout(AuthUser authUser, PayoutOptionDto dto) {
         User user = TransformUser.authToUser(authUser);
         PayoutOption payout = TransformPayoutOption.fromDto(dto, user);
         payout = repo.save(payout);
-        return TransformPayoutOption.toDto(payout);
+        return PayoutOptionResponse.from(payout);
     }
 
     public void deleteForUser(Long id, Long userId) {

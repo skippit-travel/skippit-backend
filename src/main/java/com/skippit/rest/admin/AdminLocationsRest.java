@@ -2,8 +2,8 @@ package com.skippit.rest.admin;
 
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.location.AdminLocationDto;
+import com.skippit.dto.location.AdminLocationResponse;
 import com.skippit.service.location.LocationService;
-import com.skippit.transform.location.TransformLocation;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,28 +23,28 @@ public class AdminLocationsRest {
     }
 
     @GetMapping
-    public Page<AdminLocationDto> getLocations(
+    public Page<AdminLocationResponse> getLocations(
             PageFilters pageFilters,
             @RequestParam(defaultValue = "en") Locale locale
     ) {
         Pageable pageable = Pageable.unpaged();
-        return locationService.findAll(pageable).map(TransformLocation::toAdminDto);
+        return locationService.findAll(pageable).map(AdminLocationResponse::from);
     }
 
     @PostMapping
-    public AdminLocationDto postLocation(@RequestBody @Valid AdminLocationDto adminLocation) {
+    public AdminLocationResponse postLocation(@RequestBody @Valid AdminLocationDto adminLocation) {
         var location = locationService.createLocation(adminLocation);
-        return TransformLocation.toAdminDto(location);
+        return AdminLocationResponse.from(location);
     }
 
     @PutMapping("/{locationId}")
-    public AdminLocationDto putLocation(@PathVariable Long locationId, @RequestBody @Valid AdminLocationDto adminLocation) {
+    public AdminLocationResponse putLocation(@PathVariable Long locationId, @RequestBody @Valid AdminLocationDto adminLocation) {
         if (!locationId.equals(adminLocation.getId())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
         var location = locationService.updateLocation(locationId, adminLocation);
-        return TransformLocation.toAdminDto(location);
+        return AdminLocationResponse.from(location);
     }
 
     @DeleteMapping("/{locationId}")

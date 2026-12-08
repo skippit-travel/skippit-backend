@@ -2,8 +2,9 @@ package com.skippit.rest.settings;
 
 import com.skippit.service.file.storage.MediaUrls;
 
-import com.skippit.dto.file.IFileDto;
+import com.skippit.dto.file.FileResponse;
 import com.skippit.dto.settings.CompanyDetailsDto;
+import com.skippit.dto.settings.CompanyDetailsResponse;
 import com.skippit.model.base.Status;
 import com.skippit.model.settings.CompanyDetails;
 import com.skippit.security.model.AuthUser;
@@ -11,8 +12,6 @@ import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.listing.SkippersListingFacade;
 import com.skippit.service.settings.CompanyDetailsFacade;
 import com.skippit.service.settings.CompanyDetailsService;
-import com.skippit.transform.TransformFile;
-import com.skippit.transform.settings.TransformCompanyDetails;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -43,18 +42,18 @@ public class CompanyDetailsRest {
     }
 
     @GetMapping
-    public List<CompanyDetailsDto> get(@CurrentUser AuthUser user, @RequestParam(required = false) Status status) {
+    public List<CompanyDetailsResponse> get(@CurrentUser AuthUser user, @RequestParam(required = false) Status status) {
         return companyDetailsService
             .getAllForUser(user.getId(), status)
             .stream()
-            .map(mediaItem -> TransformCompanyDetails.toDto(mediaItem, mediaUrls))
+            .map(mediaItem -> CompanyDetailsResponse.from(mediaItem, mediaUrls))
             .toList();
     }
 
     @GetMapping("/{id}")
-    public CompanyDetailsDto get(@CurrentUser AuthUser user, @PathVariable Long id) {
+    public CompanyDetailsResponse get(@CurrentUser AuthUser user, @PathVariable Long id) {
         return companyDetailsService.findOneByIdAndUserId(id, user.getId())
-                .map(mediaItem -> TransformCompanyDetails.toDto(mediaItem, mediaUrls))
+                .map(mediaItem -> CompanyDetailsResponse.from(mediaItem, mediaUrls))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
@@ -67,7 +66,7 @@ public class CompanyDetailsRest {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CompanyDetailsDto post(@CurrentUser AuthUser user, @RequestBody @Validated CompanyDetailsDto dto) {
+    public CompanyDetailsResponse post(@CurrentUser AuthUser user, @RequestBody @Validated CompanyDetailsDto dto) {
         if (dto.getId() != null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
@@ -76,7 +75,7 @@ public class CompanyDetailsRest {
     }
 
     @PutMapping
-    public CompanyDetailsDto put(@CurrentUser AuthUser user, @RequestBody @Validated CompanyDetailsDto dto) {
+    public CompanyDetailsResponse put(@CurrentUser AuthUser user, @RequestBody @Validated CompanyDetailsDto dto) {
         return companyDetailsService.createUpdate(user, dto)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
@@ -89,7 +88,7 @@ public class CompanyDetailsRest {
     }
 
     @PostMapping("/logo")
-    public CompanyDetailsDto uploadLogo(
+    public CompanyDetailsResponse uploadLogo(
             @CurrentUser AuthUser user,
             @RequestParam MultipartFile file,
             @RequestParam(required = false) Long crewId,
@@ -100,18 +99,18 @@ public class CompanyDetailsRest {
         }
         CompanyDetails company = companyDetailsFacade.createCompanyAndUploadLogo(user.getId(), file, meta);
         if (crewId != null) skippersListingFacade.addCompany(crewId, company);
-        return TransformCompanyDetails.toDto(company, mediaUrls);
+        return CompanyDetailsResponse.from(company, mediaUrls);
     }
 
     @PostMapping("/{id}/logo")
-    public IFileDto uploadLogo(
+    public FileResponse uploadLogo(
             @CurrentUser AuthUser user,
             @PathVariable Long id,
             @RequestParam MultipartFile file,
             @RequestParam(required = false) String meta
     ) throws IOException {
         return companyDetailsFacade.uploadLogo(user.getId(), id, file, meta)
-                .map(company -> TransformFile.toDto(company.getLogo(), mediaUrls))
+                .map(company -> FileResponse.from(company.getLogo(), mediaUrls))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 

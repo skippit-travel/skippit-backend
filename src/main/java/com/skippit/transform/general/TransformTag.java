@@ -30,14 +30,6 @@ public class TransformTag {
         return entity;
     }
 
-    public static TagDto toDtoAdmin(Tag ent) {
-        TagDto dto = new TagDto();
-        dto.setId(ent.getId());
-        dto.setStatus(ent.getStatus());
-        dto.setTitle(ent.getTitle());
-        return dto;
-    }
-
     public static Tag fromDtoAdmin(TagDto dto) {
         Tag entity = new Tag();
         entity.setId(dto.getId());

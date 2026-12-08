@@ -1,5 +1,6 @@
 package com.skippit.rest.admin;
 
+import com.skippit.dto.qualification.AdminQualificationResponse;
 import com.skippit.dto.qualification.QualificationDto;
 import com.skippit.model.qualification.Qualification;
 import com.skippit.service.qualification.QualificationService;
@@ -24,17 +25,17 @@ public class QualificationRest {
     }
 
     @GetMapping
-    public List<QualificationDto> get() {
+    public List<AdminQualificationResponse> get() {
         logger.info("Admin: Fetching all licences");
 
         return qualificationService.findAll()
                 .stream()
-                .map(TransformQualification::toDtoAdmin)
+                .map(AdminQualificationResponse::from)
                 .collect(Collectors.toList());
     }
 
     @PutMapping
-    public List<QualificationDto> put(@RequestBody List<QualificationDto> dtos) {
+    public List<AdminQualificationResponse> put(@RequestBody List<QualificationDto> dtos) {
         logger.info("Admin: Saving licences");
 
         if ( !ListUtils.isEmpty(dtos) ) {
@@ -48,7 +49,7 @@ public class QualificationRest {
         return qualificationService
                 .findAll()
                 .stream()
-                .map(TransformQualification::toDtoAdmin)
+                .map(AdminQualificationResponse::from)
                 .collect(Collectors.toList());
     }
 

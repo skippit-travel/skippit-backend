@@ -3,8 +3,8 @@ package com.skippit.rest.settings;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.dto.payments.PayoutOptionDto;
+import com.skippit.dto.payments.PayoutOptionResponse;
 import com.skippit.service.settings.PayoutOptionService;
-import com.skippit.transform.settings.TransformPayoutOption;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -21,16 +21,16 @@ public class PayoutOptionRest {
     }
 
     @GetMapping
-    public List<PayoutOptionDto> get(@CurrentUser AuthUser user) {
+    public List<PayoutOptionResponse> get(@CurrentUser AuthUser user) {
         return payoutOptionService.findAllByUserId(user.getId())
                 .stream()
-                .map(TransformPayoutOption::toDto)
+                .map(PayoutOptionResponse::from)
                 .toList();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public PayoutOptionDto post(@CurrentUser AuthUser user, @RequestBody @Validated PayoutOptionDto dto) {
+    public PayoutOptionResponse post(@CurrentUser AuthUser user, @RequestBody @Validated PayoutOptionDto dto) {
         return payoutOptionService.createPayout(user, dto);
     }
 

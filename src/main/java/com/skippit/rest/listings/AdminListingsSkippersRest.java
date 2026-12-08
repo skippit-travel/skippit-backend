@@ -3,6 +3,7 @@ package com.skippit.rest.listings;
 import com.skippit.service.file.storage.MediaUrls;
 
 import com.skippit.dto.product.crew.CrewListingDto;
+import com.skippit.dto.product.crew.CrewListingSummaryResponse;
 import com.skippit.model.base.Status;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
@@ -37,12 +38,12 @@ public class AdminListingsSkippersRest {
     }
 
     @GetMapping
-    public List<CrewListingDto> get() {
+    public List<CrewListingSummaryResponse> get() {
         logger.info("Admin: Fetching all crew");
 
         return crewService.findAll()
                 .stream()
-                .map(TransformCrew::toListingDtoMin)
+                .map(CrewListingSummaryResponse::from)
                 .toList();
     }
 
@@ -66,11 +67,11 @@ public class AdminListingsSkippersRest {
     }
 
     @PutMapping
-    public CrewListingDto status(@RequestParam Long id, @RequestParam Status status) {
+    public CrewListingSummaryResponse status(@RequestParam Long id, @RequestParam Status status) {
         var profile = crewService.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         profile.setStatus(status);
         profile = crewService.save(profile);
-        return TransformCrew.toListingDtoMin(profile);
+        return CrewListingSummaryResponse.from(profile);
     }
 }

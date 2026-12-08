@@ -91,18 +91,6 @@ public class TransformFile {
                 .build();
     }
 
-    public static ImageDto toImageFromNausys(String url) {
-        return ImageDto.builder()
-                .alt("")
-                .uploadType(UploadType.GALLERY)
-                .original(url)
-                .thumbnail(url)
-                .small(url)
-                .medium(url)
-                .large(url)
-                .build();
-    }
-
     private static String getImageUrl(SkippitFile file, SkippitFile.SIZE size, MediaUrls mediaUrls) {
         return mediaUrls.url(MediaKeys.key(file.getFilename(), file.getContentType(), size));
     }

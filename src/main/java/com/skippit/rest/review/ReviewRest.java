@@ -3,7 +3,7 @@ package com.skippit.rest.review;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.dto.review.ReviewDto;
-import com.skippit.model.review.Review;
+import com.skippit.dto.review.ReviewResponse;
 import com.skippit.model.user.User;
 import com.skippit.service.review.ReviewService;
 import com.skippit.transform.TransformUser;
@@ -27,17 +27,17 @@ public class ReviewRest {
     }
 
     @GetMapping
-    public List<ReviewDto> get(@RequestParam("crew") Long crew) {
+    public List<ReviewResponse> get(@RequestParam("crew") Long crew) {
         return reviewService.getReviewsByCrew(crew)
                 .stream()
-                .map(Review::toDto)
+                .map(ReviewResponse::from)
                 .toList();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Long post(@CurrentUser AuthUser authUser, @RequestBody ReviewDto dto) {
-        if ( dto.getCrew() == null || dto.getCrew().getId() == null ) {
+        if ( dto.getCrew() == null || dto.getCrew().id() == null ) {
             logger.info("Crew id not provided");
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
@@ -45,7 +45,7 @@ public class ReviewRest {
         User user = TransformUser.authToUser(authUser);
         return reviewService.createReview(user, dto)
                 .orElseThrow(() -> {
-                    logger.info("Could not find crew with id: {}", dto.getCrew().getId());
+                    logger.info("Could not find crew with id: {}", dto.getCrew().id());
                     return new ResponseStatusException(HttpStatus.NOT_FOUND);
                 });
     }

@@ -3,13 +3,13 @@ package com.skippit.rest.bookings;
 import com.skippit.service.file.storage.MediaUrls;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.skippit.dto.booking.BookingDto;
+import com.skippit.dto.booking.BookingDetailsResponse;
+import com.skippit.dto.booking.BookingResponse;
 import com.skippit.dto.booking.CreateBookingDto;
 import com.skippit.dto.product.crew.UserInfoDto;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.book.BookingService;
-import com.skippit.transform.booking.TransformBooking;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -53,9 +53,9 @@ public class BookingsRest {
     }
 
     @GetMapping("/{bookingId}")
-    public BookingDto get(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
+    public BookingDetailsResponse get(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
         return bookingService.findByIdForUser(bookingId, user.getId())
-                .map(booking -> TransformBooking.toBookingDetails(booking, mediaUrls))
+                .map(booking -> BookingDetailsResponse.from(booking, mediaUrls))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
@@ -67,17 +67,17 @@ public class BookingsRest {
     }
 
     @PutMapping("/{bookingId}/approve")
-    public BookingDto approve(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return TransformBooking.toDto(bookingService.approve(user, bookingId), mediaUrls);
+    public BookingResponse approve(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
+        return BookingResponse.from(bookingService.approve(user, bookingId), mediaUrls);
     }
 
     @PutMapping("/{bookingId}/reject")
-    public BookingDto reject(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return TransformBooking.toDto(bookingService.reject(user, bookingId), mediaUrls);
+    public BookingResponse reject(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
+        return BookingResponse.from(bookingService.reject(user, bookingId), mediaUrls);
     }
 
     @PutMapping("/{bookingId}/cancel")
-    public BookingDto cancel(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return TransformBooking.toDto(bookingService.cancel(user, bookingId), mediaUrls);
+    public BookingResponse cancel(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
+        return BookingResponse.from(bookingService.cancel(user, bookingId), mediaUrls);
     }
 }

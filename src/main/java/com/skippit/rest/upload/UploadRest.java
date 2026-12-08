@@ -5,13 +5,12 @@ import com.skippit.service.file.storage.MediaUrls;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
-import com.skippit.dto.file.IFileDto;
+import com.skippit.dto.file.FileResponse;
 import com.skippit.dto.file.MediaMetadata;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
 import com.skippit.service.file.UploadFacade;
 import com.skippit.service.product.crew.CrewService;
-import com.skippit.transform.TransformFile;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -39,7 +38,7 @@ public class UploadRest {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public IFileDto upload(
+    public FileResponse upload(
             @CurrentUser AuthUser user,
             @RequestParam UploadType uploadType,
             @RequestParam MultipartFile file,
@@ -66,7 +65,7 @@ public class UploadRest {
         }
         SkippitFile skippitFile = uploadFacade.upload(mediaOwner, uploadType, file, mediaMeta);
 
-        return TransformFile.toDto(skippitFile, mediaUrls);
+        return FileResponse.from(skippitFile, mediaUrls);
     }
 
     @DeleteMapping(value = "/{id}")

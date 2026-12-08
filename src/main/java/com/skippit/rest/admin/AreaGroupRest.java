@@ -1,5 +1,6 @@
 package com.skippit.rest.admin;
 
+import com.skippit.dto.area.AdminAreaGroupResponse;
 import com.skippit.dto.area.AreaGroupDto;
 import com.skippit.model.area.AreaGroup;
 import com.skippit.service.area.AreaGroupService;
@@ -24,16 +25,16 @@ public class AreaGroupRest {
     }
 
     @GetMapping
-    public List<AreaGroupDto> get() {
+    public List<AdminAreaGroupResponse> get() {
         return areaGroupService
                 .findAll()
                 .stream()
-                .map(TransformAreaGroup::toDtoAdmin)
+                .map(AdminAreaGroupResponse::from)
                 .collect(Collectors.toList());
     }
 
     @PutMapping
-    public List<AreaGroupDto> put(@RequestBody List<AreaGroupDto> dtos) {
+    public List<AdminAreaGroupResponse> put(@RequestBody List<AreaGroupDto> dtos) {
         logger.info("Admin: Saving AreaGroups");
 
         if ( !ListUtils.isEmpty(dtos) ) {
@@ -47,7 +48,7 @@ public class AreaGroupRest {
         return areaGroupService
                 .findAll()
                 .stream()
-                .map(TransformAreaGroup::toDtoAdmin)
+                .map(AdminAreaGroupResponse::from)
                 .collect(Collectors.toList());
     }
 

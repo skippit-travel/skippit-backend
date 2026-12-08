@@ -20,7 +20,7 @@ public class MessageController {
 
     @MessageMapping("/chat/{conversationId}")
     @SendTo("/topic/conversations/{conversationId}/messages")
-    public MessageDto sendMessage(@DestinationVariable Long conversationId, JsonNode message, SimpMessageHeaderAccessor headerAccessor) {
+    public MessageResponse sendMessage(@DestinationVariable Long conversationId, JsonNode message, SimpMessageHeaderAccessor headerAccessor) {
         String messageStr = message.get("content").asText();
         if (!StringUtils.hasText(messageStr)) {
             return null;
@@ -28,8 +28,7 @@ public class MessageController {
 
         UsernamePasswordAuthenticationToken authenticationToken = (UsernamePasswordAuthenticationToken) headerAccessor.getHeader("simpUser");
         AuthUser authUser = (AuthUser) authenticationToken.getPrincipal();
-        MessageDto newMessage = messagingFacade.saveMessage(authUser.getId(), conversationId, messageStr);
-        newMessage.setUuid(message.get("uuid").asText());
-        return newMessage;
+        return messagingFacade.saveMessage(authUser.getId(), conversationId, messageStr)
+                .withUuid(message.get("uuid").asText());
     }
 }

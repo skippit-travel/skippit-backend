@@ -25,7 +25,7 @@ public class MessagingFacade {
     }
 
     @Transactional
-    public MessageDto saveMessage(Long userId, Long conversationId, String content) {
+    public MessageResponse saveMessage(Long userId, Long conversationId, String content) {
         User user = userService.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Optional<Conversation> conversationOptional = messagingService.getConversation(conversationId, user.getId());
@@ -41,6 +41,6 @@ public class MessagingFacade {
         conversation = messagingService.save(conversation);
         message.setConversation(conversation);
 
-        return TransformMessage.toDto(message, mediaUrls);
+        return MessageResponse.from(message, mediaUrls);
     }
 }
