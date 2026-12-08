@@ -2,6 +2,7 @@ package com.skippit.rest.admin;
 
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.location.AdminCountryDto;
+import com.skippit.dto.location.AdminCountryResponse;
 import com.skippit.service.location.LocationService;
 import com.skippit.transform.location.TransformLocation;
 import com.skippit.validation.groups.admin.AdminUpdateValidation;
@@ -26,27 +27,27 @@ public class AdminCountriesRest {
     }
 
     @GetMapping
-    public Page<AdminCountryDto> getCountries(
+    public Page<AdminCountryResponse> getCountries(
             PageFilters pageFilters,
             @RequestParam(defaultValue = "en") Locale locale
     ) {
         Pageable pageable = Pageable.unpaged();
-        return locationService.findAllCountries(pageable).map(TransformLocation::toAdminDto);
+        return locationService.findAllCountries(pageable).map(AdminCountryResponse::from);
     }
 
     @PostMapping
-    public AdminCountryDto postCountry(@RequestBody @Valid AdminCountryDto adminCountry) {
+    public AdminCountryResponse postCountry(@RequestBody @Valid AdminCountryDto adminCountry) {
         var country = TransformLocation.fromDto(adminCountry);
         country = locationService.saveCountry(country);
 
-        return TransformLocation.toAdminDto(country);
+        return AdminCountryResponse.from(country);
     }
 
     @PutMapping
-    public AdminCountryDto putCountry(@RequestBody @Validated({ Default.class, AdminUpdateValidation.class }) AdminCountryDto adminCountry) {
+    public AdminCountryResponse putCountry(@RequestBody @Validated({ Default.class, AdminUpdateValidation.class }) AdminCountryDto adminCountry) {
         var location = locationService.saveCountry(TransformLocation.fromDto(adminCountry));
 
-        return TransformLocation.toAdminDto(location);
+        return AdminCountryResponse.from(location);
     }
 
     @DeleteMapping("/{countryId}")

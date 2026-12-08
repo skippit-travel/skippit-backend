@@ -5,7 +5,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.dto.booking.BookingDto;
 import com.skippit.dto.booking.CreateBookingDto;
 import com.skippit.dto.filters.PageFilters;
-import com.skippit.dto.location.LocationDto;
+import com.skippit.dto.location.LocationResponse;
 import com.skippit.feature.messaging.Conversation;
 import com.skippit.feature.messaging.MessagingFacade;
 import com.skippit.model.admin.SkippitSettings;
@@ -145,10 +145,10 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         var productDto = TransformProduct.toTeaser(product, mediaUrls);
         var offer = createOffer(productId, dates);
         var cancellation = cancellation(from, settings);
-        LocationDto location = null;
+        LocationResponse location = null;
         if (departure != null) {
             location = locationService.findLocationByCode(departure)
-                    .map(loc -> TransformLocation.toDto(loc, locale, TransformLocation.PUBLIC_LOCATION_OPTIONS))
+                    .map(loc -> LocationResponse.from(loc, locale))
                     .orElse(null);
         }
 

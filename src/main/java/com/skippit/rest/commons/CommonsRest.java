@@ -5,9 +5,10 @@ import com.skippit.dto.area.AreaGroupResponse;
 import com.skippit.dto.commons.CommonsDto;
 import com.skippit.dto.general.TagResponse;
 import com.skippit.dto.language.LanguageResponse;
-import com.skippit.dto.location.CountryDto;
-import com.skippit.dto.location.LocationDto;
-import com.skippit.dto.location.RegionDto;
+import com.skippit.dto.location.CountryResponse;
+import com.skippit.dto.location.LocationResponse;
+import com.skippit.dto.location.LocationTeaserResponse;
+import com.skippit.dto.location.RegionResponse;
 import com.skippit.dto.qualification.QualificationResponse;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.crew.CrewType;
@@ -17,8 +18,6 @@ import com.skippit.service.general.TagService;
 import com.skippit.service.language.LanguageService;
 import com.skippit.service.location.LocationService;
 import com.skippit.service.qualification.QualificationService;
-import com.skippit.transform.TransformOptions;
-import com.skippit.transform.location.TransformLocation;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -64,21 +63,21 @@ public class CommonsRest {
             locationService
                 .findAllActiveCountries()
                 .stream()
-                .map(country -> TransformLocation.toDto(country, locale, TransformLocation.PUBLIC_COUNTRY_OPTIONS))
+                .map(country -> CountryResponse.from(country, locale))
                 .toList()
         );
         commons.setRegions(
             locationService
                 .findAllActiveRegions()
                 .stream()
-                .map(region -> TransformLocation.toDto(region, locale, TransformLocation.PUBLIC_REGION_OPTIONS))
+                .map(region -> RegionResponse.from(region, locale))
                 .toList()
         );
         commons.setLocations(
             locationService
                 .findAllActiveLocations()
                 .stream()
-                .map(location -> TransformLocation.toDto(location, locale, TransformLocation.PUBLIC_LOCATION_OPTIONS))
+                .map(location -> LocationResponse.from(location, locale))
                 .toList()
         );
         commons.setLanguages(languageService.findAllByStatus(Status.ACTIVE).stream().map(LanguageResponse::from).toList());
@@ -114,26 +113,26 @@ public class CommonsRest {
     }
 
     @GetMapping(value = "/countries")
-    public List<CountryDto> getCountries(@RequestParam(defaultValue = "en") Locale locale) {
+    public List<CountryResponse> getCountries(@RequestParam(defaultValue = "en") Locale locale) {
         return locationService.findAllActiveCountries()
                 .stream()
-                .map(country -> TransformLocation.toDto(country, locale, TransformLocation.PUBLIC_COUNTRY_OPTIONS))
+                .map(country -> CountryResponse.from(country, locale))
                 .toList();
     }
 
     @GetMapping(value = "/regions")
-    public List<RegionDto> getRegions(@RequestParam(defaultValue = "en") Locale locale) {
+    public List<RegionResponse> getRegions(@RequestParam(defaultValue = "en") Locale locale) {
         return locationService.findAllActiveRegions()
                 .stream()
-                .map(region -> TransformLocation.toDto(region, locale, TransformLocation.PUBLIC_REGION_OPTIONS))
+                .map(region -> RegionResponse.from(region, locale))
                 .toList();
     }
 
     @GetMapping("/locations")
-    public List<LocationDto> getLocations(@RequestParam(defaultValue = "en") Locale locale) {
+    public List<LocationTeaserResponse> getLocations(@RequestParam(defaultValue = "en") Locale locale) {
         return locationService.findAllActiveLocations()
                 .stream()
-                .map(location -> TransformLocation.toDto(location, locale, TransformOptions.of("id", "code", "name")))
+                .map(location -> LocationTeaserResponse.from(location, locale))
                 .toList();
     }
 

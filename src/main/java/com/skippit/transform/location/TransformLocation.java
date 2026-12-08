@@ -13,11 +13,8 @@ import java.util.Locale;
 public class TransformLocation {
     private TransformLocation() {}
 
-    public static final TransformOptions ADMIN_COUNTRY_OPTIONS = TransformOptions.of("id", "status", "code", "name", "iso");
     public static final TransformOptions PUBLIC_COUNTRY_OPTIONS = TransformOptions.of("id", "code", "name", "iso");
-    public static final TransformOptions ADMIN_REGION_OPTIONS = TransformOptions.of("id", "status", "code", "name", "country");
     public static final TransformOptions PUBLIC_REGION_OPTIONS = TransformOptions.of("id", "code", "name", "country");
-    public static final TransformOptions ADMIN_LOCATION_OPTIONS = TransformOptions.of("id", "status", "code", "name", "latitude", "longitude", "region");
     public static final TransformOptions PUBLIC_LOCATION_OPTIONS = TransformOptions.of("id", "code", "name", "latitude", "longitude", "region");
 
     public static Country getCountry(Long id) {
@@ -38,18 +35,6 @@ public class TransformLocation {
     public static CountryDto toDto(Country country, Locale locale, TransformOptions options) {
         if (country == null) return null;
         return populateCountryFields((CountryDto.CountryDtoBuilder) CountryDto.builder(), country, locale, options)
-                .build();
-    }
-
-    public static AdminCountryDto toAdminDto(Country country) {
-        if (country == null) return null;
-        return populateCountryFields(
-                (AdminCountryDto.AdminCountryDtoBuilder) AdminCountryDto.builder(),
-                country,
-                Locale.ENGLISH,
-                TransformLocation.ADMIN_COUNTRY_OPTIONS
-        )
-                .nameTranslations(country.getName())
                 .build();
     }
 
@@ -90,18 +75,6 @@ public class TransformLocation {
     public static RegionDto toDto(Region region, Locale locale, TransformOptions options) {
         if (region == null) return null;
         return populateRegionFields((RegionDto.RegionDtoBuilder) RegionDto.builder(), region, locale, options)
-                .build();
-    }
-
-    public static AdminRegionDto toAdminDto(Region region) {
-        if (region == null) return null;
-        return populateRegionFields(
-                (AdminRegionDto.AdminRegionDtoBuilder) AdminRegionDto.builder(),
-                region,
-                Locale.ENGLISH,
-                TransformLocation.ADMIN_REGION_OPTIONS
-        )
-                .nameTranslations(region.getName())
                 .build();
     }
 
@@ -156,21 +129,6 @@ public class TransformLocation {
     public static LocationDto toDto(Location location, Locale locale, TransformOptions options) {
         if (location == null) return null;
         return populateLocationFields((LocationDto.LocationDtoBuilder) LocationDto.builder(), location, locale, options)
-                .build();
-    }
-
-    public static AdminLocationDto toAdminDto(Location location) {
-        return populateLocationFields(
-                (AdminLocationDto.AdminLocationDtoBuilder) AdminLocationDto.builder(),
-                location,
-                Locale.ENGLISH,
-                TransformLocation.ADMIN_LOCATION_OPTIONS
-        )
-                .nameTranslations(location.getName())
-                .nausysLocationMapping(location.getNausysMapping() != null
-                        ? new LocationMappingDto(location.getNausysMapping().getExternalLocationId(), location.getNausysMapping().getSource())
-                        : null
-                )
                 .build();
     }
 
