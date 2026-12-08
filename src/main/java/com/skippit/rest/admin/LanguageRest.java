@@ -1,5 +1,6 @@
 package com.skippit.rest.admin;
 
+import com.skippit.dto.language.AdminLanguageResponse;
 import com.skippit.dto.language.LanguageDto;
 import com.skippit.model.language.Language;
 import com.skippit.service.language.LanguageService;
@@ -23,17 +24,17 @@ public class LanguageRest {
     }
 
     @GetMapping
-    public List<LanguageDto> get() {
+    public List<AdminLanguageResponse> get() {
         logger.info("Admin: Fetching all languages");
 
         return languageService.findAll()
                 .stream()
-                .map(TransformLanguage::toDtoAdmin)
+                .map(AdminLanguageResponse::from)
                 .toList();
     }
 
     @PutMapping
-    public List<LanguageDto> put(@RequestBody List<LanguageDto> dtos) {
+    public List<AdminLanguageResponse> put(@RequestBody List<LanguageDto> dtos) {
         logger.info("Admin: Creating new languages");
 
         if ( !ListUtils.isEmpty(dtos) ) {
@@ -45,7 +46,7 @@ public class LanguageRest {
 
         return languageService.findAll()
                 .stream()
-                .map(TransformLanguage::toDtoAdmin)
+                .map(AdminLanguageResponse::from)
                 .toList();
     }
 

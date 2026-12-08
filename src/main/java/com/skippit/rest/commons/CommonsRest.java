@@ -3,12 +3,12 @@ package com.skippit.rest.commons;
 import com.skippit.dto.area.AreaDto;
 import com.skippit.dto.area.AreaGroupDto;
 import com.skippit.dto.commons.CommonsDto;
-import com.skippit.dto.general.TagDto;
-import com.skippit.dto.language.LanguageDto;
+import com.skippit.dto.general.TagResponse;
+import com.skippit.dto.language.LanguageResponse;
 import com.skippit.dto.location.CountryDto;
 import com.skippit.dto.location.LocationDto;
 import com.skippit.dto.location.RegionDto;
-import com.skippit.dto.qualification.QualificationDto;
+import com.skippit.dto.qualification.QualificationResponse;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.crew.CrewType;
 import com.skippit.service.area.AreaGroupService;
@@ -17,13 +17,10 @@ import com.skippit.service.general.TagService;
 import com.skippit.service.language.LanguageService;
 import com.skippit.service.location.LocationService;
 import com.skippit.service.qualification.QualificationService;
-import com.skippit.transform.TransformLanguage;
 import com.skippit.transform.TransformOptions;
 import com.skippit.transform.area.TransformArea;
 import com.skippit.transform.area.TransformAreaGroup;
-import com.skippit.transform.general.TransformTag;
 import com.skippit.transform.location.TransformLocation;
-import com.skippit.transform.product.crew.TransformQualification;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -64,7 +61,7 @@ public class CommonsRest {
     public CommonsDto get(@RequestParam(defaultValue = "en") Locale locale) {
         CommonsDto commons = new CommonsDto();
         commons.setCrewTypes(Arrays.asList(CrewType.SKIPPER, CrewType.DECKHAND, CrewType.HOSTESS));
-        commons.setQualifications(qualificationService.findAllByStatus(Status.ACTIVE).stream().map(TransformQualification::toDtoPublic).toList());
+        commons.setQualifications(qualificationService.findAllByStatus(Status.ACTIVE).stream().map(QualificationResponse::from).toList());
         commons.setCountries(
             locationService
                 .findAllActiveCountries()
@@ -86,9 +83,9 @@ public class CommonsRest {
                 .map(location -> TransformLocation.toDto(location, locale, TransformLocation.PUBLIC_LOCATION_OPTIONS))
                 .toList()
         );
-        commons.setLanguages(languageService.findAllByStatus(Status.ACTIVE).stream().map(TransformLanguage::toDtoPublic).toList());
+        commons.setLanguages(languageService.findAllByStatus(Status.ACTIVE).stream().map(LanguageResponse::from).toList());
         commons.setAreaGroups(areaGroupService.findAllByStatus(Status.ACTIVE).stream().map(TransformAreaGroup::toDtoPublic).toList());
-        commons.setTags(tagService.findAllByStatus(Status.ACTIVE).stream().map(TransformTag::toDto).toList());
+        commons.setTags(tagService.findAllByStatus(Status.ACTIVE).stream().map(TagResponse::from).toList());
 
         return commons;
     }
@@ -103,18 +100,18 @@ public class CommonsRest {
     }
 
     @GetMapping(value = "/licences")
-    public List<QualificationDto> getLicences() {
+    public List<QualificationResponse> getLicences() {
         return qualificationService.findAllByStatus(Status.ACTIVE)
                 .stream()
-                .map(TransformQualification::toDtoPublic)
+                .map(QualificationResponse::from)
                 .toList();
     }
 
     @GetMapping(value = "/languages")
-    public List<LanguageDto> getLanguages() {
+    public List<LanguageResponse> getLanguages() {
         return languageService.findAllByStatus(Status.ACTIVE)
                 .stream()
-                .map(TransformLanguage::toDtoPublic)
+                .map(LanguageResponse::from)
                 .toList();
     }
 
@@ -169,10 +166,10 @@ public class CommonsRest {
     }
 
     @GetMapping(value = "/tags")
-    public List<TagDto> getTags() {
+    public List<TagResponse> getTags() {
         return tagService.findAllByStatus(Status.ACTIVE)
                 .stream()
-                .map(TransformTag::toDto)
+                .map(TagResponse::from)
                 .toList();
     }
 }

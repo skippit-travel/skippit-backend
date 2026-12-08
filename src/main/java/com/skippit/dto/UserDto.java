@@ -21,7 +21,7 @@ public class UserDto extends BaseModelDto {
     private String lastName;
     private String email;
     private ImageDto photo;
-    private List<RoleDto> roles;
+    private List<RoleResponse> roles;
 
     public UserDto(String firstName, String lastName) {
         this.firstName = firstName;

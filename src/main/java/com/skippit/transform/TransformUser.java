@@ -2,7 +2,7 @@ package com.skippit.transform;
 
 import com.skippit.service.file.storage.MediaUrls;
 
-import com.skippit.dto.RoleDto;
+import com.skippit.dto.RoleResponse;
 import com.skippit.dto.SettingsDto;
 import com.skippit.dto.UserDto;
 import com.skippit.dto.file.ImageDto;
@@ -30,7 +30,7 @@ public class TransformUser {
         dto.setId(ent.getId());
         dto.setEmail(ent.getCredentials().getEmail());
         if ( !ListUtils.isEmpty(ent.getRoles()) ) {
-            dto.setRoles(ent.getRoles().stream().map(TransformRole::toDto).collect(Collectors.toList()));
+            dto.setRoles(ent.getRoles().stream().map(RoleResponse::from).collect(Collectors.toList()));
         }
         if ( ent.getUserDetails() != null ) {
             dto.setFirstName(ent.getUserDetails().getFirstName());
@@ -74,8 +74,8 @@ public class TransformUser {
                 .orElse(null)
         , mediaUrls);
 
-        List<RoleDto> roles = (options.has("roles") && !ListUtils.isEmpty(user.getRoles()))
-                ? user.getRoles().stream().map(TransformRole::toDto).toList()
+        List<RoleResponse> roles = (options.has("roles") && !ListUtils.isEmpty(user.getRoles()))
+                ? user.getRoles().stream().map(RoleResponse::from).toList()
                 : null;
 
         return UserDto.builder()

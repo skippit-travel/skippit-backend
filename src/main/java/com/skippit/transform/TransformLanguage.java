@@ -17,15 +17,6 @@ public class TransformLanguage {
         return language;
     }
 
-    public static LanguageDto toDtoPublic(Language entity) {
-        return LanguageDto.builder()
-                .id(entity.getId())
-                .iso(entity.getIso())
-                .code(entity.getCode())
-                .description(entity.getDescription())
-                .build();
-    }
-
     public static Language fromDtoAdmin(LanguageDto dto) {
         Language ent = new Language();
         ent.setId(dto.getId());
@@ -34,15 +25,5 @@ public class TransformLanguage {
         ent.setCode(dto.getCode());
         ent.setDescription(dto.getDescription());
         return ent;
-    }
-
-    public static LanguageDto toDtoAdmin(Language entity) {
-        return LanguageDto.builder()
-                .id(entity.getId())
-                .status(entity.getStatus())
-                .iso(entity.getIso())
-                .code(entity.getCode())
-                .description(entity.getDescription())
-                .build();
     }
 }

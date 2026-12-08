@@ -1,5 +1,6 @@
 package com.skippit.rest.admin;
 
+import com.skippit.dto.general.AdminTagResponse;
 import com.skippit.dto.general.TagDto;
 import com.skippit.model.general.Tag;
 import com.skippit.service.general.TagService;
@@ -24,16 +25,16 @@ public class TagRest {
     }
 
     @GetMapping
-    public List<TagDto> get() {
+    public List<AdminTagResponse> get() {
         return tagService
                 .findAll()
                 .stream()
-                .map(TransformTag::toDtoAdmin)
+                .map(AdminTagResponse::from)
                 .collect(Collectors.toList());
     }
 
     @PutMapping
-    public List<TagDto> put(@RequestBody List<TagDto> dtos) {
+    public List<AdminTagResponse> put(@RequestBody List<TagDto> dtos) {
         logger.info("Admin: Saving Tags");
 
         if ( !ListUtils.isEmpty(dtos) ) {
@@ -46,7 +47,7 @@ public class TagRest {
         return tagService
                 .findAll()
                 .stream()
-                .map(TransformTag::toDtoAdmin)
+                .map(AdminTagResponse::from)
                 .collect(Collectors.toList());
     }
 
