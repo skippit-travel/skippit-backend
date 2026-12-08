@@ -4,7 +4,7 @@ import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
 import com.skippit.model.settings.CompanyDetails;
 import com.skippit.security.model.AuthUser;
-import com.skippit.security.model.jwt.TokenProvider;
+import com.skippit.security.service.AccessTokenProvider;
 import com.skippit.security.service.CustomUserDetailsService;
 import com.skippit.service.file.UploadFacade;
 import com.skippit.service.settings.CompanyDetailsService;
@@ -21,7 +21,6 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.LinkedMultiValueMap;
@@ -64,7 +63,7 @@ class StorageIntegrationTest {
     @Autowired StorageProperties properties;
     @Autowired S3Client client;
     @Autowired TestRestTemplate rest;
-    @Autowired TokenProvider tokens;
+    @Autowired AccessTokenProvider tokens;
     @SpyBean S3ObjectStorage storage;
     @SpyBean MediaProcessor processor;
     @Autowired javax.sql.DataSource dataSource;
@@ -120,7 +119,7 @@ class StorageIntegrationTest {
             body.add("owner", "-301");
             var headers = new HttpHeaders();
             headers.setContentType(MediaType.MULTIPART_FORM_DATA);
-            headers.setBearerAuth(tokens.createToken(new UsernamePasswordAuthenticationToken(authUser(), "", authUser().getAuthorities()), false));
+            headers.setBearerAuth(tokens.createToken(authUser()));
             var response = rest.postForEntity("/api/media", new HttpEntity<>(body, headers), JsonNode.class);
             assertThat(response.getStatusCode()).as(response.toString()).isEqualTo(HttpStatus.CREATED);
             JsonNode dto = response.getBody();
@@ -171,7 +170,7 @@ class StorageIntegrationTest {
         var company = companies.save(CompanyDetails.builder().logo(file).build());
         jdbc.update("update skp_company_details set user_fk = -301 where id = ?", company.getId());
         var headers = new HttpHeaders();
-        headers.setBearerAuth(tokens.createToken(new UsernamePasswordAuthenticationToken(authUser(), "", authUser().getAuthorities()), false));
+        headers.setBearerAuth(tokens.createToken(authUser()));
         var response = rest.exchange("/api/companies/" + company.getId() + "/logo", HttpMethod.DELETE,
                 new HttpEntity<>(headers), String.class);
         assertThat(response.getStatusCode()).as(response.toString()).isEqualTo(HttpStatus.OK);

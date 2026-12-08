@@ -2,7 +2,6 @@ package com.skippit.security.config;
 
 import com.skippit.config.SkippitProperties;
 import com.skippit.model.user.RefreshToken;
-import com.skippit.security.model.jwt.TokenProvider;
 import com.skippit.security.rest.AuthenticationRest;
 import com.skippit.security.service.AuthenticationService;
 import com.skippit.security.utils.AccessTokenUtils;
@@ -44,7 +43,6 @@ class AuthenticationRoutingTest {
     static class Properties {}
 
     @Autowired MockMvc mvc;
-    @MockBean TokenProvider tokenProvider;
     @MockBean RefreshTokenService refreshTokens;
     @MockBean AuthenticationService authenticationService;
     @MockBean ErrorService errorService;

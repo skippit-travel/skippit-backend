@@ -1,8 +1,6 @@
 package com.skippit.security.utils;
 
 import com.skippit.model.user.RefreshToken;
-import io.jsonwebtoken.JwtParser;
-import lombok.Getter;
 import lombok.Setter;
 
 import jakarta.servlet.http.Cookie;
@@ -25,10 +23,6 @@ public class AccessTokenUtils {
 
     @Setter
     private static String sameSite;
-
-    @Setter
-    @Getter
-    private static JwtParser jwtParser;
 
     private AccessTokenUtils() {}
 
