@@ -2,6 +2,7 @@ package com.skippit.rest.listings;
 
 import com.skippit.service.file.storage.MediaUrls;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.dto.filters.PageFilters;
@@ -31,6 +32,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.Serializable;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -39,6 +41,7 @@ import java.util.Set;
 @RestController
 @RequestMapping(value = "${skippit.rest.api-url}/business/listings/skippers")
 public class SkippersListingRest {
+    private static final Set<String> USER_SETTABLE_STATUSES = Set.of(Status.ACTIVE.name(), Status.HIDDEN.name());
     private final MediaUrls mediaUrls;
 
 	private final Logger logger = LoggerFactory.getLogger(SkippersListingRest.class);
@@ -255,7 +258,14 @@ public class SkippersListingRest {
      */
     @PutMapping("/{crewId}/status")
     public ResponseEntity<Void> changeStatus(@CurrentUser AuthUser user, @PathVariable Long crewId, @RequestBody ObjectNode body) {
-        Status status = Status.valueOf(body.get("status").asText());
+        Status status = Optional.ofNullable(body.get("status"))
+                .map(JsonNode::asText)
+                .filter(USER_SETTABLE_STATUSES::contains)
+                .map(Status::valueOf)
+                .orElse(null);
+        if (status == null) {
+            return ResponseEntity.badRequest().build();
+        }
         Crew crew = skippersListingFacade.get(user.getId(), crewId);
         if (!Status.ACTIVE.equals(crew.getStatus()) && !Status.HIDDEN.equals(crew.getStatus())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();

@@ -67,7 +67,7 @@ public class ReviewRest {
 	public ResponseEntity<Object> post(@CurrentUser AuthUser authUser, @RequestBody ReviewDto dto) {
 		if ( dto.getCrew() == null || dto.getCrew().getId() == null ) {
 			logger.info("Crew id not provided");
-			ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorMsgService.getError("error.crew.id.not-provided"));
+			return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorMsgService.getError("error.crew.id.not-provided"));
 		}
 
 		// Create the Review
@@ -75,7 +75,7 @@ public class ReviewRest {
 		Long reviewId = reviewService.createReview(user, dto);
 		if ( reviewId == null ) {
 			logger.info("Could not find crew with id: {}", dto.getCrew().getId());
-			ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorMsgService.getError("error.not-found"));
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorMsgService.getError("error.not-found"));
 		}
 		return ResponseEntity.status(HttpStatus.CREATED).body(reviewId);
 	}

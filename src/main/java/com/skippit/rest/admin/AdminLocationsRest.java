@@ -101,6 +101,9 @@ public class AdminLocationsRest {
      */
     @PutMapping("/{locationId}")
     public ResponseEntity<RestResponse> putLocation(@PathVariable Long locationId, @RequestBody AdminLocationDto adminLocation) {
+        if (!locationId.equals(adminLocation.getId())) {
+            return ResponseEntity.badRequest().build();
+        }
         var validations = validateLocation(adminLocation, true);
         if (validations.hasErrors()) {
             return ResponseEntity.badRequest().body(validations);
@@ -109,16 +112,16 @@ public class AdminLocationsRest {
         // Update the location
         var location = locationService.save(TransformLocation.fromDto(adminLocation));
 
-        // Update the nausys mapping
         var mappingDto = adminLocation.getNausysLocationMapping();
-        var mapping = locationService.getMapping(mappingDto.source(), locationId)
-                .map(m -> {
-                    m.setExternalLocationId(mappingDto.externalLocationId());
-                    return m;
-                })
-                .orElseGet(() -> TransformLocation.newLocationMapping(location, mappingDto.externalLocationId(), mappingDto.source()));
-        mapping = locationService.saveMapping(mapping);
-        location.setNausysMapping(mapping);
+        if (mappingDto != null) {
+            var mapping = locationService.getMapping(mappingDto.source(), locationId)
+                    .map(m -> {
+                        m.setExternalLocationId(mappingDto.externalLocationId());
+                        return m;
+                    })
+                    .orElseGet(() -> TransformLocation.newLocationMapping(location, mappingDto.externalLocationId(), mappingDto.source()));
+            location.setNausysMapping(locationService.saveMapping(mapping));
+        }
 
         return ResponseEntity.ok(TransformLocation.toAdminDto(location));
     }

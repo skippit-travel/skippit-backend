@@ -31,12 +31,12 @@ class IsPhoneValidImpl implements ConstraintValidator<IsPhoneValid, PhoneDto> {
 
         PhoneNumberUtil phoneUtil = PhoneNumberUtil.getInstance();
         String countryCode = phone.getDialCode().replace("+", "");
-        String regionCode = phoneUtil.getRegionCodeForCountryCode(Integer.parseInt(countryCode));
         try {
+            String regionCode = phoneUtil.getRegionCodeForCountryCode(Integer.parseInt(countryCode));
             Phonenumber.PhoneNumber pn = phoneUtil.parse(phone.getRawValue(), regionCode);
             return phoneUtil.isValidNumberForRegion(pn, regionCode);
-        } catch (NumberParseException e) {
-            throw new RuntimeException(e);
+        } catch (NumberParseException | NumberFormatException e) {
+            return false;
         }
     }
 }
