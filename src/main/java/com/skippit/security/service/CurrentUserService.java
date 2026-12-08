@@ -1,6 +1,7 @@
 package com.skippit.security.service;
 
 import com.skippit.security.model.AuthUser;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -15,7 +16,7 @@ public class CurrentUserService {
         return null;
     }
 
-    public AuthUser getAuthUser(AuthUser user) {
-        return customUserDetailsService.loadUserByUsername(user.getUsername());
+    public AuthUser getAuthUser(Jwt jwt) {
+        return customUserDetailsService.loadUserByUsername(jwt.getSubject());
     }
 }

@@ -2,12 +2,12 @@ package com.skippit.security.rest;
 
 import com.skippit.model.user.RefreshToken;
 import com.skippit.model.user.User;
+import com.skippit.security.model.AuthUser;
 import com.skippit.security.model.AuthenticationError;
 import com.skippit.security.model.AuthenticationResponse;
 import com.skippit.security.service.AuthenticationService;
 import com.skippit.security.model.jwt.JwtRequestDto;
 import com.skippit.security.model.jwt.RefreshRequestDto;
-import com.skippit.security.model.jwt.TokenProvider;
 import com.skippit.security.utils.AccessTokenUtils;
 import com.skippit.service.user.RefreshTokenService;
 import org.springframework.http.HttpStatus;
@@ -31,18 +31,15 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/authentication")
 public class AuthenticationRest {
-    private final TokenProvider tokenProvider;
     private final RefreshTokenService refreshTokenService;
     private final AuthenticationService authenticationService;
     private final AuthenticationManagerBuilder authenticationManagerBuilder;
 
     public AuthenticationRest(
-            TokenProvider tokenProvider,
             RefreshTokenService refreshTokenService,
             AuthenticationService authenticationService,
             AuthenticationManagerBuilder authenticationManagerBuilder
     ) {
-        this.tokenProvider = tokenProvider;
         this.refreshTokenService = refreshTokenService;
         this.authenticationService = authenticationService;
         this.authenticationManagerBuilder = authenticationManagerBuilder;
@@ -87,8 +84,13 @@ public class AuthenticationRest {
 
         List<String> scopes = Arrays.asList(refreshRequestDto.getScope().split(" "));
         User user = refreshToken.get().getUser();
-        Authentication authentication = tokenProvider.getAuthentication(user.getId(), user.getCredentials().getUsername(), user.getAuthorities());
-        ResponseEntity<AuthenticationResponse> responseEntity = authenticationService.generateJWTResponse(response, authentication, scopes);
+        AuthUser authUser = AuthUser.builder()
+                .id(user.getId())
+                .username(user.getCredentials().getUsername())
+                .password("")
+                .authorities(user.getAuthorities())
+                .build();
+        ResponseEntity<AuthenticationResponse> responseEntity = authenticationService.generateJWTResponse(response, authUser, scopes);
 
         refreshTokenService.deleteByToken(refreshToken.get().getToken());
         return responseEntity;

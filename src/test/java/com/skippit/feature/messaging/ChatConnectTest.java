@@ -1,8 +1,7 @@
 package com.skippit.feature.messaging;
 
 import com.skippit.config.SkippitProperties;
-import com.skippit.security.model.AuthUser;
-import com.skippit.security.model.jwt.TokenProvider;
+import com.skippit.security.config.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
@@ -14,7 +13,10 @@ import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageBuilder;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 import java.util.List;
 import java.util.Optional;
@@ -24,31 +26,36 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 class ChatConnectTest {
-    private final TokenProvider tokens = mock(TokenProvider.class);
+    private final JwtDecoder jwts = mock(JwtDecoder.class);
     private final MessagingService messaging = mock(MessagingService.class);
-    private final ChannelInterceptor interceptor = new WebSocketConfig(tokens, messaging, new SkippitProperties()).authInterceptor();
-    private final UsernamePasswordAuthenticationToken user = new UsernamePasswordAuthenticationToken(
-            AuthUser.builder().id(7L).username("user").authorities(List.of()).build(), "");
+    private final SecurityConfig security = new SecurityConfig(new SkippitProperties());
+    private final ChannelInterceptor interceptor = new WebSocketConfig(jwts, security.jwtAuthenticationConverter(), messaging, new SkippitProperties()).authInterceptor();
+    private final Jwt jwt = Jwt.withTokenValue("valid").header("alg", "HS512")
+            .claim("jti", "7").claim("sub", "user").claim("authorities", "USER_AUTHORITY").build();
+    private final JwtAuthenticationToken user = new JwtAuthenticationToken(jwt);
 
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = {"", "Bearer", "Basic abc", "bearer valid", "Bearer invalid"})
     void rejectsConnectWithoutAValidBearerToken(String authorization) {
-        when(tokens.validateToken("invalid")).thenReturn(false);
+        when(jwts.decode("invalid")).thenThrow(new BadJwtException("invalid"));
         for (StompCommand command : List.of(StompCommand.CONNECT, StompCommand.STOMP)) {
             assertThatThrownBy(() -> send(frame(command, authorization, null, null)))
                     .isInstanceOf(MessageDeliveryException.class);
         }
-        verify(tokens, never()).getAuthentication(anyString());
+        verify(jwts, never()).decode(argThat(token -> !token.equals("invalid")));
     }
 
     @Test
     void connectAndStompFramesAuthenticateTheSession() {
-        when(tokens.validateToken("valid")).thenReturn(true);
-        when(tokens.getAuthentication("valid")).thenReturn(user);
+        when(jwts.decode("valid")).thenReturn(jwt);
         for (StompCommand command : List.of(StompCommand.CONNECT, StompCommand.STOMP)) {
             Message<?> result = send(frame(command, "Bearer valid", null, null));
-            assertThat(StompHeaderAccessor.wrap(result).getUser()).isEqualTo(user);
+            assertThat(StompHeaderAccessor.wrap(result).getUser())
+                    .isInstanceOfSatisfying(JwtAuthenticationToken.class, authentication -> {
+                        assertThat(authentication.getToken()).isEqualTo(jwt);
+                        assertThat(authentication.getAuthorities()).extracting("authority").containsExactly("USER_AUTHORITY");
+                    });
         }
     }
 
@@ -82,7 +89,7 @@ class ChatConnectTest {
         return interceptor.preSend(message, mock(MessageChannel.class));
     }
 
-    private static Message<byte[]> frame(StompCommand command, String authorization, UsernamePasswordAuthenticationToken session, String destination) {
+    private static Message<byte[]> frame(StompCommand command, String authorization, JwtAuthenticationToken session, String destination) {
         var accessor = StompHeaderAccessor.create(command);
         if (authorization != null) accessor.addNativeHeader("Authorization", authorization);
         if (session != null) accessor.setUser(session);

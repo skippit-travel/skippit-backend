@@ -1,12 +1,11 @@
 package com.skippit.feature.messaging;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.skippit.security.model.AuthUser;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.SendTo;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.StringUtils;
 
@@ -26,9 +25,8 @@ public class MessageController {
             return null;
         }
 
-        UsernamePasswordAuthenticationToken authenticationToken = (UsernamePasswordAuthenticationToken) headerAccessor.getHeader("simpUser");
-        AuthUser authUser = (AuthUser) authenticationToken.getPrincipal();
-        return messagingFacade.saveMessage(authUser.getId(), conversationId, messageStr)
+        JwtAuthenticationToken authentication = (JwtAuthenticationToken) headerAccessor.getUser();
+        return messagingFacade.saveMessage(Long.valueOf(authentication.getToken().getId()), conversationId, messageStr)
                 .withUuid(message.get("uuid").asText());
     }
 }

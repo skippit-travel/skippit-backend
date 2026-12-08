@@ -1,7 +1,6 @@
 package com.skippit.security.utils;
 
 import com.skippit.config.SkippitProperties;
-import com.skippit.security.model.jwt.JwtParserFactory;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
@@ -20,6 +19,5 @@ public class AccessTokenUtilsInitializer {
         AccessTokenUtils.setSecure(cookie.getSecure());
         AccessTokenUtils.setHttpOnly(cookie.getHttpOnly());
         AccessTokenUtils.setSameSite(cookie.getSameSite());
-        AccessTokenUtils.setJwtParser(JwtParserFactory.get());
     }
 }

@@ -1,8 +1,6 @@
 package com.skippit.feature.messaging;
 
 import com.skippit.config.SkippitProperties;
-import com.skippit.security.model.AuthUser;
-import com.skippit.security.model.jwt.TokenProvider;
 import lombok.NonNull;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,7 +14,12 @@ import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
@@ -29,13 +32,15 @@ import java.util.regex.Pattern;
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private static final String BEARER_PREFIX = "Bearer ";
     private static final Pattern CONVERSATION_TOPIC = Pattern.compile("/topic/conversations/(\\d+)/messages(/updates)?");
-    private final TokenProvider tokenProvider;
+    private final JwtDecoder jwtDecoder;
+    private final JwtAuthenticationConverter jwtAuthenticationConverter;
     private final MessagingService messagingService;
     private final String[] allowedOrigins;
 
-    public WebSocketConfig(TokenProvider tokenProvider, @Lazy MessagingService messagingService,
-                           SkippitProperties skippitProperties) {
-        this.tokenProvider = tokenProvider;
+    public WebSocketConfig(JwtDecoder jwtDecoder, JwtAuthenticationConverter jwtAuthenticationConverter,
+                           @Lazy MessagingService messagingService, SkippitProperties skippitProperties) {
+        this.jwtDecoder = jwtDecoder;
+        this.jwtAuthenticationConverter = jwtAuthenticationConverter;
         this.messagingService = messagingService;
         this.allowedOrigins = skippitProperties.getMessaging().getWebsocket().getAllowedOrigins();
     }
@@ -82,20 +87,21 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 return message;
             }
 
-            private Authentication authenticate(Message<?> message, String authorizationHeader) {
+            private AbstractAuthenticationToken authenticate(Message<?> message, String authorizationHeader) {
                 if (authorizationHeader == null || !authorizationHeader.startsWith(BEARER_PREFIX)) {
                     throw new MessageDeliveryException(message, "Missing chat bearer token");
                 }
-                String token = authorizationHeader.substring(BEARER_PREFIX.length());
-                if (!tokenProvider.validateToken(token)) {
-                    throw new MessageDeliveryException(message, "Invalid chat bearer token");
+                try {
+                    Jwt jwt = jwtDecoder.decode(authorizationHeader.substring(BEARER_PREFIX.length()));
+                    return jwtAuthenticationConverter.convert(jwt);
+                } catch (JwtException e) {
+                    throw new MessageDeliveryException(message, "Invalid chat bearer token", e);
                 }
-                return tokenProvider.getAuthentication(token);
             }
 
             private Long userId(Message<?> message, StompHeaderAccessor accessor) {
-                if (accessor.getUser() instanceof Authentication authentication && authentication.getPrincipal() instanceof AuthUser user) {
-                    return user.getId();
+                if (accessor.getUser() instanceof JwtAuthenticationToken authentication) {
+                    return Long.valueOf(authentication.getToken().getId());
                 }
                 throw new MessageDeliveryException(message, "Chat session is not authenticated");
             }

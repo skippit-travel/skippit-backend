@@ -1,9 +1,9 @@
 package com.skippit.security.config;
 
 import com.skippit.config.SkippitProperties;
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.skippit.model.role.PermissionEnum;
-import com.skippit.security.model.jwt.JWTConfigurer;
-import com.skippit.security.model.jwt.TokenProvider;
+import com.skippit.security.utils.AuthenticationConstants;
 import jakarta.servlet.DispatcherType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,16 +16,31 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationProvider;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.authentication.Http403ForbiddenEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.util.CollectionUtils;
+import org.springframework.util.ObjectUtils;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
+import java.util.Base64;
 import java.util.List;
 
 @Configuration
@@ -33,20 +48,36 @@ import java.util.List;
 @EnableMethodSecurity
 public class SecurityConfig {
     private final Logger logger = LoggerFactory.getLogger(SecurityConfig.class);
-    private final TokenProvider tokenProvider;
     private final SkippitProperties skippitProperties;
 
-    public SecurityConfig(
-            TokenProvider tokenProvider,
-            SkippitProperties skippitProperties
-    ) {
-        this.tokenProvider = tokenProvider;
+    public SecurityConfig(SkippitProperties skippitProperties) {
         this.skippitProperties = skippitProperties;
     }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
         return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+    }
+
+    @Bean
+    public JwtDecoder jwtDecoder() {
+        return NimbusJwtDecoder.withSecretKey(jwtSigningKey()).macAlgorithm(MacAlgorithm.HS512).build();
+    }
+
+    @Bean
+    public JwtEncoder jwtEncoder() {
+        return new NimbusJwtEncoder(new ImmutableSecret<>(jwtSigningKey()));
+    }
+
+    @Bean
+    public JwtAuthenticationConverter jwtAuthenticationConverter() {
+        JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
+        authorities.setAuthoritiesClaimName(AuthenticationConstants.AUTHORITIES_KEY);
+        authorities.setAuthoritiesClaimDelimiter(",");
+        authorities.setAuthorityPrefix("");
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(authorities);
+        return converter;
     }
 
     @Bean
@@ -66,6 +97,8 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        JwtAuthenticationProvider jwtAuthenticationProvider = new JwtAuthenticationProvider(jwtDecoder());
+        jwtAuthenticationProvider.setJwtAuthenticationConverter(jwtAuthenticationConverter());
         http
             .csrf().disable()
             .addFilterBefore(corsFilter(), UsernamePasswordAuthenticationFilter.class)
@@ -115,7 +148,18 @@ public class SecurityConfig {
 
                 .anyRequest().authenticated()
             )
-            .apply(securityConfigurerAdapter());
+            .oauth2ResourceServer(resourceServer -> resourceServer
+                .authenticationManagerResolver(request -> bearerToken -> {
+                    try {
+                        return jwtAuthenticationProvider.authenticate(bearerToken);
+                    } catch (AuthenticationException e) {
+                        // An invalid token leaves the request anonymous: public routes still answer and protected ones return 403
+                        return null;
+                    }
+                })
+                .authenticationEntryPoint(new Http403ForbiddenEntryPoint())
+                .accessDeniedHandler(new AccessDeniedHandlerImpl())
+            );
         return http.build();
     }
 
@@ -124,7 +168,11 @@ public class SecurityConfig {
         return new AuthenticationRequestGuard(origins == null ? List.of() : origins);
     }
 
-    private JWTConfigurer securityConfigurerAdapter() {
-        return new JWTConfigurer(tokenProvider);
+    private SecretKey jwtSigningKey() {
+        String base64Secret = skippitProperties.getSecurity().getAuthentication().getJwt().getBase64Secret();
+        if (ObjectUtils.isEmpty(base64Secret)) {
+            throw new IllegalStateException("No base 64 secret has been set. Check property base64-secret");
+        }
+        return new SecretKeySpec(Base64.getMimeDecoder().decode(base64Secret), "HmacSHA512");
     }
 }

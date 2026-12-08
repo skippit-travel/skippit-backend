@@ -7,7 +7,6 @@ import com.skippit.model.user.User;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.model.AuthenticationResponse;
 import com.skippit.security.model.jwt.JWTToken;
-import com.skippit.security.model.jwt.TokenProvider;
 import com.skippit.security.utils.AccessTokenUtils;
 import com.skippit.security.utils.AuthenticationConstants;
 import com.skippit.service.register.RegisterService;
@@ -15,7 +14,6 @@ import com.skippit.service.user.RefreshTokenService;
 import com.skippit.service.user.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -31,20 +29,20 @@ import java.util.List;
 @Transactional(propagation= Propagation.REQUIRED)
 public class AuthenticationService {
     private final UserService userService;
-    private final TokenProvider tokenProvider;
+    private final AccessTokenProvider accessTokenProvider;
     private final IdTokenProvider idTokenProvider;
     private final RegisterService registerService;
     private final RefreshTokenService refreshTokenService;
 
     public AuthenticationService(
             UserService userService,
-            TokenProvider tokenProvider,
+            AccessTokenProvider accessTokenProvider,
             IdTokenProvider idTokenProvider,
             RegisterService registerService,
             RefreshTokenService refreshTokenService
     ) {
         this.userService = userService;
-        this.tokenProvider = tokenProvider;
+        this.accessTokenProvider = accessTokenProvider;
         this.idTokenProvider = idTokenProvider;
         this.registerService = registerService;
         this.refreshTokenService = refreshTokenService;
@@ -59,9 +57,7 @@ public class AuthenticationService {
                 .password("")
                 .authorities(user.getAuthorities())
                 .build();
-
-        Authentication authentication = new UsernamePasswordAuthenticationToken(principal, "", user.getAuthorities());
-        return generateJWTResponse(response, authentication, Arrays.asList("token", "idtoken"));
+        return generateJWTResponse(response, principal, Arrays.asList("token", "idtoken"));
     }
 
     public ResponseEntity<AuthenticationResponse> socialLogin(
@@ -85,17 +81,26 @@ public class AuthenticationService {
             })
             .orElseGet(() -> registerService.createSocialUser(socialId, email, firstName, lastName, roles, provider));
 
-        Authentication authentication = tokenProvider.getAuthentication(user.getId(), email, user.getAuthorities());
-        return generateJWTResponse(response, authentication, Arrays.asList("token", "idtoken"));
+        AuthUser principal = AuthUser.builder()
+                .id(user.getId())
+                .username(email)
+                .password("")
+                .authorities(user.getAuthorities())
+                .build();
+        return generateJWTResponse(response, principal, Arrays.asList("token", "idtoken"));
     }
 
     public ResponseEntity<AuthenticationResponse> generateJWTResponse(HttpServletResponse response, Authentication authentication, List<String> scopes) {
-        String jwt = tokenProvider.createToken(authentication, false);
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(((AuthUser) authentication.getPrincipal()).getId());
+        return generateJWTResponse(response, (AuthUser) authentication.getPrincipal(), scopes);
+    }
+
+    public ResponseEntity<AuthenticationResponse> generateJWTResponse(HttpServletResponse response, AuthUser authUser, List<String> scopes) {
+        String jwt = accessTokenProvider.createToken(authUser);
+        RefreshToken refreshToken = refreshTokenService.createRefreshToken(authUser.getId());
         AccessTokenUtils.createRefreshTokenCookie(refreshToken, response);
 
         IdToken idToken = scopes.contains("idtoken")
-                ? idTokenProvider.createToken(((AuthUser) authentication.getPrincipal()).getId())
+                ? idTokenProvider.createToken(authUser.getId())
                 : null;
 
         JWTToken jwtToken = JWTToken.builder()
@@ -106,10 +111,5 @@ public class AuthenticationService {
                 .build();
 
         return ResponseEntity.ok(jwtToken);
-    }
-
-    public ResponseEntity<AuthenticationResponse> generateJWTResponse(HttpServletResponse response, AuthUser authUser, List<String> scopes) {
-        Authentication authentication = tokenProvider.getAuthentication(authUser.getId(), authUser.getUsername(), authUser.getAuthorities());
-        return generateJWTResponse(response, authentication, scopes);
     }
 }
