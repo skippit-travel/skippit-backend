@@ -77,6 +77,10 @@ management:
     # An email provider outage must not mark the backend unhealthy and get it restarted.
     mail:
       enabled: false
+  endpoint:
+    health:
+      probes:
+        enabled: false
 
 logging:
   level:
