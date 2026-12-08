@@ -177,8 +177,8 @@ unless you ask for them.
 
 ## Phase 3: backend structural changes (small API risk)
 
-1. **One way to report errors.** Services throw `NotFound`, `Forbidden` and `Conflict`
-   exceptions. The existing `@ControllerAdvice` maps them to HTTP status codes.
+1. **One way to report errors.** Services throw Spring's `ResponseStatusException`
+   (404, 403, 409, 400); Spring Boot turns it into the standard error JSON.
    Controllers bind the request, call one service method and map the result to a DTO.
    Business logic and email sending leave `BookingsRest`, `BusinessAvailabilityRest`
    and `AdminLocationsRest`. I'll check error body shapes against the web app.

@@ -32,6 +32,8 @@ The `dev` profile has dummy secrets and sends mail to Mailpit (`http://localhost
 - Admin-only routes live under `/api/admin/**`; `SecurityConfig` enforces the role. Do not add
   inline role checks in controllers.
 - Owner-only resources: look them up by id and owner, and return 404 when they do not match.
+- Controllers return the body type directly. Errors are Spring's `ResponseStatusException`, thrown
+  from the service that finds the problem; do not build error `ResponseEntity`s or return null.
 - Schema changes are new Flyway migrations (`V<n>__description.sql`); never edit an applied one.
 - Constructor injection; no `@Autowired` on single constructors.
 - Inject Spring's `ObjectMapper` to parse JSON; build trees with `JsonNodeFactory.instance`.
