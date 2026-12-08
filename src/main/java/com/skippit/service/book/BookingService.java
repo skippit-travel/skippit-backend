@@ -109,7 +109,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     @Transactional(readOnly = true)
     public Page<BookingResponse> findForUser(Long userId, PageFilters pageFilters, String quickFilter, @Nullable String[] sort) {
         LocalDate now = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
-        Specification<Booking> specs = Specification.where(BookingsSpecs.forProductUser(userId));
+        Specification<Booking> specs = BookingsSpecs.forProductUser(userId);
         if ("pending".equals(quickFilter)) {
             specs = specs.and(BookingsSpecs.pendingApproval(now));
         }

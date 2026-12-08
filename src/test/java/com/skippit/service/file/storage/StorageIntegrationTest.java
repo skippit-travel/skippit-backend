@@ -14,13 +14,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.LinkedMultiValueMap;
@@ -64,10 +64,10 @@ class StorageIntegrationTest {
     @Autowired S3Client client;
     @Autowired TestRestTemplate rest;
     @Autowired AccessTokenProvider tokens;
-    @SpyBean S3ObjectStorage storage;
-    @SpyBean MediaProcessor processor;
+    @MockitoSpyBean S3ObjectStorage storage;
+    @MockitoSpyBean MediaProcessor processor;
     @Autowired javax.sql.DataSource dataSource;
-    @MockBean CustomUserDetailsService users;
+    @MockitoBean CustomUserDetailsService users;
 
     @BeforeEach
     void setup() {

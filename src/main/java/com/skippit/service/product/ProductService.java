@@ -30,7 +30,7 @@ public class ProductService extends AbstractService<Product, ProductRepository> 
     }
 
     public boolean isSelf(Long productId, Long userId) {
-        Specification<Product> specs = Specification.where(BaseModelSpecs.<Product>isActive())
+        Specification<Product> specs = BaseModelSpecs.<Product>isActive()
                 .and(SearchProductSpecs.id(productId))
                 .and(SearchProductSpecs.user(userId));
         return repo.exists(specs);
@@ -43,7 +43,7 @@ public class ProductService extends AbstractService<Product, ProductRepository> 
     }
 
     private Specification<Product> getAvailableProductSpecifications(Long productId, List<LocalDate> days) {
-        return Specification.<Product>where(BaseModelSpecs.isActive())
+        return BaseModelSpecs.<Product>isActive()
             .and(BaseModelSpecs.withId(productId))
             .and(SearchProductSpecs.validateMinMaxDays(days.size()))
             .and(SearchProductSpecs.isAvailableForDates(days, null, null))

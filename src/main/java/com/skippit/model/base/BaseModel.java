@@ -23,6 +23,8 @@ import java.util.Arrays;
 @NoArgsConstructor
 @AllArgsConstructor
 @MappedSuperclass
+// Without explicit field access the Hibernate enhancer skips this class, because getId() has no matching field
+@Access(AccessType.FIELD)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 @EntityListeners(AuditingEntityListener.class)
 public abstract class BaseModel implements Serializable {

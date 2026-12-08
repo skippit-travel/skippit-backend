@@ -10,6 +10,8 @@ import java.util.List;
 
 @Data
 @Embeddable
+// Without explicit field access the Hibernate enhancer skips this class, because getUsername() has no matching field
+@Access(AccessType.FIELD)
 public class Credentials implements Serializable {
     @Column(name = "email")
     private String email;
