@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.ZonedDateTime;
 
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/conversations")
+@RequestMapping(value = "/api/conversations")
 public class ConversationsRest {
     private final MediaUrls mediaUrls;
 

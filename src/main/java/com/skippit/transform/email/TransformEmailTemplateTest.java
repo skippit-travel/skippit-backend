@@ -11,6 +11,8 @@ import com.skippit.model.email.EmailTemplateTest;
  */
 public class TransformEmailTemplateTest {
 
+	private static final ObjectMapper MAPPER = new ObjectMapper();
+
 	/**
 	 * Private constructor to hide the public implicit one
 	 */
@@ -24,11 +26,9 @@ public class TransformEmailTemplateTest {
 	public static EmailTemplateTestDto toDto(EmailTemplateTest entity) {
 		if ( entity == null ) return null;
 		try {
-			ObjectMapper mapper = new ObjectMapper();
-
 			EmailTemplateTestDto dto = new EmailTemplateTestDto();
 			dto.setEmail(entity.getEmail());
-			dto.setParams(mapper.readValue(entity.getParams(), ArrayNode.class));
+			dto.setParams(MAPPER.readValue(entity.getParams(), ArrayNode.class));
 
 			return dto;
 		}
@@ -46,12 +46,10 @@ public class TransformEmailTemplateTest {
 	public static EmailTemplateTest fromDto(EmailTemplateTestDto dto) {
 		if ( dto == null ) return null;
 		try {
-			ObjectMapper mapper = new ObjectMapper();
-
 			EmailTemplateTest test = new EmailTemplateTest();
 			test.setEmail(dto.getEmail());
 			test.setLocale(dto.getLocale());
-			test.setParams(mapper.writeValueAsString(dto.getParams()));
+			test.setParams(MAPPER.writeValueAsString(dto.getParams()));
 
 			return test;
 		}

@@ -20,7 +20,7 @@ import java.util.List;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/settings/payouts")
+@RequestMapping(value = "/api/settings/payouts")
 public class PayoutOptionRest {
 
 	public final PayoutOptionService payoutOptionService;

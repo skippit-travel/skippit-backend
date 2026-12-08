@@ -24,7 +24,7 @@ import java.util.Collections;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/product/crew")
+@RequestMapping(value = "/api/product/crew")
 public class CrewRest {
     private final MediaUrls mediaUrls;
 

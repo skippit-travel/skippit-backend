@@ -17,7 +17,7 @@ import java.io.Serializable;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/business/listings/skippers/{id}")
+@RequestMapping(value = "/api/business/listings/skippers/{id}")
 public class SkippersListingEditRest {
 	private final Logger logger = LoggerFactory.getLogger(SkippersListingEditRest.class);
 

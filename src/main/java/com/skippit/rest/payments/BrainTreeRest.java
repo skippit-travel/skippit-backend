@@ -18,7 +18,7 @@ import java.math.BigDecimal;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/payments/braintree")
+@RequestMapping(value = "/api/payments/braintree")
 public class BrainTreeRest {
 
     @Value("${braintree.merchant-id}")

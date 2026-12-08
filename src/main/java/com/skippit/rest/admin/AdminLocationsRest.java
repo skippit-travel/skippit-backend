@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Locale;
 
 @RestController
-@RequestMapping(value = "${skippit.rest.admin-url}/locations")
+@RequestMapping(value = "/api/admin/locations")
 public class AdminLocationsRest {
 
     private final LocationService locationService;
@@ -36,15 +36,13 @@ public class AdminLocationsRest {
      * Retrieves a paginated list of locations.
      *
      * @param pageFilters PageFilters
-     * @param localeString String
      * @return ResponseEntity<Page<LocationDto>>
      */
     @GetMapping
     public ResponseEntity<Page<AdminLocationDto>> getLocations(
             PageFilters pageFilters,
-            @RequestParam(name = "locale", required = false) String localeString
+            @RequestParam(defaultValue = "en") Locale locale
     ) {
-        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
         Pageable pageable = Pageable.unpaged();
 //        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
 //        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));

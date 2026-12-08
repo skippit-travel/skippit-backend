@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping(value = "${skippit.rest.admin-url}/nausys")
+@RequestMapping(value = "/api/admin/nausys")
 public class AdminNausysRest {
 
     private final NssLocationService nssLocationService;

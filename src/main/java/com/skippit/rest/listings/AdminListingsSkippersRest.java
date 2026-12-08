@@ -24,7 +24,7 @@ import java.util.List;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/admin/listings/skippers")
+@RequestMapping(value = "/api/admin/listings/skippers")
 public class AdminListingsSkippersRest {
     private final MediaUrls mediaUrls;
 

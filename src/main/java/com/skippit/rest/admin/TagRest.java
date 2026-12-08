@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.admin-url}/tags")
+@RequestMapping(value = "/api/admin/tags")
 public class TagRest {
 	private final Logger logger = LoggerFactory.getLogger(TagRest.class);
 

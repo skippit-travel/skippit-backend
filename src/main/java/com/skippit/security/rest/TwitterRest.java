@@ -31,13 +31,14 @@ import java.util.concurrent.ExecutionException;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.authentication-url}/twitter")
+@RequestMapping(value = "/authentication/twitter")
 public class TwitterRest {
 
     private final UserService userService;
     private final AuthenticationService authenticationService;
     private final OAuth10aService twitterLinkService;
     private final OAuth10aService twitterLoginService;
+    private final ObjectMapper objectMapper;
 
     /**
      * Constructor
@@ -54,12 +55,14 @@ public class TwitterRest {
             @Qualifier(value = "TwitterLinkService")
             OAuth10aService twitterLinkService,
             @Qualifier(value = "TwitterLoginService")
-            OAuth10aService twitterLoginService
+            OAuth10aService twitterLoginService,
+            ObjectMapper objectMapper
     ) {
         this.userService = userService;
         this.authenticationService = authenticationService;
         this.twitterLinkService = twitterLinkService;
         this.twitterLoginService = twitterLoginService;
+        this.objectMapper = objectMapper;
     }
 
     /**
@@ -192,8 +195,6 @@ public class TwitterRest {
         twitterService.signRequest(accessToken, request);
         Response twitterUser = twitterService.execute(request);
 
-        // Convert twitter response to Json format
-        ObjectMapper mapper = new ObjectMapper();
-        return mapper.readValue(twitterUser.getBody(), JsonNode.class);
+        return objectMapper.readTree(twitterUser.getBody());
     }
 }

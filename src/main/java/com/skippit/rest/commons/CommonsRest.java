@@ -27,7 +27,6 @@ import com.skippit.transform.location.TransformLocation;
 import com.skippit.transform.product.crew.TransformQualification;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -44,7 +43,7 @@ import java.util.Objects;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/commons")
+@RequestMapping(value = "/api/commons")
 public class CommonsRest {
 
 	private final TagService tagService;
@@ -90,9 +89,7 @@ public class CommonsRest {
 	 * @return All commons vocabularies
 	 */
 	@GetMapping
-	public ResponseEntity<CommonsDto> get(@RequestParam(name = "locale", required = false) String localeString) {
-        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
-
+	public ResponseEntity<CommonsDto> get(@RequestParam(defaultValue = "en") Locale locale) {
 		CommonsDto commons = new CommonsDto();
 		commons.setCrewTypes(Arrays.asList(CrewType.SKIPPER, CrewType.DECKHAND, CrewType.HOSTESS));
 		commons.setQualifications(qualificationService.findAllByStatus(Status.ACTIVE).stream().map(TransformQualification::toDtoPublic).toList());
@@ -168,8 +165,7 @@ public class CommonsRest {
      * @return All countries
      */
     @GetMapping(value = "/countries")
-    public ResponseEntity<List<CountryDto>> getCountries(@RequestParam(name = "locale", required = false) String localeString) {
-        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
+    public ResponseEntity<List<CountryDto>> getCountries(@RequestParam(defaultValue = "en") Locale locale) {
         List<CountryDto> countries = countryService.findAllByStatus(Status.ACTIVE)
                 .stream()
                 .map(country -> TransformLocation.toDto(country, locale, TransformLocation.PUBLIC_COUNTRY_OPTIONS))
@@ -183,8 +179,7 @@ public class CommonsRest {
      * @return ResponseEntity<List<RegionDto>>
      */
     @GetMapping(value = "/regions")
-    public ResponseEntity<List<RegionDto>> getRegions(@RequestParam(name = "locale", required = false) String localeString) {
-        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
+    public ResponseEntity<List<RegionDto>> getRegions(@RequestParam(defaultValue = "en") Locale locale) {
         List<RegionDto> regions = locationService.findAllActiveRegions()
                 .stream()
                 .map(region -> TransformLocation.toDto(region, locale, TransformLocation.PUBLIC_REGION_OPTIONS))
@@ -195,13 +190,11 @@ public class CommonsRest {
     /**
      * Retrieves a list of active location details based on the provided locale.
      *
-     * @param localeString optional query parameter for specifying the locale as a string.
      *                     If not provided, the default locale will be set to English.
      * @return List<LocationDto>
      */
     @GetMapping("/locations")
-    public ResponseEntity<List<LocationDto>> getLocations(@RequestParam(name = "locale", required = false) String localeString) {
-        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
+    public ResponseEntity<List<LocationDto>> getLocations(@RequestParam(defaultValue = "en") Locale locale) {
         List<LocationDto> locations = locationService.findAllActiveLocations()
                 .stream()
                 .map(location -> TransformLocation.toDto(location, locale, TransformOptions.of("id", "code", "name")))

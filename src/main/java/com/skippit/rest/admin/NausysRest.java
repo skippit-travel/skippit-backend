@@ -14,7 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping(value = "${skippit.rest.admin-url}/nausys")
+@RequestMapping(value = "/api/admin/nausys")
 public class NausysRest {
     private final Logger logger = LoggerFactory.getLogger(NausysRest.class);
 

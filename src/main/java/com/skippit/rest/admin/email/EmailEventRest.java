@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.admin-url}/email/events")
+@RequestMapping(value = "/api/admin/email/events")
 public class EmailEventRest {
 
 	private final EmailTemplateService emailTemplateService;

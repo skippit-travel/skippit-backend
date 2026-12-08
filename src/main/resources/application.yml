@@ -122,11 +122,6 @@ skippit:
         link-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/link/google
   email:
     noreply: Skippit <noreply@skippit.gr>
-  rest:
-    oauth-url: /oauth
-    api-url: /api
-    admin-url: /api/admin
-    authentication-url: /authentication
   nausys:
     scheduler:
       enabled: false

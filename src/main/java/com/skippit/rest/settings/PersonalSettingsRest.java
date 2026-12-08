@@ -32,7 +32,7 @@ import java.util.Arrays;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/settings/personal")
+@RequestMapping(value = "/api/settings/personal")
 public class PersonalSettingsRest {
 
     private final UserFacade userFacade;

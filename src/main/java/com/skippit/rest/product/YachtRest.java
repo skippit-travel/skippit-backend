@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/product/yachts")
+@RequestMapping(value = "/api/product/yachts")
 public class YachtRest {
     private final MediaUrls mediaUrls;
 

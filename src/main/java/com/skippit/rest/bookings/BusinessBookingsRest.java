@@ -23,7 +23,7 @@ import java.util.Optional;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/business/bookings")
+@RequestMapping(value = "/api/business/bookings")
 public class BusinessBookingsRest {
     private final MediaUrls mediaUrls;
 

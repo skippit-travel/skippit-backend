@@ -23,7 +23,7 @@ import java.util.stream.StreamSupport;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/users")
+@RequestMapping(value = "/api/users")
 public class UserRest {
 
     private final UserService userService;

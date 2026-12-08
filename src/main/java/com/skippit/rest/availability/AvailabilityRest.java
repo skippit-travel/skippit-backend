@@ -1,6 +1,6 @@
 package com.skippit.rest.availability;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.model.book.Offer;
@@ -23,12 +23,11 @@ import java.util.List;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/availability")
+@RequestMapping(value = "/api/availability")
 public class AvailabilityRest {
 
     private final BookFacade bookFacade;
     private final GenericAvailabilityService genericAvailabilityService;
-    private final ObjectMapper mapper = new ObjectMapper();
 
     /**
      * Constructor
@@ -78,7 +77,7 @@ public class AvailabilityRest {
     ) {
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
         Offer offer = bookFacade.createOffer(ProductType.SKIPPER, id, dates);
-        ObjectNode response = mapper.createObjectNode()
+        ObjectNode response = JsonNodeFactory.instance.objectNode()
                 .putPOJO("offer", TransformOffer.toDto(offer));
         return ResponseEntity.ok(response);
     }

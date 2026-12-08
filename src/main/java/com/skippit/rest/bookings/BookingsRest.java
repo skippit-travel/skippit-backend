@@ -1,8 +1,8 @@
 package com.skippit.rest.bookings;
 
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.skippit.service.file.storage.MediaUrls;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.dto.booking.BookingDto;
 import com.skippit.dto.booking.CreateBookingDto;
@@ -54,7 +54,7 @@ import java.util.function.Consumer;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/bookings")
+@RequestMapping(value = "/api/bookings")
 public class BookingsRest {
     private final MediaUrls mediaUrls;
 
@@ -68,7 +68,6 @@ public class BookingsRest {
     private final LocationService locationService;
     private final CancellationFacade cancellationFacade;
     private final SkippitSettingsService skippitSettingsService;
-    private final ObjectMapper mapper = new ObjectMapper();
 
     /**
      * Constructor
@@ -123,10 +122,9 @@ public class BookingsRest {
             @RequestParam(required = false) Integer guests,
 //            @RequestParam(required = false) Long departure,
             @RequestParam(required = false) String departure,
-            @RequestParam(name = "locale", required = false) String localeString
+            @RequestParam(defaultValue = "en") Locale locale
     ) {
 
-        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
         Product product = productService.getAvailableProductForDates(productId, dates);
         if ( product == null ) {
@@ -143,7 +141,7 @@ public class BookingsRest {
                     .orElse(null);
         }
 
-        ObjectNode response = mapper.createObjectNode()
+        ObjectNode response = JsonNodeFactory.instance.objectNode()
                 .putPOJO("product", productDto)
                 .putPOJO("offer", TransformOffer.toDto(offer))
                 .putPOJO("cancellation", TransformCancellation.toDto(cancellation))
@@ -227,7 +225,7 @@ public class BookingsRest {
         }
 
         // Prepare and send response
-        ObjectNode response = mapper.createObjectNode();
+        ObjectNode response = JsonNodeFactory.instance.objectNode();
         response.put("bookingId", booking.getId());
         response.put("skipPayment", skippitSettingsService.settings().getSkipPayment());
         response.put("requireApproval", booking.getProduct().getAvailability().getRequireApproval());

@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/user/bookings")
+@RequestMapping(value = "/api/user/bookings")
 public class UserBookingsRest {
     private final MediaUrls mediaUrls;
 

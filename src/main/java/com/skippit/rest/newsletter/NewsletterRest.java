@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/newsletter")
+@RequestMapping(value = "/api/newsletter")
 public class NewsletterRest {
 	private final Logger logger = LoggerFactory.getLogger(NewsletterRest.class);
 

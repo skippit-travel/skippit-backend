@@ -19,7 +19,7 @@ import java.util.List;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.admin-url}/languages")
+@RequestMapping(value = "/api/admin/languages")
 public class LanguageRest {
 	private final Logger logger = LoggerFactory.getLogger(LanguageRest.class);
 

@@ -27,7 +27,7 @@ import java.util.Optional;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/business/listings/skippers/{crewId}/availability")
+@RequestMapping(value = "/api/business/listings/skippers/{crewId}/availability")
 public class BusinessAvailabilityRest {
 
 	private final CrewService crewService;

@@ -1,5 +1,6 @@
 package com.skippit.service.listing;
 
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.skippit.service.file.storage.MediaUrls;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -69,6 +70,7 @@ public class SkippersListingFacade {
     private final ProductFacade productFacade;
     private final AvailabilityService availabilityService;
     private final CompanyDetailsService companyDetailsService;
+    private final ObjectMapper objectMapper;
 
     /**
      * Constructor
@@ -89,9 +91,12 @@ public class SkippersListingFacade {
             UploadFacade uploadFacade,
             ProductFacade productFacade,
             AvailabilityService availabilityService,
-            CompanyDetailsService companyDetailsService
-	, MediaUrls mediaUrls) {
+            CompanyDetailsService companyDetailsService,
+            MediaUrls mediaUrls,
+            ObjectMapper objectMapper
+	) {
         this.mediaUrls = mediaUrls;
+        this.objectMapper = objectMapper;
 		this.validator = validator;
         this.userFacade = userFacade;
 		this.crewService = crewService;
@@ -169,12 +174,11 @@ public class SkippersListingFacade {
     public ObjectNode validate(CrewListingDto dto) {
         if (dto == null) return null;
 
-        ObjectMapper mapper = new ObjectMapper();
-        var types = mapper.createObjectNode();
-        var step1 = mapper.createObjectNode();
-        var step2 = mapper.createObjectNode();
-        var step3 = mapper.createObjectNode();
-        var step4 = mapper.createObjectNode();
+        var types = JsonNodeFactory.instance.objectNode();
+        var step1 = JsonNodeFactory.instance.objectNode();
+        var step2 = JsonNodeFactory.instance.objectNode();
+        var step3 = JsonNodeFactory.instance.objectNode();
+        var step4 = JsonNodeFactory.instance.objectNode();
 
         if (
                 CrewStep.STEP_1.equals(dto.getStep()) ||
@@ -209,7 +213,7 @@ public class SkippersListingFacade {
                     .forEach(violation -> step4.putPOJO(violation.getPropertyPath().toString(), violation.getMessageTemplate()));
         }
 
-        var errors = mapper.createObjectNode();
+        var errors = JsonNodeFactory.instance.objectNode();
         if (!types.isEmpty()) errors.putPOJO("types", types);
         if (!step1.isEmpty()) errors.putPOJO(CrewStep.STEP_1.toString(), step1);
         if (!step2.isEmpty()) errors.putPOJO(CrewStep.STEP_2.toString(), step2);
@@ -308,13 +312,11 @@ public class SkippersListingFacade {
             MultipartFile backFile,
             String backMeta
     ) throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-
         var crew = crewService.findByUserAndCrew(userId, crewId)
                 .orElse(null);
 
         if (crew == null || !Status.DRAFT.equals(crew.getStatus())) {
-            return mapper.createObjectNode()
+            return JsonNodeFactory.instance.objectNode()
                     .put("status", "wrong state of status");
         }
 
@@ -322,8 +324,8 @@ public class SkippersListingFacade {
         ObjectNode errors = validate(values);
         if (!errors.isEmpty()) return errors;
 
-        MediaMetadata frontMediaMeta = mapper.readValue(frontMeta, MediaMetadata.class);
-        MediaMetadata backMediaMeta = mapper.readValue(backMeta, MediaMetadata.class);
+        MediaMetadata frontMediaMeta = objectMapper.readValue(frontMeta, MediaMetadata.class);
+        MediaMetadata backMediaMeta = objectMapper.readValue(backMeta, MediaMetadata.class);
         SkippitFile frontSkippitFile = uploadFacade.upload(crewId, UploadType.IDENTITY_CARD, frontFile, frontMediaMeta);
         SkippitFile backSkippitFile = uploadFacade.upload(crewId, UploadType.IDENTITY_CARD, backFile, backMediaMeta);
 
@@ -370,8 +372,7 @@ public class SkippersListingFacade {
             return Collections.emptySet();
         }
 
-        ObjectMapper mapper = new ObjectMapper();
-        MediaMetadata mediaMeta = mapper.readValue(meta, MediaMetadata.class);
+        MediaMetadata mediaMeta = objectMapper.readValue(meta, MediaMetadata.class);
 
         // Upload the qualification photo
         SkippitFile skippitFile = uploadFacade.upload(crewId, UploadType.QUALIFICATION, file, mediaMeta);

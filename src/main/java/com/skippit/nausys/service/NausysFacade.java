@@ -1,6 +1,6 @@
 package com.skippit.nausys.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.model.admin.NausysSync;
 import com.skippit.model.admin.NausysSyncType;
@@ -70,8 +70,7 @@ public class NausysFacade {
 
     @PostConstruct
     public void init() {
-        ObjectMapper mapper = new ObjectMapper();
-        ObjectNode authJson = mapper.createObjectNode();
+        ObjectNode authJson = JsonNodeFactory.instance.objectNode();
         authJson.put("username", username);
         authJson.put("password", password);
 

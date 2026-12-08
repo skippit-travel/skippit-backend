@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.admin-url}/areas")
+@RequestMapping(value = "/api/admin/areas")
 public class AreaRest {
 	private final Logger logger = LoggerFactory.getLogger(AreaRest.class);
 

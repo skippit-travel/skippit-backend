@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/admin/qualifications")
+@RequestMapping(value = "/api/admin/qualifications")
 public class QualificationRest {
 	private final Logger logger = LoggerFactory.getLogger(QualificationRest.class);
 

@@ -33,7 +33,7 @@ import java.util.Optional;
  * Controller to authenticate users.
  */
 @RestController
-@RequestMapping("${skippit.rest.authentication-url}")
+@RequestMapping("/authentication")
 public class AuthenticationRest {
 
     private final TokenProvider tokenProvider;

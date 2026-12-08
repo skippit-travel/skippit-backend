@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.authentication-url}/google")
+@RequestMapping(value = "/authentication/google")
 public class GoogleRest {
 
     private static final Pattern STATE_PATTERN = Pattern.compile("[A-Za-z0-9_-]{43}");
@@ -42,6 +42,7 @@ public class GoogleRest {
     private final AuthenticationService authenticationService;
     private final OAuth20Service googleLinkService;
     private final OAuth20Service googleLoginService;
+    private final ObjectMapper objectMapper;
 
     /**
      * Constructor
@@ -56,12 +57,14 @@ public class GoogleRest {
             UserService userService,
             AuthenticationService authenticationService,
             @Qualifier("GoogleLinkService") OAuth20Service googleLinkService,
-            @Qualifier("GoogleLoginService") OAuth20Service googleLoginService
+            @Qualifier("GoogleLoginService") OAuth20Service googleLoginService,
+            ObjectMapper objectMapper
     ) {
         this.userService = userService;
         this.authenticationService = authenticationService;
         this.googleLinkService = googleLinkService;
         this.googleLoginService = googleLoginService;
+        this.objectMapper = objectMapper;
     }
 
     /**
@@ -110,8 +113,7 @@ public class GoogleRest {
                     .body(AuthenticationError.of("social.google.user.not.found"));
         }
 
-        ObjectMapper mapper = new ObjectMapper();
-        JsonNode googleJson = mapper.readValue(googleResponse.getBody(), JsonNode.class);
+        JsonNode googleJson = objectMapper.readTree(googleResponse.getBody());
         String socialId = googleJson.get("id").asText();
         String email = googleJson.path("email").asText(null);
         boolean emailVerified = googleJson.path("verified_email").asBoolean(false);
@@ -147,8 +149,7 @@ public class GoogleRest {
                     .body("social.google.user.not.found");
         }
 
-        ObjectMapper mapper = new ObjectMapper();
-        JsonNode googleJson = mapper.readValue(googleResponse.getBody(), JsonNode.class);
+        JsonNode googleJson = objectMapper.readTree(googleResponse.getBody());
         String socialId = googleJson.get("id").asText();
         String email = googleJson.path("email").asText(null);
         String verifiedEmail = googleJson.path("verified_email").asBoolean(false) ? email : null;

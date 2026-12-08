@@ -1,5 +1,6 @@
 package com.skippit.security.rest;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.scribejava.core.model.OAuth1AccessToken;
 import com.github.scribejava.core.model.OAuth1RequestToken;
 import com.github.scribejava.core.model.OAuth2AccessToken;
@@ -38,8 +39,8 @@ class SocialCallbackTest {
     private final OAuth20Service googleLogin = mock(OAuth20Service.class);
     private final OAuth10aService twitterLink = mock(OAuth10aService.class);
     private final OAuth10aService twitterLogin = mock(OAuth10aService.class);
-    private final GoogleRest google = new GoogleRest(users, authentication, googleLink, googleLogin);
-    private final TwitterRest twitter = new TwitterRest(users, authentication, twitterLink, twitterLogin);
+    private final GoogleRest google = new GoogleRest(users, authentication, googleLink, googleLogin, new ObjectMapper());
+    private final TwitterRest twitter = new TwitterRest(users, authentication, twitterLink, twitterLogin, new ObjectMapper());
     private final AuthUser user = AuthUser.builder().id(7L).username("user").build();
 
     @Test

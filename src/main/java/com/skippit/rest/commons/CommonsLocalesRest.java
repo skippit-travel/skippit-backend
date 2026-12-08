@@ -13,7 +13,7 @@ import java.util.Locale;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/commons/locales")
+@RequestMapping(value = "/api/commons/locales")
 public class CommonsLocalesRest {
 
 	/**

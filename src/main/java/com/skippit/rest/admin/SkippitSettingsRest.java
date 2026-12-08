@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.admin-url}/settings")
+@RequestMapping(value = "/api/admin/settings")
 public class SkippitSettingsRest {
     private final Logger logger = LoggerFactory.getLogger(SkippitSettingsRest.class);
 

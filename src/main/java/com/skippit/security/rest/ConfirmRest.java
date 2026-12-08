@@ -25,7 +25,7 @@ import java.time.ZonedDateTime;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.authentication-url}/confirm")
+@RequestMapping(value = "/authentication/confirm")
 public class ConfirmRest {
     private final Logger logger = LoggerFactory.getLogger(ConfirmRest.class);
 

@@ -23,7 +23,7 @@ import java.util.UUID;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.authentication-url}/forgot")
+@RequestMapping(value = "/authentication/forgot")
 public class ForgotPasswordRest {
 	private static final Duration RESET_TOKEN_LIFETIME = Duration.ofHours(1);
 

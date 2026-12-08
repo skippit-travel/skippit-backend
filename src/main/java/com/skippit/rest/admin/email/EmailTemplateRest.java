@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.admin-url}/email/templates")
+@RequestMapping(value = "/api/admin/email/templates")
 public class EmailTemplateRest {
 
 	private final EmailTemplateService emailTemplateService;

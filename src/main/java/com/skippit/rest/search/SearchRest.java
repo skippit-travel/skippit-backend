@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/search")
+@RequestMapping(value = "/api/search")
 public class SearchRest {
 
 	private final CrewService crewService;

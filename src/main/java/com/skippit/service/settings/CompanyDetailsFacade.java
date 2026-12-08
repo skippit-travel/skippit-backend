@@ -20,6 +20,7 @@ public class CompanyDetailsFacade {
 
     private final UploadFacade uploadFacade;
     private final CompanyDetailsService companyDetailsService;
+    private final ObjectMapper objectMapper;
 
     /**
      * Constructor
@@ -28,9 +29,10 @@ public class CompanyDetailsFacade {
      * @param companyDetailsService CompanyDetailsService
      */
     @Autowired
-    public CompanyDetailsFacade(UploadFacade uploadFacade, CompanyDetailsService companyDetailsService) {
+    public CompanyDetailsFacade(UploadFacade uploadFacade, CompanyDetailsService companyDetailsService, ObjectMapper objectMapper) {
         this.uploadFacade = uploadFacade;
         this.companyDetailsService = companyDetailsService;
+        this.objectMapper = objectMapper;
     }
 
     public Optional<CompanyDetails> uploadLogo(Long userId, Long companyId, MultipartFile file, String meta) throws IOException {
@@ -38,14 +40,14 @@ public class CompanyDetailsFacade {
         if (company.isEmpty()) {
             return Optional.empty();
         }
-        MediaMetadata mediaMeta = new ObjectMapper().readValue(meta, MediaMetadata.class);
+        MediaMetadata mediaMeta = objectMapper.readValue(meta, MediaMetadata.class);
         SkippitFile logo = uploadFacade.upload(null, UploadType.COMPANY_LOGO, file, mediaMeta);
         company.get().setLogo(logo);
         return Optional.of(companyDetailsService.save(company.get()));
     }
 
     public CompanyDetails createCompanyAndUploadLogo(Long userId, MultipartFile file, String meta) throws IOException {
-        MediaMetadata mediaMeta = new ObjectMapper().readValue(meta, MediaMetadata.class);
+        MediaMetadata mediaMeta = objectMapper.readValue(meta, MediaMetadata.class);
         SkippitFile logo = uploadFacade.upload(null, UploadType.COMPANY_LOGO, file, mediaMeta);
         return companyDetailsService.save(TransformCompanyDetails.get(logo, userId));
     }

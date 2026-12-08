@@ -29,7 +29,7 @@ import java.util.List;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/companies")
+@RequestMapping(value = "/api/companies")
 public class CompanyDetailsRest {
     private final MediaUrls mediaUrls;
 

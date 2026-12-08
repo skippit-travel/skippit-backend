@@ -24,7 +24,7 @@ import java.util.stream.StreamSupport;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.admin-url}/email/templates/test")
+@RequestMapping(value = "/api/admin/email/templates/test")
 public class EmailTemplateTestRest {
 
 	@Value("${skippit.email.noreply}")

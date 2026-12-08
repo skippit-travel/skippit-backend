@@ -35,12 +35,13 @@ import java.util.concurrent.ExecutionException;
  * @author TnT
  */
 @RestController
-@RequestMapping("${skippit.rest.authentication-url}/facebook")
+@RequestMapping("/authentication/facebook")
 public class FacebookRest {
 
     private final UserService userService;
     private final AuthenticationService authenticationService;
     private final OAuth20Service facebookService;
+    private final ObjectMapper objectMapper;
 
     /**
      * Constructor
@@ -54,11 +55,13 @@ public class FacebookRest {
             UserService userService,
             AuthenticationService authenticationService,
             @Qualifier("FacebookService")
-            OAuth20Service facebookService
+            OAuth20Service facebookService,
+            ObjectMapper objectMapper
     ) {
         this.userService = userService;
         this.authenticationService = authenticationService;
         this.facebookService = facebookService;
+        this.objectMapper = objectMapper;
     }
 
     /**
@@ -154,8 +157,6 @@ public class FacebookRest {
         facebookService.signRequest(accessToken, request);
         Response fbUser = facebookService.execute(request);
 
-        // Convert response to Json
-        ObjectMapper mapper = new ObjectMapper();
-        return mapper.readValue(fbUser.getBody(), JsonNode.class);
+        return objectMapper.readTree(fbUser.getBody());
     }
 }

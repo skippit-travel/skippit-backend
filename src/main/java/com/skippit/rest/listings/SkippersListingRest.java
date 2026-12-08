@@ -1,9 +1,9 @@
 package com.skippit.rest.listings;
 
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.skippit.service.file.storage.MediaUrls;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.product.crew.CrewListingDto;
@@ -39,7 +39,7 @@ import java.util.Set;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/business/listings/skippers")
+@RequestMapping(value = "/api/business/listings/skippers")
 public class SkippersListingRest {
     private static final Set<String> USER_SETTABLE_STATUSES = Set.of(Status.ACTIVE.name(), Status.HIDDEN.name());
     private final MediaUrls mediaUrls;
@@ -84,8 +84,7 @@ public class SkippersListingRest {
     @PostMapping
     public ResponseEntity<ObjectNode> create(@CurrentUser AuthUser user) {
         return skippersListingFacade.createDraft(user.getId())
-            .map(crew -> new ObjectMapper()
-                .createObjectNode()
+            .map(crew -> JsonNodeFactory.instance.objectNode()
                 .put("id", crew.getId())
             )
             .map(ResponseEntity::ok)
@@ -103,8 +102,7 @@ public class SkippersListingRest {
         CrewListingDto values = TransformCrew.toListingDto(crew, mediaUrls);
         ObjectNode errors = skippersListingFacade.validate(values);
 		return ResponseEntity.ok(
-            new ObjectMapper()
-                .createObjectNode()
+            JsonNodeFactory.instance.objectNode()
                 .putPOJO("values", values)
                 .putPOJO("errors", errors)
         );
@@ -128,8 +126,7 @@ public class SkippersListingRest {
             .map(mediaItem -> TransformCrew.toListingDto(mediaItem, mediaUrls))
             .map(values -> {
                 ObjectNode errors = skippersListingFacade.validate(values);
-                return new ObjectMapper()
-                    .createObjectNode()
+                return JsonNodeFactory.instance.objectNode()
                     .putPOJO("values", values)
                     .putPOJO("errors", errors);
             })

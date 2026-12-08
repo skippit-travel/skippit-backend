@@ -26,7 +26,7 @@ import java.util.List;
  * @author TnT
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/media")
+@RequestMapping(value = "/api/media")
 public class UploadRest {
     private final MediaUrls mediaUrls;
 
@@ -34,6 +34,7 @@ public class UploadRest {
 	private final UploadFacade uploadFacade;
 	private final ErrorService errorService;
 	private final CrewService crewService;
+	private final ObjectMapper objectMapper;
 
 	/**
 	 * Constructor
@@ -42,11 +43,12 @@ public class UploadRest {
 	 * @param errorService ErrorMessageService
 	 */
 	@Autowired
-	public UploadRest(UploadFacade uploadFacade, ErrorService errorService, CrewService crewService, MediaUrls mediaUrls) {
+	public UploadRest(UploadFacade uploadFacade, ErrorService errorService, CrewService crewService, MediaUrls mediaUrls, ObjectMapper objectMapper) {
         this.mediaUrls = mediaUrls;
 		this.crewService = crewService;
 		this.uploadFacade = uploadFacade;
 		this.errorService = errorService;
+		this.objectMapper = objectMapper;
 	}
 
 
@@ -74,8 +76,7 @@ public class UploadRest {
 					.body("No images selected");
 		}
 
-		ObjectMapper mapper = new ObjectMapper();
-		MediaMetadata mediaMeta = meta == null ? null : mapper.readValue(meta, MediaMetadata.class);
+		MediaMetadata mediaMeta = meta == null ? null : objectMapper.readValue(meta, MediaMetadata.class);
 
 		List<SkippitFile.ContentType> allowedContentTypes = Arrays.asList(SkippitFile.ContentType.values());
 		SkippitFile.ContentType contentType = SkippitFile.ContentType.get(file.getContentType());

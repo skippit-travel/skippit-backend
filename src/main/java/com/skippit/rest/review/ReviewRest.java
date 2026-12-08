@@ -23,7 +23,7 @@ import java.util.List;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/reviews")
+@RequestMapping(value = "/api/reviews")
 public class ReviewRest {
 	private final Logger logger = LoggerFactory.getLogger(ReviewRest.class);
 

@@ -27,7 +27,7 @@ import java.util.Optional;
  *
  */
 @RestController
-@RequestMapping(value = "${skippit.rest.authentication-url}/register")
+@RequestMapping(value = "/authentication/register")
 public class RegisterRest {
     private final Logger logger = LoggerFactory.getLogger(RegisterRest.class);
 
