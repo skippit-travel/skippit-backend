@@ -1,7 +1,7 @@
 package com.skippit.dto.email;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ArrayNode;
 import lombok.Data;
 
 import jakarta.validation.constraints.NotEmpty;

@@ -45,9 +45,6 @@ spring:
     multipart:
       max-file-size: 10240KB
       max-request-size: 10240KB
-  jackson:
-    serialization:
-      write_dates_as_timestamps: false
   main:
     allow-bean-definition-overriding: true # we need this to override the spring's token endpoints
 

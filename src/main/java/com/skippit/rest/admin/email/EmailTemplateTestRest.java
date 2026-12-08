@@ -1,7 +1,7 @@
 package com.skippit.rest.admin.email;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.JsonNodeType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeType;
 import com.skippit.config.SkippitProperties;
 import com.skippit.dto.email.EmailTemplateTestDto;
 import com.skippit.model.email.EmailTemplate;

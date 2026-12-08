@@ -1,6 +1,6 @@
 package com.skippit.service.settings;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.skippit.dto.file.MediaMetadata;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
@@ -17,12 +17,12 @@ import java.util.Optional;
 public class CompanyDetailsFacade {
     private final UploadFacade uploadFacade;
     private final CompanyDetailsService companyDetailsService;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
-    public CompanyDetailsFacade(UploadFacade uploadFacade, CompanyDetailsService companyDetailsService, ObjectMapper objectMapper) {
+    public CompanyDetailsFacade(UploadFacade uploadFacade, CompanyDetailsService companyDetailsService, JsonMapper jsonMapper) {
         this.uploadFacade = uploadFacade;
         this.companyDetailsService = companyDetailsService;
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
     }
 
     public Optional<CompanyDetails> uploadLogo(Long userId, Long companyId, MultipartFile file, String meta) throws IOException {
@@ -30,14 +30,14 @@ public class CompanyDetailsFacade {
         if (company.isEmpty()) {
             return Optional.empty();
         }
-        MediaMetadata mediaMeta = objectMapper.readValue(meta, MediaMetadata.class);
+        MediaMetadata mediaMeta = jsonMapper.readValue(meta, MediaMetadata.class);
         SkippitFile logo = uploadFacade.upload(null, UploadType.COMPANY_LOGO, file, mediaMeta);
         company.get().setLogo(logo);
         return Optional.of(companyDetailsService.save(company.get()));
     }
 
     public CompanyDetails createCompanyAndUploadLogo(Long userId, MultipartFile file, String meta) throws IOException {
-        MediaMetadata mediaMeta = objectMapper.readValue(meta, MediaMetadata.class);
+        MediaMetadata mediaMeta = jsonMapper.readValue(meta, MediaMetadata.class);
         SkippitFile logo = uploadFacade.upload(null, UploadType.COMPANY_LOGO, file, mediaMeta);
         return companyDetailsService.save(TransformCompanyDetails.get(logo, userId));
     }

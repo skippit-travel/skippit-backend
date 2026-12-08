@@ -1,9 +1,9 @@
 package com.skippit.rest.listings;
 
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.JsonNodeFactory;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.product.crew.CrewListingDto;
 import com.skippit.dto.product.crew.CrewListingTeaserResponse;

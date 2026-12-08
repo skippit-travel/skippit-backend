@@ -3,7 +3,7 @@ package com.skippit.config;
 import com.skippit.feature.messaging.MessagingPackage;
 import com.skippit.model.ModelPackage;
 import com.skippit.nausys.NausysPackage;
-import org.springframework.boot.autoconfigure.domain.EntityScan;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.convert.threeten.Jsr310JpaConverters;
 

@@ -14,11 +14,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -26,7 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.LinkedMultiValueMap;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -52,6 +53,7 @@ import static org.mockito.Mockito.*;
         "skippit.security.provider.facebook.app-secret=test", "skippit.security.provider.google.consumer-secret=test",
         "skippit.security.provider.twitter.consumer-secret=test"
 })
+@AutoConfigureRestTestClient
 class StorageIntegrationTest {
     @Autowired UploadFacade uploads;
     @Autowired SkippitFileRepository files;
@@ -62,7 +64,7 @@ class StorageIntegrationTest {
     @Autowired StorageDeletionDrain drain;
     @Autowired StorageProperties properties;
     @Autowired S3Client client;
-    @Autowired TestRestTemplate rest;
+    @Autowired RestTestClient rest;
     @Autowired AccessTokenProvider tokens;
     @MockitoSpyBean S3ObjectStorage storage;
     @MockitoSpyBean MediaProcessor processor;
@@ -117,12 +119,13 @@ class StorageIntegrationTest {
             }, partHeaders));
             body.add("uploadType", type.name());
             body.add("owner", "-301");
-            var headers = new HttpHeaders();
-            headers.setContentType(MediaType.MULTIPART_FORM_DATA);
-            headers.setBearerAuth(tokens.createToken(authUser()));
-            var response = rest.postForEntity("/api/media", new HttpEntity<>(body, headers), JsonNode.class);
-            assertThat(response.getStatusCode()).as(response.toString()).isEqualTo(HttpStatus.CREATED);
-            JsonNode dto = response.getBody();
+            JsonNode dto = rest.post().uri("/api/media")
+                    .headers(headers -> headers.setBearerAuth(tokens.createToken(authUser())))
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .body(body)
+                    .exchange()
+                    .expectStatus().isCreated()
+                    .expectBody(JsonNode.class).returnResult().getResponseBody();
             assertThat(dto).isNotNull();
             for (String field : type == UploadType.CV ? List.of("url") : List.of("original", "thumbnail", "small", "medium", "large")) {
                 var download = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create(dto.get(field).asText())).build(), HttpResponse.BodyHandlers.ofByteArray());
@@ -169,11 +172,10 @@ class StorageIntegrationTest {
                 new MockMultipartFile("file", "photo.jpg", "image/jpeg", MediaProcessorTest.image("jpg")), null);
         var company = companies.save(CompanyDetails.builder().logo(file).build());
         jdbc.update("update skp_company_details set user_fk = -301 where id = ?", company.getId());
-        var headers = new HttpHeaders();
-        headers.setBearerAuth(tokens.createToken(authUser()));
-        var response = rest.exchange("/api/companies/" + company.getId() + "/logo", HttpMethod.DELETE,
-                new HttpEntity<>(headers), String.class);
-        assertThat(response.getStatusCode()).as(response.toString()).isEqualTo(HttpStatus.OK);
+        rest.delete().uri("/api/companies/" + company.getId() + "/logo")
+                .headers(headers -> headers.setBearerAuth(tokens.createToken(authUser())))
+                .exchange()
+                .expectStatus().isOk();
         assertThat(companies.findById(company.getId()).orElseThrow().getLogo()).isNull();
         assertThat(files.existsById(file.getId())).isFalse();
         for (String key : MediaKeys.keys(file.getFilename(), file.getContentType())) {

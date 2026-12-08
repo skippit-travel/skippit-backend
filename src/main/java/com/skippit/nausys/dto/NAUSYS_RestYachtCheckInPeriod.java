@@ -1,6 +1,6 @@
 package com.skippit.nausys.dto;
 
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.databind.annotation.JsonDeserialize;
 import lombok.Data;
 
 import java.time.DayOfWeek;

@@ -1,7 +1,7 @@
 package com.skippit.security.rest;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import com.github.scribejava.core.model.OAuth2AccessToken;
 import com.github.scribejava.core.model.OAuthRequest;
 import com.github.scribejava.core.model.Response;
@@ -35,18 +35,18 @@ public class GoogleRest {
     private final SocialAuthService socialAuthService;
     private final OAuth20Service googleLinkService;
     private final OAuth20Service googleLoginService;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
     public GoogleRest(
             SocialAuthService socialAuthService,
             @Qualifier("GoogleLinkService") OAuth20Service googleLinkService,
             @Qualifier("GoogleLoginService") OAuth20Service googleLoginService,
-            ObjectMapper objectMapper
+            JsonMapper jsonMapper
     ) {
         this.socialAuthService = socialAuthService;
         this.googleLinkService = googleLinkService;
         this.googleLoginService = googleLoginService;
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
     }
 
     @PostMapping("/url")
@@ -94,7 +94,7 @@ public class GoogleRest {
             return Optional.empty();
         }
 
-        JsonNode googleJson = objectMapper.readTree(response.getBody());
+        JsonNode googleJson = jsonMapper.readTree(response.getBody());
         String socialId = googleJson.get("id").asText();
         String email = googleJson.path("email").asText(null);
         boolean emailVerified = googleJson.path("verified_email").asBoolean(false);

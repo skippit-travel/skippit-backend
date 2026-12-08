@@ -1,10 +1,10 @@
 package com.skippit.service.listing;
 
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.JsonNodeFactory;
 import com.skippit.service.file.storage.MediaUrls;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 import com.skippit.dto.availability.AvailabilityDto;
 import com.skippit.dto.availability.AvailabilityResponse;
 import com.skippit.dto.file.MediaMetadata;
@@ -75,7 +75,7 @@ public class SkippersListingFacade {
     private final UploadFacade uploadFacade;
     private final AvailabilityService availabilityService;
     private final CompanyDetailsService companyDetailsService;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
     private final TransactionTemplate transaction;
 
     public SkippersListingFacade(
@@ -86,11 +86,11 @@ public class SkippersListingFacade {
             AvailabilityService availabilityService,
             CompanyDetailsService companyDetailsService,
             MediaUrls mediaUrls,
-            ObjectMapper objectMapper,
+            JsonMapper jsonMapper,
             TransactionTemplate transaction
     ) {
         this.mediaUrls = mediaUrls;
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
         this.transaction = transaction;
         this.validator = validator;
         this.userFacade = userFacade;
@@ -227,8 +227,8 @@ public class SkippersListingFacade {
         ObjectNode errors = validateUpTo(values, CrewStep.STEP_4);
         if (!errors.isEmpty()) return errors;
 
-        MediaMetadata frontMediaMeta = objectMapper.readValue(frontMeta, MediaMetadata.class);
-        MediaMetadata backMediaMeta = objectMapper.readValue(backMeta, MediaMetadata.class);
+        MediaMetadata frontMediaMeta = jsonMapper.readValue(frontMeta, MediaMetadata.class);
+        MediaMetadata backMediaMeta = jsonMapper.readValue(backMeta, MediaMetadata.class);
         SkippitFile frontSkippitFile = uploadFacade.upload(crewId, UploadType.IDENTITY_CARD, frontFile, frontMediaMeta);
         SkippitFile backSkippitFile = uploadFacade.upload(crewId, UploadType.IDENTITY_CARD, backFile, backMediaMeta);
 
@@ -262,7 +262,7 @@ public class SkippersListingFacade {
             return List.of();
         }
 
-        MediaMetadata mediaMeta = objectMapper.readValue(meta, MediaMetadata.class);
+        MediaMetadata mediaMeta = jsonMapper.readValue(meta, MediaMetadata.class);
 
         SkippitFile skippitFile = uploadFacade.upload(crewId, UploadType.QUALIFICATION, file, mediaMeta);
 

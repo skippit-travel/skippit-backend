@@ -2,7 +2,7 @@ package com.skippit.rest.upload;
 
 import com.skippit.service.file.storage.MediaUrls;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.dto.file.FileResponse;
@@ -27,13 +27,13 @@ public class UploadRest {
 
     private final UploadFacade uploadFacade;
     private final CrewService crewService;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
-    public UploadRest(UploadFacade uploadFacade, CrewService crewService, MediaUrls mediaUrls, ObjectMapper objectMapper) {
+    public UploadRest(UploadFacade uploadFacade, CrewService crewService, MediaUrls mediaUrls, JsonMapper jsonMapper) {
         this.mediaUrls = mediaUrls;
         this.crewService = crewService;
         this.uploadFacade = uploadFacade;
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
     }
 
     @PostMapping
@@ -50,7 +50,7 @@ public class UploadRest {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
-        MediaMetadata mediaMeta = meta == null ? null : objectMapper.readValue(meta, MediaMetadata.class);
+        MediaMetadata mediaMeta = meta == null ? null : jsonMapper.readValue(meta, MediaMetadata.class);
 
         List<SkippitFile.ContentType> allowedContentTypes = Arrays.asList(SkippitFile.ContentType.values());
         SkippitFile.ContentType contentType = SkippitFile.ContentType.get(file.getContentType());

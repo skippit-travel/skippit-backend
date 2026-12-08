@@ -1,12 +1,12 @@
 package com.skippit.transform.email;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import com.skippit.dto.email.EmailTemplateTestDto;
 import com.skippit.model.email.EmailTemplateTest;
 
 public class TransformEmailTemplateTest {
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final JsonMapper MAPPER = JsonMapper.shared();
 
     private TransformEmailTemplateTest() {}
 
@@ -20,7 +20,7 @@ public class TransformEmailTemplateTest {
 
             return test;
         }
-        catch (JsonProcessingException e) {
+        catch (JacksonException e) {
             e.printStackTrace();
             return null;
         }
