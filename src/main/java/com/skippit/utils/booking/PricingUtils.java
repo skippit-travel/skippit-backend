@@ -11,7 +11,7 @@ import java.util.List;
 public class PricingUtils {
     public static SkippitSettingsService skippitSettingsService;
 
-	private PricingUtils(SkippitSettingsService skippitSettingsService) {
+    private PricingUtils(SkippitSettingsService skippitSettingsService) {
         PricingUtils.skippitSettingsService = skippitSettingsService;
     }
 
@@ -25,9 +25,9 @@ public class PricingUtils {
         return skippitSettingsService.calculateVat(cost);
     }
 
-	public static Integer calculateCommission(Integer cost) {
-		return skippitSettingsService.calculateCommission(cost);
-	}
+    public static Integer calculateCommission(Integer cost) {
+        return skippitSettingsService.calculateCommission(cost);
+    }
 
     public static Integer calculatePriceForDates(List<LocalDate> dates, List<AvailabilityDate> availabilities) {
         return availabilities

@@ -13,19 +13,19 @@ import java.io.Serializable;
 
 @Data
 public class ReviewDto implements Serializable {
-	@Serial
+    @Serial
     private static final long serialVersionUID = 1L;
 
-	private Long id;
-	private CrewDto crew;
+    private Long id;
+    private CrewDto crew;
 
-	@NotNull(message = "validation.error.rating.null")
-	@Min(value = 1, message = "validation.error.rating.less-than-min")
-	@Max(value = 5, message = "validation.error.rating.more-than-max")
-	private Integer rating;
+    @NotNull(message = "validation.error.rating.null")
+    @Min(value = 1, message = "validation.error.rating.less-than-min")
+    @Max(value = 5, message = "validation.error.rating.more-than-max")
+    private Integer rating;
 
-	@NotEmpty(message = "validation.error.description.null")
-	private String description;
+    @NotEmpty(message = "validation.error.description.null")
+    private String description;
 
-	private UserDto user;
+    private UserDto user;
 }

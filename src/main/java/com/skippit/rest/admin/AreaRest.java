@@ -16,46 +16,46 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping(value = "/api/admin/areas")
 public class AreaRest {
-	private final Logger logger = LoggerFactory.getLogger(AreaRest.class);
+    private final Logger logger = LoggerFactory.getLogger(AreaRest.class);
 
-	private final AreaService areaService;
+    private final AreaService areaService;
 
-	public AreaRest(AreaService areaService) {
-		this.areaService = areaService;
-	}
+    public AreaRest(AreaService areaService) {
+        this.areaService = areaService;
+    }
 
-	@GetMapping
-	public ResponseEntity<List<AreaDto>> get() {
-		List<AreaDto> areas = areaService
-				.findAll()
-				.stream()
-				.map(TransformArea::toDtoAdmin)
-				.collect(Collectors.toList());
-		return ResponseEntity.ok(areas);
-	}
+    @GetMapping
+    public ResponseEntity<List<AreaDto>> get() {
+        List<AreaDto> areas = areaService
+                .findAll()
+                .stream()
+                .map(TransformArea::toDtoAdmin)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(areas);
+    }
 
-	@PutMapping
-	public ResponseEntity<Object> put(@RequestBody List<AreaDto> dtos) {
-		logger.info("Admin: Saving Areas");
+    @PutMapping
+    public ResponseEntity<Object> put(@RequestBody List<AreaDto> dtos) {
+        logger.info("Admin: Saving Areas");
 
-		if ( !ListUtils.isEmpty(dtos) ) {
-			List<Area> toBeSaved = dtos.stream()
-					.map(TransformArea::fromDtoAdmin)
-					.collect(Collectors.toList());
-			areaService.save(toBeSaved);
-		}
+        if ( !ListUtils.isEmpty(dtos) ) {
+            List<Area> toBeSaved = dtos.stream()
+                    .map(TransformArea::fromDtoAdmin)
+                    .collect(Collectors.toList());
+            areaService.save(toBeSaved);
+        }
 
-		List<AreaDto> saved = areaService
-				.findAll()
-				.stream()
-				.map(TransformArea::toDtoAdmin)
-				.collect(Collectors.toList());
-		return ResponseEntity.ok(saved);
-	}
+        List<AreaDto> saved = areaService
+                .findAll()
+                .stream()
+                .map(TransformArea::toDtoAdmin)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(saved);
+    }
 
-	@DeleteMapping("/{id}")
-	public ResponseEntity<String> delete(@PathVariable Long id) {
-		areaService.delete(id);
-		return ResponseEntity.ok("");
-	}
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> delete(@PathVariable Long id) {
+        areaService.delete(id);
+        return ResponseEntity.ok("");
+    }
 }

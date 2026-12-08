@@ -9,16 +9,16 @@ import java.util.Map;
 
 @Service
 public class UploadDatabaseFactory {
-	private static final Map<UploadType, UploadDatabaseService> cache = new EnumMap<>(UploadType.class);
+    private static final Map<UploadType, UploadDatabaseService> cache = new EnumMap<>(UploadType.class);
 
-	private UploadDatabaseFactory(List<UploadDatabaseService> services) {
-		for ( UploadDatabaseService service : services ) {
-			service.getUploadTypes()
-					.forEach(type -> cache.put(type, service));
-		}
-	}
+    private UploadDatabaseFactory(List<UploadDatabaseService> services) {
+        for ( UploadDatabaseService service : services ) {
+            service.getUploadTypes()
+                    .forEach(type -> cache.put(type, service));
+        }
+    }
 
-	public static UploadDatabaseService get(UploadType type) {
-		return cache.get(type);
-	}
+    public static UploadDatabaseService get(UploadType type) {
+        return cache.get(type);
+    }
 }

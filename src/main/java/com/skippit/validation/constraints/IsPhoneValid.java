@@ -12,7 +12,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = IsPhoneValidImpl.class)
 public @interface IsPhoneValid {
-	String message() default "invalid";
-	Class<?>[] groups() default {};
-	Class<? extends Payload>[] payload() default {};
+    String message() default "invalid";
+    Class<?>[] groups() default {};
+    Class<? extends Payload>[] payload() default {};
 }

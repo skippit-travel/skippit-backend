@@ -25,19 +25,19 @@ public class Area extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column
-	private String code;
+    @Column
+    private String code;
 
-	@Column
-	private String keywords;
+    @Column
+    private String keywords;
 
-	@Column(name = "order_no")
-	private Integer order;
+    @Column(name = "order_no")
+    private Integer order;
 
-	@Column(name = "is_port")
-	private Boolean isPort;
+    @Column(name = "is_port")
+    private Boolean isPort;
 
-	@ManyToOne(cascade = {CascadeType.DETACH})
-	@JoinColumn(name = "area_group_fk")
-	private AreaGroup areaGroup;
+    @ManyToOne(cascade = {CascadeType.DETACH})
+    @JoinColumn(name = "area_group_fk")
+    private AreaGroup areaGroup;
 }

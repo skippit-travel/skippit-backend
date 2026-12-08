@@ -24,23 +24,23 @@ public class PayoutOption extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column(name = "type")
-	@Enumerated(EnumType.STRING)
-	private PayoutType type;
+    @Column(name = "type")
+    @Enumerated(EnumType.STRING)
+    private PayoutType type;
 
-	@Column(name = "holder_name")
-	private String holderName;
+    @Column(name = "holder_name")
+    private String holderName;
 
-	@Column(name = "bank_name")
-	private String bankName;
+    @Column(name = "bank_name")
+    private String bankName;
 
-	@Column(name = "swift")
-	private String swift;
+    @Column(name = "swift")
+    private String swift;
 
-	@Column(name = "iban")
-	private String iban;
+    @Column(name = "iban")
+    private String iban;
 
-	@ManyToOne
-	@JoinColumn(name = "user_fk")
-	private User user;
+    @ManyToOne
+    @JoinColumn(name = "user_fk")
+    private User user;
 }

@@ -14,10 +14,10 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
 public class AreaDto extends BaseModelDto {
-	private Status status;
-	private String code;
-	private String keywords;
-	private Boolean isPort;
-	private Integer order;
-	private AreaGroupDto areaGroup;
+    private Status status;
+    private String code;
+    private String keywords;
+    private Boolean isPort;
+    private Integer order;
+    private AreaGroupDto areaGroup;
 }

@@ -21,13 +21,13 @@ public class Qualification extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column
-	private String title;
+    @Column
+    private String title;
 
-	@Column
-	private String country;
+    @Column
+    private String country;
 
-	@Column
-	@Enumerated(EnumType.STRING)
-	private QualificationType type;
+    @Column
+    @Enumerated(EnumType.STRING)
+    private QualificationType type;
 }

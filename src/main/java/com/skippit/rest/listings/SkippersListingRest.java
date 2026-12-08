@@ -40,14 +40,14 @@ public class SkippersListingRest {
     private static final Set<String> USER_SETTABLE_STATUSES = Set.of(Status.ACTIVE.name(), Status.HIDDEN.name());
     private final MediaUrls mediaUrls;
 
-	private final Logger logger = LoggerFactory.getLogger(SkippersListingRest.class);
+    private final Logger logger = LoggerFactory.getLogger(SkippersListingRest.class);
 
-	private final SkippersListingFacade skippersListingFacade;
+    private final SkippersListingFacade skippersListingFacade;
 
-	public SkippersListingRest(SkippersListingFacade skippersListingFacade, MediaUrls mediaUrls) {
+    public SkippersListingRest(SkippersListingFacade skippersListingFacade, MediaUrls mediaUrls) {
         this.mediaUrls = mediaUrls;
-		this.skippersListingFacade = skippersListingFacade;
-	}
+        this.skippersListingFacade = skippersListingFacade;
+    }
 
     @GetMapping
     public ResponseEntity<Page<CrewListingTeaserDto>> getListings(
@@ -69,25 +69,25 @@ public class SkippersListingRest {
             .orElseGet(() -> ResponseEntity.status(HttpStatus.BAD_REQUEST).build());
     }
 
-	@GetMapping("/{crewId}")
-	public ResponseEntity<ObjectNode> get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
+    @GetMapping("/{crewId}")
+    public ResponseEntity<ObjectNode> get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
         Crew crew = skippersListingFacade.get(user.getId(), crewId);
         CrewListingDto values = TransformCrew.toListingDto(crew, mediaUrls);
         ObjectNode errors = skippersListingFacade.validate(values);
-		return ResponseEntity.ok(
+        return ResponseEntity.ok(
             JsonNodeFactory.instance.objectNode()
                 .putPOJO("values", values)
                 .putPOJO("errors", errors)
         );
-	}
+    }
 
-	@PutMapping("/{crewId}")
-	public ResponseEntity<ObjectNode> saveDraft(
-			@CurrentUser AuthUser authUser,
+    @PutMapping("/{crewId}")
+    public ResponseEntity<ObjectNode> saveDraft(
+            @CurrentUser AuthUser authUser,
             @PathVariable Long crewId,
-			@RequestBody CrewListingDto dto
-	) {
-		logger.info("Save profile, user id: {}", authUser.getId());
+            @RequestBody CrewListingDto dto
+    ) {
+        logger.info("Save profile, user id: {}", authUser.getId());
         return skippersListingFacade.saveDraft(authUser.getId(), crewId, dto)
             .map(mediaItem -> TransformCrew.toListingDto(mediaItem, mediaUrls))
             .map(values -> {
@@ -98,7 +98,7 @@ public class SkippersListingRest {
             })
             .map(ResponseEntity::ok)
             .orElseGet(() -> ResponseEntity.notFound().build());
-	}
+    }
 
     @PostMapping("/{crewId}")
     public ResponseEntity<ObjectNode> submitForReview(

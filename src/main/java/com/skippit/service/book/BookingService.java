@@ -28,16 +28,16 @@ import java.util.Optional;
 public class BookingService extends AbstractService<Booking, BookingRepository> {
     private final MediaUrls mediaUrls;
 
-	public BookingService(BookingRepository repo, MediaUrls mediaUrls) {
-		super(repo);
+    public BookingService(BookingRepository repo, MediaUrls mediaUrls) {
+        super(repo);
         this.mediaUrls = mediaUrls;
-	}
+    }
 
     public Page<Booking> findForUser(Long userId, Pageable pageable) {
         return getRepo().findAllByUserId(userId, pageable);
     }
 
-	public Page<BookingDto> findForUser(Long userId, PageFilters pageFilters, String quickFilter, @Nullable String[] sort) {
+    public Page<BookingDto> findForUser(Long userId, PageFilters pageFilters, String quickFilter, @Nullable String[] sort) {
         LocalDate now = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
         Specification<Booking> specs = Specification.where(BookingsSpecs.forProductUser(userId));
         if ("pending".equals(quickFilter)) {
@@ -54,7 +54,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return getRepo()
                 .findAll(specs, pageable)
                 .map(mediaItem -> TransformBooking.toDto(mediaItem, mediaUrls));
-	}
+    }
 
     public Optional<Booking> findByIdAndProductUser(Long orderId, Long productUserId) {
         return getRepo().findByIdAndProductUserId(orderId, productUserId);

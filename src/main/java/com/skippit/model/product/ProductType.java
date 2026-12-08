@@ -6,7 +6,7 @@ import lombok.Getter;
 public enum ProductType {
     CREW,
     YACHT,
-	SKIPPER;
+    SKIPPER;
 
     public static final String CREW_DISCRIMINATOR = "CREW";
     public static final String YACHT_DISCRIMINATOR = "YACHT";

@@ -26,23 +26,23 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class BookingDto extends BaseModelDto {
-	private UserDto user;
+    private UserDto user;
     private ProductType productType;
-	private BookStatus bookStatus;
+    private BookStatus bookStatus;
     private PaymentStatus paymentStatus;
     private Boolean isHighSeason;
-	private LocalDateTime insertedAt;
+    private LocalDateTime insertedAt;
 
-	@NotNull
-	private ProductDto product;
+    @NotNull
+    private ProductDto product;
 
-	@NotNull
-	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-	private LocalDate from;
+    @NotNull
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate from;
 
-	@NotNull
-	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-	private LocalDate to;
+    @NotNull
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate to;
 
     @NotNull
     private Integer guests;

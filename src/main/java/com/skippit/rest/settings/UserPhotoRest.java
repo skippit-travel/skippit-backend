@@ -18,23 +18,23 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserPhotoRest {
     private final MediaUrls mediaUrls;
 
-	private final UserService userService;
+    private final UserService userService;
 
-	public UserPhotoRest(UserService userService, MediaUrls mediaUrls) {
+    public UserPhotoRest(UserService userService, MediaUrls mediaUrls) {
         this.mediaUrls = mediaUrls;
-		this.userService = userService;
-	}
+        this.userService = userService;
+    }
 
-	@GetMapping
-	public ResponseEntity<Object> get(@CurrentUser AuthUser authUser) {
-		User user = userService.findOne(authUser.getId());
+    @GetMapping
+    public ResponseEntity<Object> get(@CurrentUser AuthUser authUser) {
+        User user = userService.findOne(authUser.getId());
 
-		ImageDto dto = user.getUserDetails().getPhotos()
-				.stream()
-				.findFirst()
-				.map(mediaItem -> TransformFile.toImage(mediaItem, mediaUrls))
-				.orElse(new ImageDto());
+        ImageDto dto = user.getUserDetails().getPhotos()
+                .stream()
+                .findFirst()
+                .map(mediaItem -> TransformFile.toImage(mediaItem, mediaUrls))
+                .orElse(new ImageDto());
 
-		return ResponseEntity.ok(dto);
-	}
+        return ResponseEntity.ok(dto);
+    }
 }

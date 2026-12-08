@@ -7,5 +7,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface PayoutOptionRepository extends AbstractRepository<PayoutOption> {
-	Iterable<PayoutOption> findAllByUserIdAndStatus(Long id, Status status);
+    Iterable<PayoutOption> findAllByUserIdAndStatus(Long id, Status status);
 }

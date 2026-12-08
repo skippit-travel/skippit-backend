@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class TagService extends AbstractService<Tag, TagRepository> {
-	public TagService(TagRepository repo) {
-		super(repo);
-	}
+    public TagService(TagRepository repo) {
+        super(repo);
+    }
 }

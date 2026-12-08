@@ -12,16 +12,16 @@ import java.util.List;
 
 @Data
 public class SearchFilters implements Serializable {
-	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-	private LocalDate from;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate from;
 
-	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-	private LocalDate to;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate to;
 
-	private List<LicenceType> licenceTypes = new ArrayList<>();
-	private List<CrewType> types = new ArrayList<>();
-	private List<String> languages = new ArrayList<>();
-	private List<String> locations = new ArrayList<>();
+    private List<LicenceType> licenceTypes = new ArrayList<>();
+    private List<CrewType> types = new ArrayList<>();
+    private List<String> languages = new ArrayList<>();
+    private List<String> locations = new ArrayList<>();
     private Integer priceFrom;
     private Integer priceTo;
 }

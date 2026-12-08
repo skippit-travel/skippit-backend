@@ -14,24 +14,24 @@ import java.time.ZonedDateTime;
 
 @Service
 public class AuthenticationSuccessListener implements ApplicationListener<AuthenticationSuccessEvent> {
-	private final UserService userService;
+    private final UserService userService;
 
-	public AuthenticationSuccessListener(UserService userService) {
-		this.userService = userService;
-	}
+    public AuthenticationSuccessListener(UserService userService) {
+        this.userService = userService;
+    }
 
-	@Override
-	public void onApplicationEvent(AuthenticationSuccessEvent event) {
-		if (
-				event.getAuthentication() instanceof UsernamePasswordAuthenticationToken authentication &&
+    @Override
+    public void onApplicationEvent(AuthenticationSuccessEvent event) {
+        if (
+                event.getAuthentication() instanceof UsernamePasswordAuthenticationToken authentication &&
                 authentication.getPrincipal() instanceof AuthUser authUser
-		) {
+        ) {
             User user = userService.findOne(authUser.getId());
-			ZonedDateTime insertedAt = ZonedDateTime.ofInstant(Instant.ofEpochMilli(event.getTimestamp()), ZoneId.of("UTC"));
-			if ( user != null ) {
-				user.setLastLogin(insertedAt);
-				userService.save(user);
-			}
-		}
-	}
+            ZonedDateTime insertedAt = ZonedDateTime.ofInstant(Instant.ofEpochMilli(event.getTimestamp()), ZoneId.of("UTC"));
+            if ( user != null ) {
+                user.setLastLogin(insertedAt);
+                userService.save(user);
+            }
+        }
+    }
 }

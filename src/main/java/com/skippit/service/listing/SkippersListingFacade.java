@@ -54,38 +54,38 @@ import java.util.stream.Collectors;
 public class SkippersListingFacade {
     private final MediaUrls mediaUrls;
 
-	private final Logger logger = LoggerFactory.getLogger(SkippersListingFacade.class);
+    private final Logger logger = LoggerFactory.getLogger(SkippersListingFacade.class);
 
-	private final Validator validator;
+    private final Validator validator;
     private final UserFacade userFacade;
-	private final CrewService crewService;
+    private final CrewService crewService;
     private final UploadFacade uploadFacade;
     private final ProductFacade productFacade;
     private final AvailabilityService availabilityService;
     private final CompanyDetailsService companyDetailsService;
     private final ObjectMapper objectMapper;
 
-	public SkippersListingFacade(
-			Validator validator,
+    public SkippersListingFacade(
+            Validator validator,
             UserFacade userFacade,
-			CrewService crewService,
+            CrewService crewService,
             UploadFacade uploadFacade,
             ProductFacade productFacade,
             AvailabilityService availabilityService,
             CompanyDetailsService companyDetailsService,
             MediaUrls mediaUrls,
             ObjectMapper objectMapper
-	) {
+    ) {
         this.mediaUrls = mediaUrls;
         this.objectMapper = objectMapper;
-		this.validator = validator;
+        this.validator = validator;
         this.userFacade = userFacade;
-		this.crewService = crewService;
+        this.crewService = crewService;
         this.uploadFacade = uploadFacade;
         this.productFacade = productFacade;
         this.availabilityService = availabilityService;
         this.companyDetailsService = companyDetailsService;
-	}
+    }
 
     public boolean isOwner(AuthUser user, Long skipperId) {
         return crewService.isOwner(user, skipperId);
@@ -103,10 +103,10 @@ public class SkippersListingFacade {
                 .orElse(null);
     }
 
-	public Crew get(Long userId, Long crewId) {
+    public Crew get(Long userId, Long crewId) {
         return crewService.findByUserAndCrew(userId, crewId)
                 .orElseGet(() -> TransformCrew.getNew(userFacade.getUser(userId)));
-	}
+    }
 
     public Page<CrewListingTeaserDto> getListings(Long userId, Pageable pageable) {
         return crewService.findAllByUser(userId, pageable)
@@ -177,14 +177,14 @@ public class SkippersListingFacade {
             });
     }
 
-	@Transactional
-	public Optional<Crew> saveDraft(Long userId, Long crewId, CrewListingDto dto) {
+    @Transactional
+    public Optional<Crew> saveDraft(Long userId, Long crewId, CrewListingDto dto) {
         var crewOld = crewService.findByUserAndCrew(userId, crewId)
                 .orElse(null);
 
-		if (crewOld == null || !Status.DRAFT.equals(crewOld.getStatus())) {
-			return Optional.empty();
-		}
+        if (crewOld == null || !Status.DRAFT.equals(crewOld.getStatus())) {
+            return Optional.empty();
+        }
 
         userFacade.updateName(userId, dto.getFirstName(), dto.getLastName());
 
@@ -207,12 +207,12 @@ public class SkippersListingFacade {
             }
         }
 
-		var crew = TransformCrew.copyFromDto(dto, crewOld, company);
-		crew = crewService.save(crew);
-		logger.info("Update crew with id: {}", crew.getId());
+        var crew = TransformCrew.copyFromDto(dto, crewOld, company);
+        crew = crewService.save(crew);
+        logger.info("Update crew with id: {}", crew.getId());
 
-		return Optional.of(crew);
-	}
+        return Optional.of(crew);
+    }
 
     public ObjectNode submitForReview(
             Long userId,
@@ -324,17 +324,17 @@ public class SkippersListingFacade {
         return crewService.deleteCrew(skipperId, userId) > 0;
     }
 
-	public boolean editBio(Long crewId, Long userId, String bio) {
+    public boolean editBio(Long crewId, Long userId, String bio) {
         if (!StringUtils.hasText(bio)) return false;
-		return crewService.findByUserAndCrew(userId, crewId)
+        return crewService.findByUserAndCrew(userId, crewId)
                 .map(skipper -> {
                     skipper.setBio(bio.trim());
                     return crewService.save(skipper);
                 })
                 .isPresent();
-	}
+    }
 
-	public boolean editLanguages(Long crewId, Long userId, List<Language> languages) {
+    public boolean editLanguages(Long crewId, Long userId, List<Language> languages) {
         if (ListUtils.isEmpty(languages)) return false;
         return crewService.findByUserAndCrew(userId, crewId)
                 .map(skipper -> {
@@ -342,7 +342,7 @@ public class SkippersListingFacade {
                     return crewService.save(skipper);
                 })
                 .isPresent();
-	}
+    }
 
     public boolean editRegions(Long crewId, Long userId, List<RegionDto> regions) {
         if (ListUtils.isEmpty(regions)) return false;
@@ -359,7 +359,7 @@ public class SkippersListingFacade {
                 .isPresent();
     }
 
-	public boolean editTags(Long crewId, Long userId, List<TagDto> tags) {
+    public boolean editTags(Long crewId, Long userId, List<TagDto> tags) {
         if (ListUtils.isEmpty(tags)) return false;
         return crewService.findByUserAndCrew(userId, crewId)
                 .map(skipper -> {
@@ -372,9 +372,9 @@ public class SkippersListingFacade {
                     return crewService.save(skipper);
                 })
                 .isPresent();
-	}
+    }
 
-	public boolean editPhone(Long crewId, Long userId, PhoneDto phone) {
+    public boolean editPhone(Long crewId, Long userId, PhoneDto phone) {
         if (phone == null) return false;
         return crewService.findByUserAndCrew(userId, crewId)
                 .map(skipper -> {
@@ -382,9 +382,9 @@ public class SkippersListingFacade {
                     return crewService.save(skipper);
                 })
                 .isPresent();
-	}
+    }
 
-	public boolean editBirth(Long crewId, Long userId, LocalDate birth) {
+    public boolean editBirth(Long crewId, Long userId, LocalDate birth) {
         if (birth == null) return false;
         return crewService.findByUserAndCrew(userId, crewId)
                 .map(skipper -> {
@@ -392,5 +392,5 @@ public class SkippersListingFacade {
                     return crewService.save(skipper);
                 })
                 .isPresent();
-	}
+    }
 }

@@ -10,7 +10,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class AreaGroupDto extends BaseModelDto {
-	private Status status;
-	private String code;
-	private List<AreaDto> areas;
+    private Status status;
+    private String code;
+    private List<AreaDto> areas;
 }

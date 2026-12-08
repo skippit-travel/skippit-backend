@@ -28,14 +28,14 @@ public class Availability extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column(name = "min_days")
-	private Integer minDays;
+    @Column(name = "min_days")
+    private Integer minDays;
 
-	@Column(name = "max_days")
-	private Integer maxDays;
+    @Column(name = "max_days")
+    private Integer maxDays;
 
-	@Column(name = "require_approval")
-	private Boolean requireApproval = Boolean.TRUE;
+    @Column(name = "require_approval")
+    private Boolean requireApproval = Boolean.TRUE;
 
     @ToString.Exclude
     @EqualsAndHashCode.Exclude

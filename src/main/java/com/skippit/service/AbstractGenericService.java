@@ -36,9 +36,9 @@ public abstract class AbstractGenericService<T, R extends AbstractGenericReposit
         repo.deleteById(id);
     }
 
-	public void delete(List<Long> ids) {
+    public void delete(List<Long> ids) {
         repo.deleteAllById(ids);
-	}
+    }
 
     public void delete(T rec) {
         repo.delete(rec);

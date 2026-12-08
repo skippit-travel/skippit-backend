@@ -16,95 +16,95 @@ import java.io.Serializable;
 @RestController
 @RequestMapping(value = "/api/business/listings/skippers/{id}")
 public class SkippersListingEditRest {
-	private final Logger logger = LoggerFactory.getLogger(SkippersListingEditRest.class);
+    private final Logger logger = LoggerFactory.getLogger(SkippersListingEditRest.class);
 
-	private final SkippersListingFacade skippersListingFacade;
+    private final SkippersListingFacade skippersListingFacade;
 
-	public SkippersListingEditRest(SkippersListingFacade skippersListingFacade) {
-		this.skippersListingFacade = skippersListingFacade;
-	}
+    public SkippersListingEditRest(SkippersListingFacade skippersListingFacade) {
+        this.skippersListingFacade = skippersListingFacade;
+    }
 
-	@PutMapping("/bio")
-	public ResponseEntity<Void> editBio(
-			@CurrentUser AuthUser authUser,
+    @PutMapping("/bio")
+    public ResponseEntity<Void> editBio(
+            @CurrentUser AuthUser authUser,
             @PathVariable Long id,
-			@RequestBody @Validated(CrewEditBioValidation.class) CrewListingDto dto
-	) {
-		logger.info("Edit crew bio, user id: {}", authUser.getId());
-		boolean didSave = skippersListingFacade.editBio(id, authUser.getId(), dto.getBio());
-        if (!didSave) {
-            return ResponseEntity.badRequest().build();
-        }
-		return ResponseEntity.ok().build();
-	}
-
-	@PutMapping("/languages")
-	public ResponseEntity<Serializable> editLanguages(
-			@CurrentUser AuthUser authUser,
-            @PathVariable Long id,
-			@RequestBody @Validated(CrewEditLanguagesValidation.class) CrewListingDto dto
-	) {
-		logger.info("Edit crew languages, user id: {}", authUser.getId());
-		boolean didSave = skippersListingFacade.editLanguages(id, authUser.getId(), dto.getLanguages());
+            @RequestBody @Validated(CrewEditBioValidation.class) CrewListingDto dto
+    ) {
+        logger.info("Edit crew bio, user id: {}", authUser.getId());
+        boolean didSave = skippersListingFacade.editBio(id, authUser.getId(), dto.getBio());
         if (!didSave) {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok().build();
-	}
+    }
 
-	@PutMapping("/regions")
-	public ResponseEntity<Serializable> editRegions(
-			@CurrentUser AuthUser authUser,
+    @PutMapping("/languages")
+    public ResponseEntity<Serializable> editLanguages(
+            @CurrentUser AuthUser authUser,
             @PathVariable Long id,
-			@RequestBody @Validated(CrewEditRegionsValidation.class) CrewListingDto dto
-	) {
-		logger.info("Edit crew working areas, user id: {}", authUser.getId());
+            @RequestBody @Validated(CrewEditLanguagesValidation.class) CrewListingDto dto
+    ) {
+        logger.info("Edit crew languages, user id: {}", authUser.getId());
+        boolean didSave = skippersListingFacade.editLanguages(id, authUser.getId(), dto.getLanguages());
+        if (!didSave) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok().build();
+    }
+
+    @PutMapping("/regions")
+    public ResponseEntity<Serializable> editRegions(
+            @CurrentUser AuthUser authUser,
+            @PathVariable Long id,
+            @RequestBody @Validated(CrewEditRegionsValidation.class) CrewListingDto dto
+    ) {
+        logger.info("Edit crew working areas, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editRegions(id, authUser.getId(), dto.getRegions());
         if (!didSave) {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok().build();
-	}
+    }
 
-	@PutMapping("/tags")
-	public ResponseEntity<Serializable> editTags(
-			@CurrentUser AuthUser authUser,
+    @PutMapping("/tags")
+    public ResponseEntity<Serializable> editTags(
+            @CurrentUser AuthUser authUser,
             @PathVariable Long id,
-			@RequestBody CrewListingDto dto
-	) {
-		logger.info("Edit crew tags, user id: {}", authUser.getId());
+            @RequestBody CrewListingDto dto
+    ) {
+        logger.info("Edit crew tags, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editTags(id, authUser.getId(), dto.getTags());
         if (!didSave) {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok().build();
-	}
+    }
 
-	@PutMapping("/phone")
-	public ResponseEntity<Serializable> editPhone(
-			@CurrentUser AuthUser authUser,
+    @PutMapping("/phone")
+    public ResponseEntity<Serializable> editPhone(
+            @CurrentUser AuthUser authUser,
             @PathVariable Long id,
-			@RequestBody @Validated(CrewEditPhoneValidation.class) CrewListingDto dto
-	) {
-		logger.info("Edit crew phone, user id: {}", authUser.getId());
+            @RequestBody @Validated(CrewEditPhoneValidation.class) CrewListingDto dto
+    ) {
+        logger.info("Edit crew phone, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editPhone(id, authUser.getId(), dto.getPhone());
         if (!didSave) {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok().build();
-	}
+    }
 
-	@PutMapping("/birth")
-	public ResponseEntity<Serializable> editBirth(
-			@CurrentUser AuthUser authUser,
+    @PutMapping("/birth")
+    public ResponseEntity<Serializable> editBirth(
+            @CurrentUser AuthUser authUser,
             @PathVariable Long id,
-			@RequestBody @Validated(CrewEditBirthdateValidation.class) CrewListingDto dto
-	) {
-		logger.info("Edit crew birthdate, user id: {}", authUser.getId());
+            @RequestBody @Validated(CrewEditBirthdateValidation.class) CrewListingDto dto
+    ) {
+        logger.info("Edit crew birthdate, user id: {}", authUser.getId());
         boolean didSave = skippersListingFacade.editBirth(id, authUser.getId(), dto.getBirthday());
         if (!didSave) {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok().build();
-	}
+    }
 }

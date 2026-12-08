@@ -18,26 +18,26 @@ import java.time.LocalDate;
 public class SettingsDto {
     @NotEmpty(message = "error.email.empty", groups = EmailValidationGroup.class)
     @Email(groups = EmailValidationGroup.class)
-	private String email;
+    private String email;
 
     @Size(min = 2, message = "min", groups = NameValidationGroup.class)
     @NotEmpty(message = "null", groups = NameValidationGroup.class)
-	private String firstName;
+    private String firstName;
 
     @Size(min = 2, message = "min", groups = NameValidationGroup.class)
     @NotEmpty(message = "null", groups = NameValidationGroup.class)
-	private String lastName;
+    private String lastName;
 
-	@NotNull(message = "error.passwd.length", groups = { PasswordChangeValidationGroup.class })
-	private String passwordOld;
+    @NotNull(message = "error.passwd.length", groups = { PasswordChangeValidationGroup.class })
+    private String passwordOld;
 
-	@NotNull(message = "error.passwd.length", groups = { PasswordChangeValidationGroup.class })
-	@Length(min = 8, max = 256, message = "error.passwd.length", groups = { PasswordChangeValidationGroup.class })
-	private String passwordNew;
+    @NotNull(message = "error.passwd.length", groups = { PasswordChangeValidationGroup.class })
+    @Length(min = 8, max = 256, message = "error.passwd.length", groups = { PasswordChangeValidationGroup.class })
+    private String passwordNew;
 
-	@NotNull(message = "error.passwd.repeat.length", groups = { PasswordChangeValidationGroup.class })
-	@Length(min = 8, max = 256, message = "error.passwd.repeat.length", groups = { PasswordChangeValidationGroup.class })
-	private String passwordRepeat;
+    @NotNull(message = "error.passwd.repeat.length", groups = { PasswordChangeValidationGroup.class })
+    @Length(min = 8, max = 256, message = "error.passwd.repeat.length", groups = { PasswordChangeValidationGroup.class })
+    private String passwordRepeat;
 
-	private LocalDate passwordLastChanged;
+    private LocalDate passwordLastChanged;
 }

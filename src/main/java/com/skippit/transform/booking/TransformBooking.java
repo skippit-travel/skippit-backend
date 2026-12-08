@@ -12,9 +12,9 @@ import com.skippit.transform.product.TransformProduct;
 public class TransformBooking {
     private TransformBooking() {}
 
-	public static BookingDto toDto(Booking ent, MediaUrls mediaUrls) {
+    public static BookingDto toDto(Booking ent, MediaUrls mediaUrls) {
         return TransformBooking.toDto(ent, true, mediaUrls);
-	}
+    }
 
     public static BookingDto toDto(Booking ent, boolean includeConversation, MediaUrls mediaUrls) {
         if (ent == null) return null;

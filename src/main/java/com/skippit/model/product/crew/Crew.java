@@ -33,57 +33,57 @@ public class Crew extends Product {
     @Column(name = "step")
     private CrewStep step;
 
-	@Column(name = "bio", columnDefinition="TEXT")
-	private String bio;
+    @Column(name = "bio", columnDefinition="TEXT")
+    private String bio;
 
-	@Column(name = "birthday")
-	private LocalDate birthday;
+    @Column(name = "birthday")
+    private LocalDate birthday;
 
-	@Embedded
+    @Embedded
     @Builder.Default
-	private Phone phone = new Phone();
-
-    @Builder.Default
-	@ElementCollection(targetClass = CrewType.class)
-	@CollectionTable(name = "skp_crew_type_assoc", joinColumns = @JoinColumn(name = "crew_fk"))
-	@Column(name = "type", nullable = false)
-	@Enumerated(EnumType.STRING)
-	private Set<CrewType> types = new HashSet<>();
+    private Phone phone = new Phone();
 
     @Builder.Default
-	@ElementCollection(targetClass = LicenceType.class)
-	@CollectionTable(name = "skp_crew_licence_type_assoc", joinColumns = @JoinColumn(name = "crew_fk"))
-	@Column(name = "type", nullable = false)
-	@Enumerated(EnumType.STRING)
-	private Set<LicenceType> licenceTypes = new HashSet<>();
+    @ElementCollection(targetClass = CrewType.class)
+    @CollectionTable(name = "skp_crew_type_assoc", joinColumns = @JoinColumn(name = "crew_fk"))
+    @Column(name = "type", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private Set<CrewType> types = new HashSet<>();
 
     @Builder.Default
-	@ToString.Exclude
-	@EqualsAndHashCode.Exclude
-	@OneToMany(mappedBy = "crew", cascade = CascadeType.ALL, orphanRemoval = true)
-	private Set<CrewQualificationAssoc> qualifications = new HashSet<>();
+    @ElementCollection(targetClass = LicenceType.class)
+    @CollectionTable(name = "skp_crew_licence_type_assoc", joinColumns = @JoinColumn(name = "crew_fk"))
+    @Column(name = "type", nullable = false)
+    @Enumerated(EnumType.STRING)
+    private Set<LicenceType> licenceTypes = new HashSet<>();
 
     @Builder.Default
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
-	@ManyToMany(fetch = FetchType.LAZY)
-	@JoinTable(
-			name = "skp_crew_language_assoc",
-			joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
-			inverseJoinColumns = @JoinColumn(name = "language_fk", referencedColumnName = "id")
-	)
-	private Set<Language> languages = new HashSet<>();
+    @OneToMany(mappedBy = "crew", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<CrewQualificationAssoc> qualifications = new HashSet<>();
 
     @Builder.Default
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
-	@ManyToMany(fetch = FetchType.LAZY)
-	@JoinTable(
-			name = "skp_crew_area_group_assoc",
-			joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
-			inverseJoinColumns = @JoinColumn(name = "area_group_fk", referencedColumnName = "id")
-	)
-	private Set<AreaGroup> areaGroups = new HashSet<>();
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "skp_crew_language_assoc",
+            joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
+            inverseJoinColumns = @JoinColumn(name = "language_fk", referencedColumnName = "id")
+    )
+    private Set<Language> languages = new HashSet<>();
+
+    @Builder.Default
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "skp_crew_area_group_assoc",
+            joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
+            inverseJoinColumns = @JoinColumn(name = "area_group_fk", referencedColumnName = "id")
+    )
+    private Set<AreaGroup> areaGroups = new HashSet<>();
 
     @Builder.Default
     @ToString.Exclude
@@ -99,39 +99,39 @@ public class Crew extends Product {
     @Builder.Default
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
-	@ManyToMany
-	@JoinTable(
-			name = "skp_crew_tag_assoc",
-			joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
-			inverseJoinColumns = @JoinColumn(name = "tag_fk", referencedColumnName = "id")
-	)
-	private Set<Tag> tags = new HashSet<>();
+    @ManyToMany
+    @JoinTable(
+            name = "skp_crew_tag_assoc",
+            joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
+            inverseJoinColumns = @JoinColumn(name = "tag_fk", referencedColumnName = "id")
+    )
+    private Set<Tag> tags = new HashSet<>();
 
     @JoinColumn(name = "company_fk")
     @ManyToOne(fetch = FetchType.LAZY)
     private CompanyDetails company;
 
-	@JsonProperty
-	@JsonInclude
-	@Override
-	public LocalDateTime getInsertedAt() {
-		return super.getInsertedAt();
-	}
+    @JsonProperty
+    @JsonInclude
+    @Override
+    public LocalDateTime getInsertedAt() {
+        return super.getInsertedAt();
+    }
 
-	@JsonProperty
-	@JsonInclude
-	@Override
-	public LocalDateTime getUpdatedAt() {
-		return super.getUpdatedAt();
-	}
+    @JsonProperty
+    @JsonInclude
+    @Override
+    public LocalDateTime getUpdatedAt() {
+        return super.getUpdatedAt();
+    }
 
     public String getName() {
         return getUser().getName(false);
     }
 
-	public String getName(boolean getFullName) {
-		return getUser().getName(getFullName);
-	}
+    public String getName(boolean getFullName) {
+        return getUser().getName(getFullName);
+    }
 
     public Crew copy() {
         return this.toBuilder().build();

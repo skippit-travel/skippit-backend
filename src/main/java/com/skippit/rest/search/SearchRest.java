@@ -16,23 +16,23 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping(value = "/api/search")
 public class SearchRest {
-	private final CrewService crewService;
+    private final CrewService crewService;
     private final YachtService yachtService;
 
-	public SearchRest(CrewService crewService, YachtService yachtService) {
-		this.crewService = crewService;
+    public SearchRest(CrewService crewService, YachtService yachtService) {
+        this.crewService = crewService;
         this.yachtService = yachtService;
-	}
+    }
 
-	@GetMapping("/crew")
-	public ResponseEntity<Page<CrewDto>> searchProfiles(
-			SearchFilters searchFilters,
-			PageFilters pageFilters,
-			@RequestParam(defaultValue = "insertedAt:ASC") String[] sort
-	) {
-		Page<CrewDto> crews = crewService.search(searchFilters, pageFilters, sort);
-		return ResponseEntity.ok(crews);
-	}
+    @GetMapping("/crew")
+    public ResponseEntity<Page<CrewDto>> searchProfiles(
+            SearchFilters searchFilters,
+            PageFilters pageFilters,
+            @RequestParam(defaultValue = "insertedAt:ASC") String[] sort
+    ) {
+        Page<CrewDto> crews = crewService.search(searchFilters, pageFilters, sort);
+        return ResponseEntity.ok(crews);
+    }
 
     @GetMapping("/yachts")
     public ResponseEntity<Page<YachtTeaserDto>> searchYachts(

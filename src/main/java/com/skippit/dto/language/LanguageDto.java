@@ -13,7 +13,7 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
 public class LanguageDto extends BaseModelDto {
-	private String iso;
-	private String code;
-	private String description;
+    private String iso;
+    private String code;
+    private String description;
 }

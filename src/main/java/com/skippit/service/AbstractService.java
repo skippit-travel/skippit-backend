@@ -42,9 +42,9 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
         repo.deleteById(id);
     }
 
-	public void delete(List<Long> ids) {
-		repo.markDeleted(ids);
-	}
+    public void delete(List<Long> ids) {
+        repo.markDeleted(ids);
+    }
 
     public void delete(T rec) {
         repo.markDeleted(rec.getId());

@@ -9,14 +9,14 @@ import org.thymeleaf.templateresolver.StringTemplateResolver;
 
 @Configuration
 public class SpringMailConfig {
-	@Bean
-	@Primary
-	public TemplateEngine emailTemplateEngine() {
-		StringTemplateResolver templateResolver = new StringTemplateResolver();
-		templateResolver.setTemplateMode("HTML5");
-		templateResolver.setCacheable(false);
-		SpringTemplateEngine templateEngine = new SpringTemplateEngine();
-		templateEngine.addTemplateResolver(templateResolver);
-		return templateEngine;
-	}
+    @Bean
+    @Primary
+    public TemplateEngine emailTemplateEngine() {
+        StringTemplateResolver templateResolver = new StringTemplateResolver();
+        templateResolver.setTemplateMode("HTML5");
+        templateResolver.setCacheable(false);
+        SpringTemplateEngine templateEngine = new SpringTemplateEngine();
+        templateEngine.addTemplateResolver(templateResolver);
+        return templateEngine;
+    }
 }

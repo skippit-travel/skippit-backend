@@ -17,14 +17,14 @@ import java.util.List;
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class UserDto extends BaseModelDto {
     private String name;
-	private String firstName;
-	private String lastName;
-	private String email;
+    private String firstName;
+    private String lastName;
+    private String email;
     private ImageDto photo;
-	private List<RoleDto> roles;
+    private List<RoleDto> roles;
 
-	public UserDto(String firstName, String lastName) {
-		this.firstName = firstName;
-		this.lastName = lastName;
-	}
+    public UserDto(String firstName, String lastName) {
+        this.firstName = firstName;
+        this.lastName = lastName;
+    }
 }

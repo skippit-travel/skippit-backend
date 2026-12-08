@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Objects;
 
 public class SearchProductSpecs {
-	private SearchProductSpecs() {}
+    private SearchProductSpecs() {}
 
     public static <T extends Product> Specification<T> id(Long id) {
         return (root, query, criteriaBuilder) -> {
@@ -39,52 +39,52 @@ public class SearchProductSpecs {
         };
     }
 
-	public static Specification<Product> hasTypes(List<CrewType> types) {
-		return (root, query, criteriaBuilder) -> {
-			query.distinct(true);
-			Join<Product, CrewType> join = root.join("types", JoinType.LEFT);
-			return join.in(types);
-		};
-	}
+    public static Specification<Product> hasTypes(List<CrewType> types) {
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            Join<Product, CrewType> join = root.join("types", JoinType.LEFT);
+            return join.in(types);
+        };
+    }
 
-	public static Specification<Product> hasLicenceTypes(List<LicenceType> licenceTypes) {
-		return (root, query, criteriaBuilder) -> {
-			query.distinct(true);
-			Join<Product, LicenceType> join = root.join("licenceTypes", JoinType.LEFT);
-			return join.in(licenceTypes);
-		};
-	}
+    public static Specification<Product> hasLicenceTypes(List<LicenceType> licenceTypes) {
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            Join<Product, LicenceType> join = root.join("licenceTypes", JoinType.LEFT);
+            return join.in(licenceTypes);
+        };
+    }
 
-	public static Specification<Product> speaks(List<String> langs) {
-		return (root, query, criteriaBuilder) -> {
-			query.distinct(true);
-			Join<Product, Language> join = root.join("languages", JoinType.LEFT);
-			return join.<String>get("code").in(langs);
-		};
-	}
+    public static Specification<Product> speaks(List<String> langs) {
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            Join<Product, Language> join = root.join("languages", JoinType.LEFT);
+            return join.<String>get("code").in(langs);
+        };
+    }
 
-	public static Specification<Product> worksInAreaGroup(List<String> areas) {
-		return (root, query, criteriaBuilder) -> {
-			query.distinct(true);
-			Join<Product, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
-			return areaGroupsJoin.<String>get("code").in(areas);
-		};
-	}
+    public static Specification<Product> worksInAreaGroup(List<String> areas) {
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            Join<Product, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
+            return areaGroupsJoin.<String>get("code").in(areas);
+        };
+    }
 
-	public static Specification<Product> worksInArea(List<String> areas) {
-		return (root, query, criteriaBuilder) -> {
-			query.distinct(true);
-			Join<Product, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
-			Join<Product, Area> areasJoin = areaGroupsJoin.join("areas", JoinType.LEFT);
-			return areasJoin.<String>get("code").in(areas);
-		};
-	}
+    public static Specification<Product> worksInArea(List<String> areas) {
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            Join<Product, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
+            Join<Product, Area> areasJoin = areaGroupsJoin.join("areas", JoinType.LEFT);
+            return areasJoin.<String>get("code").in(areas);
+        };
+    }
 
-	public static <T extends Product> Specification<T> validateMinMaxDays(Integer daysCount) {
-		return (root, query, builder) -> AvailabilitySpecification
+    public static <T extends Product> Specification<T> validateMinMaxDays(Integer daysCount) {
+        return (root, query, builder) -> AvailabilitySpecification
                 .validateMinMaxDays(root.get("availability"), daysCount)
                 .toPredicate(query.from(Availability.class), query, builder);
-	}
+    }
 
     public static <T extends Product> Specification<T> isAvailableForDates(List<LocalDate> days, Integer priceFrom, Integer priceTo) {
         return (root, query, builder) -> {

@@ -16,19 +16,19 @@ import java.util.stream.StreamSupport;
 
 @Service
 public class PayoutOptionService extends AbstractService<PayoutOption, PayoutOptionRepository> {
-	public PayoutOptionService(PayoutOptionRepository repo) {
-		super(repo);
-	}
+    public PayoutOptionService(PayoutOptionRepository repo) {
+        super(repo);
+    }
 
-	public List<PayoutOption> findAllByUserId(Long id) {
-		return StreamSupport.stream(getRepo().findAllByUserIdAndStatus(id, Status.ACTIVE).spliterator(), false)
+    public List<PayoutOption> findAllByUserId(Long id) {
+        return StreamSupport.stream(getRepo().findAllByUserIdAndStatus(id, Status.ACTIVE).spliterator(), false)
                 .toList();
-	}
+    }
 
-	public PayoutOptionDto createPayout(AuthUser authUser, PayoutOptionDto dto) {
-		User user = TransformUser.authToUser(authUser);
-		PayoutOption payout = TransformPayoutOption.fromDto(dto, user);
-		payout = getRepo().save(payout);
-		return TransformPayoutOption.toDto(payout);
-	}
+    public PayoutOptionDto createPayout(AuthUser authUser, PayoutOptionDto dto) {
+        User user = TransformUser.authToUser(authUser);
+        PayoutOption payout = TransformPayoutOption.fromDto(dto, user);
+        payout = getRepo().save(payout);
+        return TransformPayoutOption.toDto(payout);
+    }
 }

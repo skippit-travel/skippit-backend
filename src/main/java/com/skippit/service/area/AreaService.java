@@ -9,9 +9,9 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class AreaService extends AbstractService<Area, AreaRepository> {
-	private Logger logger = LoggerFactory.getLogger(this.getClass());
+    private Logger logger = LoggerFactory.getLogger(this.getClass());
 
-	public AreaService(AreaRepository repo) {
-		super(repo);
-	}
+    public AreaService(AreaRepository repo) {
+        super(repo);
+    }
 }

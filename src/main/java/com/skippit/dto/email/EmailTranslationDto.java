@@ -14,12 +14,12 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 public class EmailTranslationDto implements Serializable {
-	private Long id;
-	private Status status;
+    private Long id;
+    private Status status;
 
-	@NotEmpty(message = "email.translation.subject.null")
-	private String subject;
+    @NotEmpty(message = "email.translation.subject.null")
+    private String subject;
 
-	@NotEmpty(message = "email.translation.body.null")
-	private String body;
+    @NotEmpty(message = "email.translation.body.null")
+    private String body;
 }

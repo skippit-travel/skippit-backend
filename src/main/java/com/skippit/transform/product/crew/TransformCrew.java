@@ -34,7 +34,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public class TransformCrew {
-	private TransformCrew() {}
+    private TransformCrew() {}
 
     public static final String[] SKIPPER_TEASER = { "id", "name", "types", "user.id", "user.photo", "insertedAt" };
     public static final String[] SKIPPER_PROFILE = {
@@ -43,13 +43,13 @@ public class TransformCrew {
             "qualifications", "tags", "cv", "user.photo", "galleryPhotos"
     };
 
-	public static Crew getNew(User user) {
-		var crew = new Crew();
-		crew.setStatus(Status.DRAFT);
+    public static Crew getNew(User user) {
+        var crew = new Crew();
+        crew.setStatus(Status.DRAFT);
         crew.setStep(CrewStep.STEP_0);
-		crew.setUser(user);
-		return crew;
-	}
+        crew.setUser(user);
+        return crew;
+    }
 
     public static CrewListingTeaserDto toListingTeaserDto(Crew ent, MediaUrls mediaUrls) {
         return CrewListingTeaserDto.builder()

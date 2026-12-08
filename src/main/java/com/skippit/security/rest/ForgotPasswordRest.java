@@ -21,79 +21,79 @@ import java.util.UUID;
 @RestController
 @RequestMapping(value = "/authentication/forgot")
 public class ForgotPasswordRest {
-	private static final Duration RESET_TOKEN_LIFETIME = Duration.ofHours(1);
+    private static final Duration RESET_TOKEN_LIFETIME = Duration.ofHours(1);
 
-	private final EmailFacade emailFacade;
-	private final UserService userService;
-	private final PasswordEncoder passwordEncoder;
-	private final RefreshTokenService refreshTokenService;
+    private final EmailFacade emailFacade;
+    private final UserService userService;
+    private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenService refreshTokenService;
 
-	public ForgotPasswordRest(
-			EmailFacade emailFacade,
-			UserService userService,
-			PasswordEncoder passwordEncoder,
-			RefreshTokenService refreshTokenService
-	) {
-		this.emailFacade = emailFacade;
-		this.userService = userService;
-		this.passwordEncoder = passwordEncoder;
-		this.refreshTokenService = refreshTokenService;
-	}
+    public ForgotPasswordRest(
+            EmailFacade emailFacade,
+            UserService userService,
+            PasswordEncoder passwordEncoder,
+            RefreshTokenService refreshTokenService
+    ) {
+        this.emailFacade = emailFacade;
+        this.userService = userService;
+        this.passwordEncoder = passwordEncoder;
+        this.refreshTokenService = refreshTokenService;
+    }
 
-	@PostMapping
-	public ResponseEntity<Object> forgotPassword(@RequestBody String email) {
-		userService.findByEmail(email).ifPresent(u -> {
-			u.setForgotPasswordToken(UUID.randomUUID().toString());
-			u.setForgotPasswordTokenExpiresAt(ZonedDateTime.now().plus(RESET_TOKEN_LIFETIME));
-			userService.save(u);
-			emailFacade.sendForgotPassword(
-					u.getCredentials().getEmail(),
-					u.getUserDetails().getFirstName(),
-					u.getForgotPasswordToken()
-			);
-		});
+    @PostMapping
+    public ResponseEntity<Object> forgotPassword(@RequestBody String email) {
+        userService.findByEmail(email).ifPresent(u -> {
+            u.setForgotPasswordToken(UUID.randomUUID().toString());
+            u.setForgotPasswordTokenExpiresAt(ZonedDateTime.now().plus(RESET_TOKEN_LIFETIME));
+            userService.save(u);
+            emailFacade.sendForgotPassword(
+                    u.getCredentials().getEmail(),
+                    u.getUserDetails().getFirstName(),
+                    u.getForgotPasswordToken()
+            );
+        });
 
-		return ResponseEntity.ok("");
-	}
+        return ResponseEntity.ok("");
+    }
 
-	@PutMapping
-	public ResponseEntity<Object> forgotPasswordChange(
-			@RequestBody
-			@Validated(value = { PasswordForgotValidationGroup.class })
-			ChangePasswordDto dto
-	) {
-		if ( StringUtils.isEmpty(dto.getToken()) ) {
-			return ResponseEntity
-					.status(HttpStatus.BAD_REQUEST)
-					.body("error.forgot.change.token.null");
-		}
+    @PutMapping
+    public ResponseEntity<Object> forgotPasswordChange(
+            @RequestBody
+            @Validated(value = { PasswordForgotValidationGroup.class })
+            ChangePasswordDto dto
+    ) {
+        if ( StringUtils.isEmpty(dto.getToken()) ) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body("error.forgot.change.token.null");
+        }
 
-		Optional<User> user = userService.findByForgotPasswordToken(dto.getToken())
-				.filter(u -> u.getForgotPasswordTokenExpiresAt() != null && ZonedDateTime.now().isBefore(u.getForgotPasswordTokenExpiresAt()));
-		if ( user.isEmpty() ) {
-			return ResponseEntity
-					.status(HttpStatus.NOT_FOUND)
-					.body("");
-		}
+        Optional<User> user = userService.findByForgotPasswordToken(dto.getToken())
+                .filter(u -> u.getForgotPasswordTokenExpiresAt() != null && ZonedDateTime.now().isBefore(u.getForgotPasswordTokenExpiresAt()));
+        if ( user.isEmpty() ) {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body("");
+        }
 
-		if ( !dto.getPasswordNew().equals(dto.getPasswordRepeat()) ) {
-			return ResponseEntity
-					.status(HttpStatus.BAD_REQUEST)
-					.body("error.forgot.change.passwords.not.match");
-		}
+        if ( !dto.getPasswordNew().equals(dto.getPasswordRepeat()) ) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body("error.forgot.change.passwords.not.match");
+        }
 
-		user.ifPresent(u -> {
-			u.setForgotPasswordToken(null);
-			u.setForgotPasswordTokenExpiresAt(null);
-			u.getCredentials().setPassword(passwordEncoder.encode(dto.getPasswordNew()));
-			u = userService.save(u);
-			refreshTokenService.deleteByUserId(u.getId());
-			emailFacade.sendPasswordChanged(
-					u.getCredentials().getEmail(),
-					u.getUserDetails().getFirstName()
-			);
-		});
+        user.ifPresent(u -> {
+            u.setForgotPasswordToken(null);
+            u.setForgotPasswordTokenExpiresAt(null);
+            u.getCredentials().setPassword(passwordEncoder.encode(dto.getPasswordNew()));
+            u = userService.save(u);
+            refreshTokenService.deleteByUserId(u.getId());
+            emailFacade.sendPasswordChanged(
+                    u.getCredentials().getEmail(),
+                    u.getUserDetails().getFirstName()
+            );
+        });
 
-		return ResponseEntity.ok("");
-	}
+        return ResponseEntity.ok("");
+    }
 }

@@ -6,6 +6,6 @@ import com.skippit.model.file.UploadType;
 import java.util.List;
 
 interface UploadDatabaseService {
-	List<UploadType> getUploadTypes();
-	SkippitFile writeToDatabase(Long owner, SkippitFile skippitFile);
+    List<UploadType> getUploadTypes();
+    SkippitFile writeToDatabase(Long owner, SkippitFile skippitFile);
 }

@@ -14,6 +14,6 @@ import java.io.Serializable;
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class UserInfoDto implements Serializable {
-	private Boolean isOwner;
+    private Boolean isOwner;
     private Boolean isBusiness;
 }

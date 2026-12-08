@@ -25,12 +25,12 @@ public class EmailTranslation extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column
-	private Locale locale;
+    @Column
+    private Locale locale;
 
-	@Column
-	private String subject;
+    @Column
+    private String subject;
 
-	@Column(columnDefinition = "TEXT")
-	private String body;
+    @Column(columnDefinition = "TEXT")
+    private String body;
 }

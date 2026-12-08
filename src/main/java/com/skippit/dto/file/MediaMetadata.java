@@ -4,5 +4,5 @@ import lombok.Data;
 
 @Data
 public class MediaMetadata {
-	private Integer orientation = 1;
+    private Integer orientation = 1;
 }

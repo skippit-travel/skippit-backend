@@ -16,49 +16,49 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping(value = "/api/admin/qualifications")
 public class QualificationRest {
-	private final Logger logger = LoggerFactory.getLogger(QualificationRest.class);
+    private final Logger logger = LoggerFactory.getLogger(QualificationRest.class);
 
-	private final QualificationService qualificationService;
+    private final QualificationService qualificationService;
 
-	public QualificationRest(QualificationService qualificationService) {
-		this.qualificationService = qualificationService;
-	}
+    public QualificationRest(QualificationService qualificationService) {
+        this.qualificationService = qualificationService;
+    }
 
-	@GetMapping
-	public ResponseEntity<Object> get() {
-		logger.info("Admin: Fetching all licences");
+    @GetMapping
+    public ResponseEntity<Object> get() {
+        logger.info("Admin: Fetching all licences");
 
-		List<QualificationDto> qualifications = qualificationService.findAll()
-				.stream()
-				.map(TransformQualification::toDtoAdmin)
-				.collect(Collectors.toList());
+        List<QualificationDto> qualifications = qualificationService.findAll()
+                .stream()
+                .map(TransformQualification::toDtoAdmin)
+                .collect(Collectors.toList());
 
-		return ResponseEntity.ok(qualifications);
-	}
+        return ResponseEntity.ok(qualifications);
+    }
 
-	@PutMapping
-	public ResponseEntity<Object> put(@RequestBody List<QualificationDto> dtos) {
-		logger.info("Admin: Saving licences");
+    @PutMapping
+    public ResponseEntity<Object> put(@RequestBody List<QualificationDto> dtos) {
+        logger.info("Admin: Saving licences");
 
-		if ( !ListUtils.isEmpty(dtos) ) {
-			List<Qualification> licences = dtos
-					.stream()
-					.map(TransformQualification::fromDtoAdmin)
-					.collect(Collectors.toList());
-			qualificationService.save(licences);
-		}
+        if ( !ListUtils.isEmpty(dtos) ) {
+            List<Qualification> licences = dtos
+                    .stream()
+                    .map(TransformQualification::fromDtoAdmin)
+                    .collect(Collectors.toList());
+            qualificationService.save(licences);
+        }
 
-		List<QualificationDto> saved = qualificationService
-				.findAll()
-				.stream()
-				.map(TransformQualification::toDtoAdmin)
-				.collect(Collectors.toList());
-		return ResponseEntity.ok(saved);
-	}
+        List<QualificationDto> saved = qualificationService
+                .findAll()
+                .stream()
+                .map(TransformQualification::toDtoAdmin)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(saved);
+    }
 
-	@DeleteMapping("/{id}")
-	public ResponseEntity<String> delete(@PathVariable Long id) {
-		qualificationService.delete(id);
-		return ResponseEntity.ok("");
-	}
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> delete(@PathVariable Long id) {
+        qualificationService.delete(id);
+        return ResponseEntity.ok("");
+    }
 }

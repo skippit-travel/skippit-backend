@@ -24,28 +24,28 @@ import java.util.List;
 public class AdminListingsSkippersRest {
     private final MediaUrls mediaUrls;
 
-	private final Logger logger = LoggerFactory.getLogger(AdminListingsSkippersRest.class);
+    private final Logger logger = LoggerFactory.getLogger(AdminListingsSkippersRest.class);
 
-	private final CrewService crewService;
+    private final CrewService crewService;
     private final SkippitFileService fileService;
 
-	public AdminListingsSkippersRest(CrewService crewService, SkippitFileService fileService, MediaUrls mediaUrls) {
+    public AdminListingsSkippersRest(CrewService crewService, SkippitFileService fileService, MediaUrls mediaUrls) {
         this.mediaUrls = mediaUrls;
-		this.crewService = crewService;
+        this.crewService = crewService;
         this.fileService = fileService;
-	}
+    }
 
-	@GetMapping
-	public ResponseEntity<List<CrewListingDto>> get() {
-		logger.info("Admin: Fetching all crew");
+    @GetMapping
+    public ResponseEntity<List<CrewListingDto>> get() {
+        logger.info("Admin: Fetching all crew");
 
-		List<CrewListingDto> profiles = crewService.findAll()
-				.stream()
-				.map(TransformCrew::toListingDtoMin)
-				.toList();
+        List<CrewListingDto> profiles = crewService.findAll()
+                .stream()
+                .map(TransformCrew::toListingDtoMin)
+                .toList();
 
-		return ResponseEntity.ok(profiles);
-	}
+        return ResponseEntity.ok(profiles);
+    }
 
     @GetMapping("/{skipperId}")
     public ResponseEntity<CrewListingDto> get(@PathVariable Long skipperId) {
@@ -65,11 +65,11 @@ public class AdminListingsSkippersRest {
         return ResponseEntity.ok(dto);
     }
 
-	@PutMapping
-	public ResponseEntity<Object> status(@RequestParam Long id, @RequestParam Status status) {
-		var profile = crewService.findOne(id);
-		profile.setStatus(status);
-		profile = crewService.save(profile);
-		return ResponseEntity.ok(TransformCrew.toListingDtoMin(profile));
-	}
+    @PutMapping
+    public ResponseEntity<Object> status(@RequestParam Long id, @RequestParam Status status) {
+        var profile = crewService.findOne(id);
+        profile.setStatus(status);
+        profile = crewService.save(profile);
+        return ResponseEntity.ok(TransformCrew.toListingDtoMin(profile));
+    }
 }

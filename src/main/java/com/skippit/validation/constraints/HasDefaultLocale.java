@@ -11,7 +11,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = HasDefaultLocaleImpl.class)
 public @interface HasDefaultLocale {
-	String message() default "email.translations.default.locale.null";
-	Class<?>[] groups() default {};
-	Class<? extends Payload>[] payload() default {};
+    String message() default "email.translations.default.locale.null";
+    Class<?>[] groups() default {};
+    Class<? extends Payload>[] payload() default {};
 }

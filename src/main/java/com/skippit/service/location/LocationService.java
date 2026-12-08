@@ -26,17 +26,17 @@ public class LocationService extends AbstractService<Location, LocationRepositor
     private final CountryRepository countryRepository;
     private final LocationMappingRepository locationMappingRepository;
 
-	public LocationService(
+    public LocationService(
             LocationRepository repo,
             RegionRepository regionRepository,
             CountryRepository countryRepository,
             LocationMappingRepository locationMappingRepository
     ) {
-		super(repo);
+        super(repo);
         this.regionRepository = regionRepository;
         this.countryRepository = countryRepository;
         this.locationMappingRepository = locationMappingRepository;
-	}
+    }
 
     public Country saveCountry(Country country) {
         return countryRepository.save(country);

@@ -16,47 +16,47 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping(value = "/api/admin/area-groups")
 public class AreaGroupRest {
-	private final Logger logger = LoggerFactory.getLogger(AreaGroupRest.class);
+    private final Logger logger = LoggerFactory.getLogger(AreaGroupRest.class);
 
-	private final AreaGroupService areaGroupService;
+    private final AreaGroupService areaGroupService;
 
-	public AreaGroupRest(AreaGroupService areaGroupService) {
-		this.areaGroupService = areaGroupService;
-	}
+    public AreaGroupRest(AreaGroupService areaGroupService) {
+        this.areaGroupService = areaGroupService;
+    }
 
-	@GetMapping
-	public ResponseEntity<List<AreaGroupDto>> get() {
-		List<AreaGroupDto> areaGroups = areaGroupService
-				.findAll()
-				.stream()
-				.map(TransformAreaGroup::toDtoAdmin)
-				.collect(Collectors.toList());
-		return ResponseEntity.ok(areaGroups);
-	}
+    @GetMapping
+    public ResponseEntity<List<AreaGroupDto>> get() {
+        List<AreaGroupDto> areaGroups = areaGroupService
+                .findAll()
+                .stream()
+                .map(TransformAreaGroup::toDtoAdmin)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(areaGroups);
+    }
 
-	@PutMapping
-	public ResponseEntity<Object> put(@RequestBody List<AreaGroupDto> dtos) {
-		logger.info("Admin: Saving AreaGroups");
+    @PutMapping
+    public ResponseEntity<Object> put(@RequestBody List<AreaGroupDto> dtos) {
+        logger.info("Admin: Saving AreaGroups");
 
-		if ( !ListUtils.isEmpty(dtos) ) {
-			List<AreaGroup> toBeSaved = dtos
-					.stream()
-					.map(TransformAreaGroup::fromDtoAdmin)
-					.collect(Collectors.toList());
-			areaGroupService.save(toBeSaved);
-		}
+        if ( !ListUtils.isEmpty(dtos) ) {
+            List<AreaGroup> toBeSaved = dtos
+                    .stream()
+                    .map(TransformAreaGroup::fromDtoAdmin)
+                    .collect(Collectors.toList());
+            areaGroupService.save(toBeSaved);
+        }
 
-		List<AreaGroupDto> saved = areaGroupService
-				.findAll()
-				.stream()
-				.map(TransformAreaGroup::toDtoAdmin)
-				.collect(Collectors.toList());
-		return ResponseEntity.ok(saved);
-	}
+        List<AreaGroupDto> saved = areaGroupService
+                .findAll()
+                .stream()
+                .map(TransformAreaGroup::toDtoAdmin)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(saved);
+    }
 
-	@DeleteMapping("/{id}")
-	public ResponseEntity<String> delete(@PathVariable Long id) {
-		areaGroupService.delete(id);
-		return ResponseEntity.ok("");
-	}
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> delete(@PathVariable Long id) {
+        areaGroupService.delete(id);
+        return ResponseEntity.ok("");
+    }
 }

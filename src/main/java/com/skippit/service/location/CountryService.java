@@ -9,9 +9,9 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class CountryService extends AbstractService<Country, CountryRepository> {
-	private Logger logger = LoggerFactory.getLogger(this.getClass());
+    private Logger logger = LoggerFactory.getLogger(this.getClass());
 
-	public CountryService(CountryRepository repo) {
-		super(repo);
-	}
+    public CountryService(CountryRepository repo) {
+        super(repo);
+    }
 }

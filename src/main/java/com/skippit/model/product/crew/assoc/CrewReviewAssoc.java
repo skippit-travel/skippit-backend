@@ -18,28 +18,28 @@ import java.io.Serializable;
     @Index(columnList = "review_fk", name = "crew_review_assoc_review_fk_idx")
 })
 public class CrewReviewAssoc {
-	@EmbeddedId
-	private ID id;
+    @EmbeddedId
+    private ID id;
 
-	@NonNull
-	@ManyToOne
-	@MapsId("crewFk")
-	@JoinColumn(name = "crew_fk")
-	private Crew crew;
+    @NonNull
+    @ManyToOne
+    @MapsId("crewFk")
+    @JoinColumn(name = "crew_fk")
+    private Crew crew;
 
-	@NonNull
-	@ManyToOne
-	@MapsId("reviewFk")
-	@JoinColumn(name = "review_fk")
-	private Review review;
+    @NonNull
+    @ManyToOne
+    @MapsId("reviewFk")
+    @JoinColumn(name = "review_fk")
+    private Review review;
 
-	@Data
-	@Embeddable
-	public static class ID implements Serializable {
-		@Column(name = "crew_fk")
-		private Long crewFk;
+    @Data
+    @Embeddable
+    public static class ID implements Serializable {
+        @Column(name = "crew_fk")
+        private Long crewFk;
 
-		@Column(name = "review_fk")
-		private Long reviewFk;
-	}
+        @Column(name = "review_fk")
+        private Long reviewFk;
+    }
 }

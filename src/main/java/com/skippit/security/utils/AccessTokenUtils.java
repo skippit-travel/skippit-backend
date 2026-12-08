@@ -14,14 +14,14 @@ import java.util.Arrays;
 import java.util.Optional;
 
 public class AccessTokenUtils {
-	@Setter
-	private static String domain;
+    @Setter
+    private static String domain;
 
-	@Setter
-	private static Boolean secure;
+    @Setter
+    private static Boolean secure;
 
-	@Setter
-	private static Boolean httpOnly;
+    @Setter
+    private static Boolean httpOnly;
 
     @Setter
     private static String sameSite;
@@ -30,7 +30,7 @@ public class AccessTokenUtils {
     @Getter
     private static JwtParser jwtParser;
 
-	private AccessTokenUtils() {}
+    private AccessTokenUtils() {}
 
     public static void createRefreshTokenCookie(RefreshToken refreshToken, HttpServletResponse response) {
         int refreshCookieExpiration = (int) refreshToken.getExpiration()
@@ -48,16 +48,16 @@ public class AccessTokenUtils {
         response.addCookie(cookie);
     }
 
-	public static void removeRefreshTokenCookie(HttpServletResponse response) {
-		Cookie cookie = new Cookie(AuthenticationConstants.COOKIE_REFRESH_TOKEN, "");
-		if (domain != null && !domain.isBlank()) cookie.setDomain(domain);
-		cookie.setSecure(secure);
-		cookie.setHttpOnly(httpOnly);
+    public static void removeRefreshTokenCookie(HttpServletResponse response) {
+        Cookie cookie = new Cookie(AuthenticationConstants.COOKIE_REFRESH_TOKEN, "");
+        if (domain != null && !domain.isBlank()) cookie.setDomain(domain);
+        cookie.setSecure(secure);
+        cookie.setHttpOnly(httpOnly);
         if (sameSite != null && !sameSite.isBlank()) cookie.setAttribute("SameSite", sameSite);
-		cookie.setMaxAge(0);
-		cookie.setPath("/");
-		response.addCookie(cookie);
-	}
+        cookie.setMaxAge(0);
+        cookie.setPath("/");
+        response.addCookie(cookie);
+    }
 
     public static Optional<String> getRefreshToken(HttpServletRequest request) {
         return Optional.ofNullable(request.getCookies())

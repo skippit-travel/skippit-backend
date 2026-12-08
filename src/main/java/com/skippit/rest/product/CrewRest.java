@@ -24,46 +24,46 @@ import java.util.Collections;
 public class CrewRest {
     private final MediaUrls mediaUrls;
 
-	private final CrewService crewService;
+    private final CrewService crewService;
 
-	public CrewRest(CrewService crewService, MediaUrls mediaUrls) {
+    public CrewRest(CrewService crewService, MediaUrls mediaUrls) {
         this.mediaUrls = mediaUrls;
-		this.crewService = crewService;
-	}
+        this.crewService = crewService;
+    }
 
-	@GetMapping(value = "/{id}")
-	public ResponseEntity<CrewDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
-		var crew = crewService.findOne(id);
-		if ( crew == null ) {
-			return ResponseEntity
-				.status(HttpStatus.NOT_FOUND)
-				.build();
-		}
+    @GetMapping(value = "/{id}")
+    public ResponseEntity<CrewDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
+        var crew = crewService.findOne(id);
+        if ( crew == null ) {
+            return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .build();
+        }
 
         var completedTrips = crewService.getCompletedBookingCountsForCrews(Collections.singletonList(crew.getId())).get(crew.getId());
         var options = TransformOptions.of(TransformCrew.SKIPPER_PROFILE);
         var skipper = TransformCrew.toDto(crew, completedTrips, options, mediaUrls);
 
-		if (crew.anyStatus(Status.ACTIVE)) {
-			return ResponseEntity.ok(skipper);
-		}
+        if (crew.anyStatus(Status.ACTIVE)) {
+            return ResponseEntity.ok(skipper);
+        }
 
-		var isOwner = crewService.isOwner(user, id);
-		if (isOwner && crew.anyStatus(Status.PENDING, Status.DRAFT, Status.HIDDEN)) {
-			return ResponseEntity.ok(skipper);
-		}
+        var isOwner = crewService.isOwner(user, id);
+        if (isOwner && crew.anyStatus(Status.PENDING, Status.DRAFT, Status.HIDDEN)) {
+            return ResponseEntity.ok(skipper);
+        }
 
-		return ResponseEntity
-				.status(HttpStatus.NOT_FOUND)
-				.build();
-	}
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .build();
+    }
 
-	@GetMapping(value = "/{id}/me-info")
-	public ResponseEntity<Object> getMeInfo(@CurrentUser AuthUser user, @PathVariable Long id) {
-		var isOwner = crewService.isOwner(user, id);
-		var userInfo = UserInfoDto.builder()
-				.isOwner(isOwner)
-				.build();
-		return ResponseEntity.ok(userInfo);
-	}
+    @GetMapping(value = "/{id}/me-info")
+    public ResponseEntity<Object> getMeInfo(@CurrentUser AuthUser user, @PathVariable Long id) {
+        var isOwner = crewService.isOwner(user, id);
+        var userInfo = UserInfoDto.builder()
+                .isOwner(isOwner)
+                .build();
+        return ResponseEntity.ok(userInfo);
+    }
 }

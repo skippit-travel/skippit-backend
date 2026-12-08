@@ -8,6 +8,6 @@ import java.util.List;
 
 @Repository
 public interface RoleRepository extends AbstractRepository<Role> {
-	Role findOneByCode(String code);
-	List<Role> findAllByCodeIn(List<String> codes);
+    Role findOneByCode(String code);
+    List<Role> findAllByCodeIn(List<String> codes);
 }

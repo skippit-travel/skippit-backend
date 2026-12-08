@@ -22,24 +22,24 @@ public class UserRest {
     private final UserService userService;
     private final CrewService crewService;
 
-	public UserRest(UserService userService, CrewService crewService) {
-    	this.userService = userService;
-    	this.crewService = crewService;
-	}
+    public UserRest(UserService userService, CrewService crewService) {
+        this.userService = userService;
+        this.crewService = crewService;
+    }
 
     @GetMapping
     public ResponseEntity<Object> get() {
         Iterable<User> users = userService.findAll();
-		List<UserDto> userDtos = StreamSupport.stream(users.spliterator(), false)
-				.map(TransformUser::toDto)
+        List<UserDto> userDtos = StreamSupport.stream(users.spliterator(), false)
+                .map(TransformUser::toDto)
                 .toList();
         return ResponseEntity.ok(userDtos);
     }
 
-	@DeleteMapping
+    @DeleteMapping
     public ResponseEntity<Object> delete(@CurrentUser AuthUser user) {
-		crewService.deleteAllForUser(user.getId());
-		userService.delete(user.getId());
-		return ResponseEntity.ok("");
-	}
+        crewService.deleteAllForUser(user.getId());
+        userService.delete(user.getId());
+        return ResponseEntity.ok("");
+    }
 }

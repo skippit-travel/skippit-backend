@@ -12,13 +12,13 @@ import java.util.Locale;
 @RestController
 @RequestMapping(value = "/api/commons/locales")
 public class CommonsLocalesRest {
-	@GetMapping
-	public ResponseEntity<Object> get() {
-		List<Locale> locales = Arrays.asList(
-				Locale.ENGLISH,
-				Locale.of("el")
-		);
+    @GetMapping
+    public ResponseEntity<Object> get() {
+        List<Locale> locales = Arrays.asList(
+                Locale.ENGLISH,
+                Locale.of("el")
+        );
 
-		return ResponseEntity.ok(locales);
-	}
+        return ResponseEntity.ok(locales);
+    }
 }

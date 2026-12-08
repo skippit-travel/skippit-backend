@@ -10,32 +10,32 @@ import java.util.List;
 
 @Service
 public class UploadDatabaseSkipperService implements UploadDatabaseService {
-	private final CrewService crewService;
-	private final SkippitFileService skippitFileService;
+    private final CrewService crewService;
+    private final SkippitFileService skippitFileService;
 
-	public UploadDatabaseSkipperService(CrewService crewService, SkippitFileService skippitFileService) {
-		this.crewService = crewService;
-		this.skippitFileService = skippitFileService;
-	}
+    public UploadDatabaseSkipperService(CrewService crewService, SkippitFileService skippitFileService) {
+        this.crewService = crewService;
+        this.skippitFileService = skippitFileService;
+    }
 
-	@Override
-	public List<UploadType> getUploadTypes() {
-		return Arrays.asList(
-				UploadType.CV,
-				UploadType.QUALIFICATION,
-				UploadType.GALLERY
-		);
-	}
+    @Override
+    public List<UploadType> getUploadTypes() {
+        return Arrays.asList(
+                UploadType.CV,
+                UploadType.QUALIFICATION,
+                UploadType.GALLERY
+        );
+    }
 
-	@Override
-	public SkippitFile writeToDatabase(
-			Long owner,
-			SkippitFile skippitFile
-	) {
+    @Override
+    public SkippitFile writeToDatabase(
+            Long owner,
+            SkippitFile skippitFile
+    ) {
         var skipper = crewService.findOne(owner);
 
-		skippitFile.setProduct(skipper);
+        skippitFile.setProduct(skipper);
 
-		return skippitFileService.save(skippitFile);
-	}
+        return skippitFileService.save(skippitFile);
+    }
 }

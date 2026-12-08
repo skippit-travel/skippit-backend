@@ -27,34 +27,34 @@ public class Review extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column(name = "rating")
-	private Integer rating;
+    @Column(name = "rating")
+    private Integer rating;
 
-	@ManyToOne
-	@JoinColumn(name = "user_fk")
-	private User user;
+    @ManyToOne
+    @JoinColumn(name = "user_fk")
+    private User user;
 
-	@Column
-	private String description;
+    @Column
+    private String description;
 
-	public Review(ReviewDto dto) {
-		fromDto(dto);
-	}
+    public Review(ReviewDto dto) {
+        fromDto(dto);
+    }
 
-	public void fromDto(ReviewDto dto) {
-		if ( dto == null ) return;
-		rating = dto.getRating();
-		description = Optional.ofNullable(dto.getDescription())
+    public void fromDto(ReviewDto dto) {
+        if ( dto == null ) return;
+        rating = dto.getRating();
+        description = Optional.ofNullable(dto.getDescription())
                 .map(String::trim)
                 .orElse(null);
-	}
+    }
 
-	public ReviewDto toDto() {
-		ReviewDto dto = new ReviewDto();
-		dto.setId(id);
-		dto.setRating(rating);
-		dto.setDescription(description);
-		dto.setUser(new UserDto(user.getUserDetails().getFirstName(), user.getUserDetails().getLastName()));
-		return dto;
-	}
+    public ReviewDto toDto() {
+        ReviewDto dto = new ReviewDto();
+        dto.setId(id);
+        dto.setRating(rating);
+        dto.setDescription(description);
+        dto.setUser(new UserDto(user.getUserDetails().getFirstName(), user.getUserDetails().getLastName()));
+        return dto;
+    }
 }

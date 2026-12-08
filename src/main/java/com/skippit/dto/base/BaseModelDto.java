@@ -19,14 +19,14 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode(of = { "id" })
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class BaseModelDto implements Serializable {
-	@Serial
+    @Serial
     private static final long serialVersionUID = 1L;
 
-	private Long id;
-	private Status status;
-	private LocalDateTime insertedAt;
+    private Long id;
+    private Status status;
+    private LocalDateTime insertedAt;
 
-	public BaseModelDto(Long id) {
-		this.id = id;
-	}
+    public BaseModelDto(Long id) {
+        this.id = id;
+    }
 }

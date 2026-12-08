@@ -16,33 +16,33 @@ import java.util.List;
 @RestController
 @RequestMapping(value = "/api/settings/payouts")
 public class PayoutOptionRest {
-	public final PayoutOptionService payoutOptionService;
+    public final PayoutOptionService payoutOptionService;
 
-	public PayoutOptionRest(PayoutOptionService payoutOptionService) {
-		this.payoutOptionService = payoutOptionService;
-	}
+    public PayoutOptionRest(PayoutOptionService payoutOptionService) {
+        this.payoutOptionService = payoutOptionService;
+    }
 
-	@GetMapping
-	public ResponseEntity<List<PayoutOptionDto>> get(@CurrentUser AuthUser user) {
-		List<PayoutOptionDto> dtos = payoutOptionService.findAllByUserId(user.getId())
-				.stream()
-				.map(TransformPayoutOption::toDto)
+    @GetMapping
+    public ResponseEntity<List<PayoutOptionDto>> get(@CurrentUser AuthUser user) {
+        List<PayoutOptionDto> dtos = payoutOptionService.findAllByUserId(user.getId())
+                .stream()
+                .map(TransformPayoutOption::toDto)
                 .toList();
 
-		return ResponseEntity.ok(dtos);
-	}
+        return ResponseEntity.ok(dtos);
+    }
 
-	@PostMapping
-	public ResponseEntity<PayoutOptionDto> post(@CurrentUser AuthUser user, @RequestBody @Validated PayoutOptionDto dto) {
-		PayoutOptionDto payout = payoutOptionService.createPayout(user, dto);
-		return ResponseEntity
-				.status(HttpStatus.CREATED)
-				.body(payout);
-	}
+    @PostMapping
+    public ResponseEntity<PayoutOptionDto> post(@CurrentUser AuthUser user, @RequestBody @Validated PayoutOptionDto dto) {
+        PayoutOptionDto payout = payoutOptionService.createPayout(user, dto);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(payout);
+    }
 
-	@DeleteMapping("/{id}")
-	public ResponseEntity<Serializable> delete(@PathVariable Long id) {
-		payoutOptionService.delete(id);
-		return ResponseEntity.ok("");
-	}
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Serializable> delete(@PathVariable Long id) {
+        payoutOptionService.delete(id);
+        return ResponseEntity.ok("");
+    }
 }

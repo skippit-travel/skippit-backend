@@ -13,7 +13,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @Entity
 @Table(name = "skp_tag", indexes = {
-		@Index(columnList = "id", name = "tag_id_idx")
+        @Index(columnList = "id", name = "tag_id_idx")
 })
 public class Tag extends BaseModel {
     @Id
@@ -21,6 +21,6 @@ public class Tag extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column(unique = true)
-	private String title;
+    @Column(unique = true)
+    private String title;
 }

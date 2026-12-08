@@ -16,7 +16,7 @@ import lombok.experimental.SuperBuilder;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class QualificationDto extends BaseModelDto {
-	private String title;
-	private String country;
-	private QualificationType type;
+    private String title;
+    private String country;
+    private QualificationType type;
 }

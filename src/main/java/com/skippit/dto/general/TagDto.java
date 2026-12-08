@@ -13,5 +13,5 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
 public class TagDto extends BaseModelDto {
-	private String title;
+    private String title;
 }

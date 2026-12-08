@@ -34,19 +34,19 @@ public class Booking extends BaseModel {
     @Column(name = "product")
     private ProductType productType;
 
-	@Enumerated(EnumType.STRING)
-	@Column(name = "book_status")
-	private BookStatus bookStatus;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "book_status")
+    private BookStatus bookStatus;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_status")
     private PaymentStatus paymentStatus;
 
-	@Column(name = "date_from")
-	private LocalDate from;
+    @Column(name = "date_from")
+    private LocalDate from;
 
-	@Column(name = "date_to")
-	private LocalDate to;
+    @Column(name = "date_to")
+    private LocalDate to;
 
     @Column(name = "guests")
     private Integer guests;
@@ -58,16 +58,16 @@ public class Booking extends BaseModel {
     @Embedded
     private Offer offer = new Offer();
 
-	@ManyToOne
-	@JoinColumn(name = "user_fk")
-	private User user;
+    @ManyToOne
+    @JoinColumn(name = "user_fk")
+    private User user;
 
     @ManyToOne
     @JoinColumn(name = "product_fk")
     private Product product;
 
-	@Column(name = "braintree_id")
-	private String braintreeId;
+    @Column(name = "braintree_id")
+    private String braintreeId;
 
     @Column(name = "require_approval")
     private Boolean requireApproval;

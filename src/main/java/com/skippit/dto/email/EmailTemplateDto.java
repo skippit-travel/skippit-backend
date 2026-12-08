@@ -22,13 +22,13 @@ import java.util.Map;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class EmailTemplateDto extends BaseModelDto {
-	@NotNull(message = "email.template.event.null")
-	private EmailEvent event;
+    @NotNull(message = "email.template.event.null")
+    private EmailEvent event;
 
-	@Valid
-	private EmailTemplateTestDto test;
+    @Valid
+    private EmailTemplateTestDto test;
 
-	@Valid
-	@HasDefaultLocale
-	private Map<Locale, EmailTranslationDto> translations;
+    @Valid
+    @HasDefaultLocale
+    private Map<Locale, EmailTranslationDto> translations;
 }

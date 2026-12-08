@@ -22,80 +22,80 @@ import java.util.stream.StreamSupport;
 @RestController
 @RequestMapping(value = "/api/admin/email/templates/test")
 public class EmailTemplateTestRest {
-	@Value("${skippit.email.noreply}")
-	private String noreply;
+    @Value("${skippit.email.noreply}")
+    private String noreply;
 
-	private final EmailService emailService;
-	private final EmailTemplateService emailTemplateService;
+    private final EmailService emailService;
+    private final EmailTemplateService emailTemplateService;
 
-	public EmailTemplateTestRest(EmailService emailService, EmailTemplateService emailTemplateService) {
-		this.emailService = emailService;
-		this.emailTemplateService = emailTemplateService;
-	}
+    public EmailTemplateTestRest(EmailService emailService, EmailTemplateService emailTemplateService) {
+        this.emailService = emailService;
+        this.emailTemplateService = emailTemplateService;
+    }
 
-	@PutMapping("/{id}")
-	public ResponseEntity<EmailTemplate> put(@PathVariable Long id, @RequestBody EmailTemplateTestDto dto) {
-		if ( id == null ) {
-			return ResponseEntity
-					.status(HttpStatus.NOT_FOUND)
-					.body(new EmailTemplate());
-		}
+    @PutMapping("/{id}")
+    public ResponseEntity<EmailTemplate> put(@PathVariable Long id, @RequestBody EmailTemplateTestDto dto) {
+        if ( id == null ) {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(new EmailTemplate());
+        }
 
-		EmailTemplate template = emailTemplateService.findOne(id);
-		if ( template == null ) {
-			return ResponseEntity
-					.status(HttpStatus.NOT_FOUND)
-					.body(new EmailTemplate());
-		}
+        EmailTemplate template = emailTemplateService.findOne(id);
+        if ( template == null ) {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(new EmailTemplate());
+        }
 
-		template.setTest(TransformEmailTemplateTest.fromDto(dto));
-		template = emailTemplateService.save(template);
-		return ResponseEntity.ok(template);
-	}
+        template.setTest(TransformEmailTemplateTest.fromDto(dto));
+        template = emailTemplateService.save(template);
+        return ResponseEntity.ok(template);
+    }
 
-	@PostMapping("/{id}")
-	public ResponseEntity<Object> post(
-			@PathVariable Long id,
-			@RequestBody @Valid EmailTemplateTestDto dto
-	) {
-		if ( id == null ) {
-			return ResponseEntity
-					.status(HttpStatus.NOT_FOUND)
-					.body(new EmailTemplate());
-		}
+    @PostMapping("/{id}")
+    public ResponseEntity<Object> post(
+            @PathVariable Long id,
+            @RequestBody @Valid EmailTemplateTestDto dto
+    ) {
+        if ( id == null ) {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(new EmailTemplate());
+        }
 
-		EmailTemplate template = emailTemplateService.findOne(id);
-		if ( template == null ) {
-			return ResponseEntity
-					.status(HttpStatus.NOT_FOUND)
-					.body(new EmailTemplate());
-		}
+        EmailTemplate template = emailTemplateService.findOne(id);
+        if ( template == null ) {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(new EmailTemplate());
+        }
 
-		Map<String, Object> params = new HashMap<>();
-		for ( JsonNode param : dto.getParams() ) {
-			String paramKey = param.get("key").asText();
+        Map<String, Object> params = new HashMap<>();
+        for ( JsonNode param : dto.getParams() ) {
+            String paramKey = param.get("key").asText();
 
-			if ( JsonNodeType.ARRAY.equals(param.get("value").getNodeType()) ) {
-				List<String> paramValue = StreamSupport
-						.stream(param.get("value").spliterator(), false)
-						.map(JsonNode::asText)
-						.collect(Collectors.toList());
-				params.put(paramKey, paramValue);
-			}
-			else {
-				String paramValue = param.get("value").asText();
-				params.put(paramKey, paramValue);
-			}
-		}
+            if ( JsonNodeType.ARRAY.equals(param.get("value").getNodeType()) ) {
+                List<String> paramValue = StreamSupport
+                        .stream(param.get("value").spliterator(), false)
+                        .map(JsonNode::asText)
+                        .collect(Collectors.toList());
+                params.put(paramKey, paramValue);
+            }
+            else {
+                String paramValue = param.get("value").asText();
+                params.put(paramKey, paramValue);
+            }
+        }
 
-		emailService.send(
-				noreply,
-				new String[] { dto.getEmail() },
-				template.getSubject(dto.getLocale()),
-				template.getBody(dto.getLocale()),
-				params
-		);
+        emailService.send(
+                noreply,
+                new String[] { dto.getEmail() },
+                template.getSubject(dto.getLocale()),
+                template.getBody(dto.getLocale()),
+                params
+        );
 
-		return ResponseEntity.ok("");
-	}
+        return ResponseEntity.ok("");
+    }
 }

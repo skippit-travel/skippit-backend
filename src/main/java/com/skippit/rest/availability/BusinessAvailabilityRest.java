@@ -23,19 +23,19 @@ import java.util.Optional;
 @RestController
 @RequestMapping(value = "/api/business/listings/skippers/{crewId}/availability")
 public class BusinessAvailabilityRest {
-	private final CrewService crewService;
-	private final AvailabilityService availabilityService;
+    private final CrewService crewService;
+    private final AvailabilityService availabilityService;
 
-	public BusinessAvailabilityRest(
-			CrewService crewService,
-			AvailabilityService availabilityService
-	) {
-		this.crewService = crewService;
-		this.availabilityService = availabilityService;
-	}
+    public BusinessAvailabilityRest(
+            CrewService crewService,
+            AvailabilityService availabilityService
+    ) {
+        this.crewService = crewService;
+        this.availabilityService = availabilityService;
+    }
 
-	@GetMapping
-	public ResponseEntity<AvailabilityDto> get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
+    @GetMapping
+    public ResponseEntity<AvailabilityDto> get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
         var crew = crewService.findByUserAndCrew(user.getId(), crewId);
         if (crew.isEmpty()) {
             return ResponseEntity.notFound().build();
@@ -45,7 +45,7 @@ public class BusinessAvailabilityRest {
                 .orElse(new Availability());
 
         return ResponseEntity.ok(TransformAvailability.toDto(availability, true, ActiveTimezones.EUROPE_ATHENS));
-	}
+    }
 
     @PostMapping
     public ResponseEntity<AvailabilityDto> post(@CurrentUser AuthUser user, @PathVariable Long crewId, @RequestBody AvailabilityDto dto) {

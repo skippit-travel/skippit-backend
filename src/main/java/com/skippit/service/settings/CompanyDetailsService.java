@@ -20,36 +20,36 @@ import java.util.Optional;
 public class CompanyDetailsService extends AbstractService<CompanyDetails, CompanyDetailsRepository> {
     private final MediaUrls mediaUrls;
 
-	public CompanyDetailsService(CompanyDetailsRepository repo, MediaUrls mediaUrls) {
-		super(repo);
+    public CompanyDetailsService(CompanyDetailsRepository repo, MediaUrls mediaUrls) {
+        super(repo);
         this.mediaUrls = mediaUrls;
-	}
+    }
 
     public Optional<CompanyDetails> findOneByIdAndUserId(Long companyId, Long userId) {
         return getRepo().findOneByIdAndUserId(companyId, userId);
     }
 
-	public List<CompanyDetails> getAllForUser(Long userId, Status status) {
+    public List<CompanyDetails> getAllForUser(Long userId, Status status) {
         if (status != null) {
             return getRepo().findAllByUserIdAndStatus(userId, status);
         }
         return getRepo().findAllByUserId(userId);
-	}
+    }
 
-	public Optional<CompanyDetailsDto> createUpdate(AuthUser authUser, CompanyDetailsDto dto) {
-		if (dto.getId() != null && findOneByIdAndUserId(dto.getId(), authUser.getId()).isEmpty()) {
-			return Optional.empty();
-		}
-		User user = TransformUser.authToUser(authUser);
+    public Optional<CompanyDetailsDto> createUpdate(AuthUser authUser, CompanyDetailsDto dto) {
+        if (dto.getId() != null && findOneByIdAndUserId(dto.getId(), authUser.getId()).isEmpty()) {
+            return Optional.empty();
+        }
+        User user = TransformUser.authToUser(authUser);
         CompanyDetails company = TransformCompanyDetails.fromDto(dto, user);
         company.setStatus(Status.ACTIVE);
         company = getRepo().save(company);
-		return Optional.of(TransformCompanyDetails.toDto(company, mediaUrls));
-	}
+        return Optional.of(TransformCompanyDetails.toDto(company, mediaUrls));
+    }
 
-	public boolean deleteForUser(Long companyId, Long userId) {
-		Optional<CompanyDetails> company = findOneByIdAndUserId(companyId, userId);
-		company.ifPresent(found -> delete(found.getId()));
-		return company.isPresent();
-	}
+    public boolean deleteForUser(Long companyId, Long userId) {
+        Optional<CompanyDetails> company = findOneByIdAndUserId(companyId, userId);
+        company.ifPresent(found -> delete(found.getId()));
+        return company.isPresent();
+    }
 }

@@ -14,30 +14,30 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class TransformUser {
-	private TransformUser() {}
+    private TransformUser() {}
 
     public static final String[] TEASER = { "id", "name", "photo" };
 
-	public static User get(Long id) {
-		var user = new User();
-		user.setId(id);
-		return user;
-	}
+    public static User get(Long id) {
+        var user = new User();
+        user.setId(id);
+        return user;
+    }
 
-	public static UserDto toDto(User ent) {
-		if ( ent == null ) return null;
-		UserDto dto = new UserDto();
-		dto.setId(ent.getId());
-		dto.setEmail(ent.getCredentials().getEmail());
-		if ( !ListUtils.isEmpty(ent.getRoles()) ) {
-			dto.setRoles(ent.getRoles().stream().map(TransformRole::toDto).collect(Collectors.toList()));
-		}
-		if ( ent.getUserDetails() != null ) {
-			dto.setFirstName(ent.getUserDetails().getFirstName());
-			dto.setLastName(ent.getUserDetails().getLastName());
-		}
-		return dto;
-	}
+    public static UserDto toDto(User ent) {
+        if ( ent == null ) return null;
+        UserDto dto = new UserDto();
+        dto.setId(ent.getId());
+        dto.setEmail(ent.getCredentials().getEmail());
+        if ( !ListUtils.isEmpty(ent.getRoles()) ) {
+            dto.setRoles(ent.getRoles().stream().map(TransformRole::toDto).collect(Collectors.toList()));
+        }
+        if ( ent.getUserDetails() != null ) {
+            dto.setFirstName(ent.getUserDetails().getFirstName());
+            dto.setLastName(ent.getUserDetails().getLastName());
+        }
+        return dto;
+    }
 
     public static UserDto toDtoMin(User user) {
         if ( user == null ) return null;
@@ -47,21 +47,21 @@ public class TransformUser {
             .build();
     }
 
-	public static User authToUser(AuthUser authUser) {
-		if ( authUser == null ) return null;
-		User user = new User();
-		user.setId(authUser.getId());
-		return user;
-	}
+    public static User authToUser(AuthUser authUser) {
+        if ( authUser == null ) return null;
+        User user = new User();
+        user.setId(authUser.getId());
+        return user;
+    }
 
-	public static SettingsDto toSettingsDto(User ent) {
-		SettingsDto dto = new SettingsDto();
-		dto.setEmail(ent.getCredentials().getEmail());
-		dto.setFirstName(ent.getUserDetails().getFirstName());
-		dto.setLastName(ent.getUserDetails().getLastName());
-		dto.setPasswordLastChanged(ent.getPasswordLastChanged());
-		return dto;
-	}
+    public static SettingsDto toSettingsDto(User ent) {
+        SettingsDto dto = new SettingsDto();
+        dto.setEmail(ent.getCredentials().getEmail());
+        dto.setFirstName(ent.getUserDetails().getFirstName());
+        dto.setLastName(ent.getUserDetails().getLastName());
+        dto.setPasswordLastChanged(ent.getPasswordLastChanged());
+        return dto;
+    }
 
     public static UserDto toDto(User user, TransformOptions options, MediaUrls mediaUrls) {
         if (user == null) return null;

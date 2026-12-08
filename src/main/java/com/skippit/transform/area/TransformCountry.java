@@ -6,7 +6,7 @@ import com.skippit.model.location.Country;
 import java.util.Locale;
 
 public class TransformCountry {
-	private TransformCountry() {}
+    private TransformCountry() {}
 
     public static Country getCountry(Long id) {
         return Country.builder()

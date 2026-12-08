@@ -21,12 +21,12 @@ public class Language extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column
+    @Column
     private String iso;
 
-	@Column
+    @Column
     private String code;
 
-	@Column
+    @Column
     private String description;
 }

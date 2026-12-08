@@ -21,15 +21,15 @@ import java.util.Optional;
 public class BusinessBookingsRest {
     private final MediaUrls mediaUrls;
 
-	private final BookingService bookingService;
+    private final BookingService bookingService;
 
-	public BusinessBookingsRest(BookingService bookingService, MediaUrls mediaUrls) {
+    public BusinessBookingsRest(BookingService bookingService, MediaUrls mediaUrls) {
         this.mediaUrls = mediaUrls;
-		this.bookingService = bookingService;
-	}
+        this.bookingService = bookingService;
+    }
 
-	@GetMapping
-	public ResponseEntity<Page<BookingDto>> get(
+    @GetMapping
+    public ResponseEntity<Page<BookingDto>> get(
             @CurrentUser AuthUser user,
             PageFilters pageFilters,
             String quickFilter,
@@ -38,9 +38,9 @@ public class BusinessBookingsRest {
         if (!user.isBusiness()) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
-		Page<BookingDto> orders = bookingService.findForUser(user.getId(), pageFilters, quickFilter, sort);
-		return ResponseEntity.ok(orders);
-	}
+        Page<BookingDto> orders = bookingService.findForUser(user.getId(), pageFilters, quickFilter, sort);
+        return ResponseEntity.ok(orders);
+    }
 
     @GetMapping("/{id}")
     public ResponseEntity<BookingDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {

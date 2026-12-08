@@ -21,11 +21,11 @@ import java.util.Optional;
 public class AvailabilityService extends AbstractService<Availability, AvailabilityRepository> {
     private final AvailabilityDateRepository availabilityDateRepository;
 
-	public AvailabilityService(
+    public AvailabilityService(
             AvailabilityRepository repo,
             AvailabilityDateRepository availabilityDateRepository
     ) {
-		super(repo);
+        super(repo);
         this.availabilityDateRepository = availabilityDateRepository;
     }
 

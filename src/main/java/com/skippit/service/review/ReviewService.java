@@ -18,42 +18,42 @@ import java.util.Optional;
 
 @Service
 public class ReviewService extends AbstractService<Review, ReviewRepository> {
-	private final CrewRepository crewRepository;
-	private final CrewReviewRepository crewReviewRepository;
+    private final CrewRepository crewRepository;
+    private final CrewReviewRepository crewReviewRepository;
 
-	public ReviewService(ReviewRepository repo, CrewRepository crewRepository, CrewReviewRepository crewReviewRepository) {
-		super(repo);
-		this.crewRepository = crewRepository;
-		this.crewReviewRepository = crewReviewRepository;
-	}
+    public ReviewService(ReviewRepository repo, CrewRepository crewRepository, CrewReviewRepository crewReviewRepository) {
+        super(repo);
+        this.crewRepository = crewRepository;
+        this.crewReviewRepository = crewReviewRepository;
+    }
 
-	public List<Review> getReviewsByCrew(Long id) {
-		List<CrewReviewAssoc> crewReviewAssocs = crewReviewRepository.findAllByCrewId(id);
-		if ( ListUtils.isEmpty(crewReviewAssocs) ) {
-			return new ArrayList<>();
-		}
-		return crewReviewAssocs
-				.stream()
-				.map(CrewReviewAssoc::getReview)
-				.toList();
-	}
+    public List<Review> getReviewsByCrew(Long id) {
+        List<CrewReviewAssoc> crewReviewAssocs = crewReviewRepository.findAllByCrewId(id);
+        if ( ListUtils.isEmpty(crewReviewAssocs) ) {
+            return new ArrayList<>();
+        }
+        return crewReviewAssocs
+                .stream()
+                .map(CrewReviewAssoc::getReview)
+                .toList();
+    }
 
-	public Long createReview(User user, ReviewDto dto) {
-		Optional<Crew> crew = crewRepository.findById(dto.getCrew().getId());
+    public Long createReview(User user, ReviewDto dto) {
+        Optional<Crew> crew = crewRepository.findById(dto.getCrew().getId());
 
-		if ( crew.isPresent() ) {
-			Review review = new Review(dto);
-			review.setUser(user);
-			review = save(review);
+        if ( crew.isPresent() ) {
+            Review review = new Review(dto);
+            review.setUser(user);
+            review = save(review);
 
-			CrewReviewAssoc assoc = new CrewReviewAssoc();
-			assoc.setCrew(crew.get());
-			assoc.setReview(review);
-			crewReviewRepository.save(assoc);
+            CrewReviewAssoc assoc = new CrewReviewAssoc();
+            assoc.setCrew(crew.get());
+            assoc.setReview(review);
+            crewReviewRepository.save(assoc);
 
-			return review.getId();
-		}
+            return review.getId();
+        }
 
-		return null;
-	}
+        return null;
+    }
 }

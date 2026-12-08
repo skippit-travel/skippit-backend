@@ -17,8 +17,8 @@ import java.util.List;
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
 public class NewsletterDto extends BaseModelDto {
-	private NewsletterType type;
-	private String email;
-	private String unsubscribeToken;
-	private List<CrewType> crewTypes;
+    private NewsletterType type;
+    private String email;
+    private String unsubscribeToken;
+    private List<CrewType> crewTypes;
 }

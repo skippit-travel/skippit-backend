@@ -94,8 +94,8 @@ public class AuthenticationRest {
         return responseEntity;
     }
 
-	@PostMapping("/revoke")
-	public ResponseEntity<AuthenticationResponse> logout(HttpServletRequest request, HttpServletResponse response) {
+    @PostMapping("/revoke")
+    public ResponseEntity<AuthenticationResponse> logout(HttpServletRequest request, HttpServletResponse response) {
         AccessTokenUtils.getRefreshToken(request)
                 .flatMap(refreshTokenService::findByToken)
                 .map(RefreshToken::getToken)
@@ -103,6 +103,6 @@ public class AuthenticationRest {
 
         AccessTokenUtils.removeRefreshTokenCookie(response);
 
-		return ResponseEntity.ok().build();
-	}
+        return ResponseEntity.ok().build();
+    }
 }

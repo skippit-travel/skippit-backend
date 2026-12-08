@@ -24,34 +24,34 @@ public class EmailTemplate extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column
-	@Enumerated(EnumType.STRING)
-	private EmailEvent event;
+    @Column
+    @Enumerated(EnumType.STRING)
+    private EmailEvent event;
 
-	@Embedded
-	private EmailTemplateTest test = new EmailTemplateTest();
+    @Embedded
+    private EmailTemplateTest test = new EmailTemplateTest();
 
-	@OneToMany(targetEntity = EmailTranslation.class, cascade = CascadeType.ALL)
-	@JoinColumn(name = "email_template_fk", referencedColumnName = "id")
-	private Set<EmailTranslation> translations = new HashSet<>();
+    @OneToMany(targetEntity = EmailTranslation.class, cascade = CascadeType.ALL)
+    @JoinColumn(name = "email_template_fk", referencedColumnName = "id")
+    private Set<EmailTranslation> translations = new HashSet<>();
 
-	public String getSubject(Locale locale) {
-		Locale localeLocal = locale != null ? locale : Locale.ENGLISH;
-		return translations
-				.stream()
-				.filter(translation -> translation.getLocale().equals(localeLocal))
-				.findFirst()
-				.map(EmailTranslation::getSubject)
-				.orElse(null);
-	}
+    public String getSubject(Locale locale) {
+        Locale localeLocal = locale != null ? locale : Locale.ENGLISH;
+        return translations
+                .stream()
+                .filter(translation -> translation.getLocale().equals(localeLocal))
+                .findFirst()
+                .map(EmailTranslation::getSubject)
+                .orElse(null);
+    }
 
-	public String getBody(Locale locale) {
-		Locale localeLocal = locale != null ? locale : Locale.ENGLISH;
-		return translations
-				.stream()
-				.filter(translation -> translation.getLocale().equals(localeLocal))
-				.findFirst()
-				.map(EmailTranslation::getBody)
-				.orElse(null);
-	}
+    public String getBody(Locale locale) {
+        Locale localeLocal = locale != null ? locale : Locale.ENGLISH;
+        return translations
+                .stream()
+                .filter(translation -> translation.getLocale().equals(localeLocal))
+                .findFirst()
+                .map(EmailTranslation::getBody)
+                .orElse(null);
+    }
 }

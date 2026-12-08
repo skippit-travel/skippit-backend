@@ -18,9 +18,9 @@ import java.util.List;
 @AllArgsConstructor
 @Entity
 @Table(
-	name = "skp_newsletter",
-	indexes = { @Index(columnList = "id", name = "skp_newsletter_id_idx") },
-	uniqueConstraints = { @UniqueConstraint(columnNames = "email", name = "skp_newsletter_unique_email") }
+    name = "skp_newsletter",
+    indexes = { @Index(columnList = "id", name = "skp_newsletter_id_idx") },
+    uniqueConstraints = { @UniqueConstraint(columnNames = "email", name = "skp_newsletter_unique_email") }
 )
 public class Newsletter extends BaseModel {
     @Id
@@ -29,18 +29,18 @@ public class Newsletter extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Enumerated(EnumType.STRING)
-	@Column(name = "type")
-	private NewsletterType type;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type")
+    private NewsletterType type;
 
-	@Column(name = "email")
-	private String email;
+    @Column(name = "email")
+    private String email;
 
     @Type(JsonType.class)
-	@Column(name = "crew_types", columnDefinition = "jsonb")
-	@Basic(fetch = FetchType.LAZY)
-	private List<CrewType> crewTypes;
+    @Column(name = "crew_types", columnDefinition = "jsonb")
+    @Basic(fetch = FetchType.LAZY)
+    private List<CrewType> crewTypes;
 
-	@Column(name = "unsubscribe_token")
-	private String unsubscribeToken;
+    @Column(name = "unsubscribe_token")
+    private String unsubscribeToken;
 }

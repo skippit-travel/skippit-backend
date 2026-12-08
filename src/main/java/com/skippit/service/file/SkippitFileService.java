@@ -10,20 +10,20 @@ import java.util.List;
 
 @Service
 public class SkippitFileService extends AbstractService<SkippitFile, SkippitFileRepository> {
-	public SkippitFileService(SkippitFileRepository repo) {
-		super(repo);
-	}
+    public SkippitFileService(SkippitFileRepository repo) {
+        super(repo);
+    }
 
     public List<SkippitFile> findIdPhotos(Long productId) {
         return getRepo().findAllByProductIdAndUploadType(productId, UploadType.IDENTITY_CARD);
     }
 
-	public void deleteByUser(Long id) {
-		getRepo().deleteByUserDetailsId(id);
-	}
+    public void deleteByUser(Long id) {
+        getRepo().deleteByUserDetailsId(id);
+    }
 
-	public void deleteForOwner(Long id, Long user) {
-		getRepo().deleteByIdAndUserDetailsId(id, user);
-		getRepo().deleteByIdAndProductUserId(id, user);
-	}
+    public void deleteForOwner(Long id, Long user) {
+        getRepo().deleteByIdAndUserDetailsId(id, user);
+        getRepo().deleteByIdAndProductUserId(id, user);
+    }
 }

@@ -17,7 +17,7 @@ import com.skippit.transform.area.TransformCountry;
 import java.util.Optional;
 
 public class TransformCompanyDetails {
-	private TransformCompanyDetails() {}
+    private TransformCompanyDetails() {}
 
     public static CompanyDetails get(Long id) {
         return CompanyDetails
@@ -35,9 +35,9 @@ public class TransformCompanyDetails {
                 .build();
     }
 
-	public static CompanyDetailsDto toDto(CompanyDetails entity, MediaUrls mediaUrls) {
-		return CompanyDetailsDto.builder()
-				.id(entity.getId())
+    public static CompanyDetailsDto toDto(CompanyDetails entity, MediaUrls mediaUrls) {
+        return CompanyDetailsDto.builder()
+                .id(entity.getId())
                 .status(entity.getStatus())
                 .registeredName(entity.getRegisteredName())
                 .brandName(entity.getBrandName())
@@ -55,10 +55,10 @@ public class TransformCompanyDetails {
                 .website(entity.getWebsite())
                 .logo(Optional.ofNullable(entity.getLogo()).map(mediaItem -> TransformFile.toImage(mediaItem, mediaUrls)).orElse(null))
                 .build();
-	}
+    }
 
-	public static CompanyDetails fromDto(CompanyDetailsDto dto, User user) {
-		return CompanyDetails.builder()
+    public static CompanyDetails fromDto(CompanyDetailsDto dto, User user) {
+        return CompanyDetails.builder()
                 .id(dto.getId())
                 .status(Optional.ofNullable(dto.getStatus()).orElse(Status.DRAFT))
                 .registeredName(Optional.ofNullable(dto.getRegisteredName()).map(String::trim).orElse(null))
@@ -76,7 +76,7 @@ public class TransformCompanyDetails {
                 .vatNumber(Optional.ofNullable(dto.getVatNumber()).map(String::trim).orElse(null))
                 .directorName(Optional.ofNullable(dto.getDirectorName()).map(String::trim).orElse(null))
                 .logo(Optional.ofNullable(dto.getLogo()).map(ImageDto::getId).map(TransformFile::get).orElse(null))
-				.user(user)
-				.build();
-	}
+                .user(user)
+                .build();
+    }
 }

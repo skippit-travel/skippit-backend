@@ -9,11 +9,11 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class EmailTemplateService extends AbstractService<EmailTemplate, EmailTemplateRepository> {
-	public EmailTemplateService(EmailTemplateRepository repo) {
-		super(repo);
-	}
+    public EmailTemplateService(EmailTemplateRepository repo) {
+        super(repo);
+    }
 
-	public EmailTemplate findOneByEvent(EmailEvent event) {
-		return getRepo().findOneByStatusAndEvent(Status.ACTIVE, event);
-	}
+    public EmailTemplate findOneByEvent(EmailEvent event) {
+        return getRepo().findOneByStatusAndEvent(Status.ACTIVE, event);
+    }
 }

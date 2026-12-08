@@ -11,29 +11,29 @@ import java.util.List;
 
 @Service
 public class UploadDatabaseSkipperIDService implements UploadDatabaseService {
-	private final CrewService crewService;
-	private final SkippitFileService skippitFileService;
+    private final CrewService crewService;
+    private final SkippitFileService skippitFileService;
 
-	public UploadDatabaseSkipperIDService(CrewService crewService, SkippitFileService skippitFileService) {
-		this.crewService = crewService;
-		this.skippitFileService = skippitFileService;
-	}
+    public UploadDatabaseSkipperIDService(CrewService crewService, SkippitFileService skippitFileService) {
+        this.crewService = crewService;
+        this.skippitFileService = skippitFileService;
+    }
 
-	@Override
-	public List<UploadType> getUploadTypes() {
-		return Collections.singletonList(UploadType.IDENTITY_CARD);
-	}
+    @Override
+    public List<UploadType> getUploadTypes() {
+        return Collections.singletonList(UploadType.IDENTITY_CARD);
+    }
 
-	@Override
-	public SkippitFile writeToDatabase(
-			Long owner,
-			SkippitFile skippitFile
-	) {
-		var skipper = crewService.findOne(owner);
+    @Override
+    public SkippitFile writeToDatabase(
+            Long owner,
+            SkippitFile skippitFile
+    ) {
+        var skipper = crewService.findOne(owner);
 
         skippitFile.setStatus(Status.HIDDEN);
-		skippitFile.setProduct(skipper);
+        skippitFile.setProduct(skipper);
 
-		return skippitFileService.save(skippitFile);
-	}
+        return skippitFileService.save(skippitFile);
+    }
 }

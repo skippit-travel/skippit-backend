@@ -52,11 +52,11 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
 
     private final BookingRepository bookingRepository;
 
-	public CrewService(
-			CrewRepository repo,
+    public CrewService(
+            CrewRepository repo,
             BookingRepository bookingRepository,
-			MediaUrls mediaUrls) {
-		super(repo);
+            MediaUrls mediaUrls) {
+        super(repo);
         this.mediaUrls = mediaUrls;
         this.bookingRepository = bookingRepository;
     }
@@ -82,17 +82,17 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
         return getRepo().findByIdAndUserIdAndStatusNot(crewId, userId, Status.DELETED);
     }
 
-	public boolean isOwner(AuthUser user, Long crewId) {
-		if ( user == null ) {
+    public boolean isOwner(AuthUser user, Long crewId) {
+        if ( user == null ) {
             return false;
         }
         return getRepo().findByIdAndUserIdAndStatusNot(crewId, user.getId(), Status.DELETED)
                 .isPresent();
-	}
+    }
 
-	public int deleteAllForUser(Long userId) {
-		return getRepo().markDeletedByUserId(userId);
-	}
+    public int deleteAllForUser(Long userId) {
+        return getRepo().markDeletedByUserId(userId);
+    }
 
     public int deleteCrew(Long skipperId, Long userId) {
         return getRepo().markDeletedByIdAndUserId(skipperId, userId);

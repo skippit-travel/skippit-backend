@@ -11,7 +11,7 @@ import java.time.LocalDate;
 import java.util.HashSet;
 
 public class TransformAvailability {
-	private TransformAvailability() {}
+    private TransformAvailability() {}
 
     public static Availability get(Long id, Product product) {
         return Availability.builder()
@@ -38,7 +38,7 @@ public class TransformAvailability {
         availability.setRequireApproval(dto.getRequireApproval());
     }
 
-	public static AvailabilityDto toDto(Availability availability, boolean includeDates, String timezone) {
+    public static AvailabilityDto toDto(Availability availability, boolean includeDates, String timezone) {
         var toBeTransformed = availability != null ? availability : new Availability();
 
         AvailabilityDto dto = AvailabilityDto.builder()
@@ -58,6 +58,6 @@ public class TransformAvailability {
                     .toList()
             );
         }
-		return dto;
-	}
+        return dto;
+    }
 }

@@ -8,5 +8,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface EmailTemplateRepository extends AbstractRepository<EmailTemplate> {
-	EmailTemplate findOneByStatusAndEvent(Status status, EmailEvent event);
+    EmailTemplate findOneByStatusAndEvent(Status status, EmailEvent event);
 }

@@ -26,70 +26,70 @@ import java.util.List;
 public class UploadRest {
     private final MediaUrls mediaUrls;
 
-	private final UploadFacade uploadFacade;
-	private final ErrorService errorService;
-	private final CrewService crewService;
-	private final ObjectMapper objectMapper;
+    private final UploadFacade uploadFacade;
+    private final ErrorService errorService;
+    private final CrewService crewService;
+    private final ObjectMapper objectMapper;
 
-	public UploadRest(UploadFacade uploadFacade, ErrorService errorService, CrewService crewService, MediaUrls mediaUrls, ObjectMapper objectMapper) {
+    public UploadRest(UploadFacade uploadFacade, ErrorService errorService, CrewService crewService, MediaUrls mediaUrls, ObjectMapper objectMapper) {
         this.mediaUrls = mediaUrls;
-		this.crewService = crewService;
-		this.uploadFacade = uploadFacade;
-		this.errorService = errorService;
-		this.objectMapper = objectMapper;
-	}
+        this.crewService = crewService;
+        this.uploadFacade = uploadFacade;
+        this.errorService = errorService;
+        this.objectMapper = objectMapper;
+    }
 
-	@PostMapping
-	public ResponseEntity<Object> upload(
-			@CurrentUser AuthUser user,
-			@RequestParam UploadType uploadType,
-			@RequestParam MultipartFile file,
+    @PostMapping
+    public ResponseEntity<Object> upload(
+            @CurrentUser AuthUser user,
+            @RequestParam UploadType uploadType,
+            @RequestParam MultipartFile file,
             @RequestParam(required = false) Long owner,
-			@RequestParam(required = false) String meta
-		) throws IOException
-	{
-		if ( file == null || file.isEmpty() ) {
-			return ResponseEntity
-					.status(HttpStatus.BAD_REQUEST)
-					.body("No images selected");
-		}
+            @RequestParam(required = false) String meta
+        ) throws IOException
+    {
+        if ( file == null || file.isEmpty() ) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body("No images selected");
+        }
 
-		MediaMetadata mediaMeta = meta == null ? null : objectMapper.readValue(meta, MediaMetadata.class);
+        MediaMetadata mediaMeta = meta == null ? null : objectMapper.readValue(meta, MediaMetadata.class);
 
-		List<SkippitFile.ContentType> allowedContentTypes = Arrays.asList(SkippitFile.ContentType.values());
-		SkippitFile.ContentType contentType = SkippitFile.ContentType.get(file.getContentType());
+        List<SkippitFile.ContentType> allowedContentTypes = Arrays.asList(SkippitFile.ContentType.values());
+        SkippitFile.ContentType contentType = SkippitFile.ContentType.get(file.getContentType());
 
-		if (!allowedContentTypes.contains(contentType)) {
-			return ResponseEntity
-					.status(HttpStatus.BAD_REQUEST)
-					.body(errorService.getError("media.content.type.not.allowed"));
-		}
+        if (!allowedContentTypes.contains(contentType)) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(errorService.getError("media.content.type.not.allowed"));
+        }
 
         Long mediaOwner = owner != null ? owner : user.getId();
-		if (!canUploadFor(user, uploadType, mediaOwner)) {
-			return ResponseEntity.notFound().build();
-		}
-		SkippitFile skippitFile = uploadFacade.upload(mediaOwner, uploadType, file, mediaMeta);
+        if (!canUploadFor(user, uploadType, mediaOwner)) {
+            return ResponseEntity.notFound().build();
+        }
+        SkippitFile skippitFile = uploadFacade.upload(mediaOwner, uploadType, file, mediaMeta);
 
-		return ResponseEntity
-				.status(HttpStatus.CREATED)
-				.body(TransformFile.toDto(skippitFile, mediaUrls));
-	}
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(TransformFile.toDto(skippitFile, mediaUrls));
+    }
 
-	@DeleteMapping(value = "/{id}")
-	public ResponseEntity<Object> deletePhoto(@CurrentUser AuthUser user, @PathVariable Long id) {
-		uploadFacade.delete(user, id);
-		return ResponseEntity.ok("");
-	}
+    @DeleteMapping(value = "/{id}")
+    public ResponseEntity<Object> deletePhoto(@CurrentUser AuthUser user, @PathVariable Long id) {
+        uploadFacade.delete(user, id);
+        return ResponseEntity.ok("");
+    }
 
-	private boolean canUploadFor(AuthUser user, UploadType uploadType, Long owner) {
-		if (user.isAdmin()) {
-			return true;
-		}
-		return switch (uploadType) {
-			case USER -> owner.equals(user.getId());
-			case COMPANY_LOGO -> true;
-			case CV, GALLERY, QUALIFICATION, IDENTITY_CARD -> crewService.isOwner(user, owner);
-		};
-	}
+    private boolean canUploadFor(AuthUser user, UploadType uploadType, Long owner) {
+        if (user.isAdmin()) {
+            return true;
+        }
+        return switch (uploadType) {
+            case USER -> owner.equals(user.getId());
+            case COMPANY_LOGO -> true;
+            case CV, GALLERY, QUALIFICATION, IDENTITY_CARD -> crewService.isOwner(user, owner);
+        };
+    }
 }

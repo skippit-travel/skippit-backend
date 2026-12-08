@@ -23,11 +23,11 @@ public class AreaGroup extends BaseModel {
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column
-	private String code;
+    @Column
+    private String code;
 
-	@OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "areaGroup")
-	@Where(clause = "status = 'ACTIVE'")
+    @OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "areaGroup")
+    @Where(clause = "status = 'ACTIVE'")
     @ToString.Exclude
     private Set<Area> areas;
 }

@@ -15,10 +15,10 @@ import java.io.Serializable;
 @AllArgsConstructor
 @Entity
 @Table(name = "skp_crew_qualification_assoc", indexes = {
-		@Index(columnList = "id", name = "crew_qualification_assoc_id_idx"),
-		@Index(columnList = "crew_fk", name = "crew_qualification_assoc_crew_fk_idx"),
-		@Index(columnList = "qualification_fk", name = "crew_qualification_assoc_qualification_fk_idx"),
-		@Index(columnList = "photo_fk", name = "crew_qualification_assoc_photo_fk_idx")
+        @Index(columnList = "id", name = "crew_qualification_assoc_id_idx"),
+        @Index(columnList = "crew_fk", name = "crew_qualification_assoc_crew_fk_idx"),
+        @Index(columnList = "qualification_fk", name = "crew_qualification_assoc_qualification_fk_idx"),
+        @Index(columnList = "photo_fk", name = "crew_qualification_assoc_photo_fk_idx")
 })
 public class CrewQualificationAssoc implements Serializable {
     @Id
