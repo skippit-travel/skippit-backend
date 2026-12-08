@@ -1,6 +1,5 @@
 package com.skippit.listener;
 
-import com.skippit.model.user.User;
 import com.skippit.security.model.AuthUser;
 import com.skippit.service.user.UserService;
 import org.springframework.context.ApplicationListener;
@@ -26,12 +25,11 @@ public class AuthenticationSuccessListener implements ApplicationListener<Authen
                 event.getAuthentication() instanceof UsernamePasswordAuthenticationToken authentication &&
                 authentication.getPrincipal() instanceof AuthUser authUser
         ) {
-            User user = userService.findOne(authUser.getId());
             ZonedDateTime insertedAt = ZonedDateTime.ofInstant(Instant.ofEpochMilli(event.getTimestamp()), ZoneId.of("UTC"));
-            if ( user != null ) {
+            userService.findById(authUser.getId()).ifPresent(user -> {
                 user.setLastLogin(insertedAt);
                 userService.save(user);
-            }
+            });
         }
     }
 }

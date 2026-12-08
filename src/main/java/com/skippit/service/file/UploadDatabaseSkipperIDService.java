@@ -29,7 +29,7 @@ public class UploadDatabaseSkipperIDService implements UploadDatabaseService {
             Long owner,
             SkippitFile skippitFile
     ) {
-        var skipper = crewService.findOne(owner);
+        var skipper = crewService.findById(owner).orElse(null);
 
         skippitFile.setStatus(Status.HIDDEN);
         skippitFile.setProduct(skipper);

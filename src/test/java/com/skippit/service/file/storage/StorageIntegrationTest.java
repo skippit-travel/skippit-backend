@@ -173,7 +173,7 @@ class StorageIntegrationTest {
         var response = rest.exchange("/api/companies/" + company.getId() + "/logo", HttpMethod.DELETE,
                 new HttpEntity<>(headers), String.class);
         assertThat(response.getStatusCode()).as(response.toString()).isEqualTo(HttpStatus.OK);
-        assertThat(companies.findOne(company.getId()).getLogo()).isNull();
+        assertThat(companies.findById(company.getId()).orElseThrow().getLogo()).isNull();
         assertThat(files.existsById(file.getId())).isFalse();
         for (String key : MediaKeys.keys(file.getFilename(), file.getContentType())) {
             assertThatThrownBy(() -> storage.get(key)).isInstanceOf(NoSuchKeyException.class);

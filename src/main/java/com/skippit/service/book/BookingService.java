@@ -187,7 +187,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 
         SkippitSettings settings = skippitSettingsService.settings();
         User user = TransformUser.authToUser(authUser);
-        Product product = productService.findOne(dto.getProduct());
+        Product product = productService.findById(dto.getProduct())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         LocalDate from = Collections.min(dates);
         Booking booking = Booking.builder()
                 .status(Status.ACTIVE)

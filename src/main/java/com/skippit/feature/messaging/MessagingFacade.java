@@ -4,8 +4,10 @@ import com.skippit.service.file.storage.MediaUrls;
 
 import com.skippit.model.user.User;
 import com.skippit.service.user.UserService;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
 
@@ -24,7 +26,8 @@ public class MessagingFacade {
 
     @Transactional
     public MessageDto saveMessage(Long userId, Long conversationId, String content) {
-        User user = userService.findOne(userId);
+        User user = userService.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Optional<Conversation> conversationOptional = messagingService.getConversation(conversationId, user.getId());
         if (conversationOptional.isEmpty()) {
             return null;

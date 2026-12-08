@@ -306,7 +306,8 @@ public class SkippersListingFacade {
     }
 
     public void addCompany(Long crewId, CompanyDetails company) {
-        Crew crew = crewService.findOne(crewId);
+        Crew crew = crewService.findById(crewId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         crew.setStep(CrewStep.STEP_4);
         crew.setCompany(company);
         crewService.save(crew);

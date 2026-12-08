@@ -50,10 +50,6 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
         repo.markDeleted(recs.stream().map(BaseModel::getId).toList());
     }
 
-    public T findOne(Long id) {
-        return repo.findById(id).orElse(null);
-    }
-
     public Optional<T> findById(Long id) {
         return repo.findById(id);
     }
