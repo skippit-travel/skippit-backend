@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Locale;
 
@@ -26,12 +27,12 @@ public class AdminCountriesRest {
     }
 
     @GetMapping
-    public ResponseEntity<Page<AdminCountryDto>> getCountries(
+    public Page<AdminCountryDto> getCountries(
             PageFilters pageFilters,
             @RequestParam(defaultValue = "en") Locale locale
     ) {
         Pageable pageable = Pageable.unpaged();
-        return ResponseEntity.ok(locationService.findAllCountries(pageable).map(TransformLocation::toAdminDto));
+        return locationService.findAllCountries(pageable).map(TransformLocation::toAdminDto);
     }
 
     @PostMapping
@@ -60,15 +61,12 @@ public class AdminCountriesRest {
     }
 
     @DeleteMapping("/{countryId}")
-    public ResponseEntity<Void> deleteCountry(@PathVariable Long countryId) {
+    public void deleteCountry(@PathVariable Long countryId) {
         if (locationService.hasRegionsForCountry(countryId)) {
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
-                    .body(null);
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
         locationService.hardDeleteCountry(countryId);
-        return ResponseEntity.ok().build();
     }
 
     private ValidationsDto validateCountry(AdminCountryDto adminCountry, boolean isPut) {

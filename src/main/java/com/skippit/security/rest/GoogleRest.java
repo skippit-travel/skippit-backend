@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -52,21 +53,17 @@ public class GoogleRest {
     }
 
     @PostMapping("/url")
-    public ResponseEntity<Object> url(@RequestParam(value = "context") String context, @RequestParam(value = "state", required = false) String state) {
+    public String url(@RequestParam(value = "context") String context, @RequestParam(value = "state", required = false) String state) {
         if ( state == null || !STATE_PATTERN.matcher(state).matches() ) {
-            return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
-                    .body("oauth.google.error.state.invalid");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         if ( "login".equals(context) ) {
-            return ResponseEntity.ok(googleLoginService.getAuthorizationUrl(state));
+            return googleLoginService.getAuthorizationUrl(state);
         }
         else if ( "link".equals(context) ) {
-            return ResponseEntity.ok(googleLinkService.getAuthorizationUrl(state));
+            return googleLinkService.getAuthorizationUrl(state);
         }
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body("oauth.google.error.context.null");
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
     }
 
     @PostMapping("/login")
@@ -91,20 +88,16 @@ public class GoogleRest {
     }
 
     @PostMapping("/link")
-    public ResponseEntity<Object> google(@CurrentUser AuthUser authUser, @RequestBody GoogleDto googleDto)
+    public User google(@CurrentUser AuthUser authUser, @RequestBody GoogleDto googleDto)
             throws InterruptedException, ExecutionException, IOException
     {
         if ( authUser == null ) {
-            return ResponseEntity
-                    .status(HttpStatus.FORBIDDEN)
-                    .body("");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
 
         Response googleResponse = callGoogle(googleLinkService, googleDto.getAuthenticationCode());
         if ( googleResponse.getCode() != 200 ) {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
-                    .body("social.google.user.not.found");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
 
         JsonNode googleJson = objectMapper.readTree(googleResponse.getBody());
@@ -119,13 +112,10 @@ public class GoogleRest {
                 .isPresent();
 
         if ( hasConflict ) {
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
-                    .body("social.google.user.conflict");
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
-        User user = userService.updateUserSocialDetails(authUser.getUsername(), email, socialId, AuthProvider.GOOGLE);
-        return ResponseEntity.ok(user);
+        return userService.updateUserSocialDetails(authUser.getUsername(), email, socialId, AuthProvider.GOOGLE);
     }
 
     private Response callGoogle(OAuth20Service googleService, String authenticationCode)

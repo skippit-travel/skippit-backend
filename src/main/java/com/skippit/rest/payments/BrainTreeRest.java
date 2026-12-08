@@ -6,8 +6,8 @@ import com.skippit.model.book.PaymentStatus;
 import com.skippit.service.book.BookingService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 
@@ -43,13 +43,12 @@ public class BrainTreeRest {
     }
 
     @GetMapping("/client_token")
-    public ResponseEntity generateClientToken() {
-        String clientToken = getGateway().clientToken().generate();
-        return ResponseEntity.ok(clientToken);
+    public String generateClientToken() {
+        return getGateway().clientToken().generate();
     }
 
     @PostMapping("/checkout")
-    public ResponseEntity checkOut(@RequestParam("bookingId") Long bookingId, @RequestParam("nonce") String nonce, @RequestParam("settle") boolean settle) {
+    public Result<Transaction> checkOut(@RequestParam("bookingId") Long bookingId, @RequestParam("nonce") String nonce, @RequestParam("settle") boolean settle) {
         TransactionRequest request = new TransactionRequest()
                 .amount(new BigDecimal("10.00"))
                 .paymentMethodNonce(nonce)
@@ -60,7 +59,8 @@ public class BrainTreeRest {
         Result<Transaction> result = getGateway().transaction().sale(request);
         if (result.isSuccess()) {
             String braintreeId = result.getTarget().getId();
-            Booking booking = bookingService.findOne(bookingId);
+            Booking booking = bookingService.findById(bookingId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
             booking.setBraintreeId(braintreeId);
             if ( settle ) {
                 booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
@@ -68,19 +68,20 @@ public class BrainTreeRest {
             bookingService.save(booking);
         }
 
-        return ResponseEntity.ok(result);
+        return result;
     }
 
     @PostMapping(value = "/checkout/settle", params = {"bookingId"})
-    public ResponseEntity checkOut(@RequestParam("bookingId") Long bookingId) {
-        Booking booking = bookingService.findOne(bookingId);
+    public HttpStatus checkOut(@RequestParam("bookingId") Long bookingId) {
+        Booking booking = bookingService.findById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Result<Transaction> result = getGateway().transaction().submitForSettlement(booking.getBraintreeId());
         if ( result.isSuccess() ) {
             booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
             bookingService.save(booking);
-            return ResponseEntity.ok(HttpStatus.OK);
+            return HttpStatus.OK;
         }
 
-        return ResponseEntity.ok(HttpStatus.INTERNAL_SERVER_ERROR);
+        return HttpStatus.INTERNAL_SERVER_ERROR;
     }
 }

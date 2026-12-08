@@ -1,7 +1,6 @@
 package com.skippit.service.review;
 
 import com.skippit.dto.review.ReviewDto;
-import com.skippit.model.product.crew.Crew;
 import com.skippit.model.product.crew.assoc.CrewReviewAssoc;
 import com.skippit.model.review.Review;
 import com.skippit.model.user.User;
@@ -38,22 +37,19 @@ public class ReviewService extends AbstractService<Review, ReviewRepository> {
                 .toList();
     }
 
-    public Long createReview(User user, ReviewDto dto) {
-        Optional<Crew> crew = crewRepository.findById(dto.getCrew().getId());
+    public Optional<Long> createReview(User user, ReviewDto dto) {
+        return crewRepository.findById(dto.getCrew().getId())
+                .map(crew -> {
+                    Review review = new Review(dto);
+                    review.setUser(user);
+                    review = save(review);
 
-        if ( crew.isPresent() ) {
-            Review review = new Review(dto);
-            review.setUser(user);
-            review = save(review);
+                    CrewReviewAssoc assoc = new CrewReviewAssoc();
+                    assoc.setCrew(crew);
+                    assoc.setReview(review);
+                    crewReviewRepository.save(assoc);
 
-            CrewReviewAssoc assoc = new CrewReviewAssoc();
-            assoc.setCrew(crew.get());
-            assoc.setReview(review);
-            crewReviewRepository.save(assoc);
-
-            return review.getId();
-        }
-
-        return null;
+                    return review.getId();
+                });
     }
 }

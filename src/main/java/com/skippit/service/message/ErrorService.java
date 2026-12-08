@@ -1,6 +1,5 @@
 package com.skippit.service.message;
 
-import com.skippit.dto.validation.ErrorDto;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
@@ -20,9 +19,5 @@ public class ErrorService {
             msg = msgSource.getMessage("error.param.default", null, null, currentLocale);
         }
         return msg;
-    }
-
-    public ErrorDto getError(String code) {
-        return new ErrorDto(code, get(code));
     }
 }

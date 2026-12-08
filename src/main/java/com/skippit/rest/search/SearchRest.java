@@ -7,7 +7,6 @@ import com.skippit.dto.product.yacht.YachtTeaserDto;
 import com.skippit.service.product.crew.CrewService;
 import com.skippit.service.product.yacht.YachtService;
 import org.springframework.data.domain.Page;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,22 +24,20 @@ public class SearchRest {
     }
 
     @GetMapping("/crew")
-    public ResponseEntity<Page<CrewDto>> searchProfiles(
+    public Page<CrewDto> searchProfiles(
             SearchFilters searchFilters,
             PageFilters pageFilters,
             @RequestParam(defaultValue = "insertedAt:ASC") String[] sort
     ) {
-        Page<CrewDto> crews = crewService.search(searchFilters, pageFilters, sort);
-        return ResponseEntity.ok(crews);
+        return crewService.search(searchFilters, pageFilters, sort);
     }
 
     @GetMapping("/yachts")
-    public ResponseEntity<Page<YachtTeaserDto>> searchYachts(
+    public Page<YachtTeaserDto> searchYachts(
             SearchFilters searchFilters,
             PageFilters pageFilters,
             @RequestParam(defaultValue = "insertedAt:ASC") String[] sort
     ) {
-        Page<YachtTeaserDto> yachts = yachtService.search(searchFilters, pageFilters, sort);
-        return ResponseEntity.ok(yachts);
+        return yachtService.search(searchFilters, pageFilters, sort);
     }
 }

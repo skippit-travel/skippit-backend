@@ -14,9 +14,9 @@ import com.skippit.service.settings.CompanyDetailsService;
 import com.skippit.transform.TransformFile;
 import com.skippit.transform.settings.TransformCompanyDetails;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -43,91 +43,82 @@ public class CompanyDetailsRest {
     }
 
     @GetMapping
-    public ResponseEntity<List<CompanyDetailsDto>> get(@CurrentUser AuthUser user, @RequestParam(required = false) Status status) {
-        var companies = companyDetailsService
+    public List<CompanyDetailsDto> get(@CurrentUser AuthUser user, @RequestParam(required = false) Status status) {
+        return companyDetailsService
             .getAllForUser(user.getId(), status)
             .stream()
             .map(mediaItem -> TransformCompanyDetails.toDto(mediaItem, mediaUrls))
             .toList();
-
-        return ResponseEntity.ok(companies);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<CompanyDetailsDto> get(@CurrentUser AuthUser user, @PathVariable Long id) {
+    public CompanyDetailsDto get(@CurrentUser AuthUser user, @PathVariable Long id) {
         return companyDetailsService.findOneByIdAndUserId(id, user.getId())
                 .map(mediaItem -> TransformCompanyDetails.toDto(mediaItem, mediaUrls))
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @GetMapping("/{id}/name")
-    public ResponseEntity<String> getName(@CurrentUser AuthUser user, @PathVariable Long id) {
+    public String getName(@CurrentUser AuthUser user, @PathVariable Long id) {
         return companyDetailsService.findOneByIdAndUserId(id, user.getId())
                 .map(CompanyDetails::getName)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @PostMapping
-    public ResponseEntity<CompanyDetailsDto> post(@CurrentUser AuthUser user, @RequestBody @Validated CompanyDetailsDto dto) {
+    @ResponseStatus(HttpStatus.CREATED)
+    public CompanyDetailsDto post(@CurrentUser AuthUser user, @RequestBody @Validated CompanyDetailsDto dto) {
         if (dto.getId() != null) {
-            return ResponseEntity
-                    .badRequest()
-                    .build();
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         return companyDetailsService.createUpdate(user, dto)
-                .map(company -> ResponseEntity.status(HttpStatus.CREATED).body(company))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @PutMapping
-    public ResponseEntity<CompanyDetailsDto> put(@CurrentUser AuthUser user, @RequestBody @Validated CompanyDetailsDto dto) {
+    public CompanyDetailsDto put(@CurrentUser AuthUser user, @RequestBody @Validated CompanyDetailsDto dto) {
         return companyDetailsService.createUpdate(user, dto)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@CurrentUser AuthUser user, @PathVariable Long id) {
+    public void delete(@CurrentUser AuthUser user, @PathVariable Long id) {
         if (!companyDetailsService.deleteForUser(id, user.getId())) {
-            return ResponseEntity.notFound().build();
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        return ResponseEntity.ok().build();
     }
 
     @PostMapping("/logo")
-    public ResponseEntity<CompanyDetailsDto> uploadLogo(
+    public CompanyDetailsDto uploadLogo(
             @CurrentUser AuthUser user,
             @RequestParam MultipartFile file,
             @RequestParam(required = false) Long crewId,
             @RequestParam(required = false) String meta
     ) throws IOException {
         if (crewId != null && !skippersListingFacade.isOwner(user, crewId)) {
-            return ResponseEntity.notFound().build();
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         CompanyDetails company = companyDetailsFacade.createCompanyAndUploadLogo(user.getId(), file, meta);
         if (crewId != null) skippersListingFacade.addCompany(crewId, company);
-        return ResponseEntity.ok(TransformCompanyDetails.toDto(company, mediaUrls));
+        return TransformCompanyDetails.toDto(company, mediaUrls);
     }
 
     @PostMapping("/{id}/logo")
-    public ResponseEntity<IFileDto> uploadLogo(
+    public IFileDto uploadLogo(
             @CurrentUser AuthUser user,
             @PathVariable Long id,
             @RequestParam MultipartFile file,
             @RequestParam(required = false) String meta
     ) throws IOException {
         return companyDetailsFacade.uploadLogo(user.getId(), id, file, meta)
-                .map(company -> ResponseEntity.ok(TransformFile.toDto(company.getLogo(), mediaUrls)))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .map(company -> TransformFile.toDto(company.getLogo(), mediaUrls))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @DeleteMapping("/{id}/logo")
-    public ResponseEntity<Void> deleteLogo(@CurrentUser AuthUser user, @PathVariable Long id) {
+    public void deleteLogo(@CurrentUser AuthUser user, @PathVariable Long id) {
         if (!companyDetailsFacade.deleteLogo(user.getId(), id)) {
-            return ResponseEntity.notFound().build();
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        return ResponseEntity.ok().build();
     }
 }

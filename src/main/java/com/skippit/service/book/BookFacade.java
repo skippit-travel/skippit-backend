@@ -12,13 +12,13 @@ import com.skippit.model.user.User;
 import com.skippit.service.availability.GenericAvailabilityService;
 import com.skippit.service.product.ProductService;
 import com.skippit.utils.ListUtils;
-import com.skippit.utils.booking.BookingsRestError;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class BookFacade {
@@ -39,14 +39,14 @@ public class BookFacade {
         return bookSkipperService.createOffer(availabilities, dates);
     }
 
-    public Optional<BookingsRestError> createBookingChecks(ProductType type, Long userId, CreateBookingDto request, List<LocalDate> dates) {
+    public void createBookingChecks(ProductType type, Long userId, CreateBookingDto request, List<LocalDate> dates) {
         var isProductAvailable = productService.isProductAvailable(request.getProduct(), dates);
-        if (!isProductAvailable) return Optional.of(BookingsRestError.PRODUCT_NOT_AVAILABLE);
+        if (!isProductAvailable) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 
         var isTryingToBookSelf = productService.isSelf(request.getProduct(), userId);
-        if (isTryingToBookSelf) return Optional.of(BookingsRestError.TRYING_TO_BOOK_SELF);
+        if (isTryingToBookSelf) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
 
-        return BookServiceFactory.get(type).validate(request);
+        BookServiceFactory.get(type).validate(request);
     }
 
     @Transactional

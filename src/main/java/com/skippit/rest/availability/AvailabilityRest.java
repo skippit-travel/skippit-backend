@@ -10,7 +10,6 @@ import com.skippit.service.book.BookFacade;
 import com.skippit.transform.booking.TransformOffer;
 import com.skippit.utils.DateUtils;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -28,17 +27,16 @@ public class AvailabilityRest {
     }
 
     @GetMapping
-    public ResponseEntity<List<LocalDate>> get(@RequestParam("product") Long productId) {
-        List<LocalDate> availabilityDates = genericAvailabilityService
+    public List<LocalDate> get(@RequestParam("product") Long productId) {
+        return genericAvailabilityService
                 .fetchAvailability(productId)
                 .stream()
                 .map(AvailabilityDate::getDate)
                 .toList();
-        return ResponseEntity.ok(availabilityDates);
     }
 
     @GetMapping(value = "/check/{id}", params = {"from", "to"})
-    public ResponseEntity<ObjectNode> get(
+    public ObjectNode get(
             @PathVariable("id") Long id,
             @RequestParam("from")
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -49,8 +47,7 @@ public class AvailabilityRest {
     ) {
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
         Offer offer = bookFacade.createOffer(ProductType.SKIPPER, id, dates);
-        ObjectNode response = JsonNodeFactory.instance.objectNode()
+        return JsonNodeFactory.instance.objectNode()
                 .putPOJO("offer", TransformOffer.toDto(offer));
-        return ResponseEntity.ok(response);
     }
 }

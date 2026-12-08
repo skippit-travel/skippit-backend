@@ -7,7 +7,6 @@ import com.skippit.transform.general.TransformTag;
 import com.skippit.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,17 +24,16 @@ public class TagRest {
     }
 
     @GetMapping
-    public ResponseEntity<List<TagDto>> get() {
-        List<TagDto> tags = tagService
+    public List<TagDto> get() {
+        return tagService
                 .findAll()
                 .stream()
                 .map(TransformTag::toDtoAdmin)
                 .collect(Collectors.toList());
-        return ResponseEntity.ok(tags);
     }
 
     @PutMapping
-    public ResponseEntity<Object> put(@RequestBody List<TagDto> dtos) {
+    public List<TagDto> put(@RequestBody List<TagDto> dtos) {
         logger.info("Admin: Saving Tags");
 
         if ( !ListUtils.isEmpty(dtos) ) {
@@ -45,17 +43,15 @@ public class TagRest {
             tagService.save(toBeSaved);
         }
 
-        List<TagDto> saved = tagService
+        return tagService
                 .findAll()
                 .stream()
                 .map(TransformTag::toDtoAdmin)
                 .collect(Collectors.toList());
-        return ResponseEntity.ok(saved);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> delete(@PathVariable Long id) {
+    public void delete(@PathVariable Long id) {
         tagService.delete(id);
-        return ResponseEntity.ok("");
     }
 }

@@ -10,12 +10,11 @@ import com.skippit.transform.TransformNewsletter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.validation.Valid;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
@@ -32,48 +31,37 @@ public class NewsletterRest {
     }
 
     @GetMapping
-    public ResponseEntity<List<NewsletterDto>> get() {
-        List<NewsletterDto> newsletters = newsletterService.findAll()
+    public List<NewsletterDto> get() {
+        return newsletterService.findAll()
                 .stream()
                 .map(TransformNewsletter::toDtoAdmin)
                 .collect(Collectors.toList());
-        return ResponseEntity.ok(newsletters);
     }
 
     @PostMapping
-    public ResponseEntity<Long> launchNewsletter(@RequestBody @Valid LaunchNewsletterDto dto) {
+    public Long launchNewsletter(@RequestBody @Valid LaunchNewsletterDto dto) {
         logger.info("Subscribe to launch newsletter: {}", dto.getEmail());
 
         Newsletter newsletter = TransformNewsletter.fromDto(dto);
         newsletter.setType(NewsletterType.LAUNCH);
         if (newsletterService.findOneByEmail(newsletter.getEmail()) != null) {
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
-                    .build();
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
         newsletter = newsletterService.save(newsletter);
 
         emailFacade.sendNewsletterSubscribe(newsletter.getEmail(), newsletter.getUnsubscribeToken());
 
-        return ResponseEntity.ok(newsletter.getId());
+        return newsletter.getId();
     }
 
     @DeleteMapping
-    public ResponseEntity<Object> unsubscribe(@RequestParam String token) {
-        Optional<Newsletter> newsletterOptional = newsletterService.findOneByUnsubscribeToken(token);
+    public void unsubscribe(@RequestParam String token) {
+        Newsletter newsletter = newsletterService.findOneByUnsubscribeToken(token)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        logger.info("Unsubscribe from newsletter: {}", newsletter.getEmail());
 
-        newsletterOptional
-            .ifPresent(newsletter -> {
-                logger.info("Unsubscribe from newsletter: {}", newsletter.getEmail());
-
-                newsletterService.deleteByUnsubscribeToken(newsletter.getUnsubscribeToken());
-                emailFacade.sendNewsletterUnsubscribe(newsletter.getEmail());
-            });
-
-        if (newsletterOptional.isPresent()) {
-            return ResponseEntity.ok().build();
-        }
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        newsletterService.deleteByUnsubscribeToken(newsletter.getUnsubscribeToken());
+        emailFacade.sendNewsletterUnsubscribe(newsletter.getEmail());
     }
 }

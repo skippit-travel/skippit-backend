@@ -5,12 +5,15 @@ import com.skippit.service.file.storage.MediaUrls;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.skippit.dto.availability.AvailabilityDto;
 import com.skippit.dto.file.MediaMetadata;
 import com.skippit.dto.general.TagDto;
 import com.skippit.dto.location.RegionDto;
 import com.skippit.dto.product.crew.CrewListingDto;
 import com.skippit.dto.product.crew.CrewListingTeaserDto;
 import com.skippit.dto.product.crew.PhoneDto;
+import com.skippit.model.availability.Availability;
+import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.model.base.Status;
 import com.skippit.model.file.SkippitFile;
 import com.skippit.model.file.UploadType;
@@ -33,6 +36,7 @@ import com.skippit.transform.location.TransformLocation;
 import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.transform.product.crew.TransformQualification;
 import com.skippit.transform.settings.TransformCompanyDetails;
+import com.skippit.utils.ActiveTimezones;
 import com.skippit.utils.ListUtils;
 import com.skippit.validation.groups.product.crew.*;
 import jakarta.validation.Validator;
@@ -40,10 +44,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -93,14 +99,14 @@ public class SkippersListingFacade {
 
     public Status getStatus(Long userId, Long crewId) {
         return crewService.findByUserAndCrew(userId, crewId)
-                .map(Crew::getStatus)
-                .orElse(null);
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN))
+                .getStatus();
     }
 
     public String getName(Long userId, Long skipperId) {
         return crewService.findByUserAndCrew(userId, skipperId)
-                .map(Crew::getName)
-                .orElse(null);
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN))
+                .getName();
     }
 
     public Crew get(Long userId, Long crewId) {
@@ -310,14 +316,38 @@ public class SkippersListingFacade {
         crewService.save(crew);
     }
 
-    public boolean changeStatus(Long userId, Long crewId, Status status) {
+    public void changeStatus(Long userId, Long crewId, Status status) {
+        Crew crew = crewService.findByUserAndCrew(userId, crewId)
+                .filter(found -> found.anyStatus(Status.ACTIVE, Status.HIDDEN))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN));
+        crew.setStatus(status);
+        crewService.save(crew);
+    }
+
+    public Availability getAvailability(Long userId, Long crewId) {
+        return Optional.ofNullable(findOwnedCrew(userId, crewId).getAvailability())
+                .orElseGet(Availability::new);
+    }
+
+    public Availability saveAvailabilityOptions(Long userId, Long crewId, AvailabilityDto dto) {
+        Crew crew = findOwnedCrew(userId, crewId);
+        Availability availability = Optional.ofNullable(crew.getAvailability())
+                .orElseGet(() -> availabilityService.save(TransformAvailability.get(crew)));
+        TransformAvailability.copyOptionsFromDto(availability, dto);
+        return availabilityService.save(availability);
+    }
+
+    public List<AvailabilityDate> replaceAvailabilityDates(Long userId, Long crewId, LocalDate startDate, LocalDate endDate, Integer amount, Integer discount) {
+        return availabilityService.replaceDates(findOwnedCrew(userId, crewId), startDate, endDate, amount, discount);
+    }
+
+    public void deleteFutureAvailabilityDates(Long userId, Long crewId) {
+        availabilityService.deleteFutureDatesByProduct(findOwnedCrew(userId, crewId).getId(), ActiveTimezones.EUROPE_ATHENS);
+    }
+
+    private Crew findOwnedCrew(Long userId, Long crewId) {
         return crewService.findByUserAndCrew(userId, crewId)
-            .map(crew -> {
-                crew.setStatus(status);
-                crewService.save(crew);
-                return true;
-            })
-            .orElse(false);
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     public boolean delete(Long skipperId, Long userId) {

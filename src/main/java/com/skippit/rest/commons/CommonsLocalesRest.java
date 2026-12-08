@@ -1,6 +1,5 @@
 package com.skippit.rest.commons;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -13,12 +12,10 @@ import java.util.Locale;
 @RequestMapping(value = "/api/commons/locales")
 public class CommonsLocalesRest {
     @GetMapping
-    public ResponseEntity<Object> get() {
-        List<Locale> locales = Arrays.asList(
+    public List<Locale> get() {
+        return Arrays.asList(
                 Locale.ENGLISH,
                 Locale.of("el")
         );
-
-        return ResponseEntity.ok(locales);
     }
 }

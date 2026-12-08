@@ -9,9 +9,11 @@ import com.skippit.service.location.LocationService;
 import com.skippit.transform.location.TransformLocation;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Locale;
 
@@ -25,12 +27,12 @@ public class AdminLocationsRest {
     }
 
     @GetMapping
-    public ResponseEntity<Page<AdminLocationDto>> getLocations(
+    public Page<AdminLocationDto> getLocations(
             PageFilters pageFilters,
             @RequestParam(defaultValue = "en") Locale locale
     ) {
         Pageable pageable = Pageable.unpaged();
-        return ResponseEntity.ok(locationService.findAll(pageable).map(TransformLocation::toAdminDto));
+        return locationService.findAll(pageable).map(TransformLocation::toAdminDto);
     }
 
     @PostMapping
@@ -40,59 +42,27 @@ public class AdminLocationsRest {
             return ResponseEntity.badRequest().body(validations);
         }
 
-        var region = locationService.getRegion(adminLocation.getRegion().getId());
-        if (region.isEmpty()) {
-            return ResponseEntity.badRequest().build();
-        }
-
-        var location = TransformLocation.fromDto(adminLocation);
-        location.setRegion(region.get());
-        location = locationService.save(location);
-
-        if (adminLocation.getNausysLocationMapping() != null) {
-            var mapping = TransformLocation.newLocationMapping(
-                    location,
-                    adminLocation.getNausysLocationMapping().externalLocationId(),
-                    adminLocation.getNausysLocationMapping().source()
-            );
-            mapping = locationService.saveMapping(mapping);
-            location.setNausysMapping(mapping);
-        }
-
+        var location = locationService.createLocation(adminLocation);
         return ResponseEntity.ok(TransformLocation.toAdminDto(location));
     }
 
     @PutMapping("/{locationId}")
     public ResponseEntity<RestResponse> putLocation(@PathVariable Long locationId, @RequestBody AdminLocationDto adminLocation) {
         if (!locationId.equals(adminLocation.getId())) {
-            return ResponseEntity.badRequest().build();
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         var validations = validateLocation(adminLocation, true);
         if (validations.hasErrors()) {
             return ResponseEntity.badRequest().body(validations);
         }
 
-        var location = locationService.save(TransformLocation.fromDto(adminLocation));
-
-        var mappingDto = adminLocation.getNausysLocationMapping();
-        if (mappingDto != null) {
-            var mapping = locationService.getMapping(mappingDto.source(), locationId)
-                    .map(m -> {
-                        m.setExternalLocationId(mappingDto.externalLocationId());
-                        return m;
-                    })
-                    .orElseGet(() -> TransformLocation.newLocationMapping(location, mappingDto.externalLocationId(), mappingDto.source()));
-            location.setNausysMapping(locationService.saveMapping(mapping));
-        }
-
+        var location = locationService.updateLocation(locationId, adminLocation);
         return ResponseEntity.ok(TransformLocation.toAdminDto(location));
     }
 
     @DeleteMapping("/{locationId}")
-    public ResponseEntity<Void> deleteLocation(@PathVariable Long locationId) {
-        locationService.deleteMappings(locationId);
-        locationService.hardDelete(locationId);
-        return ResponseEntity.ok().build();
+    public void deleteLocation(@PathVariable Long locationId) {
+        locationService.deleteLocation(locationId);
     }
 
     private ValidationsDto validateLocation(AdminLocationDto adminLocation, boolean isPut) {

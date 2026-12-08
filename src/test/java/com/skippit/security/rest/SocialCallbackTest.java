@@ -19,12 +19,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNoException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -47,15 +50,16 @@ class SocialCallbackTest {
     void googleUrlCarriesTheBrowserState() {
         when(googleLogin.getAuthorizationUrl(STATE)).thenReturn("login-url");
         when(googleLink.getAuthorizationUrl(STATE)).thenReturn("link-url");
-        assertThat(google.url("login", STATE).getBody()).isEqualTo("login-url");
-        assertThat(google.url("link", STATE).getBody()).isEqualTo("link-url");
+        assertThat(google.url("login", STATE)).isEqualTo("login-url");
+        assertThat(google.url("link", STATE)).isEqualTo("link-url");
     }
 
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = {"", "short", "abcdefghijklmnopqrstuvwxyzABCDEFGHIJK-_012=", "abcdefghijklmnopqrstuvwxyzABCDEFGHIJK-_012/"})
     void googleUrlRejectsMissingOrMalformedState(String state) {
-        assertThat(google.url("login", state).getStatusCode().value()).isEqualTo(400);
+        assertThatThrownBy(() -> google.url("login", state))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode().value()).isEqualTo(400));
         verifyNoInteractions(googleLogin, googleLink);
     }
 
@@ -67,7 +71,7 @@ class SocialCallbackTest {
         var dto = new GoogleDto();
         dto.setAuthenticationCode("code");
 
-        assertThat(google.google(user, dto).getStatusCode().value()).isEqualTo(200);
+        assertThatNoException().isThrownBy(() -> google.google(user, dto));
         verifyNoInteractions(googleLogin);
     }
 
@@ -77,7 +81,7 @@ class SocialCallbackTest {
         when(twitterLink.execute(any(OAuthRequest.class))).thenReturn(new Response(200, "OK", Map.of(), USER_INFO));
         when(users.findBySocial(AuthProvider.TWITTER, "42", "a@b.test")).thenReturn(Optional.of(existing()));
 
-        assertThat(twitter.link(user, twitterDto("request", "request")).getStatusCode().value()).isEqualTo(200);
+        assertThatNoException().isThrownBy(() -> twitter.link(user, twitterDto("request", "request")));
         verifyNoInteractions(twitterLogin);
     }
 

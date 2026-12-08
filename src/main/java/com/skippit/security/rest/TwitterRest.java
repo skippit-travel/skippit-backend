@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -50,7 +51,7 @@ public class TwitterRest {
     }
 
     @PostMapping(value = "/url")
-    public ResponseEntity<Object> token(@RequestParam(value = "context", required = false) String context)
+    public Map<String, String> token(@RequestParam(value = "context", required = false) String context)
             throws InterruptedException, ExecutionException, IOException
     {
         OAuth1RequestToken requestToken =
@@ -67,7 +68,7 @@ public class TwitterRest {
         responseMap.put("tokenSecret", requestToken.getTokenSecret());
         responseMap.put("authUrl", authUrl);
 
-        return ResponseEntity.ok(responseMap);
+        return responseMap;
     }
 
     @PostMapping("/login")
@@ -92,18 +93,16 @@ public class TwitterRest {
     }
 
     @PostMapping("/link")
-    public ResponseEntity<Object> link(@CurrentUser AuthUser authUser, @RequestBody TwitterDto dto)
+    public void link(@CurrentUser AuthUser authUser, @RequestBody TwitterDto dto)
             throws InterruptedException, ExecutionException, IOException
     {
         if ( authUser == null ) {
-            return ResponseEntity
-                    .status(HttpStatus.FORBIDDEN)
-                    .body("");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
 
         JsonNode twitterUser = callTwitter(twitterLinkService, dto);
         if ( twitterUser.get("id") == null ) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("social.twitter.user.not.found");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
 
         String socialId = twitterUser.get("id").asText();
@@ -116,13 +115,10 @@ public class TwitterRest {
                 .isPresent();
 
         if ( hasConflict ) {
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
-                    .body("social.twitter.user.conflict");
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
         userService.updateUserSocialDetails(authUser.getUsername(), email, socialId, AuthProvider.TWITTER);
-        return ResponseEntity.ok("");
     }
 
     private JsonNode callTwitter(OAuth10aService twitterService, TwitterDto dto)

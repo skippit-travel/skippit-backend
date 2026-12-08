@@ -7,7 +7,6 @@ import com.skippit.transform.TransformLanguage;
 import com.skippit.utils.ListUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -24,18 +23,17 @@ public class LanguageRest {
     }
 
     @GetMapping
-    public ResponseEntity<Object> get() {
+    public List<LanguageDto> get() {
         logger.info("Admin: Fetching all languages");
 
-        List<LanguageDto> languages = languageService.findAll()
+        return languageService.findAll()
                 .stream()
                 .map(TransformLanguage::toDtoAdmin)
                 .toList();
-        return ResponseEntity.ok(languages);
     }
 
     @PutMapping
-    public ResponseEntity<Object> put(@RequestBody List<LanguageDto> dtos) {
+    public List<LanguageDto> put(@RequestBody List<LanguageDto> dtos) {
         logger.info("Admin: Creating new languages");
 
         if ( !ListUtils.isEmpty(dtos) ) {
@@ -45,16 +43,14 @@ public class LanguageRest {
             languageService.save(toBeSaved);
         }
 
-        List<LanguageDto> saved = languageService.findAll()
+        return languageService.findAll()
                 .stream()
                 .map(TransformLanguage::toDtoAdmin)
                 .toList();
-        return ResponseEntity.ok(saved);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> delete(@PathVariable Long id) {
+    public void delete(@PathVariable Long id) {
         languageService.delete(id);
-        return ResponseEntity.ok("");
     }
 }

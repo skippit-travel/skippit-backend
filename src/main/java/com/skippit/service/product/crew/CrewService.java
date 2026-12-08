@@ -90,6 +90,12 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
                 .isPresent();
     }
 
+    public Optional<Crew> findVisibleTo(AuthUser user, Long crewId) {
+        return findById(crewId)
+                .filter(crew -> crew.anyStatus(Status.ACTIVE)
+                        || (crew.anyStatus(Status.PENDING, Status.DRAFT, Status.HIDDEN) && isOwner(user, crewId)));
+    }
+
     public int deleteAllForUser(Long userId) {
         return getRepo().markDeletedByUserId(userId);
     }

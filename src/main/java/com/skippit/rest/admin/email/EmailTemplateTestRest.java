@@ -9,8 +9,8 @@ import com.skippit.service.email.EmailTemplateService;
 import com.skippit.transform.email.TransformEmailTemplateTest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.validation.Valid;
 import java.util.HashMap;
@@ -34,42 +34,20 @@ public class EmailTemplateTestRest {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<EmailTemplate> put(@PathVariable Long id, @RequestBody EmailTemplateTestDto dto) {
-        if ( id == null ) {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
-                    .body(new EmailTemplate());
-        }
-
-        EmailTemplate template = emailTemplateService.findOne(id);
-        if ( template == null ) {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
-                    .body(new EmailTemplate());
-        }
-
+    public EmailTemplate put(@PathVariable Long id, @RequestBody EmailTemplateTestDto dto) {
+        EmailTemplate template = emailTemplateService.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         template.setTest(TransformEmailTemplateTest.fromDto(dto));
-        template = emailTemplateService.save(template);
-        return ResponseEntity.ok(template);
+        return emailTemplateService.save(template);
     }
 
     @PostMapping("/{id}")
-    public ResponseEntity<Object> post(
+    public void post(
             @PathVariable Long id,
             @RequestBody @Valid EmailTemplateTestDto dto
     ) {
-        if ( id == null ) {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
-                    .body(new EmailTemplate());
-        }
-
-        EmailTemplate template = emailTemplateService.findOne(id);
-        if ( template == null ) {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
-                    .body(new EmailTemplate());
-        }
+        EmailTemplate template = emailTemplateService.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
         Map<String, Object> params = new HashMap<>();
         for ( JsonNode param : dto.getParams() ) {
@@ -95,7 +73,5 @@ public class EmailTemplateTestRest {
                 template.getBody(dto.getLocale()),
                 params
         );
-
-        return ResponseEntity.ok("");
     }
 }

@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Locale;
 
@@ -27,12 +28,12 @@ public class AdminRegionsRest {
     }
 
     @GetMapping
-    public ResponseEntity<Page<AdminRegionDto>> getRegions(
+    public Page<AdminRegionDto> getRegions(
             PageFilters pageFilters,
             @RequestParam(defaultValue = "en") Locale locale
     ) {
         Pageable pageable = Pageable.unpaged();
-        return ResponseEntity.ok(locationService.findAllRegions(pageable).map(TransformLocation::toAdminDto));
+        return locationService.findAllRegions(pageable).map(TransformLocation::toAdminDto);
     }
 
     @PostMapping
@@ -42,13 +43,11 @@ public class AdminRegionsRest {
             return ResponseEntity.badRequest().body(validations);
         }
 
-        var country = locationService.getCountry(adminRegion.getCountry().getId());
-        if (country.isEmpty()) {
-            return ResponseEntity.badRequest().build();
-        }
+        var country = locationService.getCountry(adminRegion.getCountry().getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
 
         var region = TransformLocation.fromDto(adminRegion);
-        region.setCountry(country.get());
+        region.setCountry(country);
         region = locationService.saveRegion(region);
 
         return ResponseEntity.ok(TransformLocation.toAdminDto(region));
@@ -67,15 +66,12 @@ public class AdminRegionsRest {
     }
 
     @DeleteMapping("/{regionId}")
-    public ResponseEntity<Void> deleteRegion(@PathVariable Long regionId) {
+    public void deleteRegion(@PathVariable Long regionId) {
         if (locationService.hasLocationsForRegion(regionId)) {
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
-                    .body(null);
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
         locationService.hardDeleteRegion(regionId);
-        return ResponseEntity.ok().build();
     }
 
     private ValidationsDto validateRegion(AdminRegionDto adminRegion, boolean isPut) {
