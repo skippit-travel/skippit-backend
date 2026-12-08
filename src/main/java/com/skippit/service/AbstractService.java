@@ -5,9 +5,6 @@ import com.skippit.model.base.Status;
 import com.skippit.repository.AbstractRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.lang.Nullable;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,32 +39,12 @@ public abstract class AbstractService<T extends BaseModel, R extends AbstractRep
         return repo.findById(id);
     }
 
-    public Optional<T> findOne(@Nullable Specification<T> specs) {
-        return repo.findOne(specs);
-    }
-
     public List<T> findAll() {
         return repo.findAll();
     }
 
-    public List<T> findAllById(Iterable<Long> ids) {
-        return repo.findAllById(ids);
-    }
-
-    public List<T> findAll(@Nullable Specification<T> var1) {
-        return repo.findAll(var1);
-    }
-
-    public Page<T> findAll(Pageable var1) {
-        return repo.findAll(var1);
-    }
-
-    public Page<T> findAll(@Nullable Specification<T> var1, Pageable var2) {
-        return repo.findAll(var1, var2);
-    }
-
-    public List<T> findAll(@Nullable Specification<T> var1, Sort var2) {
-        return repo.findAll(var1, var2);
+    public Page<T> findAll(Pageable pageable) {
+        return repo.findAll(pageable);
     }
 
     public List<T> findAllByStatus(Status status) {
