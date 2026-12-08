@@ -45,13 +45,11 @@ services:
         mc mb --ignore-existing local/skippit-media
         mc anonymous set download local/skippit-media
 
-#  fake-smtp:
-#    image: gessnerfl/fake-smtp-server:latest
-#    container_name: skippit-fake-smtp
-#    ports:
-#      - '8025:9025'
-#      - '8080:9080'
-#      - '8081:9091'
+  mailpit:
+    image: axllent/mailpit@sha256:ed9b00c609e77e99c79b93f1178255ebc271868920f2c69a8d166bd5634ed10d
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
 
 volumes:
   skippit-postgres:

@@ -7,10 +7,6 @@ import com.skippit.nausys.util.transform.*;
 import com.skippit.transform.TransformFile;
 
 public class TransformNssYacht {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformNssYacht() {}
 
     public static NssYacht get(Long id) {

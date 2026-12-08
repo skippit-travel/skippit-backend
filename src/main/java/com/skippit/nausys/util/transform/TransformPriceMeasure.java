@@ -4,10 +4,6 @@ import com.skippit.nausys.model.PriceMeasure;
 import com.skippit.nausys.dto.NAUSYS_RestPriceMeasure;
 
 public class TransformPriceMeasure {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformPriceMeasure() {}
 
     public static PriceMeasure get(Long id) {

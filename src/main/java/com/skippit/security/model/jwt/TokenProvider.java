@@ -23,7 +23,7 @@ import java.util.Date;
 import java.util.stream.Collectors;
 
 @Service
-@DependsOn(JwtParserFactory.SPRING_KEY)
+@DependsOn("jwtParserFactory")
 public class TokenProvider {
     private final Logger logger = LoggerFactory.getLogger(TokenProvider.class);
     private static final String INVALID_JWT_TOKEN = "Invalid JWT token.";
@@ -32,12 +32,6 @@ public class TokenProvider {
     private final long refreshTokenValidityInSeconds;
     private final SecurityMetersService securityMetersService;
 
-    /**
-     * Constructor
-     *
-     * @param skippitProperties SkippitProperties
-     * @param securityMetersService SecurityMetersService
-     */
     public TokenProvider(SkippitProperties skippitProperties, SecurityMetersService securityMetersService) {
         signingKey = JwtParserFactory.getSigningKey();
         this.jwtTokenValidityInSeconds = 1000 * skippitProperties.getSecurity().getAuthentication().getJwt().getJwtTokenValidityInSeconds();
@@ -119,7 +113,7 @@ public class TokenProvider {
             this.securityMetersService.trackTokenInvalidSignature();
 
             logger.trace(INVALID_JWT_TOKEN, e);
-        } catch (IllegalArgumentException e) { // TODO: should we let it bubble (no catch), to avoid defensive programming and follow the fail-fast principle?
+        } catch (IllegalArgumentException e) {
             logger.error("Token validation error {}", e.getMessage());
         }
 

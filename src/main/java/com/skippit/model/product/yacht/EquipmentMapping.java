@@ -16,7 +16,6 @@ import java.io.Serializable;
     @Index(columnList = "equipment_fk,external_equipment_id,source", name = "ycht_equipment_mapping_idx")
 })
 public class EquipmentMapping {
-
     @EmbeddedId
     private ID id;
 
@@ -38,7 +37,6 @@ public class EquipmentMapping {
     @Setter
     @Embeddable
     public static class ID implements Serializable {
-
         @Column(name = "equipment_fk")
         private Long equipmentFk;
 

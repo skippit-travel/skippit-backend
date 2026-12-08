@@ -17,7 +17,7 @@ import static org.mockito.Mockito.mock;
 
 class LocalOriginTest {
     @ParameterizedTest
-    @ValueSource(strings = {"/api/user", "/authentication/token", "/authentication/refresh", "/oauth/token"})
+    @ValueSource(strings = {"/api/user", "/authentication/token", "/authentication/refresh"})
     void onlyAllowsConfiguredOrigin(String path) throws Exception {
         var properties = new SkippitProperties();
         var cors = properties.getSecurity().getCors();

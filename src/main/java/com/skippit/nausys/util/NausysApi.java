@@ -1,9 +1,6 @@
 package com.skippit.nausys.util;
 
 public class NausysApi {
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private NausysApi() {}
 
     public static final String CHARTER_BASES_URL = "https://ws.nausys.com/CBMS-external/rest/catalogue/v6/charterBases";
@@ -11,7 +8,6 @@ public class NausysApi {
     public static final String SAIL_TYPES_URL = "https://ws.nausys.com/CBMS-external/rest/catalogue/v6/sailTypes";
     public static final String STEERING_TYPES_URL = "https://ws.nausys.com/CBMS-external/rest/catalogue/v6/steeringTypes";
     public static final String COUNTRIES_URL = "https://ws.nausys.com/CBMS-external/rest/catalogue/v6/countries";
-    public static final String COUNTRY_STATES_URL = "https://ws.nausys.com/CBMS-external/rest/catalogue/v6/countrystates";
     public static final String PRICE_MEASURES_URL = "https://ws.nausys.com/CBMS-external/rest/catalogue/v6/priceMeasures";
     public static final String LOCATIONS_URL = "https://ws.nausys.com/CBMS-external/rest/catalogue/v6/locations";
     public static final String REGIONS_URL = "https://ws.nausys.com/CBMS-external/rest/catalogue/v6/regions";

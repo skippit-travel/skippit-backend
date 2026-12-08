@@ -6,7 +6,6 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class SecurityMetersService {
-
     public static final String INVALID_TOKENS_METER_NAME = "security.authentication.invalid-tokens";
     public static final String INVALID_TOKENS_METER_DESCRIPTION =
             "Indicates validation error count of the tokens presented by the clients.";

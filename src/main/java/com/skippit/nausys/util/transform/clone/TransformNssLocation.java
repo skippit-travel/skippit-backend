@@ -11,10 +11,6 @@ import com.skippit.nausys.model.NssRegion;
 import com.skippit.nausys.util.transform.TransformTranslation;
 
 public class TransformNssLocation {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformNssLocation() {}
 
     public static NssCountry getCountry(Long id) {
@@ -68,7 +64,6 @@ public class TransformNssLocation {
     public static CountryDto toDto(NssCountry country) {
         return CountryDto.builder()
                 .id(country.getId())
-                // TODO: Receive locale in params and choose the correct text
                 .name(country.getName().getTextEN())
                 .iso(country.getCode2())
                 .build();

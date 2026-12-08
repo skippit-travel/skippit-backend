@@ -10,7 +10,6 @@ import com.skippit.security.model.jwt.RefreshRequestDto;
 import com.skippit.security.model.jwt.TokenProvider;
 import com.skippit.security.utils.AccessTokenUtils;
 import com.skippit.service.user.RefreshTokenService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -29,27 +28,14 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Controller to authenticate users.
- */
 @RestController
-@RequestMapping("${skippit.rest.authentication-url}")
+@RequestMapping("/authentication")
 public class AuthenticationRest {
-
     private final TokenProvider tokenProvider;
     private final RefreshTokenService refreshTokenService;
     private final AuthenticationService authenticationService;
     private final AuthenticationManagerBuilder authenticationManagerBuilder;
 
-    /**
-     * Constructor
-     *
-     * @param tokenProvider TokenProvider
-     * @param refreshTokenService RefreshTokenService
-     * @param authenticationService AuthenticationService
-     * @param authenticationManagerBuilder AuthenticationManagerBuilder
-     */
-    @Autowired
     public AuthenticationRest(
             TokenProvider tokenProvider,
             RefreshTokenService refreshTokenService,
@@ -62,13 +48,6 @@ public class AuthenticationRest {
         this.authenticationManagerBuilder = authenticationManagerBuilder;
     }
 
-    /**
-     * Create access token
-     *
-     * @param jwtRequestDto JwtRequestDto
-     * @param response HttpServletResponse
-     * @return ResponseEntity<JWTToken>
-     */
     @PostMapping("/token")
     public ResponseEntity<AuthenticationResponse> authorize(
             @Valid @RequestBody JwtRequestDto jwtRequestDto,
@@ -81,21 +60,12 @@ public class AuthenticationRest {
         return authenticationService.generateJWTResponse(response, authentication, scopes);
     }
 
-    /**
-     * Use refresh_token to create new access token
-     *
-     * @param refreshRequestDto RefreshRequestDto
-     * @param request HttpServletRequest
-     * @param response HttpServletResponse
-     * @return ResponseEntity<JWTToken>
-     */
     @PostMapping("/refresh")
     public ResponseEntity<AuthenticationResponse> refresh(
             @Valid @RequestBody RefreshRequestDto refreshRequestDto,
             HttpServletRequest request,
             HttpServletResponse response
     ) {
-        // Extract refresh token from http request
         Optional<String> token = AccessTokenUtils.getRefreshToken(request);
         if (token.isEmpty()) {
             return ResponseEntity
@@ -103,7 +73,6 @@ public class AuthenticationRest {
                 .body(AuthenticationError.of(AuthenticationError.Response.REFRESH_TOKEN_COOKIE_NOT_PRESENT.name()));
         }
 
-        // Find the refresh token from database
         Optional<RefreshToken> refreshToken = refreshTokenService.findByToken(token.get());
         if (refreshToken.isEmpty()) {
             return ResponseEntity
@@ -116,37 +85,24 @@ public class AuthenticationRest {
                     .body(AuthenticationError.of(AuthenticationError.Response.REFRESH_TOKEN_EXPIRED.name()));
         }
 
-        // Create the new jwt response
         List<String> scopes = Arrays.asList(refreshRequestDto.getScope().split(" "));
         User user = refreshToken.get().getUser();
         Authentication authentication = tokenProvider.getAuthentication(user.getId(), user.getCredentials().getUsername(), user.getAuthorities());
         ResponseEntity<AuthenticationResponse> responseEntity = authenticationService.generateJWTResponse(response, authentication, scopes);
 
-        // Delete the old refresh token
         refreshTokenService.deleteByToken(refreshToken.get().getToken());
         return responseEntity;
     }
 
-	/**
-	 * On logout remove the refresh token cookie
-     *
-     * @param request HttpServletRequest
-	 * @param response The servlet response
-	 * @return The logout response
-	 */
-	@PostMapping("/revoke")
-	public ResponseEntity<AuthenticationResponse> logout(HttpServletRequest request, HttpServletResponse response) {
-
-        // Delete the old refresh token
+    @PostMapping("/revoke")
+    public ResponseEntity<AuthenticationResponse> logout(HttpServletRequest request, HttpServletResponse response) {
         AccessTokenUtils.getRefreshToken(request)
                 .flatMap(refreshTokenService::findByToken)
                 .map(RefreshToken::getToken)
                 .ifPresent(refreshTokenService::deleteByToken);
 
-        // Remove the refresh token cooke
         AccessTokenUtils.removeRefreshTokenCookie(response);
 
-        // Send the response
-		return ResponseEntity.ok().build();
-	}
+        return ResponseEntity.ok().build();
+    }
 }

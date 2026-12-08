@@ -12,10 +12,6 @@ import org.springframework.data.jpa.domain.Specification;
 import java.time.LocalDate;
 
 public class BookingsSpecs {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private BookingsSpecs() {}
 
     public static <T extends BaseModel> Specification<T> forProductUser(Long id) {

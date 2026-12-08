@@ -11,9 +11,6 @@ import lombok.NoArgsConstructor;
 import java.io.Serial;
 import java.io.Serializable;
 
-/**
- * @author TnT
- */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -23,8 +20,8 @@ public class CrewQualificationDto implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
 
-	protected Long id;
-	private QualificationDto qualification;
-	private String other;
+    protected Long id;
+    private QualificationDto qualification;
+    private String other;
     private ImageDto photo;
 }

@@ -16,14 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
 
-/**
- * @author TnT
- */
 public class TransformFile {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformFile() {}
 
     public static SkippitFile get(Long id) {
@@ -34,10 +27,8 @@ public class TransformFile {
     }
 
     public static SkippitFile get(MultipartFile multipartFile, UploadType uploadType) {
-        // Original content type
         SkippitFile.ContentType originalContentType = SkippitFile.ContentType.get(multipartFile.getContentType());
 
-        // Final content type. For image types force JPEG
         SkippitFile.ContentType finalContentType = SkippitFile.getImagesTypes().contains(originalContentType)
                 ? SkippitFile.ContentType.JPEG
                 : originalContentType;
@@ -54,12 +45,6 @@ public class TransformFile {
         return skippitFile;
     }
 
-    /**
-     * Converts a SkippitFile object into an appropriate IFileDto based on the content type.
-     *
-     * @param file SkippitFile
-     * @return IFileDto
-     */
     public static IFileDto toDto(SkippitFile file, MediaUrls mediaUrls) {
         if (file == null) return null;
         if (SkippitFile.getImagesTypes().contains(file.getContentType())) {
@@ -71,12 +56,6 @@ public class TransformFile {
         return TransformFile.toFileDto(file);
     }
 
-    /**
-     * Transform SkippitFile to FileDto
-     *
-     * @param ent File to be transformed
-     * @return The transformed DTO
-     */
     public static FileDto toFileDto(SkippitFile ent) {
         if (ent == null) return null;
         var dto = new FileDto();
@@ -87,12 +66,6 @@ public class TransformFile {
         return dto;
     }
 
-    /**
-     * Transforms a SkippitFile object into a DocDto object.
-     *
-     * @param file SkippitFile
-     * @return DocDto
-     */
     public static DocDto toDocDto(SkippitFile file, MediaUrls mediaUrls) {
         if (file == null) return null;
         return DocDto.builder()
@@ -104,12 +77,6 @@ public class TransformFile {
                 .build();
     }
 
-    /**
-     * Converts a SkippitFile object to an ImageDto object with the appropriate properties set.
-     *
-     * @param file SkippitFile
-     * @return ImageDto
-     */
     public static ImageDto toImage(SkippitFile file, MediaUrls mediaUrls) {
         if (file == null) return null;
         return ImageDto.builder()

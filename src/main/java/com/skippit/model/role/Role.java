@@ -10,11 +10,6 @@ import lombok.Setter;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- *
- * @author Thanos Tourikas
- *
- */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -24,7 +19,6 @@ import java.util.Set;
     @Index(columnList = "id", name = "role_id_idx")
 })
 public class Role extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)

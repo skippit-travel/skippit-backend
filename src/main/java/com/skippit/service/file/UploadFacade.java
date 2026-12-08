@@ -17,9 +17,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 
-@Service(UploadFacade.SPRING_KEY)
+@Service
 public class UploadFacade {
-    public static final String SPRING_KEY = "com.skippit.service.file.UploadFacade";
     private static final Logger log = LoggerFactory.getLogger(UploadFacade.class);
     private final SkippitFileService skippitFileService;
     private final MediaProcessor processor;

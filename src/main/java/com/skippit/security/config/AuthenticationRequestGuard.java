@@ -12,13 +12,6 @@ import java.io.IOException;
 import java.util.Collection;
 import java.util.Set;
 
-/**
- * Rejects authentication mutations (anything but GET, HEAD and OPTIONS under /authentication)
- * that do not come from a trusted frontend. The request must carry the X-Skippit-Request marker,
- * which ordinary HTML forms cannot send, and an Origin header from the exact allowed list
- * (browsers send Origin on every non-GET request). Rejected requests never reach a controller,
- * so no refresh cookie or token is created, rotated or revoked.
- */
 public class AuthenticationRequestGuard extends OncePerRequestFilter {
     public static final String MARKER_HEADER = "X-Skippit-Request";
     private static final String AUTHENTICATION_ROOT = "/authentication";

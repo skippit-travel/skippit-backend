@@ -5,12 +5,7 @@ import com.skippit.model.settings.PayoutOption;
 import com.skippit.repository.AbstractRepository;
 import org.springframework.stereotype.Repository;
 
-/**
- *
- * @author TnT
- *
- */
 @Repository
 public interface PayoutOptionRepository extends AbstractRepository<PayoutOption> {
-	Iterable<PayoutOption> findAllByUserIdAndStatus(Long id, Status status);
+    Iterable<PayoutOption> findAllByUserIdAndStatus(Long id, Status status);
 }

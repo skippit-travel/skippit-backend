@@ -7,9 +7,6 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 
-/**
- * @author TnT
- */
 @Data
 @Builder
 @NoArgsConstructor
@@ -20,5 +17,4 @@ public class OfferDto implements Serializable {
     private Integer vat;
     private Integer total;
 }
-
 

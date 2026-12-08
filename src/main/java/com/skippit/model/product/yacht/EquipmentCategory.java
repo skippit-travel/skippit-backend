@@ -22,7 +22,6 @@ import org.hibernate.annotations.Type;
         @Index(columnList = "id", name = "ycht_equipment_category_id_idx")
 })
 public class EquipmentCategory extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "ycht_equipment_category_generator")
     @SequenceGenerator(name = "ycht_equipment_category_generator", sequenceName = "ycht_equipment_category_seq")
@@ -33,10 +32,6 @@ public class EquipmentCategory extends BaseModel {
     @Column(columnDefinition = "jsonb")
     @Basic(fetch = FetchType.LAZY)
     private Translation name;
-
-//    @OneToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY, mappedBy = "equipmentCategory")
-////    @Where(clause = "status = 'ACTIVE'")
-//    private List<Equipment> equipment;
 
     @Override
     @JsonIgnore

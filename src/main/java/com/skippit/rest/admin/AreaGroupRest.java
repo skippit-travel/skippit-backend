@@ -13,78 +13,50 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- *
- * @author TnT
- *
- */
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/admin/area-groups")
+@RequestMapping(value = "/api/admin/area-groups")
 public class AreaGroupRest {
-	private final Logger logger = LoggerFactory.getLogger(AreaGroupRest.class);
+    private final Logger logger = LoggerFactory.getLogger(AreaGroupRest.class);
 
-	private final AreaGroupService areaGroupService;
+    private final AreaGroupService areaGroupService;
 
-	/**
-	 * Constructor
-	 *
-	 * @param areaGroupService AreaGroupService
-	 */
-	public AreaGroupRest(AreaGroupService areaGroupService) {
-		this.areaGroupService = areaGroupService;
-	}
+    public AreaGroupRest(AreaGroupService areaGroupService) {
+        this.areaGroupService = areaGroupService;
+    }
 
-	/**
-	 * Get all the AreaGroups from database
-	 *
-	 * @return The list of AreaGroups
-	 */
-	@GetMapping
-	public ResponseEntity<List<AreaGroupDto>> get() {
-		List<AreaGroupDto> areaGroups = areaGroupService
-				.findAll()
-				.stream()
-				.map(TransformAreaGroup::toDtoAdmin)
-				.collect(Collectors.toList());
-		return ResponseEntity.ok(areaGroups);
-	}
+    @GetMapping
+    public ResponseEntity<List<AreaGroupDto>> get() {
+        List<AreaGroupDto> areaGroups = areaGroupService
+                .findAll()
+                .stream()
+                .map(TransformAreaGroup::toDtoAdmin)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(areaGroups);
+    }
 
-	/**
-	 * Save AreaGroups
-	 *
-	 * @param dtos The list of AreaGroups to save
-	 * @return Get all the AreaGroups after the save
-	 */
-	@PutMapping
-	public ResponseEntity<Object> put(@RequestBody List<AreaGroupDto> dtos) {
-		logger.info("Admin: Saving AreaGroups");
+    @PutMapping
+    public ResponseEntity<Object> put(@RequestBody List<AreaGroupDto> dtos) {
+        logger.info("Admin: Saving AreaGroups");
 
-		// Save the area groups
-		if ( !ListUtils.isEmpty(dtos) ) {
-			List<AreaGroup> toBeSaved = dtos
-					.stream()
-					.map(TransformAreaGroup::fromDtoAdmin)
-					.collect(Collectors.toList());
-			areaGroupService.save(toBeSaved);
-		}
+        if ( !ListUtils.isEmpty(dtos) ) {
+            List<AreaGroup> toBeSaved = dtos
+                    .stream()
+                    .map(TransformAreaGroup::fromDtoAdmin)
+                    .collect(Collectors.toList());
+            areaGroupService.save(toBeSaved);
+        }
 
-		// Prepare and send the response
-		List<AreaGroupDto> saved = areaGroupService
-				.findAll()
-				.stream()
-				.map(TransformAreaGroup::toDtoAdmin)
-				.collect(Collectors.toList());
-		return ResponseEntity.ok(saved);
-	}
+        List<AreaGroupDto> saved = areaGroupService
+                .findAll()
+                .stream()
+                .map(TransformAreaGroup::toDtoAdmin)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(saved);
+    }
 
-	/**
-	 *
-	 * @param id The AreaGroup id to be deleted
-	 * @return The delete response
-	 */
-	@DeleteMapping("/{id}")
-	public ResponseEntity<String> delete(@PathVariable Long id) {
-		areaGroupService.delete(id);
-		return ResponseEntity.ok("");
-	}
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> delete(@PathVariable Long id) {
+        areaGroupService.delete(id);
+        return ResponseEntity.ok("");
+    }
 }

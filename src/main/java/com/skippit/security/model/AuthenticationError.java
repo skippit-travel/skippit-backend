@@ -11,7 +11,6 @@ import java.io.Serializable;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AuthenticationError implements AuthenticationResponse, Serializable {
-
     @Getter
     private String error;
 

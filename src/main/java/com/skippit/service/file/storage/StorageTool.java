@@ -10,7 +10,6 @@ import java.sql.DriverManager;
 import java.util.Arrays;
 import java.util.HexFormat;
 
-/** Offline migration and deletion recovery; uses only explicit environment settings, never application profiles. */
 public final class StorageTool {
     private StorageTool() {}
 

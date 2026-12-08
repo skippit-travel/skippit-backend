@@ -18,8 +18,4 @@ public class YachtOptionDto implements Serializable {
     private String amount;
     private String priceMeasure;
     private Boolean obligatory;
-//    private String code;
-//    private String label;
-//    private Integer eurocents;
-//    private String priceUnit;
 }

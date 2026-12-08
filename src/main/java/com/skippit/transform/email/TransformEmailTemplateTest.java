@@ -6,58 +6,39 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.skippit.dto.email.EmailTemplateTestDto;
 import com.skippit.model.email.EmailTemplateTest;
 
-/**
- * @author TnT
- */
 public class TransformEmailTemplateTest {
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
-	private TransformEmailTemplateTest() {}
+    private TransformEmailTemplateTest() {}
 
-	/**
-	 *
-	 * @param entity ArEmailTemplateTest entity to be transformed
-	 * @return The transformed EmailTemplateTestDto
-	 */
-	public static EmailTemplateTestDto toDto(EmailTemplateTest entity) {
-		if ( entity == null ) return null;
-		try {
-			ObjectMapper mapper = new ObjectMapper();
+    public static EmailTemplateTestDto toDto(EmailTemplateTest entity) {
+        if ( entity == null ) return null;
+        try {
+            EmailTemplateTestDto dto = new EmailTemplateTestDto();
+            dto.setEmail(entity.getEmail());
+            dto.setParams(MAPPER.readValue(entity.getParams(), ArrayNode.class));
 
-			EmailTemplateTestDto dto = new EmailTemplateTestDto();
-			dto.setEmail(entity.getEmail());
-			dto.setParams(mapper.readValue(entity.getParams(), ArrayNode.class));
+            return dto;
+        }
+        catch (JsonProcessingException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
 
-			return dto;
-		}
-		catch (JsonProcessingException e) {
-			e.printStackTrace();
-			return null;
-		}
-	}
+    public static EmailTemplateTest fromDto(EmailTemplateTestDto dto) {
+        if ( dto == null ) return null;
+        try {
+            EmailTemplateTest test = new EmailTemplateTest();
+            test.setEmail(dto.getEmail());
+            test.setLocale(dto.getLocale());
+            test.setParams(MAPPER.writeValueAsString(dto.getParams()));
 
-	/**
-	 *
-	 * @param dto EmailTemplateTestDto entity to be transformed
-	 * @return The transformed ArEmailTemplateTest
-	 */
-	public static EmailTemplateTest fromDto(EmailTemplateTestDto dto) {
-		if ( dto == null ) return null;
-		try {
-			ObjectMapper mapper = new ObjectMapper();
-
-			EmailTemplateTest test = new EmailTemplateTest();
-			test.setEmail(dto.getEmail());
-			test.setLocale(dto.getLocale());
-			test.setParams(mapper.writeValueAsString(dto.getParams()));
-
-			return test;
-		}
-		catch (JsonProcessingException e) {
-			e.printStackTrace();
-			return null;
-		}
-	}
+            return test;
+        }
+        catch (JsonProcessingException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
 }

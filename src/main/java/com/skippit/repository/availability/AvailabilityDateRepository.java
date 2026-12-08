@@ -11,14 +11,8 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 
-/**
- *
- * @author TnT
- *
- */
 @Repository
 public interface AvailabilityDateRepository extends AbstractGenericRepository<AvailabilityDate>, QuerydslPredicateExecutor<AvailabilityDate> {
-
     @Modifying
     @Query(value =
             "DELETE FROM #{#entityName} " +

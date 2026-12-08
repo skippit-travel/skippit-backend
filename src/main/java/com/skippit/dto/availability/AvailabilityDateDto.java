@@ -18,7 +18,6 @@ import java.time.LocalDate;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class AvailabilityDateDto extends BaseModelDto {
-
     @NotNull(message = "error.availability.date.null")
     private LocalDate date;
 

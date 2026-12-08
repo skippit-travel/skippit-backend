@@ -46,51 +46,7 @@ public class YachtDto extends ProductDto {
 
     private List<EquipmentDto> equipment;
 
-
-
-    // TODO: possibly we don't need all prices but only for current date (or the searched date)
     private List<YachtPriceDto> prices;
     private List<YachtOptionDto> extraServices;
     private List<YachtOptionDto> extraEquipment;
-
-//    private Integer wc;
-//    private Integer cabins;
-//    private Integer berths;
-//    private Integer maxPersons;
-//
-//    private String mainImage;
-
-
-
-//    private String name;
-//    private String model;
-//    private Long modelId;
-//
-//    // Rules
-//    private LocalTime checkIn;
-//    private LocalTime checkOut;
-//    private String cancellationPolicy;
-//
-//    // Technical Specifications
-//    private Float draught;
-//    private Float beam;
-//    private Float length;
-//    private String engine;
-//    private Integer fuelCapacity;
-//    private Integer waterCapacity;
-//    private String mainsailType;
-//    private String genoaType;
-//
-//    // Capacity Specifications
-//    private Integer berths;
-//    private Integer cabins;
-//    private Integer bathrooms;
-//    private Integer minNumberOfPersons;
-//    private Integer maxNumberOfPersons;
-//
-//    // Other
-//    private BaseDto base;
-//    private List<FileDto> images;
-//    private List<YachtOptionDto> options;
-//    private List<EquipmentCategoryDto> equipmentCategories;
 }

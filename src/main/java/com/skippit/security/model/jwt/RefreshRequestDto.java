@@ -9,7 +9,6 @@ import jakarta.validation.constraints.NotNull;
 @Setter
 @Getter
 public class RefreshRequestDto {
-
     @NotNull
     @JsonProperty("grant_type")
     private String grantType;

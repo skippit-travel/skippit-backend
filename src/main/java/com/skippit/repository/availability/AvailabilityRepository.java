@@ -8,11 +8,6 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
-/**
- *
- * @author TnT
- *
- */
 @Repository
 public interface AvailabilityRepository extends AbstractRepository<Availability>, QuerydslPredicateExecutor<Availability> {
     Optional<Availability> findByProductId(Long productId);

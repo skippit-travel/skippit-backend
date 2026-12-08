@@ -17,13 +17,11 @@ import java.time.LocalTime;
 @AllArgsConstructor
 @Entity
 @Table(name = "nss_charter_base", indexes = {
-//        @Index(columnList = "id", name = "yacht_id_idx"),
         @Index(columnList = "nausys_id", name = "charter_base_nausys_id_idx"),
         @Index(columnList = "location_fk", name = "charter_base_company_fk_idx"),
         @Index(columnList = "company_fk", name = "charter_base_company_fk_idx")
 })
 public class CharterBase extends BaseModel {
-
     @Id
     @Column(name = "nausys_id")
     private Long nausysId;

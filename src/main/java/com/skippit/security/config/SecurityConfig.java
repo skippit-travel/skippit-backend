@@ -35,12 +35,6 @@ public class SecurityConfig {
     private final TokenProvider tokenProvider;
     private final SkippitProperties skippitProperties;
 
-    /**
-     * Constructor
-     *
-     * @param tokenProvider TokenProvider
-     * @param skippitProperties SkippitProperties
-     */
     public SecurityConfig(
             TokenProvider tokenProvider,
             SkippitProperties skippitProperties
@@ -65,10 +59,6 @@ public class SecurityConfig {
             logger.debug("Registering CORS filter");
             source.registerCorsConfiguration("/api/**", config);
             source.registerCorsConfiguration("/authentication/**", config);
-            source.registerCorsConfiguration("/oauth/**", config);
-            source.registerCorsConfiguration("/management/**", config);
-            source.registerCorsConfiguration("/v3/api-docs", config);
-            source.registerCorsConfiguration("/swagger-ui/**", config);
         }
         return new CorsFilter(source);
     }

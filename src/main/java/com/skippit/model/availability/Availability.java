@@ -11,9 +11,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * @author TnT
- */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -26,20 +23,19 @@ import java.util.Set;
         @Index(columnList = "product_fk", name = "availability_product_fk_idx")
     })
 public class Availability extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column(name = "min_days")
-	private Integer minDays;
+    @Column(name = "min_days")
+    private Integer minDays;
 
-	@Column(name = "max_days")
-	private Integer maxDays;
+    @Column(name = "max_days")
+    private Integer maxDays;
 
-	@Column(name = "require_approval")
-	private Boolean requireApproval = Boolean.TRUE;
+    @Column(name = "require_approval")
+    private Boolean requireApproval = Boolean.TRUE;
 
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
@@ -53,7 +49,6 @@ public class Availability extends BaseModel {
     public List<AvailabilityDate> getDates() {
         return dates
                 .stream()
-                // Sort dates in ascending order, by each period's min date
                 .sorted(Comparator.comparing(AvailabilityDate::getDate, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
     }

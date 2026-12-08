@@ -10,7 +10,6 @@ import java.util.stream.Collectors;
 
 @Converter(autoApply = true)
 public class LocalDateListConverter implements AttributeConverter<Set<LocalDate>, List<String>> {
-
     private static final String DATE_SEPARATOR = "-";
 
     @Override

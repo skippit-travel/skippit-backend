@@ -5,22 +5,10 @@ import com.skippit.model.admin.NausysSync;
 import com.skippit.model.admin.NausysSyncType;
 import com.skippit.repository.admin.NausysSyncRepository;
 import com.skippit.service.AbstractService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.Arrays;
-import java.util.List;
-
-@Service(NausysSyncService.SPRING_KEY)
+@Service
 public class NausysSyncService extends AbstractService<NausysSync, NausysSyncRepository> {
-    public static final String SPRING_KEY = "com.skippit.service.admin.NausysSyncService";
-
-    /**
-     * Constructor
-     *
-     * @param repo Entity repository extending AbstractRepository
-     */
-    @Autowired
     protected NausysSyncService(NausysSyncRepository repo) {
         super(repo);
     }
@@ -40,13 +28,5 @@ public class NausysSyncService extends AbstractService<NausysSync, NausysSyncRep
 
     public NausysSync logYachtsSync() {
         return getRepo().save(NausysSync.of(NausysSyncType.YACHTS));
-    }
-
-    public List<NausysSync> logSyncAll() {
-        return getRepo().saveAll(
-            Arrays.asList(
-                NausysSync.of(NausysSyncType.COMMONS),
-                NausysSync.of(NausysSyncType.YACHTS))
-        );
     }
 }

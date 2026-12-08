@@ -23,7 +23,6 @@ import org.hibernate.annotations.Type;
     @Index(columnList = "region_fk", name = "skp_location_region_fk_idx")
 })
 public class Location extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "skp_location_generator")
     @SequenceGenerator(name = "skp_location_generator", sequenceName = "skp_location_seq")

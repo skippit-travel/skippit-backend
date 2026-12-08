@@ -6,7 +6,6 @@ import com.skippit.security.model.AuthUser;
 import com.skippit.service.user.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Primary;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -14,9 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Authenticate a user from the database.
- */
 @Primary
 @Service
 @Transactional(readOnly = true, propagation = Propagation.REQUIRED)
@@ -25,12 +21,6 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserService userService;
 
-    /**
-     * Constructor
-     *
-     * @param userService UserService
-     */
-    @Autowired
     public CustomUserDetailsService(UserService userService) {
         this.userService = userService;
     }
@@ -45,12 +35,6 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .orElseThrow(() -> new UsernameNotFoundException("User with email " + username + " was not found in the database"));
     }
 
-    /**
-     * Create AuthUser from User
-     *
-     * @param user User
-     * @return AuthUser
-     */
     private AuthUser createAuthUser(User user) {
         if (user.isNotActive()) {
             throw new UserNotActivatedException("User " + user.getCredentials().getEmail() + " was not activated");

@@ -9,35 +9,13 @@ import com.skippit.transform.TransformOptions;
 import com.skippit.transform.TransformUser;
 import com.skippit.transform.product.TransformProduct;
 
-/**
- *
- * @author TnT
- *
- */
 public class TransformBooking {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformBooking() {}
 
-	/**
-	 * Transform Order to OrderDto
-     *
-	 * @param ent Booking
-	 * @return BookingDto
-	 */
-	public static BookingDto toDto(Booking ent, MediaUrls mediaUrls) {
+    public static BookingDto toDto(Booking ent, MediaUrls mediaUrls) {
         return TransformBooking.toDto(ent, true, mediaUrls);
-	}
+    }
 
-    /**
-     * Transform Order to OrderDto
-     *
-     * @param ent Order
-     * @param includeConversation boolean
-     * @return BookingDto
-     */
     public static BookingDto toDto(Booking ent, boolean includeConversation, MediaUrls mediaUrls) {
         if (ent == null) return null;
         return BookingDto.builder()
@@ -58,15 +36,6 @@ public class TransformBooking {
                 .build();
     }
 
-    /**
-     * Transforms a Booking object into a BookingDto object with additional details.
-     * The method uses the TransformBooking.toDto method to create the initial BookingDto object,
-     * and then modifies it by setting the user and conversation fields using the TransformUser.toDtoTeaser
-     * and TransformConversation.toDtoId methods respectively.
-     *
-     * @param booking Booking
-     * @return BookingDto
-     */
     public static BookingDto toBookingDetails(Booking booking, MediaUrls mediaUrls) {
         if (booking == null) return null;
         return TransformBooking.toDto(booking, false, mediaUrls)

@@ -12,11 +12,6 @@ import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
 
-/**
- *
- * @author TnT
- *
- */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -30,7 +25,6 @@ import java.time.LocalDate;
         @Index(columnList = "product_fk", name = "booking_product_fk_idx")
     })
 public class Booking extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)
@@ -40,19 +34,19 @@ public class Booking extends BaseModel {
     @Column(name = "product")
     private ProductType productType;
 
-	@Enumerated(EnumType.STRING)
-	@Column(name = "book_status")
-	private BookStatus bookStatus;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "book_status")
+    private BookStatus bookStatus;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_status")
     private PaymentStatus paymentStatus;
 
-	@Column(name = "date_from")
-	private LocalDate from;
+    @Column(name = "date_from")
+    private LocalDate from;
 
-	@Column(name = "date_to")
-	private LocalDate to;
+    @Column(name = "date_to")
+    private LocalDate to;
 
     @Column(name = "guests")
     private Integer guests;
@@ -64,16 +58,16 @@ public class Booking extends BaseModel {
     @Embedded
     private Offer offer = new Offer();
 
-	@ManyToOne
-	@JoinColumn(name = "user_fk")
-	private User user;
+    @ManyToOne
+    @JoinColumn(name = "user_fk")
+    private User user;
 
     @ManyToOne
     @JoinColumn(name = "product_fk")
     private Product product;
 
-	@Column(name = "braintree_id")
-	private String braintreeId;
+    @Column(name = "braintree_id")
+    private String braintreeId;
 
     @Column(name = "require_approval")
     private Boolean requireApproval;

@@ -18,12 +18,10 @@ import org.hibernate.annotations.Type;
 @AllArgsConstructor
 @Entity
 @Table(name = "nss_location", indexes = {
-//        @Index(columnList = "id", name = "yacht_id_idx"),
         @Index(columnList = "nausys_id", name = "location_nausys_id_idx"),
         @Index(columnList = "region_fk", name = "location_region_fk_idx")
 })
 public class NssLocation extends BaseModel {
-
     @Id
     @Column(name = "nausys_id")
     private Long nausysId;

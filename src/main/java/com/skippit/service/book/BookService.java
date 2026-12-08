@@ -13,12 +13,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * @author TnT
- */
 public interface BookService {
-	List<ProductType> getTypes();
+    List<ProductType> getTypes();
     Optional<BookingsRestError> validate(CreateBookingDto request);
-	Offer createOffer(List<AvailabilityDate> availabilities, List<LocalDate> days);
+    Offer createOffer(List<AvailabilityDate> availabilities, List<LocalDate> days);
     Booking createBooking(User user, CreateBookingParams bookingParams);
 }

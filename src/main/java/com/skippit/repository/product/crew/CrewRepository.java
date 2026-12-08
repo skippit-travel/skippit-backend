@@ -13,14 +13,8 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
-/**
- *
- * @author TnT
- *
- */
 @Repository
 public interface CrewRepository extends AbstractRepository<Crew>, QuerydslPredicateExecutor<Crew> {
-
     long countByUserId(Long userId);
     long countByUserIdAndStatusNot(Long userId, Status status);
 
@@ -28,9 +22,9 @@ public interface CrewRepository extends AbstractRepository<Crew>, QuerydslPredic
     Page<Crew> findAllByUserIdAndStatusNot(Long userId, Status status, Pageable pageable);
     Optional<Crew> findByIdAndUserIdAndStatusNot(Long id, Long userId, Status status);
 
-	@Modifying
-	@Query("UPDATE #{#entityName} set status = :status WHERE id = :id")
-	void updateStatus(@Param("id") Long id, @Param("status") Status status);
+    @Modifying
+    @Query("UPDATE #{#entityName} set status = :status WHERE id = :id")
+    void updateStatus(@Param("id") Long id, @Param("status") Status status);
 
     @Modifying
     @Query("UPDATE #{#entityName} e SET e.status = com.skippit.model.base.Status.DELETED WHERE e.id = :id AND e.user.id = :userId")

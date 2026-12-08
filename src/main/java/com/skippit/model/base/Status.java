@@ -1,10 +1,5 @@
 package com.skippit.model.base;
 
-/**
- *
- * @author TnT
- *
- */
 public enum Status {
     ACTIVE,
     HIDDEN,

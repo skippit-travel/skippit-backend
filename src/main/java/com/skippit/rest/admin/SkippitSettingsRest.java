@@ -4,28 +4,16 @@ import com.skippit.model.admin.SkippitSettings;
 import com.skippit.service.admin.SkippitSettingsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-/**
- *
- * @author TnT
- *
- */
 @RestController
-@RequestMapping(value = "${skippit.rest.admin-url}/settings")
+@RequestMapping(value = "/api/admin/settings")
 public class SkippitSettingsRest {
     private final Logger logger = LoggerFactory.getLogger(SkippitSettingsRest.class);
 
     private final SkippitSettingsService skippitSettingsService;
 
-    /**
-     * Constructor
-     *
-     * @param skippitSettingsService SkippitSettingsService
-     */
-    @Autowired
     public SkippitSettingsRest(SkippitSettingsService skippitSettingsService) {
         this.skippitSettingsService = skippitSettingsService;
     }

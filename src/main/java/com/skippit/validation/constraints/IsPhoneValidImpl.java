@@ -8,11 +8,7 @@ import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import org.springframework.util.StringUtils;
 
-/**
- * @author TnT
- */
 class IsPhoneValidImpl implements ConstraintValidator<IsPhoneValid, PhoneDto> {
-
     @Override
     public boolean isValid(PhoneDto phone, ConstraintValidatorContext context) {
         if (phone == null || !StringUtils.hasText(phone.getRawValue())) {

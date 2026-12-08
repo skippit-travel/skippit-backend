@@ -6,7 +6,6 @@ import com.skippit.dto.filters.PageFilters;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.utils.RepositoryUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -20,21 +19,13 @@ import org.springframework.web.bind.annotation.*;
 import java.time.ZonedDateTime;
 
 @RestController
-@RequestMapping(value = "${skippit.rest.api-url}/conversations")
+@RequestMapping(value = "/api/conversations")
 public class ConversationsRest {
     private final MediaUrls mediaUrls;
-
 
     private final MessagingService messagingService;
     private final SimpMessagingTemplate messagingTemplate;
 
-    /**
-     * Constructor
-     *
-     * @param messagingService MessagingService
-     * @param messagingTemplate SimpMessagingTemplate
-     */
-    @Autowired
     public ConversationsRest(MessagingService messagingService, SimpMessagingTemplate messagingTemplate, MediaUrls mediaUrls) {
         this.mediaUrls = mediaUrls;
         this.messagingService = messagingService;
@@ -70,7 +61,6 @@ public class ConversationsRest {
     public ResponseEntity<Void> markConversationRead(@CurrentUser AuthUser user, @PathVariable Long conversationId) {
         int didUpdate = messagingService.markConversationRead(user.getId(), conversationId);
 
-        // Send the updated message to the WebSocket topic, if any messages were updated
         if (didUpdate > 0) {
             messagingService.getConversation(conversationId, user.getId())
                 .map(Conversation::getLastMessage)
@@ -81,14 +71,6 @@ public class ConversationsRest {
         return ResponseEntity.ok().build();
     }
 
-    /**
-     * Get messages for a conversation
-     *
-     * @param user AuthUser
-     * @param conversationId Long
-     * @param pageFilters PageFilters
-     * @return ResponseEntity<Slice<MessageDto>>
-     */
     @GetMapping("/{conversationId}/messages")
     public ResponseEntity<Slice<MessageDto>> getMessagesForConversation(
             @CurrentUser AuthUser user,

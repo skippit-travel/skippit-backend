@@ -11,10 +11,6 @@ import java.util.List;
 import java.util.Map;
 
 public class TransformAvailabilityDate {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformAvailabilityDate() {}
 
     public static List<AvailabilityDate> get(Availability availability, LocalDate startDate, LocalDate endDate, Integer amount, Integer discount) {

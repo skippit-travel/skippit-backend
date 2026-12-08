@@ -12,11 +12,6 @@ import lombok.Setter;
 
 import java.util.Optional;
 
-/**
- *
- * @author TnT
- *
- */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -27,55 +22,39 @@ import java.util.Optional;
     @Index(columnList = "user_fk", name = "review_user_fk_idx")
 })
 public class Review extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column(name = "rating")
-	private Integer rating;
+    @Column(name = "rating")
+    private Integer rating;
 
-	@ManyToOne
-	@JoinColumn(name = "user_fk")
-	private User user;
+    @ManyToOne
+    @JoinColumn(name = "user_fk")
+    private User user;
 
-	@Column
-	private String description;
+    @Column
+    private String description;
 
-	/**
-	 * Constructor
-	 *
-	 * @param dto ReviewDto
-	 */
-	public Review(ReviewDto dto) {
-		fromDto(dto);
-	}
+    public Review(ReviewDto dto) {
+        fromDto(dto);
+    }
 
-	/**
-	 * Copy from ReviewDto
-	 *
-	 * @param dto ReviewDto
-	 */
-	public void fromDto(ReviewDto dto) {
-		if ( dto == null ) return;
-		rating = dto.getRating();
-		description = Optional.ofNullable(dto.getDescription())
+    public void fromDto(ReviewDto dto) {
+        if ( dto == null ) return;
+        rating = dto.getRating();
+        description = Optional.ofNullable(dto.getDescription())
                 .map(String::trim)
                 .orElse(null);
-	}
+    }
 
-	/**
-	 * Convert to ReviewDto
-	 *
-	 * @return ReviewDto
-	 */
-	public ReviewDto toDto() {
-		ReviewDto dto = new ReviewDto();
-		dto.setId(id);
-		dto.setRating(rating);
-		dto.setDescription(description);
-		dto.setUser(new UserDto(user.getUserDetails().getFirstName(), user.getUserDetails().getLastName()));
-		return dto;
-	}
+    public ReviewDto toDto() {
+        ReviewDto dto = new ReviewDto();
+        dto.setId(id);
+        dto.setRating(rating);
+        dto.setDescription(description);
+        dto.setUser(new UserDto(user.getUserDetails().getFirstName(), user.getUserDetails().getLastName()));
+        return dto;
+    }
 }

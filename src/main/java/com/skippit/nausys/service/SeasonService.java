@@ -7,29 +7,17 @@ import com.skippit.nausys.repository.NssLocationRepository;
 import com.skippit.nausys.repository.SeasonLocationAssocRepository;
 import com.skippit.nausys.repository.SeasonRepository;
 import com.skippit.service.AbstractService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.function.UnaryOperator;
 
-@Service(SeasonService.SPRING_KEY)
+@Service
 public class SeasonService extends AbstractService<Season, SeasonRepository>  {
-    public static final String SPRING_KEY = "com.skippit.nausys.service.SeasonService";
-
     private final NssLocationRepository nssLocationRepository;
     private final CharterCompanyRepository charterCompanyRepository;
     private final SeasonLocationAssocRepository seasonLocationAssocRepository;
 
-    /**
-     * Constructor
-     *
-     * @param repo Entity repository extending AbstractRepository
-     * @param nssLocationRepository LocationRepository
-     * @param charterCompanyRepository CharterCompanyRepository
-     * @param seasonLocationAssocRepository SeasonLocationAssocRepository
-     */
-    @Autowired
     protected SeasonService(
             SeasonRepository repo,
             NssLocationRepository nssLocationRepository,

@@ -3,7 +3,6 @@ package com.skippit.rest.admin.email;
 import com.skippit.model.email.EmailEvent;
 import com.skippit.model.email.EmailTemplate;
 import com.skippit.service.email.EmailTemplateService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -14,53 +13,36 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * @author TnT
- */
 @RestController
-@RequestMapping(value = "${skippit.rest.admin-url}/email/events")
+@RequestMapping(value = "/api/admin/email/events")
 public class EmailEventRest {
+    private final EmailTemplateService emailTemplateService;
 
-	private final EmailTemplateService emailTemplateService;
+    public EmailEventRest(EmailTemplateService emailTemplateService) {
+        this.emailTemplateService = emailTemplateService;
+    }
 
-	/**
-	 * Constructor
-	 *
-	 * @param emailTemplateService EmailTemplateService
-	 */
-	@Autowired
-	public EmailEventRest(EmailTemplateService emailTemplateService) {
-		this.emailTemplateService = emailTemplateService;
-	}
+    @GetMapping
+    public ResponseEntity<Object> get(@RequestParam(required = false) String filter) {
+        List<EmailEvent> events;
+        List<EmailEvent> eventsAll = Arrays.asList(EmailEvent.values());
 
-	/**
-	 * Get available EmailEvents
-	 *
-	 * @param filter If set to "nonset" will only return the list of non set email events, else will return all
-	 * @return List of email events
-	 */
-	@GetMapping
-	public ResponseEntity<Object> get(@RequestParam(required = false) String filter) {
+        if ( "nonset".equals(filter) ) {
+            List<EmailEvent> eventsInDb = emailTemplateService
+                    .findAll()
+                    .stream()
+                    .map(EmailTemplate::getEvent)
+                    .collect(Collectors.toList());
 
-		List<EmailEvent> events;
-		List<EmailEvent> eventsAll = Arrays.asList(EmailEvent.values());
+            events = eventsAll
+                    .stream()
+                    .filter(event -> !eventsInDb.contains(event))
+                    .collect(Collectors.toList());
+        }
+        else {
+            events = eventsAll;
+        }
 
-		if ( "nonset".equals(filter) ) {
-			List<EmailEvent> eventsInDb = emailTemplateService
-					.findAll()
-					.stream()
-					.map(EmailTemplate::getEvent)
-					.collect(Collectors.toList());
-
-			events = eventsAll
-					.stream()
-					.filter(event -> !eventsInDb.contains(event))
-					.collect(Collectors.toList());
-		}
-		else {
-			events = eventsAll;
-		}
-
-		return ResponseEntity.ok(events);
-	}
+        return ResponseEntity.ok(events);
+    }
 }

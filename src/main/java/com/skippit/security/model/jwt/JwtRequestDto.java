@@ -10,7 +10,6 @@ import jakarta.validation.constraints.Size;
 @Setter
 @Getter
 public class JwtRequestDto {
-
     @NotNull
     @JsonProperty("grant_type")
     private String grantType;
@@ -24,5 +23,4 @@ public class JwtRequestDto {
     private String password;
 
     private String scope;
-//    private List<String> scope = List.of("token");
 }

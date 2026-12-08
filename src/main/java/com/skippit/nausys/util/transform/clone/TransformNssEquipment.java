@@ -10,10 +10,6 @@ import com.skippit.nausys.model.NssYachtEquipmentAssoc;
 import com.skippit.nausys.util.transform.TransformTranslation;
 
 public class TransformNssEquipment {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformNssEquipment() {}
 
     public static NssEquipment get(Long id) {

@@ -15,11 +15,9 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @Entity
 @Table(name = "nss_yacht_builder", indexes = {
-//        @Index(columnList = "id", name = "yacht_id_idx"),
         @Index(columnList = "nausys_id", name = "yacht_builder_nausys_id_idx")
 })
 public class NssYachtBuilder extends BaseModel {
-
     @Id
     @Column(name = "nausys_id")
     private Long nausysId;

@@ -19,7 +19,6 @@ import java.util.List;
         @Index(columnList = "nausys_id", name = "yacht_price_nausys_id_idx"),
 })
 public class NssYachtPrice {
-
     @ManyToOne
     @JoinColumn(name = "yacht_fk", referencedColumnName = "yacht_fk")
     @JoinColumn(name = "season_fk", referencedColumnName = "season_fk")

@@ -2,22 +2,14 @@ package com.skippit.service.email;
 
 import com.skippit.model.email.EmailEvent;
 import com.skippit.model.email.EmailTemplate;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- *
- * @author TnT
- *
- */
-@Service(EmailFacade.SPRING_KEY)
+@Service
 public class EmailFacade {
-    public static final String SPRING_KEY = "com.skippit.service.email.EmailFacade";
-
     private final EmailService emailService;
     private final EmailTemplateService emailTemplateService;
 
@@ -36,24 +28,11 @@ public class EmailFacade {
     @Value("${skippit.web.paths.newsletter-unsubscribe}")
     private String newsLetterUnsubscribePath;
 
-    /**
-     * Constructor
-     *
-     * @param emailService EmailService
-     * @param emailTemplateService EmailTemplateService
-     */
-    @Autowired
     public EmailFacade(EmailService emailService, EmailTemplateService emailTemplateService) {
         this.emailService = emailService;
         this.emailTemplateService = emailTemplateService;
     }
 
-    /**
-     * User registration email
-     *
-     * @param email User email
-     * @param token Confirmation token
-     */
     public void sendRegister(String email, String name, String token) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.REGISTER);
 
@@ -64,15 +43,7 @@ public class EmailFacade {
         emailService.send(noreply, email, template, params);
     }
 
-    /**
-     * Forgot password email
-     *
-     * @param email Whom to send the email
-     * @param firstName First name
-     * @param token Forgot password token
-     */
     public void sendForgotPassword(String email, String firstName, String token) {
-
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.PASSWORD_FORGOT);
 
         Map<String, Object> params = new HashMap<>();
@@ -81,14 +52,7 @@ public class EmailFacade {
         emailService.send(noreply, email, template, params);
     }
 
-    /**
-     * Password changed email
-     *
-     * @param email Whom to send the email
-     * @param firstName first name
-     */
     public void sendPasswordChanged(String email, String firstName) {
-
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.PASSWORD_CHANGE);
 
         Map<String, Object> params = new HashMap<>();

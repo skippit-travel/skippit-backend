@@ -1,8 +1,5 @@
 package com.skippit.model.file;
 
-/**
- * @author TnT
- */
 public enum UploadType {
     CV,
     USER,

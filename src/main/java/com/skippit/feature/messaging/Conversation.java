@@ -31,7 +31,6 @@ import java.util.List;
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 @EntityListeners(AuditingEntityListener.class)
 public class Conversation implements Serializable {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)
@@ -39,11 +38,11 @@ public class Conversation implements Serializable {
 
     @ManyToOne
     @JoinColumn(name = "participant1_fk")
-    private User participant1; // client
+    private User participant1;
 
     @ManyToOne
     @JoinColumn(name = "participant2_fk")
-    private User participant2; // business
+    private User participant2;
 
     @ManyToOne
     @JoinColumn(name = "last_message_fk")

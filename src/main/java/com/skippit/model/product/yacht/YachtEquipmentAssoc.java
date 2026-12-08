@@ -5,11 +5,6 @@ import lombok.*;
 
 import java.io.Serializable;
 
-/**
- *
- * @author TnT
- *
- */
 @Getter
 @Setter
 @Builder(toBuilder = true)
@@ -22,7 +17,6 @@ import java.io.Serializable;
     @Index(columnList = "equipment_fk", name = "skp_yacht_equipment_assoc_equipment_fk_idx")
 })
 public class YachtEquipmentAssoc {
-
     @EmbeddedId
     private ID id;
 
@@ -46,7 +40,6 @@ public class YachtEquipmentAssoc {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class ID implements Serializable {
-
         @Column(name = "yacht_fk")
         private Long yachtFk;
 

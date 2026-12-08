@@ -19,7 +19,6 @@ import java.time.LocalDate;
     }
 )
 public class AvailabilityDate {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)

@@ -19,9 +19,6 @@ import lombok.experimental.SuperBuilder;
 
 import java.util.List;
 
-/**
- * @author TnT
- */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -29,18 +26,18 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class CrewDto extends ProductDto {
-	private String name;
-	private String bio;
-	private List<CrewType> types;
-	private List<Language> languages;
+    private String name;
+    private String bio;
+    private List<CrewType> types;
+    private List<Language> languages;
     private List<RegionDto> regions;
-	private List<AreaGroupDto> areaGroups;
-	private List<LicenceType> licenceTypes;
-	private List<CrewQualificationDto> qualifications;
-	private List<TagDto> tags;
-	private IFileDto cv;
-	private List<ImageDto> galleryPhotos;
+    private List<AreaGroupDto> areaGroups;
+    private List<LicenceType> licenceTypes;
+    private List<CrewQualificationDto> qualifications;
+    private List<TagDto> tags;
+    private IFileDto cv;
+    private List<ImageDto> galleryPhotos;
     private Integer completedTrips;
-	private Boolean requireApproval;
+    private Boolean requireApproval;
     private OfferDto offer;
 }

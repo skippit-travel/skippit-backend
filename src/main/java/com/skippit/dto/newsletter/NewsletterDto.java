@@ -11,17 +11,14 @@ import lombok.experimental.SuperBuilder;
 
 import java.util.List;
 
-/**
- * @author TnT
- */
 @Data
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
 public class NewsletterDto extends BaseModelDto {
-	private NewsletterType type;
-	private String email;
-	private String unsubscribeToken;
-	private List<CrewType> crewTypes;
+    private NewsletterType type;
+    private String email;
+    private String unsubscribeToken;
+    private List<CrewType> crewTypes;
 }

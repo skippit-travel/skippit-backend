@@ -9,9 +9,6 @@ import lombok.Setter;
 
 import java.util.Locale;
 
-/**
- * @author TnT
- */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -23,18 +20,17 @@ import java.util.Locale;
         @Index(columnList = "email_template_fk", name = "email_translation_email_template_fk_idx")
     })
 public class EmailTranslation extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column
-	private Locale locale;
+    @Column
+    private Locale locale;
 
-	@Column
-	private String subject;
+    @Column
+    private String subject;
 
-	@Column(columnDefinition = "TEXT")
-	private String body;
+    @Column(columnDefinition = "TEXT")
+    private String body;
 }

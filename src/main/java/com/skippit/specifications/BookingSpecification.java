@@ -15,10 +15,6 @@ import java.time.LocalDate;
 import java.util.List;
 
 public class BookingSpecification {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private BookingSpecification() {}
 
     public static Specification<Booking> hasBookingForDate(LocalDate date, Path<Long> crewPath) {

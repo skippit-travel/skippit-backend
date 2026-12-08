@@ -10,7 +10,6 @@ import com.skippit.service.AbstractService;
 import com.skippit.transform.TransformAvailability;
 import com.skippit.transform.TransformAvailabilityDate;
 import com.skippit.utils.DateUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
@@ -18,30 +17,15 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
-/**
- *
- * @author TnT
- *
- */
-@Service(AvailabilityService.SPRING_KEY)
+@Service
 public class AvailabilityService extends AbstractService<Availability, AvailabilityRepository> {
-	public static final String SPRING_KEY = "com.skippit.service.availability.AvailabilityService";
-
     private final AvailabilityDateRepository availabilityDateRepository;
 
-
-	/**
-     * Constructor
-     *
-     * @param repo AvailabilityRepository
-     * @param availabilityDateRepository AvailabilityDateRepository
-     */
-	@Autowired
-	public AvailabilityService(
+    public AvailabilityService(
             AvailabilityRepository repo,
             AvailabilityDateRepository availabilityDateRepository
     ) {
-		super(repo);
+        super(repo);
         this.availabilityDateRepository = availabilityDateRepository;
     }
 

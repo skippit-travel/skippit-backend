@@ -71,9 +71,6 @@ logging:
         security: INFO
 
 skippit:
-  initialize:
-    database: false
-    dummy: false
   # Public address of the frontend (the one canonical origin of this environment).
   # Emails, the default allowed origins and the social callbacks below are built from it.
   # It never sets the cookie domain: new deployments use host-only cookies.
@@ -125,11 +122,6 @@ skippit:
         link-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/link/google
   email:
     noreply: Skippit <noreply@skippit.gr>
-  rest:
-    oauth-url: /oauth
-    api-url: /api
-    admin-url: /api/admin
-    authentication-url: /authentication
   nausys:
     scheduler:
       enabled: false

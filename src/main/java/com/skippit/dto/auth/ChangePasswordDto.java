@@ -7,12 +7,8 @@ import org.hibernate.validator.constraints.Length;
 
 import jakarta.validation.constraints.NotNull;
 
-/**
- * @author TnT
- */
 @Data
 public class ChangePasswordDto {
-
     private String token;
 
     @NotNull(

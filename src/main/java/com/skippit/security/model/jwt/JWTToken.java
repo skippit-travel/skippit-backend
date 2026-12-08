@@ -8,16 +8,12 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/**
- * Object to return as body in JWT Authentication.
- */
 @Getter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class JWTToken implements AuthenticationResponse {
-
     @JsonProperty("token_type")
     private String tokenType;
 

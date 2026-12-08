@@ -17,9 +17,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * @author TnT
- */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -34,7 +31,6 @@ import java.util.stream.Collectors;
         @Index(columnList = "user_details_fk", name = "user_login_user_details_fk_idx")
 })
 public class User extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)

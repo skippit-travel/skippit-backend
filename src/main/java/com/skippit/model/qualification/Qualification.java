@@ -16,19 +16,18 @@ import lombok.Setter;
     @Index(columnList = "id", name = "qualification_id_idx"),
 })
 public class Qualification extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column
-	private String title;
+    @Column
+    private String title;
 
-	@Column
-	private String country;
+    @Column
+    private String country;
 
-	@Column
-	@Enumerated(EnumType.STRING)
-	private QualificationType type;
+    @Column
+    @Enumerated(EnumType.STRING)
+    private QualificationType type;
 }

@@ -9,18 +9,14 @@ import lombok.Setter;
 import jakarta.validation.constraints.NotEmpty;
 import java.util.List;
 
-/**
- * @author TnT
- */
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class LaunchNewsletterDto {
+    @NotEmpty
+    private String email;
 
-	@NotEmpty
-	private String email;
-
-	@NotEmpty
-	private List<CrewType> crewTypes;
+    @NotEmpty
+    private List<CrewType> crewTypes;
 }

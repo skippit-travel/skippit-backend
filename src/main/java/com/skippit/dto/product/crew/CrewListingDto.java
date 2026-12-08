@@ -29,9 +29,6 @@ import org.hibernate.validator.constraints.Length;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * @author TnT
- */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -39,11 +36,10 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class CrewListingDto extends BaseModelDto {
-
     @NotNull(message = "null", groups = { CrewCreateStep1Validation.class, CrewCreateStep2Validation.class, CrewCreateStep3Validation.class })
     private CrewStep step;
 
-    @NotEmpty(message = "null", groups = { CrewCreateTypeValidation.class, CrewEditTypeValidation.class })
+    @NotEmpty(message = "null", groups = CrewCreateTypeValidation.class)
     private List<CrewType> types;
 
     private String email;
@@ -58,45 +54,43 @@ public class CrewListingDto extends BaseModelDto {
     private String lastName;
 
     @Length(max = 1500, message = "max", groups = { CrewCreateStep2Validation.class, CrewEditBioValidation.class })
-	@NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class, CrewEditBioValidation.class })
-	private String bio;
+    @NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class, CrewEditBioValidation.class })
+    private String bio;
 
     @Valid
     @IsPhoneValid(groups = { CrewCreateStep1Validation.class, CrewEditPhoneValidation.class })
-	private PhoneDto phone = new PhoneDto();
+    private PhoneDto phone = new PhoneDto();
 
-	@IsAdult(groups = { CrewCreateStep1Validation.class, CrewEditBirthdateValidation.class })
-	private LocalDate birthday;
+    @IsAdult(groups = { CrewCreateStep1Validation.class, CrewEditBirthdateValidation.class })
+    private LocalDate birthday;
 
-	@NotEmpty(message = "null", groups = { CrewCreateStep3Validation.class })
-	private List<LicenceType> licenceTypes;
+    @NotEmpty(message = "null", groups = { CrewCreateStep3Validation.class })
+    private List<LicenceType> licenceTypes;
 
-	@NotEmpty(message = "null", groups = { CrewCreateStep3Validation.class })
-	private List<CrewQualificationDto> qualifications;
+    @NotEmpty(message = "null", groups = { CrewCreateStep3Validation.class })
+    private List<CrewQualificationDto> qualifications;
 
-	@NotEmpty(message = "null", groups = { CrewCreateStep1Validation.class, CrewEditLanguagesValidation.class })
-	private List<Language> languages;
+    @NotEmpty(message = "null", groups = { CrewCreateStep1Validation.class, CrewEditLanguagesValidation.class })
+    private List<Language> languages;
 
     @NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class, CrewEditRegionsValidation.class })
     private List<RegionDto> regions;
 
-//	@NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class, CrewEditRegionsValidation.class })
-	private List<AreaGroupDto> areaGroups;
+    private List<AreaGroupDto> areaGroups;
 
-	private IFileDto cv;
+    private IFileDto cv;
     private List<TagDto> tags;
 
     @NotNull(message = "null", groups = { CrewCreateStep2Validation.class })
     private ImageDto userPhoto;
 
     @NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class })
-	private List<ImageDto> galleryPhotos;
+    private List<ImageDto> galleryPhotos;
     private Boolean requireApproval;
 
     @Valid
     @NotNull(message = "null", groups = { CrewCreateStep4Validation.class })
     private CompanyDetailsDto company;
 
-    // Admin only
     private List<ImageDto> idPhotos;
 }

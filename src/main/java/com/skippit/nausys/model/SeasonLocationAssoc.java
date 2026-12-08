@@ -5,11 +5,6 @@ import lombok.*;
 
 import java.io.Serializable;
 
-/**
- *
- * @author TnT
- *
- */
 @Getter
 @Setter
 @Builder(toBuilder = true)
@@ -22,7 +17,6 @@ import java.io.Serializable;
         @Index(columnList = "location_fk", name = "season_location_assoc_location_fk_idx"),
 })
 public class SeasonLocationAssoc {
-
     @EmbeddedId
     private ID id;
 
@@ -43,7 +37,6 @@ public class SeasonLocationAssoc {
     @AllArgsConstructor
     @Embeddable
     public static class ID implements Serializable {
-
         @Column(name = "seasonFk")
         private Long seasonFk;
 

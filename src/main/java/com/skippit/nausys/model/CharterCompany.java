@@ -15,12 +15,10 @@ import lombok.experimental.SuperBuilder;
 @AllArgsConstructor
 @Entity
 @Table(name = "nss_charter_company", indexes = {
-//        @Index(columnList = "id", name = "yacht_id_idx"),
         @Index(columnList = "nausys_id", name = "charter_company_nausys_id_idx"),
         @Index(columnList = "country_fk", name = "charter_company_country_fk_idx")
 })
 public class CharterCompany extends BaseModel {
-
     @Id
     @Column(name = "nausys_id")
     private Long nausysId;
@@ -41,8 +39,6 @@ public class CharterCompany extends BaseModel {
     @ManyToOne
     @JoinColumn(name = "country_fk")
     private NssCountry country;
-
-    // TODO: Add bankAccounts from NAUSYS_RestCharterCompany
 
     @Override
     public Long getId() {

@@ -16,7 +16,6 @@ import com.skippit.security.model.AuthenticationError;
 import com.skippit.security.model.AuthenticationResponse;
 import com.skippit.security.service.AuthenticationService;
 import com.skippit.service.user.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,47 +28,27 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.concurrent.ExecutionException;
 
-/**
- * Facebook Rest
- *
- * @author TnT
- */
 @RestController
-@RequestMapping("${skippit.rest.authentication-url}/facebook")
+@RequestMapping("/authentication/facebook")
 public class FacebookRest {
-
     private final UserService userService;
     private final AuthenticationService authenticationService;
     private final OAuth20Service facebookService;
+    private final ObjectMapper objectMapper;
 
-    /**
-     * Constructor
-     *
-     * @param userService UserService
-     * @param authenticationService LoginService
-     * @param facebookService OAuth20Service
-     */
-    @Autowired
     public FacebookRest(
             UserService userService,
             AuthenticationService authenticationService,
             @Qualifier("FacebookService")
-            OAuth20Service facebookService
+            OAuth20Service facebookService,
+            ObjectMapper objectMapper
     ) {
         this.userService = userService;
         this.authenticationService = authenticationService;
         this.facebookService = facebookService;
+        this.objectMapper = objectMapper;
     }
 
-    /**
-     *
-     * @param dto Facebook sing in details
-     * @param response The http response where we set the refresh token cookie
-     * @return The response
-     * @throws InterruptedException FacebookService possible exception
-     * @throws ExecutionException FacebookService possible exception
-     * @throws IOException FacebookService possible exception
-     */
     @PostMapping("/login")
     public ResponseEntity<AuthenticationResponse> login(@RequestBody FacebookDto dto, HttpServletResponse response)
             throws InterruptedException, ExecutionException, IOException
@@ -90,15 +69,6 @@ public class FacebookRest {
         return authenticationService.socialLogin(socialId, email, email != null, firstName, lastName, dto.getRoles(), AuthProvider.FACEBOOK, response);
     }
 
-    /**
-     *
-     * @param authUser Logged in user
-     * @param fbDto Facebook sing in details
-     * @return The response
-     * @throws InterruptedException FacebookService possible exception
-     * @throws ExecutionException FacebookService possible exception
-     * @throws IOException FacebookService possible exception
-     */
     @PostMapping("/link")
     public ResponseEntity<Object> link(@CurrentUser AuthUser authUser, @RequestBody FacebookDto fbDto)
             throws InterruptedException, ExecutionException, IOException
@@ -135,27 +105,15 @@ public class FacebookRest {
         return ResponseEntity.ok("");
     }
 
-    /**
-     *
-     * @param fields Field to fetch from facebook
-     * @param facebookToken The facebook access token
-     * @return The facebook user
-     * @throws IOException FacebookService possible exception
-     * @throws ExecutionException FacebookService possible exception
-     * @throws InterruptedException FacebookService possible exception
-     */
     private JsonNode callFacebook(String fields, String facebookToken)
             throws IOException, ExecutionException, InterruptedException
     {
-        // Call facebook
         OAuth2AccessToken accessToken = new OAuth2AccessToken(facebookToken);
         OAuthRequest request = new OAuthRequest(Verb.GET, "https://graph.facebook.com/me");
         request.addQuerystringParameter("fields", fields);
         facebookService.signRequest(accessToken, request);
         Response fbUser = facebookService.execute(request);
 
-        // Convert response to Json
-        ObjectMapper mapper = new ObjectMapper();
-        return mapper.readValue(fbUser.getBody(), JsonNode.class);
+        return objectMapper.readTree(fbUser.getBody());
     }
 }

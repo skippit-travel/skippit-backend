@@ -2,28 +2,9 @@ package com.skippit.transform.area;
 
 import com.skippit.dto.area.AreaDto;
 import com.skippit.model.area.Area;
-import com.skippit.model.area.AreaGroup;
-import com.skippit.model.base.Status;
 
-/**
- * @author TnT
- */
 public class TransformArea {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
-	private TransformArea() {}
-
-	public static Area get(Long id, String code, AreaGroup areaGroup) {
-		var area = new Area();
-		area.setStatus(Status.ACTIVE);
-		area.setId(id);
-		area.setCode(code);
-		area.setIsPort(Boolean.FALSE);
-		area.setAreaGroup(areaGroup);
-		return area;
-	}
+    private TransformArea() {}
 
     public static Area fromDto(AreaDto dto) {
         return fromDto(dto, false);
@@ -41,38 +22,38 @@ public class TransformArea {
                 .build();
     }
 
-	public static Area fromDtoAdmin(AreaDto dto) {
-		Area ent = new Area();
-		ent.setId(dto.getId());
-		ent.setStatus(dto.getStatus());
-		ent.setCode(dto.getCode());
-		ent.setOrder(dto.getOrder());
-		ent.setIsPort(dto.getIsPort());
-		ent.setKeywords(dto.getKeywords());
-		ent.setAreaGroup(TransformAreaGroup.fromDtoAdmin(dto.getAreaGroup()));
-		return ent;
-	}
+    public static Area fromDtoAdmin(AreaDto dto) {
+        Area ent = new Area();
+        ent.setId(dto.getId());
+        ent.setStatus(dto.getStatus());
+        ent.setCode(dto.getCode());
+        ent.setOrder(dto.getOrder());
+        ent.setIsPort(dto.getIsPort());
+        ent.setKeywords(dto.getKeywords());
+        ent.setAreaGroup(TransformAreaGroup.fromDtoAdmin(dto.getAreaGroup()));
+        return ent;
+    }
 
-	public static AreaDto toDtoAdmin(Area ent) {
-		return AreaDto.builder()
-			.id(ent.getId())
-			.status(ent.getStatus())
-			.code(ent.getCode())
-			.order(ent.getOrder())
-			.isPort(ent.getIsPort())
-			.keywords(ent.getKeywords())
-			.areaGroup(TransformAreaGroup.toDtoAdmin(ent.getAreaGroup()))
-			.build();
-	}
+    public static AreaDto toDtoAdmin(Area ent) {
+        return AreaDto.builder()
+            .id(ent.getId())
+            .status(ent.getStatus())
+            .code(ent.getCode())
+            .order(ent.getOrder())
+            .isPort(ent.getIsPort())
+            .keywords(ent.getKeywords())
+            .areaGroup(TransformAreaGroup.toDtoAdmin(ent.getAreaGroup()))
+            .build();
+    }
 
-	public static AreaDto toDtoPublic(Area ent) {
-		return AreaDto.builder()
-			.id(ent.getId())
-			.code(ent.getCode())
-			.order(ent.getOrder())
-			.isPort(ent.getIsPort())
-			.keywords(ent.getKeywords())
-			.areaGroup(TransformAreaGroup.toDtoAdmin(ent.getAreaGroup()))
-			.build();
-	}
+    public static AreaDto toDtoPublic(Area ent) {
+        return AreaDto.builder()
+            .id(ent.getId())
+            .code(ent.getCode())
+            .order(ent.getOrder())
+            .isPort(ent.getIsPort())
+            .keywords(ent.getKeywords())
+            .areaGroup(TransformAreaGroup.toDtoAdmin(ent.getAreaGroup()))
+            .build();
+    }
 }

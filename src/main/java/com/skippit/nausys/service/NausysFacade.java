@@ -1,6 +1,6 @@
 package com.skippit.nausys.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.model.admin.NausysSync;
 import com.skippit.model.admin.NausysSyncType;
@@ -42,15 +42,6 @@ public class NausysFacade {
     private final MigrateSyncService migrateSyncService;
     private final CharterCompanyService charterCompanyService;
 
-
-    /**
-     * Constructor
-     *
-     * @param cloneSyncService CloneSyncService
-     * @param nausysSyncService NausysSyncService
-     * @param migrateSyncService TransformSyncService
-     * @param charterCompanyService CharterCompanyService
-     */
     public NausysFacade(
             CloneSyncService cloneSyncService,
             NausysSyncService nausysSyncService,
@@ -70,8 +61,7 @@ public class NausysFacade {
 
     @PostConstruct
     public void init() {
-        ObjectMapper mapper = new ObjectMapper();
-        ObjectNode authJson = mapper.createObjectNode();
+        ObjectNode authJson = JsonNodeFactory.instance.objectNode();
         authJson.put("username", username);
         authJson.put("password", password);
 
@@ -105,12 +95,6 @@ public class NausysFacade {
         logger.info("Finished countries sync");
     }
 
-    public void syncCountryStates() {
-        NAUSYS_RestCountryStateList restCountryStateList = restTemplate.postForObject(NausysApi.COUNTRY_STATES_URL, request, NAUSYS_RestCountryStateList.class);
-        cloneSyncService.syncCountryStates(restCountryStateList);
-        logger.info("Finished countrystates sync");
-    }
-
     public void syncPriceMeasures() {
         NAUSYS_RestPriceMeasureList restPriceMeasureList = restTemplate.postForObject(NausysApi.PRICE_MEASURES_URL, request, NAUSYS_RestPriceMeasureList.class);
         cloneSyncService.syncPriceMeasures(restPriceMeasureList);
@@ -140,7 +124,6 @@ public class NausysFacade {
         cloneSyncService.syncYachtBuilders(restYachtBuilderList);
         logger.info("Finished yachtBuilders sync");
     }
-
 
     public void syncYachtModels() {
         NAUSYS_RestYachtModelList restYachtModelList = restTemplate.postForObject(NausysApi.YACHT_MODELS_URL, request, NAUSYS_RestYachtModelList.class);
@@ -200,7 +183,6 @@ public class NausysFacade {
         syncCountries();
         syncRegions();
         syncLocations();
-        syncCountryStates();
         syncPriceMeasures();
 
         syncSailTypes();

@@ -7,7 +7,6 @@ import com.skippit.dto.validation.ErrorDto;
 import com.skippit.dto.validation.ValidationsDto;
 import com.skippit.service.location.LocationService;
 import com.skippit.transform.location.TransformLocation;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -19,46 +18,23 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Locale;
 
 @RestController
-@RequestMapping(value = "${skippit.rest.admin-url}/regions")
+@RequestMapping(value = "/api/admin/regions")
 public class AdminRegionsRest {
-
     private final LocationService locationService;
 
-    /**
-     * Constructor
-     *
-     * @param locationService LocationService
-     */
-    @Autowired
     public AdminRegionsRest(LocationService locationService) {
         this.locationService = locationService;
     }
 
-    /**
-     * Retrieves a paginated list of locations.
-     *
-     * @param pageFilters PageFilters
-     * @param localeString String
-     * @return ResponseEntity<Page<AdminRegionDto>>
-     */
     @GetMapping
     public ResponseEntity<Page<AdminRegionDto>> getRegions(
             PageFilters pageFilters,
-            @RequestParam(name = "locale", required = false) String localeString
+            @RequestParam(defaultValue = "en") Locale locale
     ) {
-        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
         Pageable pageable = Pageable.unpaged();
-//        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
-//        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
         return ResponseEntity.ok(locationService.findAllRegions(pageable).map(TransformLocation::toAdminDto));
     }
 
-    /**
-     * Handles the creation of a new region location.
-     *
-     * @param adminRegion AdminRegionDto - The region information provided in the request body, validated as {@code AdminRegionDto}.
-     * @return ResponseEntity<RestResponse>
-     */
     @PostMapping
     public ResponseEntity<RestResponse> postRegion(@RequestBody AdminRegionDto adminRegion) {
         var validations = validateRegion(adminRegion, false);
@@ -71,7 +47,6 @@ public class AdminRegionsRest {
             return ResponseEntity.badRequest().build();
         }
 
-        // Create the location
         var region = TransformLocation.fromDto(adminRegion);
         region.setCountry(country.get());
         region = locationService.saveRegion(region);
@@ -79,12 +54,6 @@ public class AdminRegionsRest {
         return ResponseEntity.ok(TransformLocation.toAdminDto(region));
     }
 
-    /**
-     * Updates the region information for the specified location.
-     *
-     * @param adminRegion AdminRegionDto - The details of the region to update, provided in the request body as a validated DTO.
-     * @return ResponseEntity<RestResponse>
-     */
     @PutMapping
     public ResponseEntity<RestResponse> putRegion(@RequestBody @Validated AdminRegionDto adminRegion) {
         var validations = validateRegion(adminRegion, true);
@@ -92,18 +61,11 @@ public class AdminRegionsRest {
             return ResponseEntity.badRequest().body(validations);
         }
 
-        // Update the location
         var location = locationService.saveRegion(TransformLocation.fromDto(adminRegion));
 
         return ResponseEntity.ok(TransformLocation.toAdminDto(location));
     }
 
-    /**
-     * Deletes a region specified by its ID. This operation is restricted to users with admin privileges.
-     *
-     * @param regionId Long - the ID of the region to be deleted
-     * @return ResponseEntity<Void>
-     */
     @DeleteMapping("/{regionId}")
     public ResponseEntity<Void> deleteRegion(@PathVariable Long regionId) {
         if (locationService.hasLocationsForRegion(regionId)) {
@@ -116,13 +78,6 @@ public class AdminRegionsRest {
         return ResponseEntity.ok().build();
     }
 
-    /**
-     * Validates the region data of the provided admin region.
-     *
-     * @param adminRegion AdminRegionDto
-     * @param isPut indicates whether the validation is for a PUT request
-     * @return ValidationsDto
-     */
     private ValidationsDto validateRegion(AdminRegionDto adminRegion, boolean isPut) {
         var validations = ValidationsDto.create();
         if (isPut && adminRegion.getId() == null) {

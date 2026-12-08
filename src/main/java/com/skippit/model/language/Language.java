@@ -7,11 +7,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/**
- *
- * @author TnT
- *
- */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -21,18 +16,17 @@ import lombok.Setter;
     @Index(columnList = "id", name = "language_id_idx")
 })
 public class Language extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)
     protected Long id;
 
-	@Column
+    @Column
     private String iso;
 
-	@Column
+    @Column
     private String code;
 
-	@Column
+    @Column
     private String description;
 }

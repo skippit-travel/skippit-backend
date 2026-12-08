@@ -18,7 +18,6 @@ import java.io.Serializable;
     @Index(columnList = "location_fk,external_location_id,source", name = "skp_location_mapping_idx")
 })
 public class LocationMapping {
-
     @EmbeddedId
     private ID id;
 
@@ -44,7 +43,6 @@ public class LocationMapping {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class ID implements Serializable {
-
         @Column(name = "location_fk")
         private Long locationFk;
 

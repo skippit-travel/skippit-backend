@@ -21,7 +21,6 @@ import org.hibernate.annotations.Type;
     @Index(columnList = "id", name = "ycht_steering_type_id_idx")
 })
 public class SteeringType extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "ycht_steering_type_generator")
     @SequenceGenerator(name = "ycht_steering_type_generator", sequenceName = "ycht_steering_type_seq")

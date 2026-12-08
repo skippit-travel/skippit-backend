@@ -22,17 +22,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- *
- * @author TnT
- *
- */
 public class SearchProductSpecs {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
-	private SearchProductSpecs() {}
+    private SearchProductSpecs() {}
 
     public static <T extends Product> Specification<T> id(Long id) {
         return (root, query, criteriaBuilder) -> {
@@ -48,59 +39,53 @@ public class SearchProductSpecs {
         };
     }
 
-	public static Specification<Product> hasTypes(List<CrewType> types) {
-		return (root, query, criteriaBuilder) -> {
-			query.distinct(true);
-			Join<Product, CrewType> join = root.join("types", JoinType.LEFT);
-			return join.in(types);
-		};
-	}
+    public static Specification<Product> hasTypes(List<CrewType> types) {
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            Join<Product, CrewType> join = root.join("types", JoinType.LEFT);
+            return join.in(types);
+        };
+    }
 
-	public static Specification<Product> hasLicenceTypes(List<LicenceType> licenceTypes) {
-		return (root, query, criteriaBuilder) -> {
-			query.distinct(true);
-			Join<Product, LicenceType> join = root.join("licenceTypes", JoinType.LEFT);
-			return join.in(licenceTypes);
-		};
-	}
+    public static Specification<Product> hasLicenceTypes(List<LicenceType> licenceTypes) {
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            Join<Product, LicenceType> join = root.join("licenceTypes", JoinType.LEFT);
+            return join.in(licenceTypes);
+        };
+    }
 
-	public static Specification<Product> speaks(List<String> langs) {
-		return (root, query, criteriaBuilder) -> {
-			query.distinct(true);
-			Join<Product, Language> join = root.join("languages", JoinType.LEFT);
-			return join.<String>get("code").in(langs);
-		};
-	}
+    public static Specification<Product> speaks(List<String> langs) {
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            Join<Product, Language> join = root.join("languages", JoinType.LEFT);
+            return join.<String>get("code").in(langs);
+        };
+    }
 
-	public static Specification<Product> worksInAreaGroup(List<String> areas) {
-		return (root, query, criteriaBuilder) -> {
-			query.distinct(true);
-			Join<Product, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
-			return areaGroupsJoin.<String>get("code").in(areas);
-		};
-	}
+    public static Specification<Product> worksInAreaGroup(List<String> areas) {
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            Join<Product, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
+            return areaGroupsJoin.<String>get("code").in(areas);
+        };
+    }
 
-	public static Specification<Product> worksInArea(List<String> areas) {
-		return (root, query, criteriaBuilder) -> {
-			query.distinct(true);
-			Join<Product, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
-			Join<Product, Area> areasJoin = areaGroupsJoin.join("areas", JoinType.LEFT);
-			return areasJoin.<String>get("code").in(areas);
-		};
-	}
+    public static Specification<Product> worksInArea(List<String> areas) {
+        return (root, query, criteriaBuilder) -> {
+            query.distinct(true);
+            Join<Product, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
+            Join<Product, Area> areasJoin = areaGroupsJoin.join("areas", JoinType.LEFT);
+            return areasJoin.<String>get("code").in(areas);
+        };
+    }
 
-	public static <T extends Product> Specification<T> validateMinMaxDays(Integer daysCount) {
-		return (root, query, builder) -> AvailabilitySpecification
+    public static <T extends Product> Specification<T> validateMinMaxDays(Integer daysCount) {
+        return (root, query, builder) -> AvailabilitySpecification
                 .validateMinMaxDays(root.get("availability"), daysCount)
                 .toPredicate(query.from(Availability.class), query, builder);
-	}
+    }
 
-    /**
-     * Find if availability_date exist for each date
-     *
-     * @param days List<LocalDate>
-     * @return Specification<Product>
-     */
     public static <T extends Product> Specification<T> isAvailableForDates(List<LocalDate> days, Integer priceFrom, Integer priceTo) {
         return (root, query, builder) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -126,40 +111,31 @@ public class SearchProductSpecs {
     }
 
     public static BooleanExpression isAvailableForDates(QProduct product, List<LocalDate> days, Integer priceFrom, Integer priceTo) {
-        QAvailabilityDate dateRoot = QAvailabilityDate.availabilityDate; // QueryDSL metamodel for AvailabilityDate
+        QAvailabilityDate dateRoot = QAvailabilityDate.availabilityDate;
 
         BooleanExpression overallPredicate = null;
 
         for (LocalDate date : days) {
-            // Base subquery
-            BooleanExpression amountPredicate = dateRoot.amount.goe(Objects.requireNonNullElse(priceFrom, 0)); // amount >= priceFrom
+            BooleanExpression amountPredicate = dateRoot.amount.goe(Objects.requireNonNullElse(priceFrom, 0));
             if (priceTo != null) {
-                amountPredicate = amountPredicate.and(dateRoot.amount.loe(priceTo)); // amount <= priceTo
+                amountPredicate = amountPredicate.and(dateRoot.amount.loe(priceTo));
             }
 
-            // Subquery: Check for the existence of availability date for the given product and date
             BooleanExpression dateSubquery = JPAExpressions.selectOne()
                     .from(dateRoot)
                     .where(
-                            dateRoot.availability.product.id.eq(product.id), // Match product id
-                            dateRoot.date.eq(date), // Match the specific date
-                            amountPredicate // Apply amount filters
+                            dateRoot.availability.product.id.eq(product.id),
+                            dateRoot.date.eq(date),
+                            amountPredicate
                     )
-                    .exists(); // Exists clause
+                    .exists();
 
-            // Combine subqueries for all dates
             overallPredicate = (overallPredicate == null) ? dateSubquery : overallPredicate.and(dateSubquery);
         }
 
-        return overallPredicate; // Combine all date predicates (AND)
+        return overallPredicate;
     }
 
-    /**
-     * Find if active bookings exist for each day
-     *
-     * @param days List<LocalDate>
-     * @return Specification<Product>
-     */
     public static <T extends Product> Specification<T> hasNotBookingForDates(List<LocalDate> days) {
         return (root, query, builder) -> {
             Path<Long> productIdPath = root.get("availability").get("product").get("id");

@@ -18,7 +18,6 @@ import lombok.experimental.SuperBuilder;
         @Index(columnList = "id", name = "skp_nausys_sync_id_idx"),
 })
 public class NausysSync extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     @Column(name = "id", insertable = false, updatable = false)

@@ -18,7 +18,6 @@ import lombok.experimental.SuperBuilder;
     @Index(columnList = "id", name = "ycht_builder_id_idx"),
 })
 public class YachtBuilder extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "ycht_builder_generator")
     @SequenceGenerator(name = "ycht_builder_generator", sequenceName = "ycht_builder_seq")

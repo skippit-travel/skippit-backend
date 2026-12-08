@@ -6,10 +6,6 @@ import com.skippit.transform.TransformOptions;
 import com.skippit.transform.TransformUser;
 
 public class TransformMessage {
-
-    /**
-     * Private constructor to hide the implicit public one
-     */
     private TransformMessage() {}
 
     public static MessageDto toDto(Message message, MediaUrls mediaUrls) {

@@ -9,11 +9,6 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Handle database operations for User table
- *
- * @author TnT
- */
 @Repository
 public interface UserRepository extends AbstractRepository<User> {
     Optional<User> findByCredentialsEmailIgnoreCase(String email);

@@ -18,23 +18,16 @@ public class NausysSyncCommonsJob implements Job {
     @Autowired
     private NausysFacade nausysFacade;
 
-    /**
-     * Default constructor, needed by quartz to work.
-     */
     public NausysSyncCommonsJob() {
         // Default constructor, needed by quartz to work
     }
 
-    /**
-     * @param context JobExecutionContext
-     */
     @Override
     public void execute(JobExecutionContext context) {
         logger.info("Job ** {} ** starting @ {}", context.getJobDetail().getKey().getName(), context.getFireTime());
         nausysFacade.syncCountries();
         nausysFacade.syncRegions();
         nausysFacade.syncLocations();
-        nausysFacade.syncCountryStates();
         nausysFacade.syncPriceMeasures();
 
         nausysFacade.syncSailTypes();

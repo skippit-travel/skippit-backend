@@ -8,14 +8,11 @@ import jakarta.validation.constraints.NotEmpty;
 import java.io.Serializable;
 import java.util.Locale;
 
-/**
- * @author TnT
- */
 @Data
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class EmailTemplateTestDto implements Serializable {
-	@NotEmpty(message = "email.template.test.email.null")
-	private String email;
-	private Locale locale;
-	private ArrayNode params;
+    @NotEmpty(message = "email.template.test.email.null")
+    private String email;
+    private Locale locale;
+    private ArrayNode params;
 }

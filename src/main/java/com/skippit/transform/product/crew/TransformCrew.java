@@ -33,15 +33,8 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * @author TnT
- */
 public class TransformCrew {
-
-	/**
-	 * Private constructor to hide the public implicit one
-	 */
-	private TransformCrew() {}
+    private TransformCrew() {}
 
     public static final String[] SKIPPER_TEASER = { "id", "name", "types", "user.id", "user.photo", "insertedAt" };
     public static final String[] SKIPPER_PROFILE = {
@@ -50,22 +43,13 @@ public class TransformCrew {
             "qualifications", "tags", "cv", "user.photo", "galleryPhotos"
     };
 
-    public static Crew get(Long id) {
-        return Crew.builder()
-                .id(id)
-                .build();
-    }
-
-	public static Crew getNew(User user) {
-		var crew = new Crew();
-		crew.setStatus(Status.DRAFT);
+    public static Crew getNew(User user) {
+        var crew = new Crew();
+        crew.setStatus(Status.DRAFT);
         crew.setStep(CrewStep.STEP_0);
-		crew.setUser(user);
-		return crew;
-	}
-
-    // ====================
-    // START CrewListingDto
+        crew.setUser(user);
+        return crew;
+    }
 
     public static CrewListingTeaserDto toListingTeaserDto(Crew ent, MediaUrls mediaUrls) {
         return CrewListingTeaserDto.builder()
@@ -201,14 +185,6 @@ public class TransformCrew {
         return dto;
     }
 
-    /**
-     * Transform CrewListingDto to Crew
-     * This method handles transformations for all crew listing steps.
-     * That means that if dto properties are null we need to set from the entity so that we don't lose other step values.
-     *
-     * @param dto Dto from which to copy
-     * @param ent Entity to which to copy
-     */
     public static Crew copyFromDto(CrewListingDto dto, Crew ent, CompanyDetails company) {
         var crew = ent.copy();
         // Only allow step change if the new step is after to the current one
@@ -220,10 +196,8 @@ public class TransformCrew {
         if (!ListUtils.isEmpty(dto.getTypes())) crew.setTypes(new HashSet<>(dto.getTypes()));
         if (!ListUtils.isEmpty(dto.getLanguages())) crew.setLanguages(new HashSet<>(dto.getLanguages()));
 
-        // We only do the delete action here,
-        // since adding new qualifications is being done with rest endpoint ProfileListingRest.addQualification
+        // Only deletes here: SkippersListingRest.addQualification adds qualifications
         if ( !ListUtils.isEmpty(dto.getQualifications()) ) {
-
             List<Long> qualificationIds = dto.getQualifications()
                 .stream()
                 .map(CrewQualificationDto::getId)
@@ -272,48 +246,17 @@ public class TransformCrew {
         return crew;
     }
 
-    // END CrewListingDto
-    // ==================
-
-
-    // =============
-    // START CrewDto
-
-    /**
-     * Transform the Crew entity to a CrewDto object with the given options.
-     *
-     * @param skipper Crew
-     * @param options TransformOptions
-     * @return CrewDto
-     */
     public static CrewDto toDto(Crew skipper, TransformOptions options, MediaUrls mediaUrls) {
         return TransformCrew.toDto(skipper, Collections.emptyList(), null, options, mediaUrls);
     }
 
-    /**
-     * Transform the Crew entity to a CrewDto object with the given options.
-     *
-     * @param skipper Crew
-     * @param completedBookings Integer
-     * @param options TransformOptions
-     * @return CrewDto
-     */
     public static CrewDto toDto(Crew skipper, Integer completedBookings, TransformOptions options, MediaUrls mediaUrls) {
         return TransformCrew.toDto(skipper, Collections.emptyList(), completedBookings, options, mediaUrls);
     }
 
-    /**
-     * Transform the Crew entity to a CrewDto object with the given options.
-     *
-     * @param skipper Crew
-     * @param completedTrips Integer
-     * @param options TransformOptions
-     * @return CrewDto
-     */
     public static CrewDto toDto(Crew skipper, List<LocalDate> days, Integer completedTrips, TransformOptions options, MediaUrls mediaUrls) {
         if (skipper == null) return null;
 
-//        Locale locale = StringUtils.hasText(localeString) ? Locale.of(localeString) : Locale.ENGLISH;
         Locale locale = Locale.ENGLISH;
 
         var requireApproval = (options.has("requireApproval") && skipper.getAvailability() != null)
@@ -393,7 +336,4 @@ public class TransformCrew {
                 .offer(TransformOffer.toDto(offer))
                 .build();
     }
-
-    // END CrewDto
-    // ===========
 }

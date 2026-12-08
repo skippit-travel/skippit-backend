@@ -7,36 +7,24 @@ import org.springframework.stereotype.Service;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * @author TnT
- */
-@Service(UploadDatabaseGenericService.SPRING_KEY)
+@Service
 public class UploadDatabaseGenericService implements UploadDatabaseService {
-	public static final String SPRING_KEY = "com.skippit.service.file.UploadDatabaseGenericService";
+    private final SkippitFileService skippitFileService;
 
-	private final SkippitFileService skippitFileService;
+    public UploadDatabaseGenericService(SkippitFileService skippitFileService) {
+        this.skippitFileService = skippitFileService;
+    }
 
-	/**
-	 * Constructor
-	 *
-	 * @param skippitFileService SkippitFileService
-	 */
-	public UploadDatabaseGenericService(SkippitFileService skippitFileService) {
-		this.skippitFileService = skippitFileService;
-	}
+    @Override
+    public List<UploadType> getUploadTypes() {
+        return Collections.singletonList(UploadType.COMPANY_LOGO);
+    }
 
-	@Override
-	public List<UploadType> getUploadTypes() {
-		return Collections.singletonList(UploadType.COMPANY_LOGO);
-	}
-
-	@Override
-	public SkippitFile writeToDatabase(
-			Long owner,
-			SkippitFile skippitFile
-	) {
-
-		// Save and return new file
-		return skippitFileService.save(skippitFile);
-	}
+    @Override
+    public SkippitFile writeToDatabase(
+            Long owner,
+            SkippitFile skippitFile
+    ) {
+        return skippitFileService.save(skippitFile);
+    }
 }

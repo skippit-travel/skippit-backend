@@ -16,7 +16,6 @@ import com.skippit.security.model.AuthenticationError;
 import com.skippit.security.model.AuthenticationResponse;
 import com.skippit.security.service.AuthenticationService;
 import com.skippit.service.user.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,53 +26,33 @@ import java.io.IOException;
 import java.util.concurrent.ExecutionException;
 import java.util.regex.Pattern;
 
-/**
- * Google Authentication rest endpoints
- *
- * @author TnT
- */
 @RestController
-@RequestMapping(value = "${skippit.rest.authentication-url}/google")
+@RequestMapping(value = "/authentication/google")
 public class GoogleRest {
-
     private static final Pattern STATE_PATTERN = Pattern.compile("[A-Za-z0-9_-]{43}");
 
     private final UserService userService;
     private final AuthenticationService authenticationService;
     private final OAuth20Service googleLinkService;
     private final OAuth20Service googleLoginService;
+    private final ObjectMapper objectMapper;
 
-    /**
-     * Constructor
-     *
-     * @param userService UserService
-     * @param authenticationService LoginService
-     * @param googleLinkService OAuth20Service
-     * @param googleLoginService OAuth20Service
-     */
-    @Autowired
     public GoogleRest(
             UserService userService,
             AuthenticationService authenticationService,
             @Qualifier("GoogleLinkService") OAuth20Service googleLinkService,
-            @Qualifier("GoogleLoginService") OAuth20Service googleLoginService
+            @Qualifier("GoogleLoginService") OAuth20Service googleLoginService,
+            ObjectMapper objectMapper
     ) {
         this.userService = userService;
         this.authenticationService = authenticationService;
         this.googleLinkService = googleLinkService;
         this.googleLoginService = googleLoginService;
+        this.objectMapper = objectMapper;
     }
 
-    /**
-     * Get the Google authentication server url
-     *
-     * @param context "login" or "link"
-     * @param state Browser-generated value that Google returns to the callback page (32 random bytes, base64url)
-     * @return The authentication url
-     */
     @PostMapping("/url")
     public ResponseEntity<Object> url(@RequestParam(value = "context") String context, @RequestParam(value = "state", required = false) String state) {
-
         if ( state == null || !STATE_PATTERN.matcher(state).matches() ) {
             return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)
@@ -90,15 +69,6 @@ public class GoogleRest {
                 .body("oauth.google.error.context.null");
     }
 
-    /**
-     *
-     * @param dto Google sing in details
-     * @param response The http response where we set the refresh token cookie
-     * @return The response
-     * @throws InterruptedException Google service possible exception
-     * @throws ExecutionException Google service possible exception
-     * @throws IOException Google service possible exception
-     */
     @PostMapping("/login")
     public ResponseEntity<AuthenticationResponse> google(@RequestBody GoogleDto dto, HttpServletResponse response)
             throws InterruptedException, ExecutionException, IOException
@@ -110,8 +80,7 @@ public class GoogleRest {
                     .body(AuthenticationError.of("social.google.user.not.found"));
         }
 
-        ObjectMapper mapper = new ObjectMapper();
-        JsonNode googleJson = mapper.readValue(googleResponse.getBody(), JsonNode.class);
+        JsonNode googleJson = objectMapper.readTree(googleResponse.getBody());
         String socialId = googleJson.get("id").asText();
         String email = googleJson.path("email").asText(null);
         boolean emailVerified = googleJson.path("verified_email").asBoolean(false);
@@ -121,15 +90,6 @@ public class GoogleRest {
         return authenticationService.socialLogin(socialId, email, emailVerified, firstName, lastName, dto.getRoles(), AuthProvider.GOOGLE, response);
     }
 
-    /**
-     *
-     * @param authUser Logged in user
-     * @param googleDto Google sing in details
-     * @return The response
-     * @throws InterruptedException Google service possible exception
-     * @throws ExecutionException Google service possible exception
-     * @throws IOException Google service possible exception
-     */
     @PostMapping("/link")
     public ResponseEntity<Object> google(@CurrentUser AuthUser authUser, @RequestBody GoogleDto googleDto)
             throws InterruptedException, ExecutionException, IOException
@@ -147,8 +107,7 @@ public class GoogleRest {
                     .body("social.google.user.not.found");
         }
 
-        ObjectMapper mapper = new ObjectMapper();
-        JsonNode googleJson = mapper.readValue(googleResponse.getBody(), JsonNode.class);
+        JsonNode googleJson = objectMapper.readTree(googleResponse.getBody());
         String socialId = googleJson.get("id").asText();
         String email = googleJson.path("email").asText(null);
         String verifiedEmail = googleJson.path("verified_email").asBoolean(false) ? email : null;
@@ -169,15 +128,6 @@ public class GoogleRest {
         return ResponseEntity.ok(user);
     }
 
-    /**
-     *
-     * @param googleService OAuth20Service
-     * @param authenticationCode The google authentication code
-     * @return The google response
-     * @throws IOException Google service possible exception
-     * @throws ExecutionException Google service possible exception
-     * @throws InterruptedException Google service possible exception
-     */
     private Response callGoogle(OAuth20Service googleService, String authenticationCode)
             throws IOException, ExecutionException, InterruptedException
     {

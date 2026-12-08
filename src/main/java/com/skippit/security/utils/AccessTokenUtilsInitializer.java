@@ -6,12 +6,8 @@ import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
 
-/**
- * @author TnT
- */
 @Service
 public class AccessTokenUtilsInitializer {
-
     @Value("${skippit.security.authentication.jwt.refresh-token-cookie.domain}")
     private String domain;
 
@@ -24,12 +20,12 @@ public class AccessTokenUtilsInitializer {
     @Value("${skippit.security.authentication.jwt.refresh-token-cookie.same-site:}")
     private String sameSite;
 
-	@PostConstruct
-	public void init() {
-		AccessTokenUtils.setDomain(domain);
-		AccessTokenUtils.setSecure(secure);
-		AccessTokenUtils.setHttpOnly(httpOnly);
+    @PostConstruct
+    public void init() {
+        AccessTokenUtils.setDomain(domain);
+        AccessTokenUtils.setSecure(secure);
+        AccessTokenUtils.setHttpOnly(httpOnly);
         AccessTokenUtils.setSameSite(sameSite);
         AccessTokenUtils.setJwtParser(JwtParserFactory.get());
-	}
+    }
 }

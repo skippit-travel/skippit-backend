@@ -5,10 +5,6 @@ import com.skippit.nausys.model.ExtraService;
 import com.skippit.nausys.dto.NAUSYS_RestService;
 
 public class TransformService {
-
-    /**
-     * Private constructor to hide the public implicit one
-     */
     private TransformService() {}
 
     public static ExtraService get(Long id) {

@@ -8,7 +8,6 @@ import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
 public class IbanValidationImpl implements ConstraintValidator<IbanValidation, String> {
-
     @Override
     public boolean isValid(String value, ConstraintValidatorContext context) {
         IBANValidator ibanValidator = new IBANValidator();

@@ -1,21 +1,15 @@
 package com.skippit.model.newsletter;
 
-/**
- *
- * @author TnT
- *
- */
 public enum NewsletterType {
-	LAUNCH(NewsletterType.Values.LAUNCH);
+    LAUNCH(NewsletterType.Values.LAUNCH);
 
-	NewsletterType(String value) {
-		// force equality between name of enum instance, and value of constant
-		if (!this.name().equals(value))
-			throw new IllegalArgumentException("Incorrect use of CrewType");
-	}
+    NewsletterType(String value) {
+        if (!this.name().equals(value))
+            throw new IllegalArgumentException("Incorrect use of CrewType");
+    }
 
-	public static class Values {
-		private Values() {} // Private constructor to hide the public implicit one
-		public static final String LAUNCH = "LAUNCH";
-	}
+    public static class Values {
+        private Values() {}
+        public static final String LAUNCH = "LAUNCH";
+    }
 }

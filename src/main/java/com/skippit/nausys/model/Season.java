@@ -18,7 +18,6 @@ import java.util.List;
 @AllArgsConstructor
 @Entity
 @Table(name = "nss_season", indexes = {
-//        @Index(columnList = "id", name = "yacht_id_idx"),
         @Index(columnList = "nausys_id", name = "season_nausys_id_idx"),
         @Index(columnList = "company_fk", name = "season_company_fk_idx")
 })

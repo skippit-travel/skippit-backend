@@ -16,11 +16,6 @@ import org.thymeleaf.util.StringUtils;
 
 import java.util.List;
 
-/**
- *
- * @author TnT
- *
- */
 @Getter
 @Setter
 @SuperBuilder
@@ -34,7 +29,6 @@ import java.util.List;
         @Index(columnList = "user_fk", name = "company_details_user_fk_idx")
 })
 public class CompanyDetails extends BaseModel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "skp_company_details_generator")
     @SequenceGenerator(name = "skp_company_details_generator", sequenceName = "skp_company_details_seq")

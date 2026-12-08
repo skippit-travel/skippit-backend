@@ -19,14 +19,12 @@ import java.util.List;
 @AllArgsConstructor
 @Entity
 @Table(name = "nss_yacht_additional_equipment_price", indexes = {
-//        @Index(columnList = "id", name = "yacht_id_idx"),
         @Index(columnList = "yacht_fk,season_fk,charter_base_fk,location_fk", name = "yacht_additional_equipment_price_yacht_season_idx"),
         @Index(columnList = "nausys_id", name = "yacht_additional_equipment_price_nausys_id_idx"),
         @Index(columnList = "equipment_fk", name = "yacht_additional_equipment_price_equipment_fk_idx"),
         @Index(columnList = "price_measure_fk", name = "yacht_additional_equipment_price_price_measure_fk_idx")
 })
 public class YachtAdditionalEquipmentPrice {
-
     @ManyToOne
     @JoinColumn(name = "yacht_fk", referencedColumnName = "yacht_fk")
     @JoinColumn(name = "season_fk", referencedColumnName = "season_fk")
