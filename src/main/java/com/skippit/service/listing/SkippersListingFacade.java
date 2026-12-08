@@ -36,7 +36,6 @@ import com.skippit.transform.product.crew.TransformCrew;
 import com.skippit.transform.product.crew.TransformQualification;
 import com.skippit.transform.settings.TransformCompanyDetails;
 import com.skippit.utils.ActiveTimezones;
-import com.skippit.utils.ListUtils;
 import com.skippit.validation.groups.product.crew.*;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
@@ -46,7 +45,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -331,7 +329,6 @@ public class SkippersListingFacade {
     }
 
     public boolean editBio(Long crewId, Long userId, String bio) {
-        if (!StringUtils.hasText(bio)) return false;
         return crewService.findByUserAndCrew(userId, crewId)
                 .map(skipper -> {
                     skipper.setBio(bio.trim());
@@ -341,7 +338,6 @@ public class SkippersListingFacade {
     }
 
     public boolean editLanguages(Long crewId, Long userId, List<Language> languages) {
-        if (ListUtils.isEmpty(languages)) return false;
         return crewService.findByUserAndCrew(userId, crewId)
                 .map(skipper -> {
                     skipper.setLanguages(new HashSet<>(languages));
@@ -351,7 +347,6 @@ public class SkippersListingFacade {
     }
 
     public boolean editRegions(Long crewId, Long userId, List<RegionDto> regions) {
-        if (ListUtils.isEmpty(regions)) return false;
         return crewService.findByUserAndCrew(userId, crewId)
                 .map(skipper -> {
                     skipper.setRegions(
@@ -366,7 +361,6 @@ public class SkippersListingFacade {
     }
 
     public boolean editTags(Long crewId, Long userId, List<TagDto> tags) {
-        if (ListUtils.isEmpty(tags)) return false;
         return crewService.findByUserAndCrew(userId, crewId)
                 .map(skipper -> {
                     skipper.setTags(
@@ -381,7 +375,6 @@ public class SkippersListingFacade {
     }
 
     public boolean editPhone(Long crewId, Long userId, PhoneDto phone) {
-        if (phone == null) return false;
         return crewService.findByUserAndCrew(userId, crewId)
                 .map(skipper -> {
                     skipper.setPhone(TransformPhone.fromDto(phone));
@@ -391,7 +384,6 @@ public class SkippersListingFacade {
     }
 
     public boolean editBirth(Long crewId, Long userId, LocalDate birth) {
-        if (birth == null) return false;
         return crewService.findByUserAndCrew(userId, crewId)
                 .map(skipper -> {
                     skipper.setBirthday(birth);

@@ -53,15 +53,15 @@ public class CrewListingDto extends BaseModelDto {
     @NotEmpty(message = "null", groups = CrewCreateStep1Validation.class)
     private String lastName;
 
-    @Length(max = 1500, message = "max", groups = { CrewCreateStep2Validation.class, CrewEditBioValidation.class })
-    @NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class, CrewEditBioValidation.class })
+    @Length(max = 1500, message = "max", groups = { CrewCreateStep2Validation.class })
+    @NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class })
     private String bio;
 
     @Valid
-    @IsPhoneValid(groups = { CrewCreateStep1Validation.class, CrewEditPhoneValidation.class })
+    @IsPhoneValid(groups = { CrewCreateStep1Validation.class })
     private PhoneDto phone = new PhoneDto();
 
-    @IsAdult(groups = { CrewCreateStep1Validation.class, CrewEditBirthdateValidation.class })
+    @IsAdult(groups = { CrewCreateStep1Validation.class })
     private LocalDate birthday;
 
     @NotEmpty(message = "null", groups = { CrewCreateStep3Validation.class })
@@ -70,10 +70,10 @@ public class CrewListingDto extends BaseModelDto {
     @NotEmpty(message = "null", groups = { CrewCreateStep3Validation.class })
     private List<CrewQualificationDto> qualifications;
 
-    @NotEmpty(message = "null", groups = { CrewCreateStep1Validation.class, CrewEditLanguagesValidation.class })
+    @NotEmpty(message = "null", groups = { CrewCreateStep1Validation.class })
     private List<Language> languages;
 
-    @NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class, CrewEditRegionsValidation.class })
+    @NotEmpty(message = "null", groups = { CrewCreateStep2Validation.class })
     private List<RegionDto> regions;
 
     private List<AreaGroupDto> areaGroups;
