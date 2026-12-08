@@ -41,28 +41,14 @@ public class MediaProcessor {
             };
             image = Thumbnails.of(image).scale(1).rotate(degrees).asBufferedImage();
         }
-        return variants(file, image, null);
+        return variants(file, image);
     }
 
-    // Existing originals are already rotated/converted; preserve their bytes during migration.
-    public Map<String, byte[]> backfill(SkippitFile file, byte[] original) throws IOException {
-        if (!SkippitFile.getImagesTypes().contains(file.getContentType())) {
-            return prepare(file, original, null);
-        }
-        BufferedImage image = ImageIO.read(new ByteArrayInputStream(original));
-        if (image == null) throw new IOException("Unsupported or corrupt image: " + file.getFilename());
-        return variants(file, image, original);
-    }
-
-    private Map<String, byte[]> variants(SkippitFile file, BufferedImage original, byte[] originalBytes) throws IOException {
+    private Map<String, byte[]> variants(SkippitFile file, BufferedImage original) throws IOException {
         Map<String, byte[]> result = new LinkedHashMap<>();
         String format = file.getContentType().getExtension().substring(1);
         for (var size : SkippitFile.SIZE.values()) {
             String key = MediaKeys.key(file.getFilename(), file.getContentType(), size);
-            if (size == SkippitFile.SIZE.ORIGINAL && originalBytes != null) {
-                result.put(key, originalBytes);
-                continue;
-            }
             BufferedImage image = size.getWidth() == null ? original
                     : Thumbnails.of(original).size(size.getWidth(), size.getWidth()).asBufferedImage();
             var output = new ByteArrayOutputStream();

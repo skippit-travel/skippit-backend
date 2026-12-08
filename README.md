@@ -56,4 +56,4 @@ schema. Every schema change is a new migration.
 - `docs/local-development.md`: local services, private configuration, social provider setup
 - `docs/operations.md`: Docker image, production on yeet, rollback, external database, backups
 - `docs/routing-and-auth.md`: origins, refresh cookie, request protection, edge proxy contract
-- `docs/media-storage.md`: S3 storage, deletion queue, snapshot transfer, storage tests
+- `docs/media-storage.md`: S3 storage, deletion queue, storage tests
