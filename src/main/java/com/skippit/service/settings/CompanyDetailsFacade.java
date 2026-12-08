@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.Optional;
 
 @Service(CompanyDetailsFacade.SPRING_KEY)
 public class CompanyDetailsFacade {
@@ -32,60 +33,29 @@ public class CompanyDetailsFacade {
         this.companyDetailsService = companyDetailsService;
     }
 
-    /**
-     * Upload logo for companyId
-     *
-     * @param companyId Long
-     * @param file MultipartFile
-     * @param meta MediaMetadata
-     * @return CompanyDetails
-     * @throws IOException upload file exception
-     */
-    public CompanyDetails uploadLogo(Long companyId, MultipartFile file, String meta) throws IOException {
-
-        ObjectMapper mapper = new ObjectMapper();
-        MediaMetadata mediaMeta = mapper.readValue(meta, MediaMetadata.class);
-
-        // Upload the qualification photo
-        SkippitFile skippitFile = uploadFacade.upload(null, UploadType.COMPANY_LOGO, file, mediaMeta);
-
-        // Associate photo with crew
-        CompanyDetails company = companyDetailsService.findOne(companyId);
-        company.setLogo(skippitFile);
-
-        return companyDetailsService.save(company);
-    }
-
-    /**
-     * Upload logo and create new company
-     *
-     * @param userId Long
-     * @param file MultipartFile
-     * @param meta MediaMetadata
-     * @return CompanyDetails
-     * @throws IOException upload file exception
-     */
-    public CompanyDetails createCompanyAndUploadLogo(Long userId, MultipartFile file, String meta) throws IOException {
-
-        ObjectMapper mapper = new ObjectMapper();
-        MediaMetadata mediaMeta = mapper.readValue(meta, MediaMetadata.class);
-
-        // Upload the qualification photo
+    public Optional<CompanyDetails> uploadLogo(Long userId, Long companyId, MultipartFile file, String meta) throws IOException {
+        Optional<CompanyDetails> company = companyDetailsService.findOneByIdAndUserId(companyId, userId);
+        if (company.isEmpty()) {
+            return Optional.empty();
+        }
+        MediaMetadata mediaMeta = new ObjectMapper().readValue(meta, MediaMetadata.class);
         SkippitFile logo = uploadFacade.upload(null, UploadType.COMPANY_LOGO, file, mediaMeta);
-
-        // Associate photo with company
-        CompanyDetails company = TransformCompanyDetails.get(logo, userId);
-        return companyDetailsService.save(company);
+        company.get().setLogo(logo);
+        return Optional.of(companyDetailsService.save(company.get()));
     }
 
-    /**
-     * Delete company logo by company id
-     *
-     * @param companyId Long
-     */
-    public void deleteLogo(Long companyId) {
-        CompanyDetails company = companyDetailsService.findOne(companyId);
-        company.setLogo(null);
-        companyDetailsService.save(company);
+    public CompanyDetails createCompanyAndUploadLogo(Long userId, MultipartFile file, String meta) throws IOException {
+        MediaMetadata mediaMeta = new ObjectMapper().readValue(meta, MediaMetadata.class);
+        SkippitFile logo = uploadFacade.upload(null, UploadType.COMPANY_LOGO, file, mediaMeta);
+        return companyDetailsService.save(TransformCompanyDetails.get(logo, userId));
+    }
+
+    public boolean deleteLogo(Long userId, Long companyId) {
+        Optional<CompanyDetails> company = companyDetailsService.findOneByIdAndUserId(companyId, userId);
+        company.ifPresent(found -> {
+            found.setLogo(null);
+            companyDetailsService.save(found);
+        });
+        return company.isPresent();
     }
 }

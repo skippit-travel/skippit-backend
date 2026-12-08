@@ -65,18 +65,20 @@ public class CompanyDetailsService extends AbstractService<CompanyDetails, Compa
         return getRepo().findAllByUserId(userId);
 	}
 
-	/**
-	 * Create new CompanyDetails
-	 *
-	 * @param authUser User to associate with CompanyDetails
-	 * @param dto CompanyDetails details
-	 * @return The created company details
-	 */
-	public CompanyDetailsDto createUpdate(AuthUser authUser, CompanyDetailsDto dto) {
+	public Optional<CompanyDetailsDto> createUpdate(AuthUser authUser, CompanyDetailsDto dto) {
+		if (dto.getId() != null && findOneByIdAndUserId(dto.getId(), authUser.getId()).isEmpty()) {
+			return Optional.empty();
+		}
 		User user = TransformUser.authToUser(authUser);
         CompanyDetails company = TransformCompanyDetails.fromDto(dto, user);
         company.setStatus(Status.ACTIVE);
         company = getRepo().save(company);
-		return TransformCompanyDetails.toDto(company, mediaUrls);
+		return Optional.of(TransformCompanyDetails.toDto(company, mediaUrls));
+	}
+
+	public boolean deleteForUser(Long companyId, Long userId) {
+		Optional<CompanyDetails> company = findOneByIdAndUserId(companyId, userId);
+		company.ifPresent(found -> delete(found.getId()));
+		return company.isPresent();
 	}
 }

@@ -260,9 +260,13 @@ public class SkippersListingFacade {
         // Save company details
         CompanyDetails company = null;
         if (dto.getCompany() != null) {
-            CompanyDetails companyFromDB = dto.getCompany().getId() != null
-                    ? companyDetailsService.findOne(dto.getCompany().getId())
-                    : null;
+            CompanyDetails companyFromDB = null;
+            if (dto.getCompany().getId() != null) {
+                companyFromDB = companyDetailsService.findOneByIdAndUserId(dto.getCompany().getId(), userId).orElse(null);
+                if (companyFromDB == null) {
+                    return Optional.empty();
+                }
+            }
 
             if (companyFromDB == null || Status.DRAFT.equals(companyFromDB.getStatus())) {
                 // If company status is DRAFT, save company details here
