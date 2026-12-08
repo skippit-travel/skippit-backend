@@ -1,12 +1,12 @@
 package com.skippit.rest.availability;
 
-import com.skippit.dto.availability.AvailabilityDateDto;
+import com.skippit.dto.availability.AvailabilityDateResponse;
 import com.skippit.dto.availability.AvailabilityDto;
+import com.skippit.dto.availability.AvailabilityOptionsResponse;
+import com.skippit.dto.availability.AvailabilityResponse;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.service.listing.SkippersListingFacade;
-import com.skippit.transform.TransformAvailability;
-import com.skippit.transform.TransformAvailabilityDate;
 import com.skippit.utils.ActiveTimezones;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -26,19 +26,19 @@ public class BusinessAvailabilityRest {
     }
 
     @GetMapping
-    public AvailabilityDto get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
+    public AvailabilityResponse get(@CurrentUser AuthUser user, @PathVariable Long crewId) {
         var availability = skippersListingFacade.getAvailability(user.getId(), crewId);
-        return TransformAvailability.toDto(availability, true, ActiveTimezones.EUROPE_ATHENS);
+        return AvailabilityResponse.from(availability, ActiveTimezones.EUROPE_ATHENS);
     }
 
     @PostMapping
-    public AvailabilityDto post(@CurrentUser AuthUser user, @PathVariable Long crewId, @RequestBody AvailabilityDto dto) {
+    public AvailabilityOptionsResponse post(@CurrentUser AuthUser user, @PathVariable Long crewId, @RequestBody AvailabilityDto dto) {
         var availability = skippersListingFacade.saveAvailabilityOptions(user.getId(), crewId, dto);
-        return TransformAvailability.toDto(availability, false, null);
+        return AvailabilityOptionsResponse.from(availability);
     }
 
     @PostMapping("/dates")
-    public List<AvailabilityDateDto> post(
+    public List<AvailabilityDateResponse> post(
             @CurrentUser AuthUser user,
             @PathVariable Long crewId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDate startDate,
@@ -52,7 +52,7 @@ public class BusinessAvailabilityRest {
 
         return skippersListingFacade.replaceAvailabilityDates(user.getId(), crewId, startDate, endDate, amount, discount)
                 .stream()
-                .map(TransformAvailabilityDate::toDto)
+                .map(AvailabilityDateResponse::from)
                 .toList();
     }
 

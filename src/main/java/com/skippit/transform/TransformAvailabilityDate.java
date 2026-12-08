@@ -63,19 +63,4 @@ public class TransformAvailabilityDate {
                 .availability(availability)
                 .build();
     }
-
-    public static AvailabilityDateDto toDto(AvailabilityDate date) {
-        return AvailabilityDateDto.builder()
-                .id(date.getId())
-                .date(date.getDate())
-                .amount(date.getAmount())
-                .discount(date.getDiscount())
-                .amountFinal(applyDiscount(date.getAmount(), date.getDiscount()))
-                .build();
-    }
-
-    private static Integer applyDiscount(Integer amount, Integer discount) {
-        if (discount == null || discount == 0) return amount;
-        return amount - amount * discount / 100;
-    }
 }
