@@ -6,17 +6,15 @@ import com.skippit.dto.product.crew.CrewDto;
 import com.skippit.dto.product.crew.CrewListingDto;
 import com.skippit.dto.product.crew.CrewListingTeaserDto;
 import com.skippit.dto.product.crew.CrewQualificationDto;
+import com.skippit.model.admin.SkippitSettings;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.base.Status;
 import com.skippit.model.book.Offer;
 import com.skippit.model.file.UploadType;
-import com.skippit.model.product.ProductType;
 import com.skippit.model.product.crew.Crew;
 import com.skippit.model.product.crew.CrewStep;
 import com.skippit.model.settings.CompanyDetails;
 import com.skippit.model.user.User;
-import com.skippit.service.book.BookService;
-import com.skippit.service.book.BookServiceFactory;
 import com.skippit.transform.TransformFile;
 import com.skippit.transform.TransformOptions;
 import com.skippit.transform.TransformPhone;
@@ -247,14 +245,14 @@ public class TransformCrew {
     }
 
     public static CrewDto toDto(Crew skipper, TransformOptions options, MediaUrls mediaUrls) {
-        return TransformCrew.toDto(skipper, Collections.emptyList(), null, options, mediaUrls);
+        return TransformCrew.toDto(skipper, Collections.emptyList(), null, null, options, mediaUrls);
     }
 
     public static CrewDto toDto(Crew skipper, Integer completedBookings, TransformOptions options, MediaUrls mediaUrls) {
-        return TransformCrew.toDto(skipper, Collections.emptyList(), completedBookings, options, mediaUrls);
+        return TransformCrew.toDto(skipper, Collections.emptyList(), null, completedBookings, options, mediaUrls);
     }
 
-    public static CrewDto toDto(Crew skipper, List<LocalDate> days, Integer completedTrips, TransformOptions options, MediaUrls mediaUrls) {
+    public static CrewDto toDto(Crew skipper, List<LocalDate> days, SkippitSettings settings, Integer completedTrips, TransformOptions options, MediaUrls mediaUrls) {
         if (skipper == null) return null;
 
         Locale locale = Locale.ENGLISH;
@@ -311,12 +309,11 @@ public class TransformCrew {
 
         Offer offer = null;
         if (options.has("offer") && !ListUtils.isEmpty(days)) {
-            BookService bookSkipperService = BookServiceFactory.get(ProductType.SKIPPER);
             var dates = Optional.ofNullable(skipper.getAvailability())
                     .map(Availability::getDates)
                     .orElse(null);
 
-            offer = bookSkipperService.createOffer(dates, days);
+            offer = Offer.forDates(days, dates, settings);
         }
 
         return ((CrewDto) TransformProduct.toDto(skipper, options, mediaUrls)).toBuilder()

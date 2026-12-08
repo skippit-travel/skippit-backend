@@ -4,12 +4,10 @@ import com.skippit.service.file.storage.MediaUrls;
 
 import com.skippit.dto.product.yacht.YachtDto;
 import com.skippit.dto.product.yacht.YachtTeaserDto;
+import com.skippit.model.admin.SkippitSettings;
 import com.skippit.model.availability.Availability;
 import com.skippit.model.book.Offer;
-import com.skippit.model.product.ProductType;
 import com.skippit.model.product.yacht.Yacht;
-import com.skippit.service.book.BookService;
-import com.skippit.service.book.BookServiceFactory;
 import com.skippit.transform.TransformFile;
 import com.skippit.transform.TransformOptions;
 import com.skippit.transform.booking.TransformOffer;
@@ -30,15 +28,14 @@ public class TransformYacht {
             "checkInTime", "checkOutTime", "checkInDays", "checkOutDays", "model", "sailType", "steeringType", "location", "equipment", "images"
     };
 
-    public static YachtTeaserDto toTeaser(Yacht yacht, List<LocalDate> days) {
+    public static YachtTeaserDto toTeaser(Yacht yacht, List<LocalDate> days, SkippitSettings settings) {
         Offer offer = null;
         if (!ListUtils.isEmpty(days)) {
-            BookService bookSkipperService = BookServiceFactory.get(ProductType.YACHT);
             var dates = Optional.ofNullable(yacht.getAvailability())
                     .map(Availability::getDates)
                     .orElse(null);
 
-            offer = bookSkipperService.createOffer(dates, days);
+            offer = Offer.forDates(days, dates, settings);
         }
 
         return YachtTeaserDto.builder()

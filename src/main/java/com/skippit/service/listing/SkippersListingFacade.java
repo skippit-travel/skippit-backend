@@ -25,7 +25,6 @@ import com.skippit.model.settings.CompanyDetails;
 import com.skippit.security.model.AuthUser;
 import com.skippit.service.availability.AvailabilityService;
 import com.skippit.service.file.UploadFacade;
-import com.skippit.service.product.ProductFacade;
 import com.skippit.service.product.crew.CrewService;
 import com.skippit.service.settings.CompanyDetailsService;
 import com.skippit.service.user.UserFacade;
@@ -66,7 +65,6 @@ public class SkippersListingFacade {
     private final UserFacade userFacade;
     private final CrewService crewService;
     private final UploadFacade uploadFacade;
-    private final ProductFacade productFacade;
     private final AvailabilityService availabilityService;
     private final CompanyDetailsService companyDetailsService;
     private final ObjectMapper objectMapper;
@@ -76,7 +74,6 @@ public class SkippersListingFacade {
             UserFacade userFacade,
             CrewService crewService,
             UploadFacade uploadFacade,
-            ProductFacade productFacade,
             AvailabilityService availabilityService,
             CompanyDetailsService companyDetailsService,
             MediaUrls mediaUrls,
@@ -88,7 +85,6 @@ public class SkippersListingFacade {
         this.userFacade = userFacade;
         this.crewService = crewService;
         this.uploadFacade = uploadFacade;
-        this.productFacade = productFacade;
         this.availabilityService = availabilityService;
         this.companyDetailsService = companyDetailsService;
     }
@@ -171,7 +167,7 @@ public class SkippersListingFacade {
     }
 
     public Optional<Crew> createDraft(Long userId) {
-        if (productFacade.hasListings(userId)) {
+        if (crewService.findAllByUserCount(userId) > 0) {
             return Optional.empty();
         }
         return userFacade.convertToBusiness(userId)

@@ -13,6 +13,7 @@ import com.querydsl.jpa.impl.JPAQuery;
 import com.skippit.dto.filters.PageFilters;
 import com.skippit.dto.filters.SearchFilters;
 import com.skippit.dto.product.crew.CrewDto;
+import com.skippit.model.admin.SkippitSettings;
 import com.skippit.model.availability.QAvailabilityDate;
 import com.skippit.model.base.Status;
 import com.skippit.model.product.crew.Crew;
@@ -21,6 +22,7 @@ import com.skippit.repository.book.BookingRepository;
 import com.skippit.repository.product.crew.CrewRepository;
 import com.skippit.security.model.AuthUser;
 import com.skippit.service.AbstractService;
+import com.skippit.service.admin.SkippitSettingsService;
 import com.skippit.specifications.BookingSpecification;
 import com.skippit.specifications.availability.AvailabilitySpecification;
 import com.skippit.specifications.search.SearchProductSpecs;
@@ -51,14 +53,17 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
     private EntityManager entityManager;
 
     private final BookingRepository bookingRepository;
+    private final SkippitSettingsService skippitSettingsService;
 
     public CrewService(
             CrewRepository repo,
             BookingRepository bookingRepository,
-            MediaUrls mediaUrls) {
+            MediaUrls mediaUrls,
+            SkippitSettingsService skippitSettingsService) {
         super(repo);
         this.mediaUrls = mediaUrls;
         this.bookingRepository = bookingRepository;
+        this.skippitSettingsService = skippitSettingsService;
     }
 
     public Map<Long, Integer> getCompletedBookingCountsForCrews(List<Long> crewIds) {
@@ -191,8 +196,9 @@ public class CrewService extends AbstractService<Crew, CrewRepository> {
         Map<Long, Integer> completedBookings = getCompletedBookingCountsForCrews(crewIds);
         TransformOptions options = TransformOptions.of("id", "name", "types", "user.photo", "completedTrips", "offer", "insertedAt");
 
+        SkippitSettings settings = skippitSettingsService.settings();
         List<CrewDto> dtoList = resultList.stream()
-                .map(product -> TransformCrew.toDto(product, days, completedBookings.get(product.getId()), options, mediaUrls))
+                .map(product -> TransformCrew.toDto(product, days, settings, completedBookings.get(product.getId()), options, mediaUrls))
                 .toList();
 
         return new PageImpl<>(dtoList, pageable, total);

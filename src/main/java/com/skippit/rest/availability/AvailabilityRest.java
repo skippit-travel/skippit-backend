@@ -4,9 +4,8 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.skippit.model.availability.AvailabilityDate;
 import com.skippit.model.book.Offer;
-import com.skippit.model.product.ProductType;
 import com.skippit.service.availability.GenericAvailabilityService;
-import com.skippit.service.book.BookFacade;
+import com.skippit.service.book.BookingService;
 import com.skippit.transform.booking.TransformOffer;
 import com.skippit.utils.DateUtils;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -18,11 +17,11 @@ import java.util.List;
 @RestController
 @RequestMapping(value = "/api/availability")
 public class AvailabilityRest {
-    private final BookFacade bookFacade;
+    private final BookingService bookingService;
     private final GenericAvailabilityService genericAvailabilityService;
 
-    public AvailabilityRest(BookFacade bookFacade, GenericAvailabilityService genericAvailabilityService) {
-        this.bookFacade = bookFacade;
+    public AvailabilityRest(BookingService bookingService, GenericAvailabilityService genericAvailabilityService) {
+        this.bookingService = bookingService;
         this.genericAvailabilityService = genericAvailabilityService;
     }
 
@@ -46,7 +45,7 @@ public class AvailabilityRest {
             LocalDate to
     ) {
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
-        Offer offer = bookFacade.createOffer(ProductType.SKIPPER, id, dates);
+        Offer offer = bookingService.createOffer(id, dates);
         return JsonNodeFactory.instance.objectNode()
                 .putPOJO("offer", TransformOffer.toDto(offer));
     }
