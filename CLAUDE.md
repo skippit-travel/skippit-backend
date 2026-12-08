@@ -13,7 +13,8 @@ Security (JWT), STOMP chat, S3-compatible media and the Nausys yacht sync. The f
 - `model/` JPA entities, `repository/` Spring Data repositories, `dto/` request/response types.
 - `transform/` static `Transform*` mappers between entities and DTOs.
 - `security/` JWT, login, social providers, `SecurityConfig`. `feature/messaging/` is chat.
-- `nausys/` and `quartz/` the Nausys sync. `specifications/` QueryDSL search predicates.
+- `nausys/` and `quartz/` the Nausys sync. `specifications/` JPA Specifications, `predicates/` QueryDSL
+  search predicates.
 - Schema: `src/main/resources/db/migration` (Flyway). Hibernate only validates (`ddl-auto: validate`).
 
 ## Commands

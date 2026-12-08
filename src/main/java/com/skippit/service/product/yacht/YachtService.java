@@ -17,12 +17,12 @@ import com.skippit.model.base.Status;
 import com.skippit.model.product.yacht.QYacht;
 import com.skippit.model.product.yacht.Yacht;
 import com.skippit.model.product.yacht.YachtEquipmentAssoc;
+import com.skippit.predicates.BookingPredicates;
+import com.skippit.predicates.SearchProductPredicates;
 import com.skippit.repository.product.yacht.YachtEquipmentAssocRepository;
 import com.skippit.repository.product.yacht.YachtRepository;
 import com.skippit.service.AbstractService;
 import com.skippit.service.admin.SkippitSettingsService;
-import com.skippit.specifications.BookingSpecification;
-import com.skippit.specifications.search.SearchProductSpecs;
 import com.skippit.transform.TransformOptions;
 import com.skippit.transform.product.yacht.TransformYacht;
 import com.skippit.utils.ActiveTimezones;
@@ -80,8 +80,8 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         predicates.and(yacht.status.eq(Status.ACTIVE));
 
         if ( !days.isEmpty() ) {
-            predicates.and(SearchProductSpecs.isAvailableForDates(yacht._super, days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
-            predicates.and(BookingSpecification.hasNotBookingForDates(yacht._super, days));
+            predicates.and(SearchProductPredicates.isAvailableForDates(yacht._super, days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
+            predicates.and(BookingPredicates.hasNotBookingForDates(yacht._super, days));
         }
 
         List<OrderSpecifier<?>> orderSpecifiers = new ArrayList<>();
