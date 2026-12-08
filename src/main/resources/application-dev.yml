@@ -1,9 +1,8 @@
 #
-# Local development values. Copy to application-local.yml (gitignored, the
-# default active profile) and add the secrets you need there:
-#   skippit.security.authentication.jwt.base64-secret
-#   skippit.security.provider.{facebook.app-secret,twitter.consumer-secret,google.consumer-secret}
-#   nausys.password, braintree.private-key
+# Complete local development profile: run the services in dev_setup/docker-compose.yml, then
+#   ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+# The secrets below are dummy values that only work against those local services.
+# Mail is caught by Mailpit: http://localhost:8025
 #
 logging:
   level:
@@ -15,9 +14,13 @@ spring:
   datasource:
     password: skippit
   mail:
-    port: 9999
-    username: mailUser
-    password: mailPass
+    port: 1025
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
 
 skippit:
   storage:
@@ -36,6 +39,7 @@ skippit:
       allowed-origins: 'http://localhost:3000'
     authentication:
       jwt:
+        base64-secret: YbHswSUNpnsKXqdHoE7nUKPRYL83W4K9+ojIeL7Taqlx3+5G2TAalrcHsqHVA5Uj/wW2fhYChRJAvLErZDQLzw==
         refresh-token-cookie:
           domain: ''
           secure: false
@@ -43,6 +47,10 @@ skippit:
     provider:
       facebook:
         app-id: 924575568367239
+        app-secret: dev-dummy
         callback: http://localhost:3000
       google:
         consumer-id: 917568365304-lsl48p07l8hn6pkdv2apmmfcke42uv4l.apps.googleusercontent.com
+        consumer-secret: dev-dummy
+      twitter:
+        consumer-secret: dev-dummy
