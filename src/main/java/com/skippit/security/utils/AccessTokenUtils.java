@@ -1,6 +1,6 @@
 package com.skippit.security.utils;
 
-import com.skippit.model.user.RefreshToken;
+import com.skippit.user.RefreshToken;
 import lombok.Setter;
 
 import jakarta.servlet.http.Cookie;

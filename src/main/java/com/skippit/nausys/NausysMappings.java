@@ -1,9 +1,9 @@
 package com.skippit.nausys;
 
-import com.skippit.model.base.BaseModel;
-import com.skippit.model.location.Location;
-import com.skippit.model.product.BookingManagerSource;
-import com.skippit.model.product.yacht.*;
+import com.skippit.common.BaseModel;
+import com.skippit.location.Location;
+import com.skippit.product.BookingManagerSource;
+import com.skippit.yacht.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.jdbc.core.JdbcTemplate;

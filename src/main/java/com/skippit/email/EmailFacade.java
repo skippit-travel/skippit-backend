@@ -1,0 +1,107 @@
+package com.skippit.email;
+
+import com.skippit.config.SkippitProperties;
+import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@Service
+public class EmailFacade {
+    private final EmailService emailService;
+    private final EmailTemplateService emailTemplateService;
+    private final String noreply;
+    private final String origin;
+    private final String registerConfirmationPath;
+    private final String forgotPasswordChange;
+    private final String newsLetterUnsubscribePath;
+
+    public EmailFacade(EmailService emailService, EmailTemplateService emailTemplateService,
+                       SkippitProperties skippitProperties) {
+        this.emailService = emailService;
+        this.emailTemplateService = emailTemplateService;
+        var web = skippitProperties.getWeb();
+        this.noreply = skippitProperties.getEmail().getNoreply();
+        this.origin = web.getProtocol() + "://" + web.getDomain();
+        this.registerConfirmationPath = web.getPaths().getVerifyEmail();
+        this.forgotPasswordChange = web.getPaths().getForgotPasswordChange();
+        this.newsLetterUnsubscribePath = web.getPaths().getNewsletterUnsubscribe();
+    }
+
+    public void sendRegister(String email, String name, String token) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.REGISTER);
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("name", name);
+        params.put("confirmationLink", origin + registerConfirmationPath + "/" + token);
+
+        emailService.send(noreply, email, template, params);
+    }
+
+    public void sendForgotPassword(String email, String firstName, String token) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.PASSWORD_FORGOT);
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("firstName", firstName);
+        params.put("changePasswordLink", origin + forgotPasswordChange + "?token=" + token);
+        emailService.send(noreply, email, template, params);
+    }
+
+    public void sendPasswordChanged(String email, String firstName) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.PASSWORD_CHANGE);
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("firstName", firstName);
+        emailService.send(noreply, email, template, params);
+    }
+
+    public void sendNewsletterSubscribe(String email, String unsubscribeToken) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.NEWSLETTER_SUBSCRIBE);
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("unsubscribeLink", origin + newsLetterUnsubscribePath + "?token=" + unsubscribeToken);
+        emailService.send(noreply, email, template, params);
+    }
+
+    public void sendNewsletterUnsubscribe(String email) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.NEWSLETTER_UNSUBSCRIBE);
+
+        Map<String, Object> params = new HashMap<>();
+        emailService.send(noreply, email, template, params);
+    }
+
+    public void sendBookingRequestUser(String email) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_REQUEST_USER);
+
+        Map<String, Object> params = new HashMap<>();
+        emailService.send(noreply, email, template, params);
+    }
+
+    public void sendBookingRequestBusiness(String email) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_REQUEST_BUSINESS);
+
+        Map<String, Object> params = new HashMap<>();
+        emailService.send(noreply, email, template, params);
+    }
+
+    public void sendBookingRequestApprove(String email) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_REQUEST_APPROVE);
+
+        Map<String, Object> params = new HashMap<>();
+        emailService.send(noreply, email, template, params);
+    }
+
+    public void sendBookingRequestReject(String email) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_REQUEST_REJECT);
+
+        Map<String, Object> params = new HashMap<>();
+        emailService.send(noreply, email, template, params);
+    }
+
+    public void sendBookingCanceled(String email) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_CANCELED);
+
+        Map<String, Object> params = new HashMap<>();
+        emailService.send(noreply, email, template, params);
+    }
+}

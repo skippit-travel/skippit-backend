@@ -1,9 +1,9 @@
 package com.skippit.security.service;
 
-import com.skippit.model.user.User;
-import com.skippit.security.utils.UserNotActivatedException;
 import com.skippit.security.model.AuthUser;
-import com.skippit.service.user.UserService;
+import com.skippit.security.utils.UserNotActivatedException;
+import com.skippit.user.User;
+import com.skippit.user.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Primary;

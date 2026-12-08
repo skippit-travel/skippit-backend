@@ -1,8 +1,8 @@
 package com.skippit.config.rest;
 
-import com.skippit.dto.validation.ErrorDto;
-import com.skippit.dto.validation.ValidationsDto;
-import com.skippit.service.message.ErrorService;
+import com.skippit.common.ErrorDto;
+import com.skippit.common.ErrorService;
+import com.skippit.common.ValidationsDto;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;

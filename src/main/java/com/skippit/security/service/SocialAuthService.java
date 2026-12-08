@@ -1,11 +1,11 @@
 package com.skippit.security.service;
 
-import com.skippit.model.user.AuthProvider;
-import com.skippit.model.user.User;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.model.AuthenticationError;
 import com.skippit.security.model.AuthenticationResponse;
-import com.skippit.service.user.UserService;
+import com.skippit.user.AuthProvider;
+import com.skippit.user.User;
+import com.skippit.user.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;

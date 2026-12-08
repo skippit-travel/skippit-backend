@@ -1,11 +1,11 @@
 package com.skippit.security.rest;
 
-import com.skippit.dto.auth.ChangePasswordDto;
-import com.skippit.model.user.User;
-import com.skippit.service.email.EmailFacade;
-import com.skippit.service.user.RefreshTokenService;
-import com.skippit.service.user.UserService;
-import com.skippit.validation.groups.settings.PasswordForgotValidationGroup;
+import com.skippit.email.EmailFacade;
+import com.skippit.user.ChangePasswordDto;
+import com.skippit.user.PasswordForgotValidationGroup;
+import com.skippit.user.RefreshTokenService;
+import com.skippit.user.User;
+import com.skippit.user.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.util.StringUtils;

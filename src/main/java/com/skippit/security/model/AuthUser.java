@@ -1,6 +1,6 @@
 package com.skippit.security.model;
 
-import com.skippit.model.role.PermissionEnum;
+import com.skippit.user.PermissionEnum;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;

@@ -1,13 +1,13 @@
 package com.skippit.security.rest;
 
-import com.skippit.dto.auth.RegisterDto;
-import com.skippit.model.user.User;
+import com.skippit.email.EmailFacade;
 import com.skippit.security.model.AuthenticationError;
 import com.skippit.security.model.AuthenticationResponse;
 import com.skippit.security.service.AuthenticationService;
-import com.skippit.service.email.EmailFacade;
-import com.skippit.service.register.RegisterService;
-import com.skippit.service.user.UserService;
+import com.skippit.user.RegisterDto;
+import com.skippit.user.RegisterService;
+import com.skippit.user.User;
+import com.skippit.user.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;

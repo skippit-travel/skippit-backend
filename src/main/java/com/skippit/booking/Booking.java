@@ -1,0 +1,86 @@
+package com.skippit.booking;
+
+import com.skippit.common.BaseModel;
+import com.skippit.location.Location;
+import com.skippit.messaging.Conversation;
+import com.skippit.product.Product;
+import com.skippit.product.ProductType;
+import com.skippit.user.User;
+import jakarta.persistence.*;
+import lombok.*;
+import lombok.experimental.SuperBuilder;
+
+import java.time.LocalDate;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@SuperBuilder(toBuilder = true)
+@Entity
+@Table(name = "skp_booking",
+    indexes = {
+        @Index(columnList = "id", name = "booking_id_idx"),
+        @Index(columnList = "user_fk", name = "booking_user_fk_idx"),
+        @Index(columnList = "product_fk", name = "booking_product_fk_idx")
+    })
+public class Booking extends BaseModel {
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    @Column(name = "id", insertable = false, updatable = false)
+    protected Long id;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "product")
+    private ProductType productType;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "book_status")
+    private BookStatus bookStatus;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_status")
+    private PaymentStatus paymentStatus;
+
+    @Column(name = "date_from")
+    private LocalDate from;
+
+    @Column(name = "date_to")
+    private LocalDate to;
+
+    @Column(name = "guests")
+    private Integer guests;
+
+    @ManyToOne
+    @JoinColumn(name = "departure_fk")
+    private Location departure;
+
+    @Embedded
+    private Offer offer = new Offer();
+
+    @ManyToOne
+    @JoinColumn(name = "user_fk")
+    private User user;
+
+    @ManyToOne
+    @JoinColumn(name = "product_fk")
+    private Product product;
+
+    @Column(name = "braintree_id")
+    private String braintreeId;
+
+    @Column(name = "require_approval")
+    private Boolean requireApproval;
+
+    @Column(name = "is_high_season")
+    private Boolean isHighSeason;
+
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JoinColumn(name = "conversation_fk", referencedColumnName = "id")
+    private Conversation conversation;
+
+    @Embedded
+    private Cancellation cancellation = new Cancellation();
+}
