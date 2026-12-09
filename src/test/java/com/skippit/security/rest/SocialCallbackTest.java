@@ -8,6 +8,7 @@ import com.github.scribejava.core.model.OAuthRequest;
 import com.github.scribejava.core.model.Response;
 import com.github.scribejava.core.oauth.OAuth10aService;
 import com.github.scribejava.core.oauth.OAuth20Service;
+import com.skippit.config.SkippitProperties;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.model.GoogleDto;
 import com.skippit.security.model.TwitterDto;
@@ -44,8 +45,8 @@ class SocialCallbackTest {
     private final OAuth10aService twitterLink = mock(OAuth10aService.class);
     private final OAuth10aService twitterLogin = mock(OAuth10aService.class);
     private final SocialAuthService socialAuth = new SocialAuthService(users, authentication);
-    private final GoogleRest google = new GoogleRest(socialAuth, googleLink, googleLogin, JsonMapper.shared());
-    private final TwitterRest twitter = new TwitterRest(socialAuth, twitterLink, twitterLogin, JsonMapper.shared());
+    private final GoogleRest google = new GoogleRest(socialAuth, googleLink, googleLogin, JsonMapper.shared(), new SkippitProperties());
+    private final TwitterRest twitter = new TwitterRest(socialAuth, twitterLink, twitterLogin, JsonMapper.shared(), new SkippitProperties());
     private final AuthUser user = AuthUser.builder().id(7L).username("user").build();
 
     @Test

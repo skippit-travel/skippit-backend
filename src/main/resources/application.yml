@@ -128,16 +128,22 @@ skippit:
         app-id:
         app-secret:
         callback: ${skippit.web.protocol}://${skippit.web.domain}
+        graph-url: https://graph.facebook.com
       twitter:
         consumer-key: Yxve5K45Gttl2Vgan5Ht5l9xU
         consumer-secret:
         login-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/login/twitter
         link-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/link/twitter
+        api-url: https://api.twitter.com
+        authorization-url: https://api.twitter.com/oauth/authorize
       google:
         consumer-id:
         consumer-secret:
         login-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/login/google
         link-callback: ${skippit.web.protocol}://${skippit.web.domain}/auth/link/google
+        authorization-url: https://accounts.google.com/o/oauth2/v2/auth
+        token-url: https://oauth2.googleapis.com/token
+        userinfo-url: https://www.googleapis.com/oauth2/v2/userinfo?alt=json
   email:
     noreply: Skippit <noreply@skippit.gr>
   nausys:
@@ -148,11 +154,13 @@ skippit:
       allowed-origins: ${skippit.security.cors.allowed-origins}
 
 nausys:
+  url: https://ws.nausys.com/CBMS-external/rest/catalogue/v6
   username: rest281@TTTTT
   # Secret
   password:
 
 braintree:
+  url: https://api.sandbox.braintreegateway.com:443
   merchant-id: 23q4gcy4x4kht53t
   public-key: xq2v4dxrz2yvcv5x
   # Secret

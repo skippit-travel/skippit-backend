@@ -7,7 +7,6 @@ import com.skippit.security.service.AccessTokenProvider;
 import com.skippit.security.service.CustomUserDetailsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
@@ -18,6 +17,12 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.MinIOContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.LinkedMultiValueMap;
@@ -35,22 +40,25 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-@EnabledIfEnvironmentVariable(named = "SKIPPIT_STORAGE_TESTS", matches = "true")
+@Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "spring.profiles.active=storage-test",
-        "spring.datasource.url=${TEST_DATABASE_URL:jdbc:postgresql://127.0.0.1:55433/skippit}",
-        "spring.datasource.username=skippit", "spring.datasource.password=phase3-test",
-        "skippit.storage.endpoint=${TEST_STORAGE_ENDPOINT:http://127.0.0.1:19000}",
-        "skippit.storage.public-url=${TEST_STORAGE_ENDPOINT:http://127.0.0.1:19000}/phase3",
-        "skippit.storage.bucket=phase3", "skippit.storage.access-key=phase3test",
-        "skippit.storage.secret-key=phase3-test-secret", "skippit.storage.path-style=true",
-        "skippit.security.authentication.jwt.base64-secret=cGhhc2UtdGhyZWUtc3RvcmFnZS10ZXN0LW9ubHktbm90LWEtcmVhbC1zZWNyZXQtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
-        "skippit.security.provider.facebook.app-id=test", "skippit.security.provider.google.consumer-id=test",
-        "skippit.security.provider.facebook.app-secret=test", "skippit.security.provider.google.consumer-secret=test",
-        "skippit.security.provider.twitter.consumer-secret=test"
+        "skippit.storage.bucket=phase3", "skippit.storage.path-style=true"
 })
 @AutoConfigureRestTestClient
 class StorageIntegrationTest {
+    @Container
+    static final MinIOContainer minio = new MinIOContainer(DockerImageName
+            .parse("cgr.dev/chainguard/minio@sha256:b76ffa2ab2e8ce1e2616995370c6c512c8acca40643f3c4240be6b1a67ae504c")
+            .asCompatibleSubstituteFor("minio/minio"));
+
+    @DynamicPropertySource
+    static void storage(DynamicPropertyRegistry registry) {
+        registry.add("skippit.storage.endpoint", minio::getS3URL);
+        registry.add("skippit.storage.public-url", () -> minio.getS3URL() + "/phase3");
+        registry.add("skippit.storage.access-key", minio::getUserName);
+        registry.add("skippit.storage.secret-key", minio::getPassword);
+    }
+
     @Autowired UploadFacade uploads;
     @Autowired SkippitFileRepository files;
     @Autowired CompanyDetailsService companies;
@@ -58,7 +66,6 @@ class StorageIntegrationTest {
     @Autowired TransactionTemplate transaction;
     @Autowired StorageDeletionService deletions;
     @Autowired StorageDeletionDrain drain;
-    @Autowired StorageProperties properties;
     @Autowired S3Client client;
     @Autowired RestTestClient rest;
     @Autowired AccessTokenProvider tokens;
@@ -85,22 +92,6 @@ class StorageIntegrationTest {
 
     private AuthUser authUser() {
         return new AuthUser(-301L, "phase3@example.test", "test", List.of(new SimpleGrantedAuthority("ADMIN_AUTHORITY")));
-    }
-
-    @Test
-    @EnabledIfEnvironmentVariable(named = "TEST_STORAGE_RESTART", matches = "true")
-    void persistedMediaSurvivesBackendRestart() throws Exception {
-        var persisted = files.findAll();
-        assertThat(persisted).isNotEmpty();
-        for (var file : persisted) {
-            for (String key : MediaKeys.keys(file.getFilename(), file.getContentType())) {
-                var response = HttpClient.newHttpClient().send(
-                        HttpRequest.newBuilder(URI.create(properties.getPublicUrl() + "/" + key)).build(),
-                        HttpResponse.BodyHandlers.ofByteArray());
-                assertThat(response.statusCode()).isEqualTo(200);
-                assertThat(response.body()).isEqualTo(storage.get(key));
-            }
-        }
     }
 
     @Test

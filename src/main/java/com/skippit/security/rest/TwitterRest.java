@@ -1,5 +1,6 @@
 package com.skippit.security.rest;
 
+import com.skippit.config.SkippitProperties;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import com.github.scribejava.core.model.*;
@@ -31,6 +32,7 @@ public class TwitterRest {
     private final OAuth10aService twitterLinkService;
     private final OAuth10aService twitterLoginService;
     private final JsonMapper jsonMapper;
+    private final String apiUrl;
 
     public TwitterRest(
             SocialAuthService socialAuthService,
@@ -38,12 +40,14 @@ public class TwitterRest {
             OAuth10aService twitterLinkService,
             @Qualifier(value = "TwitterLoginService")
             OAuth10aService twitterLoginService,
-            JsonMapper jsonMapper
+            JsonMapper jsonMapper,
+            SkippitProperties skippitProperties
     ) {
         this.socialAuthService = socialAuthService;
         this.twitterLinkService = twitterLinkService;
         this.twitterLoginService = twitterLoginService;
         this.jsonMapper = jsonMapper;
+        this.apiUrl = skippitProperties.getSecurity().getProvider().getTwitter().getApiUrl();
     }
 
     @PostMapping(value = "/url")
@@ -96,7 +100,7 @@ public class TwitterRest {
         OAuth1RequestToken requestToken = new OAuth1RequestToken(token, tokenSecret);
         OAuth1AccessToken accessToken = twitterService.getAccessToken(requestToken, oauthVerifier);
 
-        OAuthRequest request = new OAuthRequest(Verb.GET, "https://api.twitter.com/1.1/account/verify_credentials.json");
+        OAuthRequest request = new OAuthRequest(Verb.GET, apiUrl + "/1.1/account/verify_credentials.json");
         request.addParameter("include_email", "true");
         twitterService.signRequest(accessToken, request);
         Response response = twitterService.execute(request);

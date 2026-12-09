@@ -1,0 +1,60 @@
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlencode, urlsplit
+
+PROFILE = {
+    "id": "100000000000000000001",
+    "email": "google.user@example.test",
+    "verified_email": True,
+    "name": "Gina Google",
+    "given_name": "Gina",
+    "family_name": "Google",
+}
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def do_GET(self):
+        url = urlsplit(self.path)
+        if url.path == "/health":
+            return self.reply(200, {"status": "OK"})
+        if url.path == "/o/oauth2/v2/auth":
+            query = parse_qs(url.query)
+            redirect = query["redirect_uri"][0]
+            params = {"code": "stub-google-code", **({"state": query["state"][0]} if "state" in query else {})}
+            self.send_response(302)
+            self.send_header("Location", f"{redirect}?{urlencode(params)}")
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
+        if url.path == "/oauth2/v2/userinfo":
+            if not self.headers.get("Authorization", "").startswith("Bearer "):
+                return self.reply(401, {"error": {"code": 401, "message": "Missing access token"}})
+            return self.reply(200, PROFILE)
+        self.reply(404, {"error": "not_found"})
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        if urlsplit(self.path).path == "/token":
+            return self.reply(200, {
+                "access_token": "stub-google-access-token",
+                "token_type": "Bearer",
+                "expires_in": 3599,
+                "scope": "profile email",
+            })
+        self.reply(404, {"error": "not_found"})
+
+    def reply(self, status, body):
+        data = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128
+
+
+Server(("", 8080), Handler).serve_forever()

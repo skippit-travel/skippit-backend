@@ -1,0 +1,62 @@
+import re
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+TRANSACTION_ID = "stubtx01"
+SALE = re.compile(r"/merchants/[^/]+/transactions")
+SETTLE = re.compile(r"/merchants/[^/]+/transactions/([^/]+)/submit_for_settlement")
+CLIENT_TOKEN = re.compile(r"/merchants/[^/]+/client_token")
+
+
+def transaction(transaction_id, status):
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<transaction>
+  <id>{transaction_id}</id>
+  <status>{status}</status>
+  <type>sale</type>
+  <amount>10.00</amount>
+  <currency-iso-code>EUR</currency-iso-code>
+  <processor-response-code>1000</processor-response-code>
+  <processor-response-text>Approved</processor-response-text>
+  <created-at type="datetime">2027-01-01T12:00:00Z</created-at>
+  <updated-at type="datetime">2027-01-01T12:00:00Z</updated-at>
+</transaction>
+"""
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def do_GET(self):
+        if self.path == "/health":
+            return self.reply(200, "<ok/>")
+        self.reply(404, "<not-found/>")
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        if CLIENT_TOKEN.fullmatch(self.path):
+            return self.reply(201, '<?xml version="1.0" encoding="UTF-8"?>\n<client-token><value>stub-client-token</value></client-token>\n')
+        if SALE.fullmatch(self.path):
+            return self.reply(201, transaction(TRANSACTION_ID, "authorized"))
+        self.reply(404, "<not-found/>")
+
+    def do_PUT(self):
+        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        settle = SETTLE.fullmatch(self.path)
+        if settle:
+            return self.reply(200, transaction(settle.group(1), "submitted_for_settlement"))
+        self.reply(404, "<not-found/>")
+
+    def reply(self, status, body):
+        data = body.encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/xml")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128
+
+
+Server(("", 8080), Handler).serve_forever()

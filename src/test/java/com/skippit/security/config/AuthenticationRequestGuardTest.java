@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class AuthenticationRequestGuardTest {
-    private final AuthenticationRequestGuard guard = new AuthenticationRequestGuard(List.of("https://app.phase4.test", "http://localhost:3000"));
+    private final AuthenticationRequestGuard guard = new AuthenticationRequestGuard(List.of("https://app.phase4.test", "http://localhost:3000"), false);
 
     @ParameterizedTest(name = "{0} {1} marker={2} origin={3} -> {4}")
     @CsvSource(nullValues = "-", value = {

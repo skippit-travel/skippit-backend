@@ -36,6 +36,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final JwtAuthenticationConverter jwtAuthenticationConverter;
     private final MessagingService messagingService;
     private final String[] allowedOrigins;
+    private final String[] allowedOriginPatterns;
 
     public WebSocketConfig(JwtDecoder jwtDecoder, JwtAuthenticationConverter jwtAuthenticationConverter,
                            @Lazy MessagingService messagingService, SkippitProperties skippitProperties) {
@@ -43,6 +44,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         this.jwtAuthenticationConverter = jwtAuthenticationConverter;
         this.messagingService = messagingService;
         this.allowedOrigins = skippitProperties.getMessaging().getWebsocket().getAllowedOrigins();
+        this.allowedOriginPatterns = skippitProperties.getSecurity().getCors().isAllowAnyLocalhostPort()
+                ? new String[] {SkippitProperties.Security.Cors.ANY_LOCALHOST_PORT}
+                : new String[] {};
     }
 
     @Override
@@ -53,9 +57,10 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
-        registry.addEndpoint("/chat").setAllowedOrigins(allowedOrigins);
+        registry.addEndpoint("/chat").setAllowedOrigins(allowedOrigins).setAllowedOriginPatterns(allowedOriginPatterns);
         registry.addEndpoint("/chat")
                 .setAllowedOrigins(allowedOrigins)
+                .setAllowedOriginPatterns(allowedOriginPatterns)
                 .withSockJS();
     }
 

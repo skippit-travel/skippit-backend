@@ -1,0 +1,79 @@
+{
+  "app": "skippit",
+  "ports": {
+    "API_PORT": 8080,
+    "MANAGEMENT_PORT": 8081,
+    "DB_PORT": 5432,
+    "STORAGE_PORT": 9000,
+    "STORAGE_CONSOLE_PORT": 9001,
+    "MAIL_SMTP_PORT": 1025,
+    "MAIL_UI_PORT": 8025,
+    "NAUSYS_STUB_PORT": 18101,
+    "BRAINTREE_STUB_PORT": 18102,
+    "GOOGLE_STUB_PORT": 18103,
+    "FACEBOOK_STUB_PORT": 18104,
+    "X_STUB_PORT": 18105
+  },
+  "switches": {
+    "app": {"default": "host", "modes": {"host": {}, "container": {}}},
+    "nausys": {"default": "stub", "shared": true, "modes": {
+      "stub": {"vars": {
+        "NAUSYS_URL": "http://localhost:${NAUSYS_STUB_PORT}/CBMS-external/rest/catalogue/v6",
+        "NAUSYS_URL_FROM_CONTAINER": "http://nausys-stub:8080/CBMS-external/rest/catalogue/v6",
+        "NAUSYS_PASSWORD": "stub"}},
+      "real": {"vars": {
+        "NAUSYS_URL": "https://ws.nausys.com/CBMS-external/rest/catalogue/v6",
+        "NAUSYS_URL_FROM_CONTAINER": "https://ws.nausys.com/CBMS-external/rest/catalogue/v6",
+        "NAUSYS_PASSWORD": "${NAUSYS_PASSWORD}"}}}},
+    "braintree": {"default": "stub", "shared": true, "modes": {
+      "stub": {"vars": {
+        "BRAINTREE_URL": "http://localhost:${BRAINTREE_STUB_PORT}",
+        "BRAINTREE_URL_FROM_CONTAINER": "http://braintree-stub:8080",
+        "BRAINTREE_PRIVATEKEY": "stub"}},
+      "real": {"vars": {
+        "BRAINTREE_URL": "https://api.sandbox.braintreegateway.com:443",
+        "BRAINTREE_URL_FROM_CONTAINER": "https://api.sandbox.braintreegateway.com:443",
+        "BRAINTREE_PRIVATEKEY": "${BRAINTREE_PRIVATEKEY}"}}}},
+    "google": {"default": "stub", "shared": true, "modes": {
+      "stub": {"vars": {
+        "GOOGLE_AUTHORIZATION_URL": "http://localhost:${GOOGLE_STUB_PORT}/o/oauth2/v2/auth",
+        "GOOGLE_TOKEN_URL": "http://localhost:${GOOGLE_STUB_PORT}/token",
+        "GOOGLE_TOKEN_URL_FROM_CONTAINER": "http://google-stub:8080/token",
+        "GOOGLE_USERINFO_URL": "http://localhost:${GOOGLE_STUB_PORT}/oauth2/v2/userinfo?alt=json",
+        "GOOGLE_USERINFO_URL_FROM_CONTAINER": "http://google-stub:8080/oauth2/v2/userinfo?alt=json",
+        "SKIPPIT_SECURITY_PROVIDER_GOOGLE_CONSUMERSECRET": "stub"}},
+      "real": {"vars": {
+        "GOOGLE_AUTHORIZATION_URL": "https://accounts.google.com/o/oauth2/v2/auth",
+        "GOOGLE_TOKEN_URL": "https://oauth2.googleapis.com/token",
+        "GOOGLE_TOKEN_URL_FROM_CONTAINER": "https://oauth2.googleapis.com/token",
+        "GOOGLE_USERINFO_URL": "https://www.googleapis.com/oauth2/v2/userinfo?alt=json",
+        "GOOGLE_USERINFO_URL_FROM_CONTAINER": "https://www.googleapis.com/oauth2/v2/userinfo?alt=json",
+        "SKIPPIT_SECURITY_PROVIDER_GOOGLE_CONSUMERSECRET": "${SKIPPIT_SECURITY_PROVIDER_GOOGLE_CONSUMERSECRET}"}}}},
+    "facebook": {"default": "stub", "shared": true, "modes": {
+      "stub": {"vars": {
+        "FACEBOOK_GRAPH_URL": "http://localhost:${FACEBOOK_STUB_PORT}",
+        "FACEBOOK_GRAPH_URL_FROM_CONTAINER": "http://facebook-stub:8080",
+        "SKIPPIT_SECURITY_PROVIDER_FACEBOOK_APPSECRET": "stub"}},
+      "real": {"vars": {
+        "FACEBOOK_GRAPH_URL": "https://graph.facebook.com",
+        "FACEBOOK_GRAPH_URL_FROM_CONTAINER": "https://graph.facebook.com",
+        "SKIPPIT_SECURITY_PROVIDER_FACEBOOK_APPSECRET": "${SKIPPIT_SECURITY_PROVIDER_FACEBOOK_APPSECRET}"}}}},
+    "x": {"default": "stub", "shared": true, "modes": {
+      "stub": {"vars": {
+        "X_API_URL": "http://localhost:${X_STUB_PORT}",
+        "X_API_URL_FROM_CONTAINER": "http://x-stub:8080",
+        "X_AUTHORIZATION_URL": "http://localhost:${X_STUB_PORT}/oauth/authorize",
+        "SKIPPIT_SECURITY_PROVIDER_TWITTER_CONSUMERSECRET": "stub"}},
+      "real": {"vars": {
+        "X_API_URL": "https://api.twitter.com",
+        "X_API_URL_FROM_CONTAINER": "https://api.twitter.com",
+        "X_AUTHORIZATION_URL": "https://api.twitter.com/oauth/authorize",
+        "SKIPPIT_SECURITY_PROVIDER_TWITTER_CONSUMERSECRET": "${SKIPPIT_SECURITY_PROVIDER_TWITTER_CONSUMERSECRET}"}}}}
+  },
+  "vars": {
+    "SKIPPIT_API_URL": "http://localhost:${API_PORT}",
+    "SKIPPIT_MEDIA_URL": "http://localhost:${STORAGE_PORT}/skippit-media",
+    "SKIPPIT_MAIL_UI_URL": "http://localhost:${MAIL_UI_PORT}"
+  },
+  "provides": ["SKIPPIT_API_URL", "SKIPPIT_MEDIA_URL", "SKIPPIT_MAIL_UI_URL"]
+}

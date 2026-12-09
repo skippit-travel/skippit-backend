@@ -1,0 +1,164 @@
+x-stub: &stub
+  mem_limit: 256m
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: skippit
+      POSTGRES_USER: skippit
+      POSTGRES_PASSWORD: skippit
+    ports:
+      - "127.0.0.1:${DB_PORT}:5432"
+      - "${LOCAL_STACK_GATEWAY_IP}:${DB_PORT}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skippit -d skippit"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:b76ffa2ab2e8ce1e2616995370c6c512c8acca40643f3c4240be6b1a67ae504c
+    command: server /data --console-address ':9001'
+    environment:
+      MINIO_ROOT_USER: skippit-local
+      MINIO_ROOT_PASSWORD: skippit-local-secret
+      MC_HOST_local: http://skippit-local:skippit-local-secret@localhost:9000
+    ports:
+      - "127.0.0.1:${STORAGE_PORT}:9000"
+      - "${LOCAL_STACK_GATEWAY_IP}:${STORAGE_PORT}:9000"
+      - "127.0.0.1:${STORAGE_CONSOLE_PORT}:9001"
+      - "${LOCAL_STACK_GATEWAY_IP}:${STORAGE_CONSOLE_PORT}:9001"
+    volumes:
+      - minio-data:/data
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  minio-init:
+    image: cgr.dev/chainguard/minio@sha256:b76ffa2ab2e8ce1e2616995370c6c512c8acca40643f3c4240be6b1a67ae504c
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MC_HOST_local: http://skippit-local:skippit-local-secret@minio:9000
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mc mb --ignore-existing local/skippit-media
+        mc anonymous set download local/skippit-media
+
+  mailpit:
+    image: axllent/mailpit@sha256:ed9b00c609e77e99c79b93f1178255ebc271868920f2c69a8d166bd5634ed10d
+    ports:
+      - "127.0.0.1:${MAIL_SMTP_PORT}:1025"
+      - "${LOCAL_STACK_GATEWAY_IP}:${MAIL_SMTP_PORT}:1025"
+      - "127.0.0.1:${MAIL_UI_PORT}:8025"
+      - "${LOCAL_STACK_GATEWAY_IP}:${MAIL_UI_PORT}:8025"
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  nausys-stub:
+    <<: *stub
+    profiles: [nausys-stub]
+    build: stubs/nausys
+    ports:
+      - "127.0.0.1:${NAUSYS_STUB_PORT}:8080"
+      - "${LOCAL_STACK_GATEWAY_IP}:${NAUSYS_STUB_PORT}:8080"
+
+  braintree-stub:
+    <<: *stub
+    profiles: [braintree-stub]
+    build: stubs/braintree
+    ports:
+      - "127.0.0.1:${BRAINTREE_STUB_PORT}:8080"
+      - "${LOCAL_STACK_GATEWAY_IP}:${BRAINTREE_STUB_PORT}:8080"
+
+  google-stub:
+    <<: *stub
+    profiles: [google-stub]
+    build: stubs/google
+    ports:
+      - "127.0.0.1:${GOOGLE_STUB_PORT}:8080"
+      - "${LOCAL_STACK_GATEWAY_IP}:${GOOGLE_STUB_PORT}:8080"
+
+  facebook-stub:
+    <<: *stub
+    profiles: [facebook-stub]
+    build: stubs/facebook
+    ports:
+      - "127.0.0.1:${FACEBOOK_STUB_PORT}:8080"
+      - "${LOCAL_STACK_GATEWAY_IP}:${FACEBOOK_STUB_PORT}:8080"
+
+  x-stub:
+    <<: *stub
+    profiles: [x-stub]
+    build: stubs/x
+    ports:
+      - "127.0.0.1:${X_STUB_PORT}:8080"
+      - "${LOCAL_STACK_GATEWAY_IP}:${X_STUB_PORT}:8080"
+
+  app:
+    profiles: [app-container]
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50
+      SERVER_PORT: "8080"
+      MANAGEMENT_SERVER_PORT: "8081"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/skippit
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: "1025"
+      SKIPPIT_STORAGE_ENDPOINT: http://minio:9000
+      SKIPPIT_STORAGE_PUBLICURL: ${SKIPPIT_MEDIA_URL}
+      NAUSYS_URL: ${NAUSYS_URL_FROM_CONTAINER}
+      NAUSYS_PASSWORD: ${NAUSYS_PASSWORD}
+      BRAINTREE_URL: ${BRAINTREE_URL_FROM_CONTAINER}
+      BRAINTREE_PRIVATEKEY: ${BRAINTREE_PRIVATEKEY}
+      SKIPPIT_SECURITY_PROVIDER_GOOGLE_AUTHORIZATIONURL: ${GOOGLE_AUTHORIZATION_URL}
+      SKIPPIT_SECURITY_PROVIDER_GOOGLE_TOKENURL: ${GOOGLE_TOKEN_URL_FROM_CONTAINER}
+      SKIPPIT_SECURITY_PROVIDER_GOOGLE_USERINFOURL: ${GOOGLE_USERINFO_URL_FROM_CONTAINER}
+      SKIPPIT_SECURITY_PROVIDER_GOOGLE_CONSUMERSECRET: ${SKIPPIT_SECURITY_PROVIDER_GOOGLE_CONSUMERSECRET}
+      SKIPPIT_SECURITY_PROVIDER_FACEBOOK_GRAPHURL: ${FACEBOOK_GRAPH_URL_FROM_CONTAINER}
+      SKIPPIT_SECURITY_PROVIDER_FACEBOOK_APPSECRET: ${SKIPPIT_SECURITY_PROVIDER_FACEBOOK_APPSECRET}
+      SKIPPIT_SECURITY_PROVIDER_TWITTER_APIURL: ${X_API_URL_FROM_CONTAINER}
+      SKIPPIT_SECURITY_PROVIDER_TWITTER_AUTHORIZATIONURL: ${X_AUTHORIZATION_URL}
+      SKIPPIT_SECURITY_PROVIDER_TWITTER_CONSUMERSECRET: ${SKIPPIT_SECURITY_PROVIDER_TWITTER_CONSUMERSECRET}
+    ports:
+      - "127.0.0.1:${API_PORT}:8080"
+      - "${LOCAL_STACK_GATEWAY_IP}:${API_PORT}:8080"
+    mem_limit: 1792m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 3s
+      timeout: 5s
+      retries: 100
+      start_period: 30s
+
+volumes:
+  postgres-data:
+  minio-data:
