@@ -23,7 +23,9 @@ public class SkippitFileService extends AbstractService<SkippitFile, SkippitFile
     }
 
     public void deleteForOwner(Long id, User owner) {
-        repo.deleteByIdAndUserDetailsId(id, owner.getUserDetails().getId());
+        if (owner.getUserDetails() != null) {
+            repo.deleteByIdAndUserDetailsId(id, owner.getUserDetails().getId());
+        }
         repo.deleteByIdAndProductUserId(id, owner.getId());
     }
 }
