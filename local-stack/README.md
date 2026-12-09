@@ -80,3 +80,9 @@ No other repository. The frontend (`skippit-travel/skippit-web`) calls this back
 
 ## Decisions
 
+- 2026-12-09: Fakes for all five outside APIs (Nausys, Braintree, Google, Facebook, X); their addresses became settings that default to the real ones.
+- 2026-12-09: All five outside APIs are shared, so `--stubs` fakes them, and the fakes are also the default for `up`.
+- 2026-12-09: A real mode reads its secret from the shell environment and `up` stops when it is missing; real connections were not proved when the stack was built.
+- 2026-12-09: The `dev` profile accepts any `http://localhost:<port>` origin, so a future frontend stack on any port can call the backend.
+- 2026-12-09: Tests use Testcontainers; `StorageIntegrationTest` runs in every test run and its restart test was removed.
+- 2026-12-09: No other repository is started: the frontend calls the backend, never the other way round.
