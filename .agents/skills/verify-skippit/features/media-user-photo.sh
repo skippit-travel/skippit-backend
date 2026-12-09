@@ -63,9 +63,11 @@ ids+=("$(api --as verify-mup-$$-up POST /api/media -F uploadType=USER -F "file=@
 ids+=("$(api --as verify-mup-$$-victim POST /api/media -F uploadType=USER -F "file=@$tmp/a.png;type=image/png" | jq -er .id)")
 db "update skp_user set user_details_fk = case id when $upid then $vdet when $vid then $updet end where id in ($upid, $vid)" > /dev/null
 swapped=1
-victim_photo=$(api --as verify-mup-$$-victim GET /api/settings/image | jq -er .id)
+victim=$(api --as verify-mup-$$-victim GET /api/settings/image)
+victim_photo=$(jq -er .id <<< "$victim")
 ids+=("$(api --as verify-mup-$$-up POST /api/media -F uploadType=USER -F "file=@$tmp/b.jpg;type=image/jpeg" | jq -er .id)")
 db "select u.id as user_id, u.user_details_fk, f.id as file_id from skp_user u left join skp_file f on f.user_details_fk = u.user_details_fk where u.id in ($upid, $vid) order by u.id, f.id" > "$EVIDENCE/swapped-ids-photos.txt"
 test "$(api --as verify-mup-$$-victim GET /api/settings/image | jq -er .id)" = "$victim_photo"
+test "$(curl -s -o /dev/null -w '%{http_code}' "$(jq -er .original <<< "$victim")")" = 200
 test "$(api --as verify-mup-$$-up GET /api/settings/image | jq -er .id)" = "${ids[-1]}"
 test "$(db "select string_agg(id::text, ',') from skp_file where user_details_fk = $vdet")" = "${ids[-1]}"
