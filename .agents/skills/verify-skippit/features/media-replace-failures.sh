@@ -1,7 +1,10 @@
 # Uploading a replacement photo swaps the old one, and a failed upload leaves the previous photo and every object untouched.
 # touches: src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/SkippitFileService.java src/main/java/com/skippit/storage/UploadRest.java
+# touches: src/main/java/com/skippit/storage/SkippitFileRepository.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/user/UserRepository.java src/main/java/com/skippit/config/rest/RestControllerValidationHandler.java
 # covers: POST /api/media
 # expects: a new profile photo replaces the previous one: the old row and its objects are removed and the new one is the only row (UploadFacade.java: writeToDatabase) -> Replace photo
+# expects: parallel photo uploads by one user all succeed and leave exactly one photo, one of those uploads, with the objects of the replaced ones removed (UploadFacade.java: writeToDatabase; UserService.java: findLockedById; SkippitFileService.java: deleteByUserDetails) -> Parallel replace
+# expects: a row that another transaction deleted before this one wrote it answers 409, not 404 (RestControllerValidationHandler.java: processStaleRow) -> not driven: it takes a second request landing between two statements of the first, and the photo upload no longer lets one land there
 # expects: a replacement whose storage write fails rolls the row back and keeps the previous photo (src/test/java/com/skippit/storage/StorageIntegrationTest.java: failedReplacementRollsBackRowAndPreservesPreviousPhoto; UploadFacade.java: upload) -> not driven: nothing the run owns can make one object write fail in the shared bucket without failing the other features' uploads
 # expects: processing and storage writes hold no database transaction (src/test/java/com/skippit/storage/StorageIntegrationTest.java: processingAndStorageWritesDoNotHoldDatabaseTransactions; UploadFacade.java: upload) -> No open transaction
 # expects: a database failure while saving the replacement keeps the previous photo and removes the objects just written (src/test/java/com/skippit/storage/StorageIntegrationTest.java: databaseFailurePreservesPreviousPhotoAndRemovesNewObjects; UploadFacade.java: upload) -> Database failure
@@ -68,6 +71,21 @@ test "$(code "$(jq -er .large <<< "$second")")" = 200
 after=$(wide_keys)
 echo "wide objects left: [$after]" > "$EVIDENCE/wide-objects.txt"
 test -z "$after"
+
+step "Parallel replace" "The user sends 20 photo uploads at once; every one answers 201 and the user is left with exactly one photo, one of those uploads."
+details_id=$(db "select user_details_fk from skp_user where id = $user_id")
+for i in $(seq 20); do
+  { if upload verify-media-replace-failures-user USER "$work/first.jpg" image/jpeg "parallel-$i.jpg" > "$work/parallel-$i.json" 2> "$work/parallel-$i.err"; then echo "HTTP 201"; else grep -o 'HTTP [0-9]*' "$work/parallel-$i.err" || echo failed; fi; } > "$work/parallel-$i.status" &
+done
+wait
+cat "$work"/parallel-*.status | sort | uniq -c > "$EVIDENCE/parallel-statuses.txt"
+left=$(db "select string_agg(id::text, ',') from skp_file where upload_type = 'USER' and user_details_fk = $details_id")
+echo "photos left: $left" >> "$EVIDENCE/parallel-statuses.txt"
+test "$(head -1 "$EVIDENCE/parallel-statuses.txt" | tr -s ' ')" = " 20 HTTP 201"
+cat "$work"/parallel-*.json | jq -r .id | grep -qx "$left"
+mapfile -t replaced_urls < <(cat "$work"/parallel-*.json | jq -r --argjson left "$left" 'select(.id != $left) | .original, .large')
+wait_for 20 all_gone "${replaced_urls[@]}"
+test "$(code "$(cat "$work"/parallel-*.json | jq -r --argjson left "$left" 'select(.id == $left) | .original')")" = 200
 
 step "Unknown owner" "An admin uploads a user photo for an owner id that does not exist; the answer is 404, no row is saved and the objects just written are removed."
 api --as verify-media-replace-failures-admin --expect 404 POST /api/media -F uploadType=USER -F owner=999999999 -F "file=@$work/wide.jpg;type=image/jpeg;filename=verify-media-replace-failures-ghost.jpg" > "$EVIDENCE/unknown-owner-response.json"

@@ -19,6 +19,10 @@ public class UserService extends AbstractService<User, UserRepository> {
         this.mediaUrls = mediaUrls;
     }
 
+    public Optional<User> findLockedById(Long id) {
+        return repo.findLockedById(id);
+    }
+
     @Transactional(readOnly = true)
     public List<UserResponse> findAllResponses() {
         return repo.findAll()

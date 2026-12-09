@@ -62,9 +62,9 @@ public class UploadFacade {
     private SkippitFile writeToDatabase(Long owner, UploadType uploadType, SkippitFile file) {
         switch (uploadType) {
             case USER -> {
-                skippitFileService.deleteByUser(owner);
-                var user = userService.findById(owner)
+                var user = userService.findLockedById(owner)
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                skippitFileService.deleteByUserDetails(user.getUserDetails().getId());
                 file.setUserDetails(user.getUserDetails());
             }
             case CV, QUALIFICATION, GALLERY -> file.setProduct(skipperService.findById(owner).orElse(null));

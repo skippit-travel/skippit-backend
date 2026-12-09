@@ -1,7 +1,9 @@
 package com.skippit.user;
 
 import com.skippit.common.AbstractRepository;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -16,6 +18,9 @@ public interface UserRepository extends AbstractRepository<User> {
     User findByConfirmationToken(String confirmationToken);
     @EntityGraph(attributePaths = "userDetails")
     Optional<User> findByForgotPasswordToken(String forgotPasswordToken);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<User> findLockedById(Long id);
 
     Optional<User> findByCredentialsGoogleId(String googleId);
     Optional<User> findByCredentialsFacebookId(String facebookId);
