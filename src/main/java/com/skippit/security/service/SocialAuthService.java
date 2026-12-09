@@ -72,6 +72,10 @@ public class SocialAuthService {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
-        userService.updateUserSocialDetails(authUser.getUsername(), profile.email(), profile.socialId(), provider);
+        try {
+            userService.updateUserSocialDetails(authUser.getUsername(), profile.email(), profile.socialId(), provider);
+        } catch (DataIntegrityViolationException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
     }
 }
