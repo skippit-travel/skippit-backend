@@ -22,6 +22,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.MinIOContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.LinkedMultiValueMap;
@@ -46,8 +47,9 @@ import static org.mockito.Mockito.*;
 @AutoConfigureRestTestClient
 class StorageIntegrationTest {
     @Container
-    static final MinIOContainer minio = new MinIOContainer(
-            "minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e");
+    static final MinIOContainer minio = new MinIOContainer(DockerImageName
+            .parse("cgr.dev/chainguard/minio@sha256:b76ffa2ab2e8ce1e2616995370c6c512c8acca40643f3c4240be6b1a67ae504c")
+            .asCompatibleSubstituteFor("minio/minio"));
 
     @DynamicPropertySource
     static void storage(DynamicPropertyRegistry registry) {

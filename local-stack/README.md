@@ -86,3 +86,4 @@ No other repository. The frontend (`skippit-travel/skippit-web`) calls this back
 - 2026-12-09: The `dev` profile accepts any `http://localhost:<port>` origin, so a future frontend stack on any port can call the backend.
 - 2026-12-09: Tests use Testcontainers; `StorageIntegrationTest` runs in every test run and its restart test was removed.
 - 2026-12-09: No other repository is started: the frontend calls the backend, never the other way round.
+- 2026-12-09: MinIO comes from `cgr.dev/chainguard/minio`, pinned by digest, in the stack, `dev_setup/` and the tests, because Docker Hub removed `minio/minio` and `minio/mc`.
