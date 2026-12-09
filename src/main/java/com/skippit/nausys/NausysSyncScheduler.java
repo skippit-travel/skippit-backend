@@ -6,8 +6,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.util.concurrent.TimeUnit;
-
 @Component
 @ConditionalOnProperty(name = "skippit.nausys.scheduler.enabled", havingValue = "true")
 public class NausysSyncScheduler {
@@ -18,7 +16,7 @@ public class NausysSyncScheduler {
         this.nausysFacade = nausysFacade;
     }
 
-    @Scheduled(fixedRate = 10, timeUnit = TimeUnit.MINUTES)
+    @Scheduled(fixedRateString = "${skippit.nausys.scheduler.interval}")
     public void sync() {
         logger.info("Nausys sync starting");
         nausysFacade.syncCommons();

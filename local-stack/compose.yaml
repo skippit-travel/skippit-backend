@@ -1,5 +1,5 @@
 x-stub: &stub
-  mem_limit: 256m
+  mem_limit: 64m
   healthcheck:
     test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
     interval: 2s
@@ -66,7 +66,7 @@ services:
       - "${LOCAL_STACK_GATEWAY_IP}:${MAIL_SMTP_PORT}:1025"
       - "127.0.0.1:${MAIL_UI_PORT}:8025"
       - "${LOCAL_STACK_GATEWAY_IP}:${MAIL_UI_PORT}:8025"
-    mem_limit: 256m
+    mem_limit: 64m
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
       interval: 2s
@@ -127,7 +127,11 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: dev
-      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50 -XX:TieredStopAtLevel=1 -XX:+UseSerialGC
+      SKIPPIT_NAUSYS_SCHEDULER_ENABLED:
+      SKIPPIT_NAUSYS_SCHEDULER_INTERVAL:
+      SKIPPIT_STORAGE_DELETIONDRAIN_INITIALDELAY:
+      SKIPPIT_STORAGE_DELETIONDRAIN_DELAY:
       SERVER_PORT: "8080"
       MANAGEMENT_SERVER_PORT: "8081"
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/skippit
@@ -152,7 +156,7 @@ services:
     ports:
       - "127.0.0.1:${API_PORT}:8080"
       - "${LOCAL_STACK_GATEWAY_IP}:${API_PORT}:8080"
-    mem_limit: 1792m
+    mem_limit: 1g
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
       interval: 3s

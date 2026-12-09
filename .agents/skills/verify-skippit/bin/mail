@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# mail <to address> [subject words]: wait up to 20 s for the newest email Mailpit caught for that address (and subject),
+# and print it as JSON with Subject, To, Text and HTML. Fails, naming what it waited for, when none arrives.
+set -euo pipefail
+: "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
+source "$VERIFY_SKILL/bin/env.sh"
+to=${1:?mail <to address> [subject words]}
+subject=${2:-}
+query="to:\"$to\""
+[[ -n "$subject" ]] && query+=" subject:\"$subject\""
+until=$((SECONDS + 20))
+while true; do
+  found=$(curl -sS --max-time 10 -G "$SKIPPIT_MAIL_UI_URL/api/v1/search" --data-urlencode "query=$query" --data-urlencode limit=1)
+  id=$(jq -r '.messages[0].ID // empty' <<< "$found")
+  [[ -n "$id" ]] && break
+  ((SECONDS < until)) || { echo "mail: no email for $query within 20s" >&2; exit 1; }
+  sleep 0.5
+done
+curl -sS --max-time 10 "$SKIPPIT_MAIL_UI_URL/api/v1/message/$id" | jq '{Subject, To: [.To[].Address], Text, HTML}'

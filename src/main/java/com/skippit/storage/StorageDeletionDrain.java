@@ -6,8 +6,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.util.concurrent.TimeUnit;
-
 @Component
 public class StorageDeletionDrain {
     private static final Logger log = LoggerFactory.getLogger(StorageDeletionDrain.class);
@@ -19,7 +17,7 @@ public class StorageDeletionDrain {
         this.deletions = deletions;
     }
 
-    @Scheduled(initialDelay = 1, fixedDelay = 10, timeUnit = TimeUnit.MINUTES)
+    @Scheduled(initialDelayString = "${skippit.storage.deletion-drain.initial-delay}", fixedDelayString = "${skippit.storage.deletion-drain.delay}")
     public void drain() {
         var filenames = jdbc.queryForList("select filename from skp_storage_deletion order by filename", String.class);
         int failures = 0;

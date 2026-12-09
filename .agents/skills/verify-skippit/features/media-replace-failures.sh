@@ -1,0 +1,103 @@
+# Uploading a replacement photo swaps the old one, and a failed upload leaves the previous photo and every object untouched.
+# touches: src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/SkippitFileService.java src/main/java/com/skippit/storage/UploadRest.java
+# covers: POST /api/media
+# expects: a new profile photo replaces the previous one: the old row and its objects are removed and the new one is the only row (UploadFacade.java: writeToDatabase) -> Replace photo
+# expects: a replacement whose storage write fails rolls the row back and keeps the previous photo (src/test/java/com/skippit/storage/StorageIntegrationTest.java: failedReplacementRollsBackRowAndPreservesPreviousPhoto; UploadFacade.java: upload) -> not driven: nothing the run owns can make one object write fail in the shared bucket without failing the other features' uploads
+# expects: processing and storage writes hold no database transaction (src/test/java/com/skippit/storage/StorageIntegrationTest.java: processingAndStorageWritesDoNotHoldDatabaseTransactions; UploadFacade.java: upload) -> No open transaction
+# expects: a database failure while saving the replacement keeps the previous photo and removes the objects just written (src/test/java/com/skippit/storage/StorageIntegrationTest.java: databaseFailurePreservesPreviousPhotoAndRemovesNewObjects; UploadFacade.java: upload) -> Database failure
+# expects: an upload for an owner that does not exist answers 404 and removes the objects it wrote (UploadFacade.java: writeToDatabase, upload) -> Unknown owner
+# expects: a CV, qualification or gallery upload is stored as an active file of the owner's skipper (UploadFacade.java: writeToDatabase) -> Upload types
+# expects: an identity card is stored hidden (UploadFacade.java: writeToDatabase) -> Upload types
+# expects: a company logo is stored without a user or skipper (UploadFacade.java: writeToDatabase) -> Upload types
+
+work=""
+cleanup() {
+  db "delete from skp_file where original_filename like 'verify-media-replace-failures-%'" > /dev/null || true
+  [[ -z "$work" ]] || rm -rf "$work"
+}
+cleanup
+work=$(mktemp -d)
+
+code() { curl -s -o /dev/null -w '%{http_code}' "$1"; }
+keys() { curl -sf -G "$SKIPPIT_MEDIA_URL/" --data-urlencode list-type=2 --data-urlencode "prefix=$1" | grep -o '<Key>[^<]*' | sed 's/<Key>//' | sort; }
+wide_keys() {
+  local key
+  for key in $(keys images/); do
+    curl -sf -o "$work/k.jpg" "$SKIPPIT_MEDIA_URL/$key" || continue
+    identify -format "$key %w %h\n" "$work/k.jpg" 2> /dev/null || true
+  done | awk '$3 > 0 && $2 / $3 > 9 && $2 / $3 < 11 {print $1}' | sort
+}
+upload() {
+  local who=$1 type=$2 file=$3 mime=$4 name=$5
+  shift 5
+  api --as "$who" POST /api/media -F "uploadType=$type" -F "file=@$file;type=$mime;filename=verify-media-replace-failures-$name" "$@"
+}
+
+account verify-media-replace-failures-user user > /dev/null
+account verify-media-replace-failures-admin admin > /dev/null
+user_id=$(account verify-media-replace-failures-user)
+convert -size 120x80 xc:red "$work/first.jpg"
+convert -size 120x80 xc:blue "$work/second.jpg"
+convert -size 400x40 xc:green "$work/wide.jpg"
+convert -size 5000x3500 gradient:red-blue "$work/huge.jpg"
+
+step "Replace photo" "A user uploads a photo and then another; the first row and all its objects are gone and the second is the user's only photo."
+first=$(upload verify-media-replace-failures-user USER "$work/first.jpg" image/jpeg first.jpg)
+echo "$first" > "$EVIDENCE/first.json"
+mapfile -t first_urls < <(jq -r '.original, .thumbnail, .small, .medium, .large' <<< "$first")
+for url in "${first_urls[@]}"; do test "$(code "$url")" = 200; done
+first_id=$(jq -er .id <<< "$first")
+second=$(upload verify-media-replace-failures-user USER "$work/second.jpg" image/jpeg second.jpg)
+echo "$second" > "$EVIDENCE/second.json"
+second_id=$(jq -er .id <<< "$second")
+test "$first_id" != "$second_id"
+test "$(db "select count(*) from skp_file where id = $first_id")" = 0
+test "$(db "select string_agg(id::text, ',') from skp_file where upload_type = 'USER' and user_details_fk = $user_id")" = "$second_id"
+all_gone() { local url; for url in "$@"; do test "$(code "$url")" = 404 || return 1; done; }
+wait_for 10 all_gone "${first_urls[@]}"
+test "$(code "$(jq -er .original <<< "$second")")" = 200
+
+step "Database failure" "An upload whose file name is 300 characters long fails when its row is saved; the answer is an error, the previous photo and its objects stay, and the objects just written are removed."
+before=$(wide_keys)
+test -z "$before"
+long=$(printf 'x%.0s' $(seq 300))
+api --as verify-media-replace-failures-user --expect '5..' POST /api/media -F uploadType=USER -F "file=@$work/wide.jpg;type=image/jpeg;filename=$long.jpg" > "$EVIDENCE/database-failure-response.json"
+test "$(db "select string_agg(id::text, ',') from skp_file where upload_type = 'USER' and user_details_fk = $user_id")" = "$second_id"
+test "$(code "$(jq -er .original <<< "$second")")" = 200
+test "$(code "$(jq -er .large <<< "$second")")" = 200
+after=$(wide_keys)
+echo "wide objects left: [$after]" > "$EVIDENCE/wide-objects.txt"
+test -z "$after"
+
+step "Unknown owner" "An admin uploads a user photo for an owner id that does not exist; the answer is 404, no row is saved and the objects just written are removed."
+api --as verify-media-replace-failures-admin --expect 404 POST /api/media -F uploadType=USER -F owner=999999999 -F "file=@$work/wide.jpg;type=image/jpeg;filename=verify-media-replace-failures-ghost.jpg" > "$EVIDENCE/unknown-owner-response.json"
+test "$(db "select count(*) from skp_file where original_filename = 'verify-media-replace-failures-ghost.jpg'")" = 0
+after=$(wide_keys)
+echo "wide objects left: [$after]" > "$EVIDENCE/wide-objects-ghost.txt"
+test -z "$after"
+
+step "Upload types" "An admin uploads a CV, a qualification, a gallery image, an identity card and a company logo for an owner without a skipper; each row is stored with its type, the identity card hidden and the others active, none tied to a user."
+for type in CV QUALIFICATION GALLERY IDENTITY_CARD; do
+  upload verify-media-replace-failures-admin "$type" "$work/first.jpg" image/jpeg "$type.jpg" -F owner=999999999 > "$EVIDENCE/type-$type.json"
+done
+upload verify-media-replace-failures-admin COMPANY_LOGO "$work/first.jpg" image/jpeg COMPANY_LOGO.jpg -F owner=999999999 > "$EVIDENCE/type-COMPANY_LOGO.json"
+rows=$(db "select upload_type || '=' || status || ':' || coalesce(product_fk::text, '-') || ':' || coalesce(user_details_fk::text, '-') from skp_file where original_filename like 'verify-media-replace-failures-%.jpg' and upload_type <> 'USER' order by upload_type")
+echo "$rows" > "$EVIDENCE/type-rows.txt"
+test "$rows" = "$(printf '%s\n' 'COMPANY_LOGO=ACTIVE:-:-' 'CV=ACTIVE:-:-' 'GALLERY=ACTIVE:-:-' 'IDENTITY_CARD=HIDDEN:-:-' 'QUALIFICATION=ACTIVE:-:-')"
+
+step "No open transaction" "While a large image is being processed and its five objects are written, no database session of the app sits idle inside a transaction."
+token=$(signin verify-media-replace-failures-user)
+sampler_hits=0 samples=0
+curl -s -o "$EVIDENCE/huge-response.json" -w '%{http_code}' -X POST -H "Origin: $VERIFY_ORIGIN" -H 'X-Skippit-Request: 1' -H "Authorization: Bearer $token" \
+  -F uploadType=COMPANY_LOGO -F "file=@$work/huge.jpg;type=image/jpeg;filename=verify-media-replace-failures-huge.jpg" "$SKIPPIT_API_URL/api/media" > "$work/huge-status" &
+upload_pid=$!
+while kill -0 "$upload_pid" 2> /dev/null; do
+  samples=$((samples + 1))
+  hits=$(db "select count(*) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid() and state = 'idle in transaction' and now() - state_change > interval '400 milliseconds'")
+  sampler_hits=$((sampler_hits + hits))
+done
+wait "$upload_pid"
+echo "samples=$samples idle-in-transaction hits=$sampler_hits status=$(cat "$work/huge-status")" > "$EVIDENCE/transaction-samples.txt"
+test "$(cat "$work/huge-status")" = 201
+test "$samples" -ge 3
+test "$sampler_hits" = 0

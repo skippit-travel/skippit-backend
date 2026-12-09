@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+// stomp-raw [--as <account>] <frame>...   frame = "COMMAND|header:value|header:value" ("@token" in a value is replaced by the --as account's bearer token)
+// Opens the run's chat WebSocket, sends each frame in order and waits for one server frame after each (CONNECTED, RECEIPT or ERROR),
+// printing it as {"command","headers"}. Stops after an ERROR frame. Exits 1 after 20 s, naming what it waited for.
+const { execFileSync } = require("node:child_process");
+const path = require("node:path");
+const skill = process.env.VERIFY_SKILL || path.resolve(__dirname, "..");
+const args = process.argv.slice(2);
+let account = "";
+if (args[0] === "--as") { args.shift(); account = args.shift(); }
+const run = (helper, ...rest) => execFileSync(path.join(skill, "bin", helper), rest, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
+const apiUrl = run("env-value", "SKIPPIT_API_URL");
+const token = account ? run("signin", account) : "";
+const frames = args.map((spec) => { const [command, ...headers] = spec.replaceAll("@token", token).split("|"); return { command, headers }; });
+let index = 0;
+const fail = (message) => { console.error(`stomp-raw: ${message}`); process.exit(1); };
+setTimeout(() => fail(`timed out after 20s waiting for the answer to frame ${index + 1} (${frames[index]?.command})`), 20000);
+const socket = new WebSocket(apiUrl.replace(/^http/, "ws") + "/chat");
+const sendNext = () => {
+  if (index >= frames.length) { socket.close(); process.exit(0); }
+  const { command, headers } = frames[index];
+  socket.send(`${command}\n${headers.join("\n")}\n\n\0`);
+};
+let buffer = "";
+socket.addEventListener("open", sendNext);
+socket.addEventListener("message", (event) => {
+  buffer += event.data;
+  let end;
+  while ((end = buffer.indexOf("\0")) >= 0) {
+    const raw = buffer.slice(0, end).replace(/^\n+/, "");
+    buffer = buffer.slice(end + 1);
+    if (!raw) continue;
+    const [head] = raw.split("\n\n");
+    const lines = head.split("\n").filter(Boolean);
+    const command = lines.shift();
+    const headers = Object.fromEntries(lines.map((line) => [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 1)]));
+    console.log(JSON.stringify({ command, headers }));
+    if (command === "ERROR") process.exit(0);
+    index++;
+    sendNext();
+  }
+});
+socket.addEventListener("error", (event) => fail(`WebSocket error: ${event.message || event.error || "connection failed"}`));
+socket.addEventListener("close", (event) => fail(`closed (code ${event.code}) while waiting for the answer to frame ${index + 1}`));

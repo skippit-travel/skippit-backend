@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# search-product skipper <account> [--types A,B] [--licence A,B] [--lang code,code] [--region code] [--location code]
+#                [--status S] [--days YYYY-MM-DD..YYYY-MM-DD:amount] [--min n] [--max n]   -> prints the product id
+# search-product yacht <name> [--status S] [--days from..to:amount]                         -> prints the product id
+# search-product booking <product id> <account> <from> <to> <book status> [status] [payment status] -> prints the booking id
+# search-product --delete <product id>...      removes the products with their availability, bookings and links
+# search-product --delete-geo <code prefix>    removes the regions and locations whose code starts with the prefix
+# Rows go straight into the database, with ids from the entity sequences (one id per sequence block, so the app never collides).
+set -euo pipefail
+: "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
+source "$VERIFY_SKILL/bin/env.sh"
+db() { "$VERIFY_SKILL/bin/db" "$1"; }
+q() { printf "'%s'" "${1//\'/\'\'}"; }
+case ${1:?search-product skipper|yacht|booking|--delete|--delete-geo} in
+  --delete)
+    shift
+    for id in "$@"; do
+      db "delete from skp_booking where product_fk = $id; delete from skp_availability_date where availability_fk in (select id from skp_availability where product_fk = $id); delete from skp_availability where product_fk = $id; delete from skp_crew_type_assoc where crew_fk = $id; delete from skp_crew_licence_type_assoc where crew_fk = $id; delete from skp_crew_language_assoc where crew_fk = $id; delete from skp_crew_region_assoc where crew_fk = $id; delete from skp_crew where id = $id; delete from skp_yacht where id = $id; delete from skp_product where id = $id" > /dev/null
+    done
+    exit 0 ;;
+  --delete-geo)
+    p=${2:?prefix}
+    db "delete from skp_crew_region_assoc where region_fk in (select id from skp_region where code like '$p%'); delete from skp_location where code like '$p%'; delete from skp_region where code like '$p%'" > /dev/null
+    exit 0 ;;
+  booking)
+    product=${2:?product id} account=${3:?account} from=${4:?from} to=${5:?to} book=${6:?book status} status=${7:-ACTIVE} payment=${8:-PAYMENT_CONFIRMED}
+    user=$("$VERIFY_SKILL/bin/account" "$account")
+    kind=$(db "select discriminator from skp_product where id = $product")
+    db "insert into skp_booking (id, inserted_at, updated_at, product_fk, user_fk, product, status, book_status, payment_status, date_from, date_to, guests, amount, commission, vat, total, is_high_season, require_approval) values (nextval('skp_booking_seq'), now(), now(), $product, $user, '$kind', '$status', '$book', '$payment', '$from', '$to', 1, 100, 10, 24, 134, false, false) returning id" | head -1
+    exit 0 ;;
+  skipper | yacht) kind=$1; shift ;;
+  *) echo "search-product: unknown command $1" >&2; exit 2 ;;
+esac
+name=${1:?name}; shift
+types="" licence="" lang="" region="" location="" status=ACTIVE days="" min="" max=""
+while (($#)); do
+  case $1 in
+    --types) types=$2 ;; --licence) licence=$2 ;; --lang) lang=$2 ;; --region) region=$2 ;; --location) location=$2 ;;
+    --status) status=$2 ;; --days) days=$2 ;; --min) min=$2 ;; --max) max=$2 ;;
+    *) echo "search-product: unknown flag $1" >&2; exit 2 ;;
+  esac
+  shift 2
+done
+user=NULL
+[[ $kind == skipper ]] && user=$("$VERIFY_SKILL/bin/account" "$name")
+disc=$(tr '[:lower:]' '[:upper:]' <<< "$kind")
+id=$(db "insert into skp_product (id, inserted_at, updated_at, discriminator, status, user_fk) values (nextval('skp_product_seq'), now(), now(), '$disc', '$status', $user) returning id" | head -1)
+if [[ $kind == skipper ]]; then
+  db "insert into skp_crew (id, step) values ($id, 'STEP_4')" > /dev/null
+  IFS=, read -ra t <<< "$types"; for x in "${t[@]}"; do [[ -n $x ]] && db "insert into skp_crew_type_assoc values ($id, '$x')" > /dev/null; done
+  IFS=, read -ra l <<< "$licence"; for x in "${l[@]}"; do [[ -n $x ]] && db "insert into skp_crew_licence_type_assoc values ($id, '$x')" > /dev/null; done
+  IFS=, read -ra g <<< "$lang"; for x in "${g[@]}"; do [[ -n $x ]] && db "insert into skp_crew_language_assoc select $id, id from skp_language where code = $(q "$x")" > /dev/null; done
+  if [[ -n $region ]]; then
+    rid=$(db "select id from skp_region where code = $(q "$region") order by id limit 1")
+    if [[ -z $rid ]]; then
+      rid=$(db "insert into skp_region (id, inserted_at, updated_at, code, status, name) values (nextval('skp_region_seq'), now(), now(), $(q "$region"), 'ACTIVE', '{\"textEN\":\"verify\"}') returning id" | head -1)
+    fi
+    if [[ -n $location && -z $(db "select id from skp_location where code = $(q "$location")") ]]; then
+      db "insert into skp_location (id, inserted_at, updated_at, code, status, region_fk, name) values (nextval('skp_location_seq'), now(), now(), $(q "$location"), 'ACTIVE', $rid, '{\"textEN\":\"verify\"}')" > /dev/null
+    fi
+    db "insert into skp_crew_region_assoc values ($id, $rid)" > /dev/null
+  fi
+else
+  db "insert into skp_yacht (id, name) values ($id, $(q "$name"))" > /dev/null
+fi
+if [[ -n $days ]]; then
+  range=${days%%:*} amount=${days##*:}
+  aid=$(db "insert into skp_availability (id, inserted_at, updated_at, product_fk, status, min_days, max_days, require_approval) values (nextval('skp_availability_seq'), now(), now(), $id, 'ACTIVE', ${min:-NULL}, ${max:-NULL}, false) returning id" | head -1)
+  db "insert into skp_availability_date (id, availability_fk, date, amount, discount) select nextval('skp_availability_date_seq'), $aid, d, $amount, 0 from generate_series('${range%%..*}'::date, '${range##*..}'::date, '1 day') d" > /dev/null
+fi
+echo "$id"

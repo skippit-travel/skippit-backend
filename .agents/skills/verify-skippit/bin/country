@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# country <name>: create a country through POST /api/admin/countries as the run's verify-fixtures admin, once per run per
+# name, and print its id. The run starts with no countries, and companies, regions and listings need one.
+# Name it verify-<feature>-<what>; its ISO code is the first two letters of the name's last word, upper-cased.
+set -euo pipefail
+: "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
+source "$VERIFY_SKILL/bin/env.sh"
+name=${1:?country <name>}
+cache=$VERIFY_RUN_DIR/fixtures/country-$name.id
+[[ -s "$cache" ]] && { cat "$cache"; exit 0; }
+mkdir -p "$VERIFY_RUN_DIR/fixtures"
+"$VERIFY_SKILL/bin/account" verify-fixtures admin > /dev/null
+iso=$(tr '[:lower:]' '[:upper:]' <<< "${name##*-}")
+iso=${iso:0:2}
+body=$(jq -nc --arg name "$name" --arg iso "${iso:-VF}" '{iso: $iso, nameTranslations: {textEN: $name, textEL: $name}}')
+id=$("$VERIFY_SKILL/bin/api" --as verify-fixtures --json "$body" POST /api/admin/countries | jq -er .id)
+tmp=$(mktemp "$VERIFY_RUN_DIR/fixtures/.country.XXXXXX")
+echo "$id" > "$tmp"
+mv "$tmp" "$cache"
+echo "$id"

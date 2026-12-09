@@ -33,36 +33,37 @@ every pull request.
 
 `local-stack/stack` runs this repo's isolated local stack. [`local-stack/README.md`](local-stack/README.md) lists its commands, services and switches.
 
-- To check your work against the running app, start your own stack: `local-stack/stack up --app --stubs --name <name>`, with a name no one else uses, such as your task id. `--app` runs the app in a container, and `--stubs` replaces every shared service with a stub; never call a shared service without the user's permission for that run.
+- To check your work against the running app, use the verify skill (see Verification below): it runs its own stack. If you start one by hand, use `local-stack/stack up --app --stubs --name <name>`, with a name no one else uses, such as your task id. `--app` runs the app in a container, and `--stubs` replaces every shared service with a stub; never call a shared service without the user's permission for that run.
 - Read ports and addresses from `local-stack/stack env --name <name>`. Never assume a port.
 - When you are done, run `local-stack/stack destroy --name <name>`, also after a failure.
 - Never run `up`, `down` or `destroy` without `--name`: the default name is the developer's own stack.
 - Tests need no stack: they start throwaway copies of the services they use and never read a stack's settings.
 
-## Verifying a change
+## Verification
 
-Tests cover only part of the code, so exercise the change on a running backend:
+Before calling work on skippit complete, verify it with
+[verify-skippit](.agents/skills/verify-skippit/SKILL.md). Run
+`.agents/skills/verify-skippit/bin/verify up`. For a bug, drive the feature that shows it
+before the fix, and see it fail. Update the recipes for behavior the change adds, alters
+or removes. Drive only that feature until it passes. Then run `verify affected` once,
+drive by name the features it lists that your change alters, fix failures, and run
+`verify down` at the end. `verify affected` drives the recipes the change edited and the
+features that check the code it edited. Run `verify all` only when asked. A refactor is
+verified too, even though it is meant to change no behavior.
 
-1. Start your own stack with the app in a container: `local-stack/stack up --app --stubs --name <name>`.
-   Flyway builds the schema and reference data on first start. Below, `$API`, `$MAIL` and `$MEDIA`
-   stand for `SKIPPIT_API_URL`, `SKIPPIT_MAIL_UI_URL` and `SKIPPIT_MEDIA_URL` from
-   `local-stack/stack env --name <name>`.
-2. Create a user through the frontend signup at `http://localhost:3000`, or with
-   `POST /authentication/register` (see `RegisterDto`), with the headers shown in step 3.
-3. Log in. Every non-GET `/authentication/**` request needs an allowed `Origin` and
-   `X-Skippit-Request: 1`:
+Never attach to or change services and data the verification did not create. Report each
+driven feature as pass, fail or blocked, include proof for the feature of the change
+(embedded `.png` screenshot for a UI, or a short verbatim response, output, or log excerpt
+otherwise, with absolute paths checked after `verify down`), and report cleanup failures
+separately.
 
-   ```bash
-   curl -s -X POST "$API/authentication/token" \
-     -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -H 'X-Skippit-Request: 1' \
-     -d '{"grant_type":"password","scope":"token","username":"user@example.test","password":"..."}'
-   ```
+Run the focused checks relevant to the change as well:
 
-4. Call `/api/**` with `Authorization: Bearer <access_token>`.
-5. Read sent emails in Mailpit at `$MAIL`, or through its API: `GET $MAIL/api/v1/messages`.
-6. Uploaded media lands in the `skippit-media` bucket under `$MEDIA/`.
-7. Payments, the Nausys sync and Google, Facebook and X logins answer from the stack's fakes; see
-   the switches in `local-stack/README.md`.
+- Tests: `./mvnw test` (needs Docker, no stack)
+- Lint and type checks: `./mvnw -q -DskipTests compile` (no linter is configured)
+
+`/verify-skippit full` drives every feature, repairs the failing ones and records what no recipe
+covers. `/maintain-project-verification-skill` brings this skill up to date with its generator.
 
 ## Code layout
 

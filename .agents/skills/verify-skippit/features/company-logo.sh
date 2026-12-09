@@ -1,0 +1,110 @@
+# A business user uploads, replaces and removes a company logo, with or without attaching the new company to their skipper listing.
+# touches: src/main/java/com/skippit/company/CompanyDetailsFacade.java src/main/java/com/skippit/company/CompanyDetailsRest.java src/main/java/com/skippit/listing/SkippersListingFacade.java src/main/java/com/skippit/storage/MediaUrls.java
+# covers: POST /api/companies/logo, POST /api/companies/{id}/logo, DELETE /api/companies/{id}/logo
+# expects: a logo uploaded without a skipper creates a DRAFT company owned by the caller, with the logo stored and its public image URLs returned (CompanyDetailsRest.java: uploadLogo; CompanyDetailsFacade.java: createCompanyAndUploadLogo; MediaUrls.java: url) -> Upload logo
+# expects: a logo uploaded with the caller's own crewId attaches the new company to that skipper and moves the listing to STEP_4 (CompanyDetailsRest.java: uploadLogo; SkippersListingFacade.java: isOwner, addCompany) -> Attach to skipper
+# expects: a crewId the caller does not own, or that does not exist, is refused with 404 and no company is created (CompanyDetailsRest.java: uploadLogo; SkippersListingFacade.java: isOwner) -> Refuse foreign skipper
+# expects: a logo uploaded to an own company replaces its logo and returns the new image (CompanyDetailsRest.java: uploadLogo; CompanyDetailsFacade.java: uploadLogo) -> Replace logo
+# expects: the replaced logo's old file is removed from the database and from storage (CompanyDetailsFacade.java: uploadLogo) -> Replace logo
+# expects: uploading a logo to another user's or a missing company is refused with 404 and leaves its logo alone (CompanyDetailsRest.java: uploadLogo; CompanyDetailsFacade.java: uploadLogo) -> Refuse foreign company
+# expects: a logo upload without meta is refused with a client error, not a server error (CompanyDetailsFacade.java: createCompanyAndUploadLogo, CompanyDetailsFacade.java: uploadLogo) -> Refuse missing meta
+# expects: a logo upload whose file is not an image is refused with a client error, not a server error (CompanyDetailsFacade.java: createCompanyAndUploadLogo) -> Refuse non-image
+# expects: deleting a logo clears the company's reference and deletes the file row and its stored objects (src/test/java/com/skippit/storage/StorageIntegrationTest.java: logoDeleteEndpointClearsReferenceAndDeletesObjects; CompanyDetailsRest.java: deleteLogo; CompanyDetailsFacade.java: deleteLogo) -> Delete logo
+# expects: deleting the logo of a company that has none still answers OK (CompanyDetailsFacade.java: deleteLogo) -> Delete logo again
+# expects: deleting the logo of another user's or a missing company is refused with 404 and leaves the logo (CompanyDetailsRest.java: deleteLogo; CompanyDetailsFacade.java: deleteLogo) -> Refuse foreign delete
+# expects: the owner reads the name of their skipper listing, and another user is refused with 403 (SkippersListingFacade.java: getName) -> Read skipper name
+# expects: the public image base URL must be an absolute HTTP(S) URL without query, fragment or credentials, or the app refuses to start (MediaUrls.java: MediaUrls) -> not driven: the app starts only with a valid base URL and the run has no way to restart the shared app with a broken one
+# known failure: Refuse missing meta
+# known failure: Refuse non-image
+
+owner=verify-company-logo-owner-$$
+other=verify-company-logo-other-$$
+cleanup() {
+  db "update skp_crew set company_fk = null where company_fk in (select id from skp_company_details where user_fk in (select id from skp_user where email like 'verify-company-logo-%'))" || true
+  db "delete from skp_company_details where user_fk in (select id from skp_user where email like 'verify-company-logo-%')" || true
+}
+logo=$EVIDENCE/verify-company-logo.jpg
+convert -size 200x120 gradient:red-blue "$logo"
+meta='{"orientation":1}'
+gone() { [[ $(curl -s -o /dev/null -w '%{http_code}' "$1") == 404 ]]; }
+
+account $owner business > /dev/null
+account $other business > /dev/null
+owner_id=$(account $owner)
+skipper=$(api --as $owner POST /api/business/listings/skippers | jq -er .id)
+
+step "Upload logo" "The owner uploads a logo without a skipper; a DRAFT company with that logo is created and its image URLs answer."
+resp=$(api --as $owner POST /api/companies/logo -F "file=@$logo" -F "meta=$meta")
+echo "$resp" > "$EVIDENCE/upload.json"
+company=$(jq -er .id <<< "$resp")
+logo_id=$(jq -er .logo.id <<< "$resp")
+jq -e --arg base "$SKIPPIT_MEDIA_URL/images/" '.status == "DRAFT" and .logo.uploadType == "COMPANY_LOGO"
+  and (.logo.original | startswith($base)) and (.logo.thumbnail | startswith($base)) and (.logo.large | startswith($base))' <<< "$resp" > /dev/null
+test "$(curl -s -o /dev/null -w '%{http_code}' "$(jq -r .logo.original <<< "$resp")")" = 200
+test "$(db "select status, user_fk, logo_fk from skp_company_details where id = $company")" = "DRAFT|$owner_id|$logo_id"
+test "$(db "select upload_type from skp_file where id = $logo_id")" = "COMPANY_LOGO"
+api --as $owner GET /api/companies/$company | jq -e --argjson logo "$logo_id" '.logo.id == $logo' > /dev/null
+
+step "Attach to skipper" "The owner uploads a logo with their own crewId; the new company is linked to the skipper and the listing moves to STEP_4."
+resp=$(api --as $owner POST /api/companies/logo -F "file=@$logo" -F "meta=$meta" -F "crewId=$skipper")
+echo "$resp" > "$EVIDENCE/upload-crew.json"
+crew_company=$(jq -er .id <<< "$resp")
+test "$crew_company" != "$company"
+test "$(db "select company_fk from skp_crew where id = $skipper")" = "$crew_company"
+test "$(db "select step from skp_crew where id = $skipper")" = "STEP_4"
+api --as $owner GET /api/business/listings/skippers/$skipper | jq -e --argjson c "$crew_company" '.values.step == "STEP_4" and .values.company.id == $c' > /dev/null
+
+step "Refuse foreign skipper" "Another user's crewId and a missing crewId both get 404 and create no company."
+before=$(db "select count(*) from skp_company_details where user_fk = (select id from skp_user where email = '$other@example.test')")
+api --as $other --expect 404 POST /api/companies/logo -F "file=@$logo" -F "meta=$meta" -F "crewId=$skipper" > /dev/null
+api --as $other --expect 404 POST /api/companies/logo -F "file=@$logo" -F "meta=$meta" -F "crewId=999999999" > /dev/null
+test "$(db "select count(*) from skp_company_details where user_fk = (select id from skp_user where email = '$other@example.test')")" = "$before"
+test "$(db "select company_fk from skp_crew where id = $skipper")" = "$crew_company"
+
+step "Read skipper name" "The owner reads the listing's name; another user gets 403."
+test -n "$(api --as $owner GET /api/business/listings/skippers/$skipper/name)"
+api --as $other --expect 403 GET /api/business/listings/skippers/$skipper/name > /dev/null
+
+step "Replace logo" "The owner uploads a new logo to the company; the company shows the new image and the old file is removed from the database and storage."
+old_url=$(api --as $owner GET /api/companies/$company | jq -er .logo.original)
+resp=$(api --as $owner POST /api/companies/$company/logo -F "file=@$logo" -F "meta=$meta")
+echo "$resp" > "$EVIDENCE/replace.json"
+new_id=$(jq -er .id <<< "$resp")
+test "$new_id" != "$logo_id"
+jq -e --arg base "$SKIPPIT_MEDIA_URL/images/" '.uploadType == "COMPANY_LOGO" and (.original | startswith($base))' <<< "$resp" > /dev/null
+test "$(db "select logo_fk from skp_company_details where id = $company")" = "$new_id"
+api --as $owner GET /api/companies/$company | jq -e --argjson id "$new_id" '.logo.id == $id' > /dev/null
+wait_for 20 test "$(db "select count(*) from skp_file where id = $logo_id")" = 0
+wait_for 20 gone "$old_url"
+
+step "Refuse foreign company" "Another user, and a missing company id, get 404 for a logo upload and the logo stays."
+api --as $other --expect 404 POST /api/companies/$company/logo -F "file=@$logo" -F "meta=$meta" > /dev/null
+api --as $owner --expect 404 POST /api/companies/999999999/logo -F "file=@$logo" -F "meta=$meta" > /dev/null
+test "$(db "select logo_fk from skp_company_details where id = $company")" = "$new_id"
+
+step "Refuse foreign delete" "Another user, and a missing company id, get 404 when deleting a logo; the logo stays."
+api --as $other --expect 404 DELETE /api/companies/$company/logo > /dev/null
+api --as $owner --expect 404 DELETE /api/companies/999999999/logo > /dev/null
+test "$(db "select logo_fk from skp_company_details where id = $company")" = "$new_id"
+
+step "Delete logo" "The owner deletes the logo; the company has no logo, the file row is gone and the stored objects answer 404."
+url=$(api --as $owner GET /api/companies/$company | jq -er .logo.original)
+test "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = 200
+api --as $owner DELETE /api/companies/$company/logo > /dev/null
+api --as $owner GET /api/companies/$company | jq -e '.logo == null and .id != null' > /dev/null
+test "$(db "select coalesce(logo_fk::text, 'none') from skp_company_details where id = $company")" = none
+test "$(db "select count(*) from skp_file where id = $new_id")" = 0
+wait_for 20 gone "$url"
+wait_for 20 gone "${url%.jpg}--160.jpg"
+api --as $owner GET /api/companies/$crew_company | jq -e '.logo.id != null' > /dev/null
+
+step "Delete logo again" "The owner deletes the logo of the company that has none; the call still succeeds."
+api --as $owner --expect 200 DELETE /api/companies/$company/logo > /dev/null
+
+step "Refuse missing meta" "A logo upload without meta gets a client error."
+api --as $owner --expect '4..' POST /api/companies/logo -F "file=@$logo" > /dev/null
+api --as $owner --expect '4..' POST /api/companies/$company/logo -F "file=@$logo" > /dev/null
+
+step "Refuse non-image" "A text file uploaded as the logo gets a client error."
+echo not an image > "$EVIDENCE/not-an-image.txt"
+api --as $owner --expect '4..' POST /api/companies/logo -F "file=@$EVIDENCE/not-an-image.txt;type=image/jpeg" -F "meta=$meta" > /dev/null

@@ -1,0 +1,182 @@
+# skippit-back: project facts for verify-skippit
+
+The backend of Skippit: a REST API under `/api/**` and `/authentication/**`, chat over STOMP on a WebSocket at `/chat`,
+media in S3-compatible storage, emails, and two scheduled jobs. There is no UI in this repository: the frontend
+(`skippit-travel/skippit-web`) is another repo and the run never starts it.
+
+## Drivers
+
+- **curl**, through `bin/api`, for every REST route. The backend has no screens of its own.
+- **Node 24's built-in WebSocket**, through `bin/stomp`, for chat (STOMP `CONNECT`, `SUBSCRIBE`, `SEND`). The user chose
+  this helper over leaving chat undriven. It needs no npm package.
+- `bin/db` (psql) and `bin/mail` (Mailpit's API) read side effects: rows and sent emails.
+
+## Isolation
+
+Isolation level: full. `local-stack/stack` builds an isolated, disposable stack per name, with its own free ports.
+
+- The run owns the stack named after `$VERIFY_RUN_ID` (`verify-<6 hex>`, lanes `verify-<6 hex>-l<n>`): the Compose project
+  `skippit-<run id>` with its containers, volumes and network, labeled with that project and with
+  `com.docker.compose.project.working_dir` = this checkout's `local-stack/`. Its record files are
+  `local-stack/.stack-<run id>.{json,lock,env}`.
+- With `VERIFY_APP=dev` the run also owns one host process group: `./mvnw spring-boot:run`, started through `bin/detach setsid`,
+  whose leader's pid is in `.cache/runs/<run id>/app.pid` and whose environment holds `VERIFY_RUN_ID=<run id>`.
+- `--stubs` replaces every shared outside API with the stack's fake: Nausys, Braintree, Google, Facebook and X. No run
+  ever calls a real one.
+- Out of reach: a real Braintree charge, decline or webhook; real social-provider consent screens, bad codes or token
+  checks; real Nausys data volume and errors. The stubs below always succeed.
+
+## Environment
+
+- `bin/launch.sh` runs `local-stack/stack up --stubs --name <run id>` (plus `--app` with `VERIFY_APP=build`), copies the
+  stack file to `.cache/runs/<run id>/stack.env`, starts the dev app when `VERIFY_APP=dev`, and waits up to 300 s until
+  the account `verify-ready` signs in and reads `GET /api/settings/personal`.
+- It exports the timer overrides below into the stack's environment; `local-stack/compose.yaml` passes them to the app
+  container.
+- `bin/cleanup.sh` stops the dev app's process group (only when its environment names the run), runs
+  `local-stack/stack destroy --name <run id>`, and checks that no container, volume, network, record file or process of
+  the run remains.
+- `bin/doctor.sh` checks that postgres, minio, mailpit (and app, for `build`) of `skippit-<run id>` run from this checkout,
+  that the dev app's process group holds the API port, and that `verify-ready` signs in. Each probe retries for 30 s.
+- First `bin/verify up` with `VERIFY_APP=build`: 29 s when Docker's build cache already holds the Maven layers; a cold
+  image build adds the Maven download and compile (a few minutes). A second `up` with nothing changed: 2 s.
+- A second `up` rebuilds the app image when `src/`, `pom.xml` or `Dockerfile` changed and recreates the app container
+  (about 25 s); a stub is rebuilt when its `local-stack/stubs/<name>/` changed. With `VERIFY_APP=dev` it always restarts
+  the dev app. The database keeps its rows: change, rename or renumber an applied migration only after `verify down`.
+- One copy uses about 600 MB: app 350–400 MiB (limit 1 GiB, heap 50%), PostgreSQL 60–75 MiB, MinIO 72 MiB, Mailpit and
+  each stub about 12 MiB (limits 64 MiB). Lanes are separate stacks with their own ports, so they never clash.
+
+## Sign-in and data
+
+- `account <name> [user|business|admin]...` signs up `<name>@example.test` with password `Verify-pass-1` through
+  `POST /authentication/register`, confirms it through `PUT /authentication/confirm`, and prints the user id. Only the
+  admin role is inserted directly (`skp_user_role_assoc`, role 1), because nobody can give it to themselves. Without a
+  role the account gets `role.user`.
+- `verify-ready` (role user) exists in every run; `verify-fixtures` (admin) once `bin/country` ran. Check:
+  `db "select email, status from skp_user where email like 'verify-%'"`.
+- Reference data from Flyway `V2__reference_data.sql`: roles 1 admin, 2 business, 3 user; 9 languages, 22
+  qualifications, 4 tags, 9 area groups, 104 areas, 10 email templates. Check: `db "select count(*) from skp_area"` → 104.
+- **No countries, regions or locations are seeded.** `GET /api/commons/countries` is `[]`. Create a country with
+  `bin/country` before anything that references one (a company, a region, a listing).
+- `bin/launch.sh` saves one baseline `skp_settings` row when the table is empty: VAT 24, commission 10 PERCENTAGE, high
+  season 2027-07-01 to 2027-08-31, refund days 60/30/90/60. Without high-season dates `GET /api/bookings/overview` and
+  `POST /api/bookings` answer 500 (`BookingService.isHighSeason`). Bookings in June 2027 are low season. Only recipes
+  marked `# alone` change the row, through `PUT /api/admin/settings` (the app does not see a `bin/db` change), and
+  restore it in their cleanup.
+- The Nausys scheduler fills one company, one yacht (`Stub Breeze`, id 4001 at Nausys) and one location `Stub Marina`
+  within 15 s of the app's start. Check: `db "select count(*) from skp_yacht"` → 1.
+
+## Timers
+
+| Timer | Production | In the run | How |
+| --- | --- | --- | --- |
+| `StorageDeletionDrain.drain` (retries S3 deletions that failed after commit) | first after 1 min, then every 10 min | 5 s, then every 5 s | `SKIPPIT_STORAGE_DELETIONDRAIN_{INITIALDELAY,DELAY}` (settings added for this skill, user's choice) |
+| `NausysSyncScheduler.sync` | off (`skippit.nausys.scheduler.enabled=false`), every 10 min when on | on, every 15 s | `SKIPPIT_NAUSYS_SCHEDULER_{ENABLED,INTERVAL}` |
+| Access token lifetime | 600 s | 600 s | never waited out: `signin` signs in again after 480 s; an expired token is a JWT the recipe signs itself with the dev profile's `base64-secret` |
+| Refresh token lifetime | 604800 s | same | set `skp_refresh_token.expiration` in the past with `bin/db` |
+| Password-reset token lifetime (`ForgotPasswordRest.RESET_TOKEN_LIFETIME`, 1 h) | 1 h | same | set `skp_user.forgot_password_token_expires_at` in the past with `bin/db` |
+
+All four overrides come from `bin/launch.sh`. Recipes about Nausys data or deletion retries rely on them.
+
+## Stubs
+
+Each answers on `localhost:<NAME>_STUB_PORT` (env.sh exports it) and `GET /health`. None stores anything. Braintree,
+Google, Facebook and X can fail on demand. A stub change takes effect after the next `bin/verify up`, which rebuilds it.
+
+- **nausys**: the ten catalogue calls with one company `Stub Charter`, one location, one model, one yacht priced 5–25 June
+  2027. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`.
+- **braintree**: client token, sale and submit for settlement succeed; the nonce `stub-declined-nonce` makes the sale
+  fail (`Result.isSuccess` false), and the transaction id `stubfail` makes submit for settlement fail. No webhooks.
+- **google**: the authorize page redirects back with a code; every code is the verified user `google.user@example.test`
+  (id `100000000000000000001`).
+- **facebook**: every token is `facebook.user@example.test` (id `200000000000001`); no token validation.
+- **x**: request token, authorize, access token and profile always succeed for `x.user@example.test` (`xavier_ex`).
+- Failure modes, chosen by the value the recipe sends: Google `authenticationCode` `stub-google-refused` makes userinfo
+  answer 401 (`social.google.user.not.found`); Facebook `fbAccessToken` `stub-facebook-no-profile` gives a profile with
+  no id, `stub-facebook-no-email` one with no email; X `oauthVerifier` `stub-x-no-profile` and `stub-x-no-email` do the
+  same for X. A no-email login creates a user with a null email: delete it with `bin/db` in cleanup.
+
+Every social login of a stub therefore lands on the same user: a recipe that signs in with one provider shares that
+user with every other recipe of that provider. Mark such recipes `# shares: <provider>-user: the one stub user`.
+
+## Helpers
+
+All are on `PATH` in a recipe and work by hand from the repository root (`.agents/skills/verify-skippit/bin/<name>`).
+
+- `api --as verify-x-owner --expect 201 --json '{"name":"verify-x-1"}' POST /api/companies` prints the body; fails with
+  status and body on stderr unless the status matches `--expect` (a regex, default `2..`). Sends `Origin` and
+  `X-Skippit-Request: 1` always; `--token <jwt>` instead of `--as`. Extra curl args (`-F`, `-H`, `--data-raw`, `-D`,
+  `-b`) go **after** `METHOD path`; before it only `--as`, `--token`, `--expect`, `--json` and `--max-time`. It prints
+  the body, so never add `-o` or `-w`. 30 s limit.
+- `account verify-x-owner business` → user id (cached per run). `account --password` prints the password.
+  `account --delete verify-x-owner` calls `DELETE /api/users`, which answers 500 for every user (a product defect), so
+  never rely on it in cleanup: delete your rows with `bin/db`, and leave accounts to `bin/verify down`.
+- `signin verify-x-owner` → bearer token, cached for 480 s.
+- `db "select status from skp_user where email = 'verify-x-owner@example.test'"` → rows as `a|b`, no header. 10 s connect limit.
+- `mail verify-x-owner@example.test 'Verify email'` → newest matching email as JSON `{Subject, To, Text, HTML}`; waits 20 s.
+- `stomp --as verify-x-owner --subscribe /topic/conversations/7/messages --send /app/chat/7 '{"content":"hi","uuid":"u1"}' --receive 1`
+  prints each MESSAGE as `{"destination","body"}`. The app sends no receipts, so it waits 500 ms after each SUBSCRIBE and
+  1.5 s after a SEND with `--receive 0`; 20 s limit (`--timeout`). `--expect-error 'not allowed'` passes when the
+  server's ERROR frame says so.
+- `stomp-raw --as verify-x-a "STOMP|accept-version:1.2|host:localhost|Authorization:Bearer @token"` sends raw frames
+  (`COMMAND|header:value|...`, `@token` is the account's token) and prints the frame answering each as
+  `{"command","headers"}`.
+- `conversation verify-x-a verify-x-b` → id of a new `msg_conversation` row between the two accounts;
+  `conversation --delete <id>` removes it with its messages.
+- `skipper verify-x-own` → id of a skipper listing filled through every listing step (photos, company, one
+  qualification, its own country `verify-x-own-greece` and region `verify-x-own-region`), submitted with ID photos and
+  approved ACTIVE by `verify-fixtures`; `--status PENDING` stops after the submit. Cached per owner per run; about 3 s.
+- `search-product skipper verify-x-s --types COOK --licence SAILBOAT --lang lang.greek --region verify-x-r --location verify-x-l --days 2028-05-01..2028-05-05:100 --min 2 --max 6`
+  → id of an ACTIVE skipper inserted straight into the database with availability days; `search-product yacht <name>
+  --days ...`; `search-product booking <product id> <account> <from> <to> APPROVED` → booking id; `--delete <ids>` and
+  `--delete-geo <prefix>` clean up. Create the owner account with its role first, or it is made a plain user.
+- `country verify-x-greece` → id of a country created through the admin API (ISO = first two letters of the last word).
+- `env-value SKIPPIT_API_URL` prints one run value (also `SKIPPIT_MAIL_UI_URL`, `SKIPPIT_MEDIA_URL`, `DB_PORT`, `*_STUB_PORT`).
+
+## Focused checks
+
+- Tests: `./mvnw test` (needs Docker; Testcontainers starts its own services). One class: `./mvnw -q -Dtest=<Class> test`.
+- Lint and type checks: `./mvnw -q -DskipTests compile` (no linter is configured).
+
+## Gotchas
+
+- An anonymous call to a protected route gets **403**, not 401: `SecurityConfig` uses `Http403ForbiddenEntryPoint`.
+- Every non-GET `/authentication/**` call needs an allowed `Origin` and `X-Skippit-Request: 1`; `bin/api` sends both.
+  To check the guard, call `curl` yourself without them.
+- Ids come from global sequences and nothing is unique by name: posting the same company or country twice creates two
+  rows. Find your rows by your `verify-<feature>-` prefix or by the ids you saved, never by "the only one".
+- A record of another user answers 404 (`GET /api/companies/<other's id>`), and that user's list is empty.
+- An id that does not exist in a foreign key (a country id, for example) gives **500** with a `DataIntegrityViolationException`
+  in `server-errors.txt`, not 400. That is a product defect to report, not a recipe error.
+- Enums stored with `@Enumerated` default are ordinals in the database: `skp_settings.commission_type` 0 = FIXED,
+  1 = PERCENTAGE.
+- Admin country bodies take `nameTranslations: {textEN, textEL, ...}`; `name` alone is refused with
+  `country.nameTranslations.textEN.null`.
+- `docker logs` of the app container (`server-errors.sh`) is the only app log in `build` mode; the management port
+  (actuator) is not published. Save `server-errors.sh` output to a file before reading it: piping it into `head` under
+  `pipefail` exits 141.
+- The sign-in username `<name>@example.test` may be at most 50 characters (`POST /authentication/token` answers 400
+  "size must be between 1 and 50"), so account names stay at 37 characters or fewer: `verify-skl-qual-$$-own`, not the
+  full feature name.
+- Accounts survive between drives of a run and cannot be deleted (`DELETE /api/users` answers 500). A recipe that
+  changes an account (password, email, registration) or creates a skipper uses a per-drive suffix (`$$` or `$RANDOM`),
+  or resets its rows with `bin/db` first.
+- A user owns one skipper listing: a second `POST /api/business/listings/skippers` answers 400. Deleting a listing
+  answers 500 (`DELETE /api/business/listings/skippers/{id}`, invalid bulk-update SQL), so mark it deleted with
+  `db "update skp_product set status='DELETED' where id=<id>"` or the admin `PUT /api/admin/listings/skippers/<id>/status?status=DELETED`.
+- A skipper stores one crew type: two types give 500 (`skp_crew_type_assoc` has `crew_fk` alone as primary key). A
+  listing `PUT` without `qualifications` drops them all, so resend them on every save.
+- Uploads declare `meta` (`/api/media`, `/qualifications`, logos) and `frontMeta`/`backMeta` (listing submit) optional,
+  but a missing one gives 500: always send `meta={"orientation":1}`. A USER upload to `/api/media` takes no `owner`.
+- Admin `POST` of countries, regions, locations, areas and tags needs `"status":"ACTIVE"`, or the status is null and no
+  public list shows the row. The status enum has no `INACTIVE`: use `HIDDEN` or `DISABLED`. Admin `PUT` replaces every
+  field, `status` included: send full bodies, and never change a seeded row.
+- Admin deletes of tags, languages, qualifications, areas and area groups are soft (status `DELETED`), and
+  `skp_tag.title` stays unique: give tag titles a per-drive suffix. A delete of a missing country, region or location
+  answers 2xx.
+- Every one of the 10 email events has a seeded active template; a recipe that creates one soft-deletes the seeded one
+  and restores it, marked `# shares:`. Mailpit keeps mail across drives: count mail only to a fresh recipient per drive.
+- Passwords are stored as `{bcrypt}...`. In dev the guard allows any `http://localhost:<port>` origin; use
+  `http://127.0.0.1:<port>` as a refused one. The guard's 403 has an empty body, CORS answers "Invalid CORS request".
+- Login's `id_token` is an object `{id, name, accountComplete}`. Register also issues a refresh token.
+- A user created by a social login has no `skp_user.email` and gets 403 on every `/api/**` route (a product defect).

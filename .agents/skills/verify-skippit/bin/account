@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# account <name> [user|business|admin]...   create a confirmed native account once per run and print its user id
+# account --delete <name>                   delete the account through DELETE /api/users and forget its cached state
+# The email is <name>@example.test and the password is the one `account --password` prints. Name accounts
+# verify-<feature>-<role>. Signing up goes through POST /authentication/register and PUT /authentication/confirm;
+# only the admin role, which no one can give themselves, is inserted into skp_user_role_assoc.
+set -euo pipefail
+: "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
+source "$VERIFY_SKILL/bin/env.sh"
+password=Verify-pass-1
+accounts=$VERIFY_RUN_DIR/accounts
+mkdir -p "$accounts"
+
+if [[ "${1:-}" == --password ]]; then echo "$password"; exit 0; fi
+if [[ "${1:-}" == --delete ]]; then
+  name=${2:?account --delete <name>}
+  [[ -f "$accounts/$name.id" ]] || { echo "account: $name was not created in this run" >&2; exit 1; }
+  "$VERIFY_SKILL/bin/api" --as "$name" DELETE /api/users > /dev/null
+  rm -f "$accounts/$name".*
+  exit 0
+fi
+
+name=${1:?account <name> [user|business|admin]...}
+shift
+[[ -f "$accounts/$name.id" ]] && { cat "$accounts/$name.id"; exit 0; }
+email="$name@example.test"
+roles=() admin=""
+for role in "$@"; do
+  case $role in
+    user) roles+=('"role.user"') ;;
+    business) roles+=('"role.business"') ;;
+    admin) admin=1 ;;
+    *) echo "account: unknown role $role (user, business, admin)" >&2; exit 2 ;;
+  esac
+done
+((${#roles[@]})) || roles=('"role.user"')
+role_list=$(IFS=,; echo "${roles[*]}")
+
+"$VERIFY_SKILL/bin/api" --expect '201|409' --json "{\"email\":\"$email\",\"firstName\":\"Verify\",\"lastName\":\"${name//\"/}\",\"password\":\"$password\",\"passwordRepeat\":\"$password\",\"acceptTerms\":true,\"roles\":[$role_list]}" \
+  POST /authentication/register > /dev/null
+id=$("$VERIFY_SKILL/bin/db" "select u.id from skp_user u where u.email = '$email'")
+[[ -n "$id" ]] || { echo "account: no skp_user row for $email after register" >&2; exit 1; }
+confirmation=$("$VERIFY_SKILL/bin/db" "select coalesce(confirmation_token, '') from skp_user where id = $id")
+if [[ -n "$confirmation" ]]; then
+  "$VERIFY_SKILL/bin/api" PUT "/authentication/confirm?token=$confirmation" > /dev/null
+fi
+if [[ -n "$admin" ]]; then
+  "$VERIFY_SKILL/bin/db" "insert into skp_user_role_assoc (user_fk, role_fk) values ($id, 1) on conflict do nothing" > /dev/null
+fi
+rm -f "$accounts/$name.token"
+tmp=$(mktemp "$accounts/.$name.XXXXXX")
+echo "$id" > "$tmp"
+mv "$tmp" "$accounts/$name.id"
+echo "$id"

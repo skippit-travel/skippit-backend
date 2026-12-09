@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# api [--as <account>] [--token <jwt>] [--expect <status>] [--json <body>] <METHOD> <path> [curl args...]
+# Calls the run's backend and prints the response body. Fails, printing status and body on stderr, unless the status
+# matches --expect (default: any 2xx). Saves the last response to $VERIFY_DIR/last-response for observe.sh.
+# Every call carries the Origin and X-Skippit-Request headers that non-GET /authentication/** requests need.
+set -euo pipefail
+: "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
+source "$VERIFY_SKILL/bin/env.sh"
+: "${VERIFY_DIR:=$VERIFY_RUN_DIR/manual}"
+mkdir -p "$VERIFY_DIR"
+
+account="" token="" expect="2.." body=() max_time=30
+while (($#)); do
+  case $1 in
+    --as) account=$2; shift 2 ;;
+    --token) token=$2; shift 2 ;;
+    --expect) expect=$2; shift 2 ;;
+    --json) body=(-H 'Content-Type: application/json' --data-binary "$2"); shift 2 ;;
+    --max-time) max_time=$2; shift 2 ;;
+    *) break ;;
+  esac
+done
+(($# >= 2)) || { echo "api: usage: api [--as <account>] [--expect <status>] [--json <body>] <METHOD> <path> [curl args...]" >&2; exit 2; }
+method=$1 path=$2
+shift 2
+[[ -n "$account" ]] && token=$("$VERIFY_SKILL/bin/signin" "$account")
+auth=()
+[[ -n "$token" ]] && auth=(-H "Authorization: Bearer $token")
+
+out=$(mktemp "$VERIFY_DIR/api.XXXXXX")
+status=$(curl -sS --max-time "$max_time" -o "$out" -w '%{http_code}' -X "$method" \
+  -H "Origin: $VERIFY_ORIGIN" -H 'X-Skippit-Request: 1' "${auth[@]}" "${body[@]}" "$@" "$SKIPPIT_API_URL$path") || {
+  echo "api: $method $path: curl failed (is the app up at $SKIPPIT_API_URL?)" >&2
+  rm -f "$out"
+  exit 1
+}
+{ echo "$method $path -> $status"; cat "$out"; echo; } > "$VERIFY_DIR/last-response.tmp.$$"
+mv "$VERIFY_DIR/last-response.tmp.$$" "$VERIFY_DIR/last-response"
+if [[ ! "$status" =~ ^($expect)$ ]]; then
+  echo "api: $method $path${account:+ as $account} -> HTTP $status, expected $expect: $(head -c 400 "$out")" >&2
+  rm -f "$out"
+  exit 1
+fi
+cat "$out"
+rm -f "$out"
