@@ -41,10 +41,6 @@ public class UserService extends AbstractService<User, UserRepository> {
                 .orElseGet(ImageResponse::empty));
     }
 
-    public User saveAndFlush(User user) {
-        return repo.saveAndFlush(user);
-    }
-
     public Optional<User> findByEmail(String email) {
         return repo.findByCredentialsEmailIgnoreCase(email);
     }

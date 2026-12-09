@@ -4,9 +4,9 @@
 # expects: the Google consent URL carries the browser state, for the login and the link context (src/test/java/com/skippit/security/rest/SocialCallbackTest.java: googleUrlCarriesTheBrowserState; GoogleRest.java: url) -> Consent URL
 # expects: a state that is missing or not 43 URL-safe characters, a missing or unknown context are refused with 400 (GoogleRest.java: url) -> Refuse bad url requests
 # expects: the first Google login registers an active user from the Google profile, keeps only self-assignable roles, and returns a token whose subject is the profile email (GoogleRest.java: google, callGoogle; SocialAuthService.java: Profile, login; AuthUser.java: getUsername) -> First login registers
-# expects: a second Google login signs in the same user and registers no second one (SocialAuthService.java: login; AuthenticationService.java: socialLogin) -> Second login
-# expects: a Google login whose verified email belongs to a native account signs in that account and stores the Google id on it (AuthenticationService.java: socialLogin) -> Login by verified email
-# expects: simultaneous first Google logins of one profile all sign in the same single user, and later logins keep working (SocialAuthService.java: login; RegisterService.java: createSocialUser) -> Simultaneous first logins
+# expects: a second Google login signs in the same user and registers no second one (SocialAuthService.java: login; AuthenticationService.java: findOrCreateSocialUser) -> Second login
+# expects: a Google login whose verified email belongs to a native account signs in that account and stores the Google id on it (AuthenticationService.java: findOrCreateSocialUser) -> Login by verified email
+# expects: simultaneous first Google logins of one profile all sign in the same single user, each with one refresh cookie for that user, and later logins keep working (SocialAuthService.java: login, findOrCreateUser; AuthenticationService.java: findOrCreateSocialUser; RegisterService.java: createSocialUser) -> Simultaneous first logins
 # expects: a Google login whose profile Google refuses answers 404 social.google.user.not.found (SocialAuthService.java: login) -> Refuse a refused profile
 # shares: google-user: the one Google stub profile, whose id and email every Google login and link lands on
 
@@ -80,15 +80,22 @@ drop_google_user
 test "$(api --expect 404 --json '{"authenticationCode":"stub-google-refused"}' POST /authentication/google/login | jq -r .error)" = social.google.user.not.found
 test "$(db "select count(*) from skp_user where status <> 'DELETED' and (google_id = '$STUB_ID' or lower(email) = '$STUB_EMAIL')")" = 0
 
-step "Simultaneous first logins" "Thirty simultaneous first Google logins of one profile all answer 200 for one single user, and the next login signs in that user."
-statuses=$(curl -sS -Z --parallel-immediate --parallel-max 30 -X POST -H "Origin: $VERIFY_ORIGIN" -H 'X-Skippit-Request: 1' \
+step "Simultaneous first logins" "Thirty simultaneous first Google logins of one profile all answer 200 for one single user, each with one refresh cookie whose token that user holds, and the next login signs in that user."
+curl -sS -Z --parallel-immediate --parallel-max 30 -X POST -H "Origin: $VERIFY_ORIGIN" -H 'X-Skippit-Request: 1' \
   -H 'Content-Type: application/json' --data '{"authenticationCode":"verify-social-google-login-code"}' \
-  -o "$EVIDENCE/simultaneous-login-#1.json" -w '%{http_code}\n' "$SKIPPIT_API_URL/authentication/google/login?attempt=[1-30]" | sort | uniq -c)
+  -o "$EVIDENCE/simultaneous-login-#1.json" -w '{"status":%{http_code},"headers":%{header_json}}\n' \
+  "$SKIPPIT_API_URL/authentication/google/login?attempt=[1-30]" > "$EVIDENCE/simultaneous-login-headers.jsonl"
+statuses=$(jq -r .status "$EVIDENCE/simultaneous-login-headers.jsonl" | sort | uniq -c)
+refresh_cookies=$(jq -r '[.headers["set-cookie"][]? | select(startswith("refresh_token="))] | length' "$EVIDENCE/simultaneous-login-headers.jsonl" | sort | uniq -c)
+tokens=$(jq -r '.headers["set-cookie"][]? | select(startswith("refresh_token=")) | capture("^refresh_token=(?<t>[^;]+)").t' "$EVIDENCE/simultaneous-login-headers.jsonl" | sed "s/.*/'&'/" | paste -sd,)
 users=$(db "select count(*) from skp_user where google_id = '$STUB_ID'")
-printf 'statuses:\n%s\nusers with the Google id: %s\n' "$statuses" "$users" > "$EVIDENCE/simultaneous-logins.txt"
-test "$(xargs <<< "$statuses")" = "30 200"
-test "$users" = 1
 user_id=$(db "select id from skp_user where google_id = '$STUB_ID'")
+held=$(db "select count(*) from skp_refresh_token where user_fk = $user_id and token in ($tokens)")
+printf 'statuses:\n%s\nrefresh cookies per response:\n%s\nusers with the Google id: %s\ncookie tokens held by that user: %s\n' "$statuses" "$refresh_cookies" "$users" "$held" > "$EVIDENCE/simultaneous-logins.txt"
+test "$(xargs <<< "$statuses")" = "30 200"
+test "$(xargs <<< "$refresh_cookies")" = "30 1"
+test "$users" = 1
+test "$held" = 30
 test "$(jq -s "map(.id_token.id) | unique == [$user_id]" "$EVIDENCE"/simultaneous-login-*.json)" = true
 next=$(api --json '{"authenticationCode":"verify-social-google-login-code"}' POST /authentication/google/login)
 test "$(jq -er .id_token.id <<< "$next")" = "$user_id"

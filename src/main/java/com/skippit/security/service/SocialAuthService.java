@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 @Service
 public class SocialAuthService {
@@ -40,26 +41,22 @@ public class SocialAuthService {
                     .status(HttpStatus.NOT_FOUND)
                     .body(AuthenticationError.of("social." + provider.name().toLowerCase() + ".user.not.found"));
         }
-        Profile profile = found.get();
+        AuthUser user = findOrCreateUser(provider, found.get(), roles);
+        return authenticationService.generateJWTResponse(response, user, List.of("token", "idtoken"));
+    }
+
+    private AuthUser findOrCreateUser(AuthProvider provider, Profile profile, List<String> roles) {
+        Supplier<AuthUser> findOrCreate = () -> authenticationService.findOrCreateSocialUser(profile.socialId(),
+                profile.email(), profile.emailVerified(), profile.firstName(), profile.lastName(), roles, provider);
         try {
-            return socialLogin(provider, profile, roles, response);
+            return findOrCreate.get();
         } catch (DataIntegrityViolationException e) {
             if (!isUniqueViolation(e)) {
                 throw e;
             }
-            // a simultaneous first login registered this social id first; the retry signs in that user
-            return socialLogin(provider, profile, roles, response);
+            // a simultaneous first login registered this social id first; the retry finds that user
+            return findOrCreate.get();
         }
-    }
-
-    private ResponseEntity<AuthenticationResponse> socialLogin(
-            AuthProvider provider,
-            Profile profile,
-            List<String> roles,
-            HttpServletResponse response
-    ) {
-        return authenticationService.socialLogin(profile.socialId(), profile.email(), profile.emailVerified(),
-                profile.firstName(), profile.lastName(), roles, provider, response);
     }
 
     public void link(AuthUser authUser, AuthProvider provider, Optional<Profile> found) {

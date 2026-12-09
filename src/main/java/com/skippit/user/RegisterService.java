@@ -74,7 +74,7 @@ public class RegisterService {
         user.getCredentials().setPassword(AuthUtils.SOCIAL_PASSWORD_SSO);
         user.getCredentials().setSocialId(id, provider);
         user.getCredentials().setSocialEmail(email == null ? null : email.toLowerCase(), provider);
-        user = userService.saveAndFlush(user);
+        user = userService.save(user);
 
         return user;
     }
