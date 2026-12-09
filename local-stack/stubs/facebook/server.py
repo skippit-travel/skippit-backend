@@ -8,6 +8,8 @@ PROFILE = {
     "first_name": "Fiona",
     "last_name": "Facebook",
 }
+NO_PROFILE_TOKEN = "stub-facebook-no-profile"
+NO_EMAIL_TOKEN = "stub-facebook-no-email"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -21,8 +23,12 @@ class Handler(BaseHTTPRequestHandler):
             query = parse_qs(url.query)
             if "access_token" not in query and not self.headers.get("Authorization", "").startswith("Bearer "):
                 return self.reply(400, {"error": {"message": "An active access token must be used", "type": "OAuthException", "code": 2500}})
+            token = query.get("access_token", [self.headers.get("Authorization", "").removeprefix("Bearer ")])[0]
+            if token == NO_PROFILE_TOKEN:
+                return self.reply(200, {})
+            profile = {key: value for key, value in PROFILE.items() if not (token == NO_EMAIL_TOKEN and key == "email")}
             fields = query.get("fields", ["id"])[0].split(",")
-            return self.reply(200, {field: PROFILE[field] for field in fields if field in PROFILE})
+            return self.reply(200, {field: profile[field] for field in fields if field in profile})
         self.reply(404, {"error": {"message": "Unknown path", "type": "OAuthException", "code": 803}})
 
     def reply(self, status, body):

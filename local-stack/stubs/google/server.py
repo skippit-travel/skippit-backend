@@ -10,6 +10,7 @@ PROFILE = {
     "given_name": "Gina",
     "family_name": "Google",
 }
+REFUSED_CODE = "stub-google-refused"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -28,16 +29,18 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             return self.end_headers()
         if url.path == "/oauth2/v2/userinfo":
-            if not self.headers.get("Authorization", "").startswith("Bearer "):
-                return self.reply(401, {"error": {"code": 401, "message": "Missing access token"}})
+            authorization = self.headers.get("Authorization", "")
+            if not authorization.startswith("Bearer ") or authorization == f"Bearer {REFUSED_CODE}":
+                return self.reply(401, {"error": {"code": 401, "message": "Invalid access token"}})
             return self.reply(200, PROFILE)
         self.reply(404, {"error": "not_found"})
 
     def do_POST(self):
-        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        form = parse_qs(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode())
         if urlsplit(self.path).path == "/token":
+            refused = form.get("code") == [REFUSED_CODE]
             return self.reply(200, {
-                "access_token": "stub-google-access-token",
+                "access_token": REFUSED_CODE if refused else "stub-google-access-token",
                 "token_type": "Bearer",
                 "expires_in": 3599,
                 "scope": "profile email",
