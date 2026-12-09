@@ -1,16 +1,19 @@
 # A signed-in user reads their profile photo, or an empty answer when they have none.
-# touches: src/main/java/com/skippit/user/UserPhotoRest.java src/main/java/com/skippit/user/UserService.java
+# touches: src/main/java/com/skippit/user/UserPhotoRest.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/SkippitFileService.java
 # covers: GET /api/settings/image
 # expects: a user without a photo gets an empty image answer (UserPhotoRest.java: get; UserService.java: findPhoto) -> Read empty photo
 # expects: a user with a photo gets its id and every image size url, and a newer upload replaces it (UserPhotoRest.java: get; UserService.java: findPhoto) -> Read photo, Read replaced photo
 # expects: each user reads only their own photo (UserPhotoRest.java: get; UserService.java: findPhoto) -> Read photo
+# expects: an upload replaces only the uploader's own photo, also when user ids and user details ids differ (UploadFacade.java: writeToDatabase; SkippitFileService.java: deleteByUser) -> Keep other user's photo
 # expects: an anonymous caller is refused with 403 (UserPhotoRest.java: get) -> Refuse anonymous
 # expects: a token whose user no longer exists is refused with 403, before the controller runs, so the 404 of UserPhotoRest.java: get cannot be reached through the API (CurrentUserService.java: getAuthUser) -> Refuse missing user
 
 tmp=$(mktemp -d)
 ids=()
+swapped=""
 cleanup() {
   db "update skp_user set email = '$c@example.test' where id = $cid" > /dev/null || true
+  [[ -n "$swapped" ]] && db "update skp_user set user_details_fk = case id when $upid then $updet when $vid then $vdet end where id in ($upid, $vid)" > /dev/null || true
   ((${#ids[@]})) && db "delete from skp_file where id in ($(IFS=,; echo "${ids[*]}"))" > /dev/null || true
   rm -rf "$tmp"
 }
@@ -50,3 +53,19 @@ step "Refuse missing user" "A token whose account no longer exists is refused wi
 tokc=$(signin $c)
 db "update skp_user set email = '$c-gone@example.test' where id = $cid" > /dev/null
 api --token "$tokc" --expect 403 GET /api/settings/image > /dev/null
+
+step "Keep other user's photo" "Two users whose user ids and user details ids differ each have a photo; a new upload by one replaces only their own photo, and the other keeps theirs."
+upid=$(account verify-mup-$$-up user)
+vid=$(account verify-mup-$$-victim user)
+updet=$(db "select user_details_fk from skp_user where id = $upid")
+vdet=$(db "select user_details_fk from skp_user where id = $vid")
+ids+=("$(api --as verify-mup-$$-up POST /api/media -F uploadType=USER -F "file=@$tmp/a.png;type=image/png" | jq -er .id)")
+ids+=("$(api --as verify-mup-$$-victim POST /api/media -F uploadType=USER -F "file=@$tmp/a.png;type=image/png" | jq -er .id)")
+db "update skp_user set user_details_fk = case id when $upid then $vdet when $vid then $updet end where id in ($upid, $vid)" > /dev/null
+swapped=1
+victim_photo=$(api --as verify-mup-$$-victim GET /api/settings/image | jq -er .id)
+ids+=("$(api --as verify-mup-$$-up POST /api/media -F uploadType=USER -F "file=@$tmp/b.jpg;type=image/jpeg" | jq -er .id)")
+db "select u.id as user_id, u.user_details_fk, f.id as file_id from skp_user u left join skp_file f on f.user_details_fk = u.user_details_fk where u.id in ($upid, $vid) order by u.id, f.id" > "$EVIDENCE/swapped-ids-photos.txt"
+test "$(api --as verify-mup-$$-victim GET /api/settings/image | jq -er .id)" = "$victim_photo"
+test "$(api --as verify-mup-$$-up GET /api/settings/image | jq -er .id)" = "${ids[-1]}"
+test "$(db "select string_agg(id::text, ',') from skp_file where user_details_fk = $vdet")" = "${ids[-1]}"
