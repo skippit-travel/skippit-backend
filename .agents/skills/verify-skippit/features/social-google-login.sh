@@ -1,5 +1,5 @@
 # A visitor starts a Google sign-in from the consent URL and signs in, or is registered, with the Google profile.
-# touches: src/main/java/com/skippit/security/model/AuthUser.java src/main/java/com/skippit/user/RegisterService.java src/main/resources/db/migration/V7__unique_social_ids.sql src/main/java/com/skippit/security/rest/GoogleRest.java src/main/java/com/skippit/security/service/SocialAuthService.java src/main/java/com/skippit/security/service/AuthenticationService.java
+# touches: src/main/java/com/skippit/security/model/AuthUser.java src/main/java/com/skippit/user/RegisterService.java src/main/java/com/skippit/user/UserService.java src/main/resources/db/migration/V7__unique_social_ids.sql src/main/java/com/skippit/security/rest/GoogleRest.java src/main/java/com/skippit/security/service/SocialAuthService.java src/main/java/com/skippit/security/service/AuthenticationService.java
 # covers: POST /authentication/google/url, POST /authentication/google/login
 # expects: the Google consent URL carries the browser state, for the login and the link context (src/test/java/com/skippit/security/rest/SocialCallbackTest.java: googleUrlCarriesTheBrowserState; GoogleRest.java: url) -> Consent URL
 # expects: a state that is missing or not 43 URL-safe characters, a missing or unknown context are refused with 400 (GoogleRest.java: url) -> Refuse bad url requests
