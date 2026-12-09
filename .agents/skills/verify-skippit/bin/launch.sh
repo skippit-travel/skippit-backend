@@ -48,7 +48,7 @@ stop_dev_app() {
 if [[ "$VERIFY_APP" == dev ]]; then
   stop_dev_app
   (
-    while IFS='=' read -r key value; do export "$key=$value"; done < "$run/stack.env"
+    while IFS= read -r line; do export "$line"; done < "$run/stack.env"
     export VERIFY_RUN_ID
     exec "$VERIFY_SKILL/bin/detach" setsid ./mvnw -q spring-boot:run -Dspring-boot.run.profiles=dev \
       "-Dspring-boot.run.jvmArguments=-Xmx768m -XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
