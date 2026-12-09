@@ -31,6 +31,12 @@ successful HTTP deletion means the row was removed, while public objects can
 remain accessible until retry succeeds. Direct SQL deletion also queues work.
 Inspect the queue with `SELECT * FROM skp_storage_deletion ORDER BY queued_at;`.
 
+A new profile photo replaces the old one with one SQL delete, while it holds a lock
+on the user's row, so parallel uploads by one user leave exactly one photo. That
+delete queues the old files through the trigger, and the upload removes their
+objects itself once its transaction has ended, before it answers. A failed removal
+is logged and stays queued for the drain.
+
 `StorageDeletionDrain` drains the queue in the application: one minute after
 startup, then 10 minutes after each run ends, so two drains never overlap in one
 process. It locks and commits one filename at a time. Failed files remain queued

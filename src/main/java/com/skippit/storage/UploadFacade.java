@@ -78,7 +78,7 @@ public class UploadFacade {
             case USER -> {
                 var user = userService.findLockedById(owner)
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-                replacedFilenames = skippitFileService.deleteByUserDetails(user.getUserDetails().getId());
+                replacedFilenames = skippitFileService.deleteUserPhotos(user.getUserDetails().getId());
                 file.setUserDetails(user.getUserDetails());
             }
             case CV, QUALIFICATION, GALLERY -> file.setProduct(skipperService.findById(owner).orElse(null));
