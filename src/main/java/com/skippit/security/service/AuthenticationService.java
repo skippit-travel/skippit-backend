@@ -77,7 +77,7 @@ public class AuthenticationService {
                 if (email != null) {
                     u.getCredentials().setSocialEmail(email, provider);
                 }
-                return userService.save(u);
+                return userService.saveAndFlush(u);
             })
             .orElseGet(() -> registerService.createSocialUser(socialId, email, firstName, lastName, roles, provider));
 

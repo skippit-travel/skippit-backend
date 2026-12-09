@@ -4,13 +4,13 @@ DECLARE
 BEGIN
     FOR duplicate IN
         SELECT provider, id, kept_id FROM (
-            SELECT 'google_id' AS provider, id, min(id) OVER (PARTITION BY google_id) AS kept_id
+            SELECT 'google_id' AS provider, id, first_value(id) OVER (PARTITION BY google_id ORDER BY status IN ('DELETED', 'DISABLED'), last_login DESC NULLS LAST, id) AS kept_id
             FROM skp_user WHERE google_id IS NOT NULL
             UNION ALL
-            SELECT 'facebook_id', id, min(id) OVER (PARTITION BY facebook_id)
+            SELECT 'facebook_id', id, first_value(id) OVER (PARTITION BY facebook_id ORDER BY status IN ('DELETED', 'DISABLED'), last_login DESC NULLS LAST, id)
             FROM skp_user WHERE facebook_id IS NOT NULL
             UNION ALL
-            SELECT 'twitter_id', id, min(id) OVER (PARTITION BY twitter_id)
+            SELECT 'twitter_id', id, first_value(id) OVER (PARTITION BY twitter_id ORDER BY status IN ('DELETED', 'DISABLED'), last_login DESC NULLS LAST, id)
             FROM skp_user WHERE twitter_id IS NOT NULL
         ) ids
         WHERE id <> kept_id

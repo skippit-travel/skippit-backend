@@ -6,6 +6,7 @@ import com.skippit.security.model.AuthenticationResponse;
 import com.skippit.user.AuthProvider;
 import com.skippit.user.User;
 import com.skippit.user.UserService;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -43,6 +44,9 @@ public class SocialAuthService {
         try {
             return socialLogin(provider, profile, roles, response);
         } catch (DataIntegrityViolationException e) {
+            if (!isUniqueViolation(e)) {
+                throw e;
+            }
             // a simultaneous first login registered this social id first; the retry signs in that user
             return socialLogin(provider, profile, roles, response);
         }
@@ -75,7 +79,15 @@ public class SocialAuthService {
         try {
             userService.updateUserSocialDetails(authUser.getUsername(), profile.email(), profile.socialId(), provider);
         } catch (DataIntegrityViolationException e) {
+            if (!isUniqueViolation(e)) {
+                throw e;
+            }
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+    }
+
+    private static boolean isUniqueViolation(DataIntegrityViolationException e) {
+        return e.getCause() instanceof ConstraintViolationException violation
+                && violation.getKind() == ConstraintViolationException.ConstraintKind.UNIQUE;
     }
 }
