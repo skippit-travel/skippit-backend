@@ -14,6 +14,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
+import java.util.List;
 
 @Service
 public class UploadFacade {
@@ -24,15 +25,18 @@ public class UploadFacade {
     private final MediaProcessor processor;
     private final S3ObjectStorage storage;
     private final TransactionTemplate transaction;
+    private final StorageDeletionService deletions;
 
     public UploadFacade(SkippitFileService skippitFileService, SkipperService skipperService, UserService userService,
-                        MediaProcessor processor, S3ObjectStorage storage, TransactionTemplate transaction) {
+                        MediaProcessor processor, S3ObjectStorage storage, TransactionTemplate transaction,
+                        StorageDeletionService deletions) {
         this.skippitFileService = skippitFileService;
         this.skipperService = skipperService;
         this.userService = userService;
         this.processor = processor;
         this.storage = storage;
         this.transaction = transaction;
+        this.deletions = deletions;
     }
 
     // Store objects before opening the transaction that replaces the previous file.
@@ -41,11 +45,12 @@ public class UploadFacade {
             throws IOException {
         var file = TransformFile.get(multipartFile, uploadType);
         var objects = processor.prepare(file, multipartFile.getBytes(), meta);
+        Written written;
         try {
             for (var object : objects.entrySet()) {
                 storage.put(object.getKey(), object.getValue(), file.getContentType().getType());
             }
-            return transaction.execute(status -> writeToDatabase(owner, uploadType, file));
+            written = transaction.execute(status -> writeToDatabase(owner, uploadType, file));
         } catch (RuntimeException exception) {
             for (String key : MediaKeys.keys(file.getFilename(), file.getContentType())) {
                 try {
@@ -57,14 +62,23 @@ public class UploadFacade {
             }
             throw exception;
         }
+        for (String filename : written.replacedFilenames()) {
+            try {
+                deletions.deletePending(filename);
+            } catch (RuntimeException exception) {
+                log.error("Storage deletion remains pending for {}; the deletion drain retries it.", filename, exception);
+            }
+        }
+        return written.file();
     }
 
-    private SkippitFile writeToDatabase(Long owner, UploadType uploadType, SkippitFile file) {
+    private Written writeToDatabase(Long owner, UploadType uploadType, SkippitFile file) {
+        List<String> replacedFilenames = List.of();
         switch (uploadType) {
             case USER -> {
-                skippitFileService.deleteByUser(owner);
-                var user = userService.findById(owner)
+                var user = userService.findLockedById(owner)
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                replacedFilenames = skippitFileService.deleteUserPhotos(user.getUserDetails().getId());
                 file.setUserDetails(user.getUserDetails());
             }
             case CV, QUALIFICATION, GALLERY -> file.setProduct(skipperService.findById(owner).orElse(null));
@@ -75,10 +89,13 @@ public class UploadFacade {
             case COMPANY_LOGO -> {
             }
         }
-        return skippitFileService.save(file);
+        return new Written(skippitFileService.save(file), replacedFilenames);
     }
 
     public void delete(AuthUser user, Long id) {
         skippitFileService.deleteForOwner(id, user.getId());
+    }
+
+    private record Written(SkippitFile file, List<String> replacedFilenames) {
     }
 }

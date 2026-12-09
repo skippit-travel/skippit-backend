@@ -4,6 +4,7 @@ import com.skippit.common.ErrorDto;
 import com.skippit.common.ErrorService;
 import com.skippit.common.ValidationsDto;
 import jakarta.servlet.http.HttpServletResponse;
+import org.hibernate.StaleObjectStateException;
 import org.springframework.http.HttpStatus;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.validation.BindingResult;
@@ -25,10 +26,13 @@ public class RestControllerValidationHandler {
         this.errorService = errorService;
     }
 
-    // No entity has @Version, so this only happens when an update names an id that has no row
+    // No entity has @Version. A merge of an id with no row fails with a bare StaleObjectStateException,
+    // while a row that another transaction deleted before flush fails with a StaleStateException row count
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
-    public void processMissingRow(HttpServletResponse response) throws IOException {
-        response.sendError(HttpStatus.NOT_FOUND.value());
+    public void processStaleRow(ObjectOptimisticLockingFailureException exception, HttpServletResponse response)
+            throws IOException {
+        var status = exception.getRootCause() instanceof StaleObjectStateException ? HttpStatus.NOT_FOUND : HttpStatus.CONFLICT;
+        response.sendError(status.value());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

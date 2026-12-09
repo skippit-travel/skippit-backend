@@ -1,7 +1,12 @@
 # Uploading a replacement photo swaps the old one, and a failed upload leaves the previous photo and every object untouched.
 # touches: src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/SkippitFileService.java src/main/java/com/skippit/storage/UploadRest.java
+# touches: src/main/java/com/skippit/storage/SkippitFileRepository.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/user/UserRepository.java src/main/java/com/skippit/config/rest/RestControllerValidationHandler.java
 # covers: POST /api/media
 # expects: a new profile photo replaces the previous one: the old row and its objects are removed and the new one is the only row (UploadFacade.java: writeToDatabase) -> Replace photo
+# expects: parallel photo uploads by one user all succeed and leave exactly one photo, the last one saved, with the objects of the replaced ones removed before the uploads answer (UploadFacade.java: upload, writeToDatabase; UserService.java: findLockedById; SkippitFileService.java: deleteUserPhotos) -> Parallel replace
+# expects: an upload replaces only the uploader's own photo, found through their account's details, and never the photo of a user whose details id equals the uploader's user id (UploadFacade.java: writeToDatabase; SkippitFileService.java: deleteUserPhotos) -> Own photo only
+# expects: when removing a replaced photo's objects fails after the commit, the upload still answers 201, the failure is logged and the filename stays queued for the drain (UploadFacade.java: upload) -> Removal fails
+# expects: a row that another transaction deleted before this one wrote it answers 409, not 404 (RestControllerValidationHandler.java: processStaleRow) -> not driven: it takes a second request landing between two statements of the first, and the photo upload no longer lets one land there
 # expects: a replacement whose storage write fails rolls the row back and keeps the previous photo (src/test/java/com/skippit/storage/StorageIntegrationTest.java: failedReplacementRollsBackRowAndPreservesPreviousPhoto; UploadFacade.java: upload) -> not driven: nothing the run owns can make one object write fail in the shared bucket without failing the other features' uploads
 # expects: processing and storage writes hold no database transaction (src/test/java/com/skippit/storage/StorageIntegrationTest.java: processingAndStorageWritesDoNotHoldDatabaseTransactions; UploadFacade.java: upload) -> No open transaction
 # expects: a database failure while saving the replacement keeps the previous photo and removes the objects just written (src/test/java/com/skippit/storage/StorageIntegrationTest.java: databaseFailurePreservesPreviousPhotoAndRemovesNewObjects; UploadFacade.java: upload) -> Database failure
@@ -11,7 +16,9 @@
 # expects: a company logo is stored without a user or skipper (UploadFacade.java: writeToDatabase) -> Upload types
 
 work=""
+pending=""
 cleanup() {
+  [[ -z "$pending" ]] || db "update skp_storage_deletion set content_type = '${pending#*|}' where filename = '${pending%%|*}'" > /dev/null || true
   db "delete from skp_file where original_filename like 'verify-media-replace-failures-%'" > /dev/null || true
   [[ -z "$work" ]] || rm -rf "$work"
 }
@@ -35,7 +42,11 @@ upload() {
 
 account verify-media-replace-failures-user user > /dev/null
 account verify-media-replace-failures-admin admin > /dev/null
+own_u=$(account verify-media-replace-failures-own-u user)
+own_v=$(account verify-media-replace-failures-own-v user)
+account verify-media-replace-failures-pending user > /dev/null
 user_id=$(account verify-media-replace-failures-user)
+details_id=$(db "select user_details_fk from skp_user where id = $user_id")
 convert -size 120x80 xc:red "$work/first.jpg"
 convert -size 120x80 xc:blue "$work/second.jpg"
 convert -size 400x40 xc:green "$work/wide.jpg"
@@ -52,7 +63,7 @@ echo "$second" > "$EVIDENCE/second.json"
 second_id=$(jq -er .id <<< "$second")
 test "$first_id" != "$second_id"
 test "$(db "select count(*) from skp_file where id = $first_id")" = 0
-test "$(db "select string_agg(id::text, ',') from skp_file where upload_type = 'USER' and user_details_fk = $user_id")" = "$second_id"
+test "$(db "select string_agg(id::text, ',') from skp_file where upload_type = 'USER' and user_details_fk = $details_id")" = "$second_id"
 all_gone() { local url; for url in "$@"; do test "$(code "$url")" = 404 || return 1; done; }
 wait_for 10 all_gone "${first_urls[@]}"
 test "$(code "$(jq -er .original <<< "$second")")" = 200
@@ -62,12 +73,53 @@ before=$(wide_keys)
 test -z "$before"
 long=$(printf 'x%.0s' $(seq 300))
 api --as verify-media-replace-failures-user --expect '5..' POST /api/media -F uploadType=USER -F "file=@$work/wide.jpg;type=image/jpeg;filename=$long.jpg" > "$EVIDENCE/database-failure-response.json"
-test "$(db "select string_agg(id::text, ',') from skp_file where upload_type = 'USER' and user_details_fk = $user_id")" = "$second_id"
+test "$(db "select string_agg(id::text, ',') from skp_file where upload_type = 'USER' and user_details_fk = $details_id")" = "$second_id"
 test "$(code "$(jq -er .original <<< "$second")")" = 200
 test "$(code "$(jq -er .large <<< "$second")")" = 200
 after=$(wide_keys)
 echo "wide objects left: [$after]" > "$EVIDENCE/wide-objects.txt"
 test -z "$after"
+
+step "Parallel replace" "The user sends 30 photo uploads at once; every one answers 201, the user is left with exactly one photo, the last one saved, and the replaced photos are already gone from storage."
+for i in $(seq 30); do
+  { if upload verify-media-replace-failures-user USER "$work/first.jpg" image/jpeg "parallel-$i.jpg" > "$work/parallel-$i.json" 2> "$work/parallel-$i.err"; then echo "HTTP 201"; else grep -o 'HTTP [0-9]*' "$work/parallel-$i.err" || echo failed; fi; } > "$work/parallel-$i.status" &
+done
+wait
+cat "$work"/parallel-*.status | sort | uniq -c > "$EVIDENCE/parallel-statuses.txt"
+left=$(db "select string_agg(id::text, ',') from skp_file where upload_type = 'USER' and user_details_fk = $details_id")
+echo "photos left: $left" >> "$EVIDENCE/parallel-statuses.txt"
+test "$(head -1 "$EVIDENCE/parallel-statuses.txt" | tr -s ' ')" = " 30 HTTP 201"
+test "$(cat "$work"/parallel-*.json | jq -s "map(.id) | max")" = "$left"
+mapfile -t replaced_urls < <(cat "$work"/parallel-*.json | jq -r --argjson left "$left" 'select(.id != $left) | .original, .large')
+all_gone "${replaced_urls[@]}"
+test "$(code "$(cat "$work"/parallel-*.json | jq -r --argjson left "$left" 'select(.id == $left) | .original')")" = 200
+
+step "Own photo only" "Two users with a photo each swap their accounts' details rows; a new upload by the first replaces only the photo now on the first's details, and the second keeps the photo on theirs."
+u_first=$(upload verify-media-replace-failures-own-u USER "$work/first.jpg" image/jpeg own-u-first.jpg | jq -er .id)
+v_first=$(upload verify-media-replace-failures-own-v USER "$work/second.jpg" image/jpeg own-v-first.jpg | jq -er .id)
+du=$(db "select user_details_fk from skp_user where id = $own_u")
+dv=$(db "select user_details_fk from skp_user where id = $own_v")
+db "begin; update skp_user set user_details_fk = null where id = $own_u; update skp_user set user_details_fk = $du where id = $own_v; update skp_user set user_details_fk = $dv where id = $own_u; commit" > /dev/null
+u_next=$(upload verify-media-replace-failures-own-u USER "$work/second.jpg" image/jpeg own-u-next.jpg | jq -er .id)
+{ echo "user $own_u now has details $dv, user $own_v now has details $du"
+  echo "photos on $dv: $(db "select string_agg(id::text, ',') from skp_file where upload_type = 'USER' and user_details_fk = $dv")"
+  echo "photos on $du: $(db "select string_agg(id::text, ',') from skp_file where upload_type = 'USER' and user_details_fk = $du")"; } > "$EVIDENCE/own-photo-only.txt"
+test "$(db "select string_agg(id::text, ',') from skp_file where upload_type = 'USER' and user_details_fk = $dv")" = "$u_next"
+test "$(db "select string_agg(id::text, ',') from skp_file where upload_type = 'USER' and user_details_fk = $du")" = "$u_first"
+test "$(api --as verify-media-replace-failures-own-v GET /api/settings/image | jq -er .id)" = "$u_first"
+test "$v_first" != "$u_next"
+
+step "Removal fails" "Removing the replaced photo's objects fails after the commit; the upload still answers 201, the app logs that the deletion stays pending, and the filename stays queued for the drain."
+started=$EPOCHSECONDS
+old=$(upload verify-media-replace-failures-pending USER "$work/first.jpg" image/jpeg pending-old.jpg | jq -er .id)
+old_name=$(db "select filename from skp_file where id = $old")
+pending="$old_name|$(db "select content_type from skp_file where id = $old")"
+db "insert into skp_storage_deletion(filename, content_type) values ('$old_name', 'INVALID')" > /dev/null
+upload verify-media-replace-failures-pending USER "$work/second.jpg" image/jpeg pending-new.jpg > "$EVIDENCE/removal-fails-response.json"
+test "$(db "select count(*) from skp_file where id = $old")" = 0
+test "$(db "select count(*) from skp_storage_deletion where filename = '$old_name'")" = 1
+server-errors.sh "$started" > "$EVIDENCE/removal-fails-errors.txt"
+grep -q "Storage deletion remains pending for $old_name; the deletion drain retries it" "$EVIDENCE/removal-fails-errors.txt"
 
 step "Unknown owner" "An admin uploads a user photo for an owner id that does not exist; the answer is 404, no row is saved and the objects just written are removed."
 api --as verify-media-replace-failures-admin --expect 404 POST /api/media -F uploadType=USER -F owner=999999999 -F "file=@$work/wide.jpg;type=image/jpeg;filename=verify-media-replace-failures-ghost.jpg" > "$EVIDENCE/unknown-owner-response.json"
