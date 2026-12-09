@@ -1,0 +1,102 @@
+#!/usr/bin/env node
+// stomp [--as <account> | --token <jwt>] [--subscribe <destination>]... [--send <destination> <json>]...
+//       [--receive <n>] [--expect-error <text>] [--timeout <seconds>]
+// Opens the run's chat WebSocket (ws://<api>/chat), sends CONNECT with the bearer token, subscribes and waits for each
+// subscription's receipt, sends each frame, then prints every MESSAGE it receives as one JSON line
+// {"destination", "body"} until it has <n> of them. Exits 1 with the server's ERROR frame on stderr, or after the timeout
+// (default 20 s) naming what it waited for. With --expect-error it exits 0 once an ERROR frame contains <text>.
+const { execFileSync } = require("node:child_process");
+const path = require("node:path");
+const skill = process.env.VERIFY_SKILL || path.resolve(__dirname, "..");
+
+const args = process.argv.slice(2);
+let token = "", account = "", receive = 0, expectError = "", timeout = 20;
+const subscriptions = [], sends = [];
+while (args.length) {
+  const option = args.shift();
+  if (option === "--as") account = args.shift();
+  else if (option === "--token") token = args.shift();
+  else if (option === "--subscribe") subscriptions.push(args.shift());
+  else if (option === "--send") sends.push([args.shift(), args.shift()]);
+  else if (option === "--receive") receive = Number(args.shift());
+  else if (option === "--expect-error") expectError = args.shift();
+  else if (option === "--timeout") timeout = Number(args.shift());
+  else { console.error(`stomp: unknown option ${option}`); process.exit(2); }
+}
+
+const run = (helper, ...rest) => execFileSync(path.join(skill, "bin", helper), rest, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
+const apiUrl = run("env-value", "SKIPPIT_API_URL");
+if (account) token = run("signin", account);
+
+let state = "connecting";
+const fail = (message) => { console.error(`stomp: ${message}`); process.exit(1); };
+setTimeout(() => fail(`timed out after ${timeout}s while ${state}`), timeout * 1000);
+
+const socket = new WebSocket(apiUrl.replace(/^http/, "ws") + "/chat");
+const frame = (command, headers, body = "") =>
+  socket.send(`${command}\n${Object.entries(headers).map(([k, v]) => `${k}:${v}`).join("\n")}\n\n${body}\0`);
+
+const pending = new Set();
+let received = 0, buffer = "";
+
+function afterReceipts(next) {
+  if (pending.size === 0) next();
+}
+
+function sendAll() {
+  state = sends.length ? "sending" : "waiting for messages";
+  sends.forEach(([destination, body]) => frame("SEND", { destination, "content-type": "application/json" }, body));
+  waitForMessages();
+}
+
+function waitForMessages() {
+  state = `waiting for ${receive} message(s), ${received} so far`;
+  if (received >= receive && !expectError) setTimeout(() => { socket.close(); process.exit(0); }, receive ? 0 : 1500);
+}
+
+function handle(raw) {
+  const [head, ...rest] = raw.split("\n\n");
+  const lines = head.split("\n").filter(Boolean);
+  const command = lines.shift();
+  const headers = Object.fromEntries(lines.map((line) => [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 1)]));
+  const body = rest.join("\n\n");
+  if (command === "ERROR") {
+    const text = `${headers.message || ""} ${body}`.trim();
+    if (expectError && text.includes(expectError)) { console.log(JSON.stringify({ error: text })); process.exit(0); }
+    fail(`ERROR frame while ${state}: ${text}`);
+  }
+  if (command === "CONNECTED") {
+    state = "subscribing";
+    subscriptions.forEach((destination, index) => frame("SUBSCRIBE", { id: `sub-${index}`, destination }));
+    setTimeout(sendAll, subscriptions.length ? 500 : 0);
+  } else if (command === "RECEIPT") {
+    pending.delete(headers["receipt-id"]);
+    if (state === "subscribing") afterReceipts(sendAll);
+    else if (state === "sending") afterReceipts(waitForMessages);
+  } else if (command === "MESSAGE") {
+    let parsed = body;
+    try { parsed = JSON.parse(body); } catch {}
+    console.log(JSON.stringify({ destination: headers.destination, body: parsed }));
+    received++;
+    if (state.startsWith("waiting")) waitForMessages();
+  }
+}
+
+socket.addEventListener("open", () => {
+  state = "waiting for CONNECTED";
+  frame("CONNECT", { "accept-version": "1.2", host: "localhost", "heart-beat": "0,0", ...(token ? { Authorization: `Bearer ${token}` } : {}) });
+});
+socket.addEventListener("message", (event) => {
+  buffer += event.data;
+  let end;
+  while ((end = buffer.indexOf("\0")) >= 0) {
+    const raw = buffer.slice(0, end).replace(/^\n+/, "");
+    buffer = buffer.slice(end + 1);
+    if (raw) handle(raw);
+  }
+});
+socket.addEventListener("error", (event) => fail(`WebSocket error while ${state}: ${event.message || event.error || "connection failed"}`));
+socket.addEventListener("close", (event) => {
+  if (expectError) fail(`closed (code ${event.code}) without an ERROR frame containing "${expectError}" while ${state}`);
+  fail(`closed (code ${event.code}) while ${state}`);
+});

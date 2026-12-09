@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# skipper <owner> [--status PENDING|ACTIVE]: create business account <owner> with one skipper listing filled through every
+# step of the listing API (photos, its own country and region named <owner>-*, a company, one qualification), submit it,
+# and approve it as admin (default ACTIVE; PENDING stops after the submit). Prints the skipper id, once per run per owner.
+# A user may own one skipper and accounts cannot be deleted, so give <owner> a per-drive suffix when the recipe changes it.
+set -euo pipefail
+: "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
+source "$VERIFY_SKILL/bin/env.sh"
+owner=${1:?skipper <owner> [--status PENDING|ACTIVE]}
+status=ACTIVE
+[[ "${2:-}" == --status ]] && status=${3:?skipper: --status needs a value}
+[[ "$status" =~ ^(PENDING|ACTIVE)$ ]] || { echo "skipper: --status must be PENDING or ACTIVE, not $status" >&2; exit 2; }
+fixtures=$VERIFY_RUN_DIR/fixtures
+cache=$fixtures/skipper-$owner.id
+[[ -s "$cache" ]] && { cat "$cache"; exit 0; }
+mkdir -p "$fixtures"
+img=$fixtures/skipper.jpg
+if [[ ! -s "$img" ]]; then
+  tmp=$(mktemp "$fixtures/.skipper.XXXXXX.jpg")
+  convert -size 640x480 xc:skyblue -fill navy -draw 'circle 320,240 320,100' "$tmp"
+  mv "$tmp" "$img"
+fi
+api=$VERIFY_SKILL/bin/api
+meta='{"orientation":1}'
+"$VERIFY_SKILL/bin/account" "$owner" business > /dev/null
+id=$("$api" --as "$owner" POST /api/business/listings/skippers | jq -er .id)
+photo=$("$api" --as "$owner" POST /api/media -F uploadType=USER -F "file=@$img;type=image/jpeg" -F "meta=$meta" | jq -er .id)
+gallery=$("$api" --as "$owner" POST /api/media -F uploadType=GALLERY -F "file=@$img;type=image/jpeg" -F "meta=$meta" -F "owner=$id" | jq -er .id)
+country=$("$VERIFY_SKILL/bin/country" "$owner-greece")
+region_body=$(jq -nc --arg code "$owner-region" --argjson country "$country" '{code: $code, status: "ACTIVE", country: {id: $country}, nameTranslations: {textEN: $code, textEL: $code}}')
+region=$("$api" --as verify-fixtures --json "$region_body" POST /api/admin/regions | jq -er .id)
+dto=$(jq -nc --arg owner "$owner" --argjson region "$region" --argjson country "$country" --argjson photo "$photo" --argjson gallery "$gallery" '{
+  step: "STEP_4", types: ["SKIPPER"], firstName: "Verify", lastName: "Skipper",
+  phone: {dialCode: "+30", rawValue: "6912345678", value: "+306912345678"}, birthday: "1985-05-05",
+  languages: [{id: 1}], bio: "Skipper fixture of \($owner)", regions: [{id: $region}], licenceTypes: ["SAILBOAT"],
+  userPhoto: {id: $photo}, galleryPhotos: [{id: $gallery}],
+  company: {registeredName: "\($owner) company", brandName: "\($owner) brand", directorName: "Verify Director",
+    country: {id: $country}, city: "Athens", zip: "10558", address: "Street 1", email: "\($owner)-co@example.test",
+    vatCode: "EL", vatNumber: "123456789", phone: {dialCode: "+30", rawValue: "2101234567", value: "+302101234567"}}}')
+"$api" --as "$owner" --json "$dto" PUT "/api/business/listings/skippers/$id" > /dev/null
+"$api" --as "$owner" POST "/api/business/listings/skippers/$id/qualifications" -F "file=@$img;type=image/jpeg" -F "meta=$meta" -F qualification=1 > /dev/null
+errors=$("$api" --as "$owner" GET "/api/business/listings/skippers/$id" | jq -c .errors)
+[[ "$errors" == '{}' ]] || { echo "skipper: listing $id of $owner is incomplete before submit: $errors" >&2; exit 1; }
+"$api" --as "$owner" POST "/api/business/listings/skippers/$id" -F "frontFile=@$img;type=image/jpeg" -F "frontMeta=$meta" -F "backFile=@$img;type=image/jpeg" -F "backMeta=$meta" > /dev/null
+[[ "$status" == ACTIVE ]] && "$api" --as verify-fixtures PUT "/api/admin/listings/skippers/$id/status?status=ACTIVE" > /dev/null
+tmp=$(mktemp "$fixtures/.skipper.XXXXXX")
+echo "$id" > "$tmp"
+mv "$tmp" "$cache"
+echo "$id"

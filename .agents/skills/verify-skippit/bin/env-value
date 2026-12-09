@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# env-value <NAME>: print one of the run's values that env.sh exports, such as SKIPPIT_API_URL or DB_PORT.
+set -euo pipefail
+: "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
+source "$VERIFY_SKILL/bin/env.sh"
+name=${1:?env-value <NAME>}
+[[ -n "${!name:-}" ]] || { echo "env-value: the run has no $name" >&2; exit 1; }
+echo "${!name}"

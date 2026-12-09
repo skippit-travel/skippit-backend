@@ -1,0 +1,50 @@
+# An admin triggers a Nausys sync of the commons or the yachts by hand and reads when each last ran.
+# touches: src/main/java/com/skippit/nausys/NausysFacade.java src/main/java/com/skippit/nausys/NausysRest.java src/main/java/com/skippit/nausys/NausysSyncService.java src/main/java/com/skippit/nausys/NssLocationService.java
+# covers: GET /api/admin/nausys/sync, POST /api/admin/nausys/sync/{type}
+# expects: an admin reads the last commons and yachts sync times (NausysRest.java: getLastSynced; NausysSyncService.java: getLastSync) -> Read last sync
+# expects: a non-admin account and an anonymous caller are refused the sync routes (403, the app's Http403ForbiddenEntryPoint) -> Refuse others
+# expects: a commons sync fetches the catalogue, stores the locations, logs the run and returns its id and time (NausysRest.java: sync; NausysFacade.java: sync, syncCommons; NausysSyncService.java: logCommonsSync; NssLocationService.java: saveLocations) -> Sync commons
+# expects: a yachts sync goes through every charter company's yachts, logs the run and returns its id and time (NausysRest.java: sync; NausysFacade.java: sync, syncYachts; NausysSyncService.java: logYachtsSync) -> Sync yachts
+# expects: after a sync the last sync time of its type is no older than the run just logged (NausysSyncService.java: getLastSync) -> Sync commons, Sync yachts
+# expects: a sync type that is neither commons nor yachts is refused with a client error (NausysRest.java: sync) -> Refuse unknown type
+# known failure: Refuse unknown type
+# shares: nausys-data: the nausys sync log and the catalogue rows every Nausys feature reads
+
+account verify-nausys-manual-sync-admin admin > /dev/null
+account verify-nausys-manual-sync-business business > /dev/null
+a=verify-nausys-manual-sync-admin
+
+step "Read last sync" "An admin reads the last sync times; commons and yachts each hold a timestamp matching the newest sync rows."
+last=$(api --as $a GET /api/admin/nausys/sync)
+echo "$last" > "$EVIDENCE/last-sync-before.json"
+jq -e '(.commons | type) == "string" and (.yachts | type) == "string"' <<< "$last" > /dev/null
+
+step "Refuse others" "A business account and a caller without a token both get 403 for reading and triggering a sync."
+api --as verify-nausys-manual-sync-business --expect 403 GET /api/admin/nausys/sync > /dev/null
+api --as verify-nausys-manual-sync-business --expect 403 POST /api/admin/nausys/sync/commons > /dev/null
+api --expect 403 GET /api/admin/nausys/sync > /dev/null
+api --expect 403 POST /api/admin/nausys/sync/yachts > /dev/null
+
+step "Sync commons" "An admin starts a commons sync (lower case type); the response names a new COMMONS log row, the Stub Marina location is stored and the last commons time is not older."
+res=$(api --as $a POST /api/admin/nausys/sync/commons)
+echo "$res" > "$EVIDENCE/sync-commons.json"
+id=$(jq -er .id <<< "$res")
+jq -e '.insertedAt | type == "string"' <<< "$res" > /dev/null
+test "$(db "select type from skp_nausys_sync where id = $id")" = "COMMONS"
+test "$(db "select count(*) from nss_location where nausys_id = 2001")" = "1"
+last=$(api --as $a GET /api/admin/nausys/sync)
+echo "$last" > "$EVIDENCE/last-sync-commons.json"
+jq -e --arg t "$(jq -r .insertedAt <<< "$res")" '.commons >= $t' <<< "$last" > /dev/null
+
+step "Sync yachts" "An admin starts a yachts sync (upper case type); the response names a new YACHTS log row, the stub yacht stays stored and the last yachts time is not older."
+res=$(api --as $a POST /api/admin/nausys/sync/YACHTS)
+echo "$res" > "$EVIDENCE/sync-yachts.json"
+id=$(jq -er .id <<< "$res")
+test "$(db "select type from skp_nausys_sync where id = $id")" = "YACHTS"
+test "$(db "select count(*) from skp_product where external_source = 'NAUSYS' and external_source_id = '4001'")" = "1"
+last=$(api --as $a GET /api/admin/nausys/sync)
+echo "$last" > "$EVIDENCE/last-sync-yachts.json"
+jq -e --arg t "$(jq -r .insertedAt <<< "$res")" '.yachts >= $t' <<< "$last" > /dev/null
+
+step "Refuse unknown type" "A sync of type bogus is refused with a 4xx client error, not a 500."
+api --as $a --expect '4..' POST /api/admin/nausys/sync/bogus > /dev/null

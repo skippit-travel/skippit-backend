@@ -1,0 +1,123 @@
+# A business owner lists the bookings of their products with quick filters, opens one, and approves, rejects or cancels it.
+# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/booking/BusinessBookingsRest.java
+# covers: GET /api/business/bookings, GET /api/business/bookings/{id}, PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel
+# expects: a business owner lists only the bookings of their own products, newest first, with the first page of ten (BusinessBookingsRest.java: get; BookingService.java: findForUser) -> List bookings
+# expects: the list pages by page and size and sorts by the sort parameter (BusinessBookingsRest.java: get; BookingService.java: findForUser) -> List bookings
+# expects: the pending quick filter lists upcoming bookings still waiting for approval (BookingService.java: findForUser) -> Quick filters
+# expects: the current quick filter lists bookings that start and end today (BookingService.java: findForUser) -> Quick filters
+# expects: the upcoming quick filter lists approved bookings that start after today (BookingService.java: findForUser) -> Quick filters
+# expects: an unknown quick filter lists every booking of the owner (BookingService.java: findForUser) -> Quick filters
+# expects: an account without the business authority is refused the list (403), and so is an anonymous caller (BusinessBookingsRest.java: get, AuthUser.java: isBusiness) -> Refuse others
+# expects: a business owner without bookings gets an empty list (BusinessBookingsRest.java: get) -> List bookings
+# expects: the owner opens a booking of their product with the customer, status, dates, offer and cancellation (BusinessBookingsRest.java: get; BookingService.java: findDetailsByIdAndProductUser) -> Open booking
+# expects: another business, a customer and an unknown id get 404 for a booking details (BusinessBookingsRest.java: get; BookingService.java: findDetailsByIdAndProductUser) -> Refuse others
+# expects: the owner approves a booking and the customer is told by email (BookingsRest.java: approve; BookingService.java: approve) -> Approve
+# expects: the owner rejects a booking and the customer is told by email (BookingsRest.java: reject; BookingService.java: reject) -> Reject
+# expects: the owner cancels a booking and the customer is told by email (BookingsRest.java: cancel; BookingService.java: cancel) -> Cancel
+# expects: an admin may approve, reject or cancel the booking of any product (BookingService.java: changeStatus) -> Admin changes
+# expects: another business, the customer and an unknown id get 404 on approve, reject and cancel, and the booking stays unchanged (BookingService.java: changeStatus) -> Refuse others
+# expects: an anonymous caller is refused approve, reject and cancel (403) (BookingsRest.java: approve, BookingsRest.java: reject, BookingsRest.java: cancel) -> Refuse others
+# expects: a failing status email is logged and does not fail the change (BookingService.java: changeStatus) -> not driven: the mail stub accepts every message and cannot fail on demand
+# expects: the booking list of a business account and the me-info lookup use the owner of the booked product (BookingService.java: findByIdAndProductUser) -> not driven: me-info is driven by booking-customer-view
+
+p=verify-booking-mng
+own=$p-own oth=$p-oth cust=$p-cust adm=$p-adm
+sid=""
+
+cleanup() {
+  convs=$(db "select conversation_fk from skp_booking where product_fk = ${sid:-0} and conversation_fk is not null" || true)
+  [[ -z "$sid" ]] || search-product --delete "$sid" || true
+  for c in $convs; do conversation --delete "$c" || true; done
+  search-product --delete-geo "$p" || true
+}
+
+account $own business > /dev/null
+account $oth business > /dev/null
+account $adm admin > /dev/null
+account $cust user > /dev/null
+sid=$(search-product skipper $own --region $p-reg --location $p-loc --days 2027-06-01..2027-06-30:100)
+loc=$(db "select id from skp_location where code = '$p-loc'")
+book() { api --as $cust --expect 201 --json "$(jq -nc --argjson p "$sid" --arg f "$1" --arg t "$2" --argjson d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId; }
+b1=$(book 2027-06-02 2027-06-04)
+b2=$(book 2027-06-06 2027-06-08)
+b3=$(book 2027-06-10 2027-06-12)
+b4=$(book 2027-06-14 2027-06-16)
+today=$(TZ=Europe/Athens date +%F)
+bt=$(search-product booking "$sid" $cust "$today" "$today" APPROVED)
+api --as $own PUT /api/bookings/$b2/approve > /dev/null
+echo "$b1 $b2 $b3 $b4 $bt" > "$EVIDENCE/booking-ids.txt"
+ids() { jq -c '[.content[].id] | sort' <<< "$1"; }
+sorted() { printf '%s\n' "$@" | sort -n | jq -sc .; }
+
+step "List bookings" "The owner lists the five bookings of their product newest first, pages them, sorts oldest first; the other business sees an empty list."
+l=$(api --as $own GET /api/business/bookings)
+echo "$l" > "$EVIDENCE/list.json"
+jq -e '.page.totalElements == 5 and .page.size == 10 and .page.number == 0 and .content[0].id > .content[4].id and (.content | map(.id) | . == sort | not)' <<< "$l" > /dev/null
+test "$(ids "$l")" = "$(sorted $b1 $b2 $b3 $b4 $bt)"
+pg=$(api --as $own GET "/api/business/bookings?page=2&size=2")
+jq -e '.page.totalElements == 5 and .page.totalPages == 3 and (.content | length) == 1' <<< "$pg" > /dev/null
+asc=$(api --as $own GET "/api/business/bookings?sort=insertedAt:ASC")
+jq -e --argjson b1 "$b1" '.content[0].id == $b1' <<< "$asc" > /dev/null
+jq -e '.page.totalElements == 0 and (.content | length) == 0' <<< "$(api --as $oth GET /api/business/bookings)" > /dev/null
+
+step "Quick filters" "Pending lists the two upcoming pending bookings, upcoming the approved future one, current today's booking, and an unknown filter every booking."
+pend=$(api --as $own GET "/api/business/bookings?quickFilter=pending")
+echo "$pend" > "$EVIDENCE/quick-pending.json"
+test "$(ids "$pend")" = "$(sorted $b1 $b3 $b4)"
+upc=$(api --as $own GET "/api/business/bookings?quickFilter=upcoming")
+echo "$upc" > "$EVIDENCE/quick-upcoming.json"
+test "$(ids "$upc")" = "$(sorted $b2)"
+cur=$(api --as $own GET "/api/business/bookings?quickFilter=current")
+echo "$cur" > "$EVIDENCE/quick-current.json"
+test "$(ids "$cur")" = "$(sorted $bt)"
+unk=$(api --as $own GET "/api/business/bookings?quickFilter=whatever")
+test "$(ids "$unk")" = "$(sorted $b1 $b2 $b3 $b4 $bt)"
+
+step "Open booking" "The owner opens a booking of their product and sees the customer, status, dates, offer and cancellation."
+d=$(api --as $own GET /api/business/bookings/$b1)
+echo "$d" > "$EVIDENCE/details.json"
+jq -e --argjson id "$b1" --argjson sid "$sid" '.id == $id and .product.id == $sid and .bookStatus == "APPROVAL_PENDING" and .from == "2027-06-02" and .to == "2027-06-03"
+  and .guests == 2 and .offer.amount == 200 and .user.id != null and .cancellation.fullRefundDate != null' <<< "$d" > /dev/null
+
+step "Refuse others" "Customers and anonymous callers are refused the list; other business, customer and unknown ids get 404; nothing changes on refused approve, reject and cancel."
+api --as $cust --expect 403 GET /api/business/bookings > /dev/null
+api --expect 403 GET /api/business/bookings > /dev/null
+api --as $oth --expect 404 GET /api/business/bookings/$b1 > /dev/null
+api --as $cust --expect 404 GET /api/business/bookings/$b1 > /dev/null
+api --as $own --expect 404 GET /api/business/bookings/999999999 > /dev/null
+for action in approve reject cancel; do
+  api --as $oth --expect 404 PUT /api/bookings/$b1/$action > /dev/null
+  api --as $cust --expect 404 PUT /api/bookings/$b1/$action > /dev/null
+  api --as $own --expect 404 PUT /api/bookings/999999999/$action > /dev/null
+  api --expect 403 PUT /api/bookings/$b1/$action > /dev/null
+done
+test "$(db "select book_status from skp_booking where id = $b1")" = APPROVAL_PENDING
+
+step "Approve" "The owner approves the first booking: the response and the row say approved, the customer gets the approval email, and it leaves the pending filter."
+r=$(api --as $own PUT /api/bookings/$b1/approve)
+echo "$r" > "$EVIDENCE/approve.json"
+jq -e --argjson id "$b1" '.id == $id and .bookStatus == "APPROVED"' <<< "$r" > /dev/null
+test "$(db "select book_status from skp_booking where id = $b1")" = APPROVED
+mail $cust@example.test "Booking request approved" > "$EVIDENCE/mail-approved.json"
+test "$(ids "$(api --as $own GET "/api/business/bookings?quickFilter=pending")")" = "$(sorted $b3 $b4)"
+
+step "Reject" "The owner rejects the third booking: the response and the row say rejected and the customer gets the rejection email."
+r=$(api --as $own PUT /api/bookings/$b3/reject)
+echo "$r" > "$EVIDENCE/reject.json"
+jq -e --argjson id "$b3" '.id == $id and .bookStatus == "REJECTED"' <<< "$r" > /dev/null
+test "$(db "select book_status from skp_booking where id = $b3")" = REJECTED
+mail $cust@example.test "Booking request rejected" > "$EVIDENCE/mail-rejected.json"
+
+step "Cancel" "The owner cancels the second booking: the response and the row say canceled and the customer gets the cancellation email."
+r=$(api --as $own PUT /api/bookings/$b2/cancel)
+echo "$r" > "$EVIDENCE/cancel.json"
+jq -e --argjson id "$b2" '.id == $id and .bookStatus == "CANCELED"' <<< "$r" > /dev/null
+test "$(db "select book_status from skp_booking where id = $b2")" = CANCELED
+mail $cust@example.test "Booking canceled" > "$EVIDENCE/mail-canceled.json"
+
+step "Admin changes" "An admin approves, rejects and cancels the fourth booking, which belongs to another owner's product."
+jq -e '.bookStatus == "APPROVED"' <<< "$(api --as $adm PUT /api/bookings/$b4/approve)" > /dev/null
+test "$(db "select book_status from skp_booking where id = $b4")" = APPROVED
+jq -e '.bookStatus == "REJECTED"' <<< "$(api --as $adm PUT /api/bookings/$b4/reject)" > /dev/null
+jq -e '.bookStatus == "CANCELED"' <<< "$(api --as $adm PUT /api/bookings/$b4/cancel)" > /dev/null
+test "$(db "select book_status from skp_booking where id = $b4")" = CANCELED

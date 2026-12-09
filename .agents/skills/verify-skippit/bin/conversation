@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# conversation <accountA> <accountB>: insert one msg_conversation row between two accounts that `account` created and print
+# its id. A real one only appears with a booking, which needs a listed skipper or yacht. Delete it with
+# `conversation --delete <id>` (its messages go first).
+set -euo pipefail
+: "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
+source "$VERIFY_SKILL/bin/env.sh"
+if [[ "${1:-}" == --delete ]]; then
+  id=${2:?conversation --delete <id>}
+  [[ "$id" =~ ^[0-9]+$ ]] || { echo "conversation: bad id $id" >&2; exit 2; }
+  "$VERIFY_SKILL/bin/db" "update msg_conversation set last_message_fk = null where id = $id; delete from msg_message where conversation_fk = $id; delete from msg_conversation where id = $id" > /dev/null
+  exit 0
+fi
+a=$("$VERIFY_SKILL/bin/account" "${1:?conversation <accountA> <accountB>}")
+b=$("$VERIFY_SKILL/bin/account" "${2:?conversation <accountA> <accountB>}")
+"$VERIFY_SKILL/bin/db" "insert into msg_conversation (id, inserted_at, updated_at, participant1_fk, participant2_fk) values (nextval('msg_conversation_seq'), now(), now(), $a, $b) returning id" | head -1

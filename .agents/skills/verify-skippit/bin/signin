@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# signin <account>: print a bearer token for an account `account` created, signing in through POST /authentication/token
+# once and again only when the cached token is older than 8 minutes (tokens live 10).
+set -euo pipefail
+: "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
+source "$VERIFY_SKILL/bin/env.sh"
+name=${1:?signin <account>}
+accounts=$VERIFY_RUN_DIR/accounts
+cache=$accounts/$name.token
+if [[ -s "$cache" ]] && ((EPOCHSECONDS - $(stat -c %Y "$cache") < 480)); then
+  cat "$cache"
+  exit 0
+fi
+[[ -f "$accounts/$name.id" ]] || { echo "signin: create $name with 'account $name' first" >&2; exit 1; }
+password=$("$VERIFY_SKILL/bin/account" --password)
+response=$("$VERIFY_SKILL/bin/api" --json "{\"grant_type\":\"password\",\"scope\":\"token\",\"username\":\"$name@example.test\",\"password\":\"$password\"}" POST /authentication/token)
+token=$(jq -er .access_token <<< "$response") || { echo "signin: no access_token for $name: $response" >&2; exit 1; }
+tmp=$(mktemp "$accounts/.$name.token.XXXXXX")
+echo "$token" > "$tmp"
+mv "$tmp" "$cache"
+echo "$token"
