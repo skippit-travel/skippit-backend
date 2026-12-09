@@ -5,6 +5,15 @@ TRANSACTION_ID = "stubtx01"
 SALE = re.compile(r"/merchants/[^/]+/transactions")
 SETTLE = re.compile(r"/merchants/[^/]+/transactions/([^/]+)/submit_for_settlement")
 CLIENT_TOKEN = re.compile(r"/merchants/[^/]+/client_token")
+DECLINED_NONCE = b"stub-declined-nonce"
+FAILING_TRANSACTION_ID = "stubfail"
+DECLINED = """<?xml version="1.0" encoding="UTF-8"?>
+<api-error-response>
+  <errors><errors type="array"/></errors>
+  <params/>
+  <message>Declined</message>
+</api-error-response>
+"""
 
 
 def transaction(transaction_id, status):
@@ -19,6 +28,10 @@ def transaction(transaction_id, status):
   <processor-response-text>Approved</processor-response-text>
   <created-at type="datetime">2027-01-01T12:00:00Z</created-at>
   <updated-at type="datetime">2027-01-01T12:00:00Z</updated-at>
+  <disbursement-details>
+    <funds-held type="boolean">false</funds-held>
+    <success type="boolean" nil="true"/>
+  </disbursement-details>
 </transaction>
 """
 
@@ -32,16 +45,20 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(404, "<not-found/>")
 
     def do_POST(self):
-        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        request = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         if CLIENT_TOKEN.fullmatch(self.path):
             return self.reply(201, '<?xml version="1.0" encoding="UTF-8"?>\n<client-token><value>stub-client-token</value></client-token>\n')
         if SALE.fullmatch(self.path):
+            if DECLINED_NONCE in request:
+                return self.reply(422, DECLINED)
             return self.reply(201, transaction(TRANSACTION_ID, "authorized"))
         self.reply(404, "<not-found/>")
 
     def do_PUT(self):
         self.rfile.read(int(self.headers.get("Content-Length", 0)))
         settle = SETTLE.fullmatch(self.path)
+        if settle and settle.group(1) == FAILING_TRANSACTION_ID:
+            return self.reply(422, DECLINED)
         if settle:
             return self.reply(200, transaction(settle.group(1), "submitted_for_settlement"))
         self.reply(404, "<not-found/>")
