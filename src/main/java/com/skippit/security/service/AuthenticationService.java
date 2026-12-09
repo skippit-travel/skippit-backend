@@ -60,15 +60,14 @@ public class AuthenticationService {
         return generateJWTResponse(response, principal, Arrays.asList("token", "idtoken"));
     }
 
-    public ResponseEntity<AuthenticationResponse> socialLogin(
+    public AuthUser findOrCreateSocialUser(
             String socialId,
             String email,
             boolean emailVerified,
             String firstName,
             String lastName,
             List<String> roles,
-            AuthProvider provider,
-            HttpServletResponse response
+            AuthProvider provider
     ) {
         User user = userService.findBySocial(provider, socialId, emailVerified ? email : null)
             .map(u -> {
@@ -81,13 +80,12 @@ public class AuthenticationService {
             })
             .orElseGet(() -> registerService.createSocialUser(socialId, email, firstName, lastName, roles, provider));
 
-        AuthUser principal = AuthUser.builder()
+        return AuthUser.builder()
                 .id(user.getId())
                 .username(email)
                 .password("")
                 .authorities(user.getAuthorities())
                 .build();
-        return generateJWTResponse(response, principal, Arrays.asList("token", "idtoken"));
     }
 
     public ResponseEntity<AuthenticationResponse> generateJWTResponse(HttpServletResponse response, Authentication authentication, List<String> scopes) {
