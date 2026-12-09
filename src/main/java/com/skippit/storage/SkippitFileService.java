@@ -1,6 +1,7 @@
 package com.skippit.storage;
 
 import com.skippit.common.AbstractService;
+import com.skippit.user.User;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -21,8 +22,10 @@ public class SkippitFileService extends AbstractService<SkippitFile, SkippitFile
         return filenames;
     }
 
-    public void deleteForOwner(Long id, Long user) {
-        repo.deleteByIdAndUserDetailsId(id, user);
-        repo.deleteByIdAndProductUserId(id, user);
+    public void deleteForOwner(Long id, User owner) {
+        if (owner.getUserDetails() != null) {
+            repo.deleteByIdAndUserDetailsId(id, owner.getUserDetails().getId());
+        }
+        repo.deleteByIdAndProductUserId(id, owner.getId());
     }
 }

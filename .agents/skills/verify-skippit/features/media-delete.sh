@@ -1,8 +1,9 @@
 # A user removes their own profile photo or a file of their own skipper listing, and cannot remove anyone else's.
-# touches: src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/UploadRest.java
+# touches: src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/UploadRest.java src/main/java/com/skippit/storage/SkippitFileService.java
 # covers: DELETE /api/media/{id}
 # expects: another user's delete of a profile photo or a skipper file answers 200, keeps the row and keeps the objects downloadable (src/test/java/com/skippit/storage/StorageIntegrationTest.java: rolledBackDeletionKeepsObjectsAndOwnerChecksStillApply; UploadRest.java: deletePhoto; UploadFacade.java: delete) -> Refuse other users
 # expects: a skipper's owner deletes a file of their skipper, and its row and every stored object are gone (src/test/java/com/skippit/storage/StorageIntegrationTest.java: rolledBackDeletionKeepsObjectsAndOwnerChecksStillApply; UploadRest.java: deletePhoto; UploadFacade.java: delete) -> Delete skipper file
+# expects: a user deletes their own profile photo and not another user's, also when user ids and user details ids differ (UploadFacade.java: delete; SkippitFileService.java: deleteForOwner) -> Delete own photo
 # expects: a delete of an id that does not exist, or of a file with neither user nor product, answers 200 and changes nothing (UploadRest.java: deletePhoto; UploadFacade.java: delete) -> Delete missing and ownerless
 # expects: a delete rolled back after the row was removed keeps the row and the objects (src/test/java/com/skippit/storage/StorageIntegrationTest.java: rolledBackDeletionKeepsObjectsAndOwnerChecksStillApply) -> not driven: nothing the run owns can roll back the database transaction of a delete after its statement ran
 
@@ -11,7 +12,9 @@ ids=()
 owner=verify-media-delete-owner
 other=verify-media-delete-other
 sk=""
+swapped=""
 cleanup() {
+  [[ -n "$swapped" ]] && db "update skp_user set user_details_fk = case id when $mid then $mdet when $oid then $odet end where id in ($mid, $oid)" > /dev/null || true
   [[ -n "$sk" ]] && db "update skp_product set status = 'DELETED' where id = $sk" > /dev/null || true
   ((${#ids[@]})) && db "delete from skp_file where id in ($(IFS=,; echo "${ids[*]}"))" > /dev/null || true
   rm -rf "$tmp"
@@ -56,3 +59,19 @@ api --as $owner DELETE /api/media/999999999 > /dev/null
 api --as $owner DELETE /api/media/$logo_id > /dev/null
 exists $logo_id
 for url in "${logo_urls[@]}"; do test "$(code "$url")" = 200; done
+
+step "Delete own photo" "Two users whose user ids and user details ids differ each have a photo; one deletes the other's photo, which stays, then deletes their own, which is gone."
+mid=$(account verify-mdel-$$-me user)
+oid=$(account verify-mdel-$$-other user)
+mdet=$(db "select user_details_fk from skp_user where id = $mid")
+odet=$(db "select user_details_fk from skp_user where id = $oid")
+moved_to_other=$(api --as verify-mdel-$$-me POST /api/media -F uploadType=USER -F "file=@$tmp/photo.png;type=image/png" | jq -er .id)
+moved_to_me=$(api --as verify-mdel-$$-other POST /api/media -F uploadType=USER -F "file=@$tmp/photo.png;type=image/png" | jq -er .id)
+ids+=("$moved_to_other" "$moved_to_me")
+db "update skp_user set user_details_fk = case id when $mid then $odet when $oid then $mdet end where id in ($mid, $oid)" > /dev/null
+swapped=1
+api --as verify-mdel-$$-me DELETE /api/media/$moved_to_other > /dev/null
+exists $moved_to_other
+api --as verify-mdel-$$-me DELETE /api/media/$moved_to_me > /dev/null
+if exists $moved_to_me; then false; fi
+test "$(api --as verify-mdel-$$-other GET /api/settings/image | jq -er .id)" = "$moved_to_other"

@@ -92,8 +92,8 @@ public class UploadFacade {
         return new Written(skippitFileService.save(file), replacedFilenames);
     }
 
-    public void delete(AuthUser user, Long id) {
-        skippitFileService.deleteForOwner(id, user.getId());
+    public void delete(AuthUser authUser, Long id) {
+        userService.findById(authUser.getId()).ifPresent(user -> skippitFileService.deleteForOwner(id, user));
     }
 
     private record Written(SkippitFile file, List<String> replacedFilenames) {
