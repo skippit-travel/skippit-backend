@@ -80,8 +80,8 @@ All four overrides come from `bin/launch.sh`. Recipes about Nausys data or delet
 
 ## Stubs
 
-Each answers on `localhost:<NAME>_STUB_PORT` (env.sh exports it) and `GET /health`. None stores anything. Only the
-Braintree stub can fail on demand. A stub change takes effect after the next `bin/verify up`, which rebuilds it.
+Each answers on `localhost:<NAME>_STUB_PORT` (env.sh exports it) and `GET /health`. None stores anything. Braintree,
+Google, Facebook and X can fail on demand. A stub change takes effect after the next `bin/verify up`, which rebuilds it.
 
 - **nausys**: the ten catalogue calls with one company `Stub Charter`, one location, one model, one yacht priced 5–25 June
   2027. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`.
@@ -91,8 +91,10 @@ Braintree stub can fail on demand. A stub change takes effect after the next `bi
   (id `100000000000000000001`).
 - **facebook**: every token is `facebook.user@example.test` (id `200000000000001`); no token validation.
 - **x**: request token, authorize, access token and profile always succeed for `x.user@example.test` (`xavier_ex`).
-- The X and Facebook stubs always return a profile with an id and an email, so the social "profile not found" (404) and
-  "no email" branches are not driven.
+- Failure modes, chosen by the value the recipe sends: Google `authenticationCode` `stub-google-refused` makes userinfo
+  answer 401 (`social.google.user.not.found`); Facebook `fbAccessToken` `stub-facebook-no-profile` gives a profile with
+  no id, `stub-facebook-no-email` one with no email; X `oauthVerifier` `stub-x-no-profile` and `stub-x-no-email` do the
+  same for X. A no-email login creates a user with a null email: delete it with `bin/db` in cleanup.
 
 Every social login of a stub therefore lands on the same user: a recipe that signs in with one provider shares that
 user with every other recipe of that provider. Mark such recipes `# shares: <provider>-user: the one stub user`.

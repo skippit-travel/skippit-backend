@@ -28,10 +28,6 @@
 # expects: a skipper booking without a departure is refused (400) (BookingService.java: create) -> Refuse booking
 # expects: a booking without guests is refused (400) (BookingService.java: create) -> Refuse booking
 # expects: a booking of fewer than one guest is refused (400) (BookingService.java: create) -> Refuse booking
-# expects: a crew product cannot be booked (500) (BookingService.java: create) -> not driven: no crew product other than skipper exists, a skipper is the only crew type of product
-# expects: dates passing the availability check always have availability rows (BookingService.java: create) -> not driven: isProductAvailable already refuses dates without availability rows with 404
-# expects: a failing confirmation email is logged and does not fail the booking (BookingService.java: create) -> not driven: the mail stub accepts every message and cannot fail on demand
-# expects: a user with the business authority is recognised as business (AuthUser.java: isBusiness) -> not driven: only the business booking list and me-info read it, driven by booking-business-manage and booking-customer-view
 
 p=verify-booking-request
 own=$p-own cust=$p-cust

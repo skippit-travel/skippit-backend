@@ -17,8 +17,6 @@
 # expects: an admin may approve, reject or cancel the booking of any product (BookingService.java: changeStatus) -> Admin changes
 # expects: another business, the customer and an unknown id get 404 on approve, reject and cancel, and the booking stays unchanged (BookingService.java: changeStatus) -> Refuse others
 # expects: an anonymous caller is refused approve, reject and cancel (403) (BookingsRest.java: approve, BookingsRest.java: reject, BookingsRest.java: cancel) -> Refuse others
-# expects: a failing status email is logged and does not fail the change (BookingService.java: changeStatus) -> not driven: the mail stub accepts every message and cannot fail on demand
-# expects: the booking list of a business account and the me-info lookup use the owner of the booked product (BookingService.java: findByIdAndProductUser) -> not driven: me-info is driven by booking-customer-view
 
 p=verify-booking-mng
 own=$p-own oth=$p-oth cust=$p-cust adm=$p-adm

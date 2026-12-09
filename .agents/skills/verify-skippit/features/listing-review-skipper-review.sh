@@ -10,7 +10,6 @@
 # expects: changing the status of a missing skipper id gives 404 (AdminListingsSkippersRest.java: status; SkipperService.java: changeStatus) -> Refuse missing id
 # expects: a status that is missing or not a known value is refused (400) (AdminListingsSkippersRest.java: status) -> Refuse bad status
 # expects: a non-admin account and a caller without a token get 403 on the list, the detail and the status change (AdminListingsSkippersRest.java: get, status) -> Refuse others
-# expects: converting a stored file to a document or plain file entry (TransformFile.java: toDto, toDocDto, toFileDto; SkippitFile.java: getDocumentTypes) -> not driven: no admin listing route calls toDto; the ID photos always go through toImage
 
 owner=verify-lrsr-$$-own
 draft=verify-lrsr-$$-drf
@@ -40,7 +39,7 @@ detail=$(api --as "$admin" GET $base/$id)
 echo "$detail" > "$EVIDENCE/detail.json"
 jq -e --argjson id "$id" '.id == $id and .status == "PENDING" and .firstName == "Verify" and .lastName == "Skipper" and .step == "STEP_4"
   and .userPhoto.id != null and (.galleryPhotos | length) == 1
-  and (.idPhotos | length) == 2 and all(.idPhotos[]; .uploadType == "IDENTITY_CARD" and (.original and .thumbnail and .small and .medium and .large | type) == "string")' <<< "$detail" > /dev/null
+  and (.idPhotos | length) == 2 and all(.idPhotos[]; .uploadType == "IDENTITY_CARD" and ([.original, .thumbnail, .small, .medium, .large] | all(type == "string")))' <<< "$detail" > /dev/null
 for key in original thumbnail small medium large; do
   url=$(jq -er ".idPhotos[0].$key" <<< "$detail")
   test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code} %{content_type}' "$url")" = "200 image/jpeg"
