@@ -6,6 +6,8 @@
 # expects: a row queued by a file deletion whose object cleanup did not happen is retried later by the drain, which removes its objects and queue row (src/test/java/com/skippit/storage/StorageIntegrationTest.java: cascadeDeletionIsCommittedBeforeObjectCleanupAndFailuresCanBeRetried; StorageDeletionDrain.java: drain) -> Drain queue
 # expects: deleting a photo commits the row removal first, then removes the objects and leaves nothing queued (src/test/java/com/skippit/storage/StorageIntegrationTest.java: cascadeDeletionIsCommittedBeforeObjectCleanupAndFailuresCanBeRetried; StorageDeletionListener.java: removed; StorageDeletionService.java: deletePending) -> Delete photo
 # expects: a failed object deletion right after the commit leaves the filename queued (src/test/java/com/skippit/storage/StorageIntegrationTest.java: cascadeDeletionIsCommittedBeforeObjectCleanupAndFailuresCanBeRetried; StorageDeletionListener.java: removed) -> not driven: nothing the run owns can make one S3 delete fail without breaking the other features' uploads in the shared bucket
+# expects: a user deletes their own profile photo, and the row and its objects are gone and GET /api/settings/image is empty, even when their account's details id differs from their user id, as it does for accounts registered while others register (SkippitFileService.java: deleteForOwner; UploadFacade.java: delete) -> Delete own user photo
+# known failure: Delete own user photo
 
 work=""
 bad=verify-media-deletion-drain-bad
@@ -22,6 +24,10 @@ code() { curl -s -o /dev/null -w '%{http_code}' "$1"; }
 all_gone() { local url; for url in "$@"; do test "$(code "$url")" = 404 || return 1; done; }
 
 account verify-media-deletion-drain-user user > /dev/null
+owner=verify-mdd-biz
+owner_id=$(account $owner business)
+skipper=$(db "select id from skp_product where user_fk = $owner_id and status <> 'DELETED' order by id limit 1")
+[[ -n "$skipper" ]] || skipper=$(api --as $owner POST /api/business/listings/skippers | jq -er .id)
 account verify-media-deletion-drain-admin admin > /dev/null
 convert -size 120x80 xc:green "$work/img.jpg"
 printf 'verify drain pdf' > "$work/doc.pdf"
@@ -56,15 +62,27 @@ wait_for 30 logged
 server-errors.sh "$started" > "$EVIDENCE/drain-errors.txt"
 grep -q "Storage deletion remains pending for $bad" "$EVIDENCE/drain-errors.txt"
 
-step "Delete photo" "A user deletes their photo; the row is gone at once, nothing is queued for it, and every object of it answers 404."
-photo=$(api --as verify-media-deletion-drain-user POST /api/media -F uploadType=USER -F "file=@$work/photo.jpg;type=image/jpeg;filename=verify-media-deletion-drain-photo.jpg")
+step "Delete photo" "A skipper's owner deletes a gallery photo; the row is gone at once, nothing is queued for it, and every object of it answers 404."
+photo=$(api --as $owner POST /api/media -F uploadType=GALLERY -F owner=$skipper -F 'meta={"orientation":1}' -F "file=@$work/photo.jpg;type=image/jpeg;filename=verify-media-deletion-drain-photo.jpg")
 echo "$photo" > "$EVIDENCE/photo.json"
 mapfile -t photo_urls < <(jq -r '.original, .thumbnail, .small, .medium, .large' <<< "$photo")
 for url in "${photo_urls[@]}"; do test "$(code "$url")" = 200; done
 photo_id=$(jq -er .id <<< "$photo")
 photo_name=$(db "select filename from skp_file where id = $photo_id")
-api --as verify-media-deletion-drain-user DELETE "/api/media/$photo_id" > /dev/null
+api --as $owner DELETE "/api/media/$photo_id" > /dev/null
 test "$(db "select count(*) from skp_file where id = $photo_id")" = 0
 photo_queue_empty() { test "$(db "select count(*) from skp_storage_deletion where filename = '$photo_name'")" = 0; }
 wait_for 10 photo_queue_empty
 wait_for 10 all_gone "${photo_urls[@]}"
+
+step "Delete own user photo" "A user whose details id differs from their user id deletes their own profile photo; the row is gone and the profile photo endpoint is empty."
+a=$(account verify-mdd-swap-a user)
+b=$(account verify-mdd-swap-b user)
+if [[ "$(db "select user_details_fk from skp_user where id = $a")" == "$a" ]]; then
+  db "begin; update skp_user set user_details_fk = null where id = $a; update skp_user set user_details_fk = $a where id = $b; update skp_user set user_details_fk = $(db "select user_details_fk from skp_user where id = $b") where id = $a; commit" > /dev/null
+fi
+test "$(db "select user_details_fk <> id from skp_user where id = $a")" = t
+mine=$(api --as verify-mdd-swap-a POST /api/media -F uploadType=USER -F 'meta={"orientation":1}' -F "file=@$work/photo.jpg;type=image/jpeg;filename=verify-media-deletion-drain-mine.jpg" | jq -er .id)
+api --as verify-mdd-swap-a DELETE "/api/media/$mine" > /dev/null
+test "$(db "select count(*) from skp_file where id = $mine")" = 0
+test "$(api --as verify-mdd-swap-a GET /api/settings/image)" = '{}'

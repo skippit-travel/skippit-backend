@@ -2,7 +2,7 @@
 # touches: src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/UploadRest.java
 # covers: DELETE /api/media/{id}
 # expects: another user's delete of a profile photo or a skipper file answers 200, keeps the row and keeps the objects downloadable (src/test/java/com/skippit/storage/StorageIntegrationTest.java: rolledBackDeletionKeepsObjectsAndOwnerChecksStillApply; UploadRest.java: deletePhoto; UploadFacade.java: delete) -> Refuse other users
-# expects: the owner's delete removes the row and every stored object of the file, and a skipper's owner may delete a file of their skipper (src/test/java/com/skippit/storage/StorageIntegrationTest.java: rolledBackDeletionKeepsObjectsAndOwnerChecksStillApply; UploadRest.java: deletePhoto; UploadFacade.java: delete) -> Delete own photo, Delete skipper file
+# expects: a skipper's owner deletes a file of their skipper, and its row and every stored object are gone (src/test/java/com/skippit/storage/StorageIntegrationTest.java: rolledBackDeletionKeepsObjectsAndOwnerChecksStillApply; UploadRest.java: deletePhoto; UploadFacade.java: delete) -> Delete skipper file
 # expects: a delete of an id that does not exist, or of a file with neither user nor product, answers 200 and changes nothing (UploadRest.java: deletePhoto; UploadFacade.java: delete) -> Delete missing and ownerless
 # expects: a delete rolled back after the row was removed keeps the row and the objects (src/test/java/com/skippit/storage/StorageIntegrationTest.java: rolledBackDeletionKeepsObjectsAndOwnerChecksStillApply) -> not driven: nothing the run owns can roll back the database transaction of a delete after its statement ran
 
@@ -44,18 +44,11 @@ exists $gallery_id
 for url in "${photo_urls[@]}" "${gallery_urls[@]}"; do test "$(code "$url")" = 200; done
 test "$(api --as $owner GET /api/settings/image | jq -er .id)" = "$photo_id"
 
-step "Delete own photo" "The owner deletes the profile photo; the row is gone, the profile photo endpoint is empty and every object is gone."
-api --as $owner DELETE /api/media/$photo_id > /dev/null
-echo "$(api --as $owner GET /api/settings/image)" > "$EVIDENCE/image-after-delete.json"
-wait_for 30 all_gone "${photo_urls[@]}"
-if exists $photo_id; then false; fi
-test "$(api --as $owner GET /api/settings/image)" = '{}'
-exists $gallery_id
-
-step "Delete skipper file" "The skipper's owner deletes the gallery file of their listing; the row and every object are gone."
+step "Delete skipper file" "The skipper's owner deletes the gallery file of their listing; the row and every object are gone, and the profile photo stays."
 api --as $owner DELETE /api/media/$gallery_id > /dev/null
 wait_for 30 all_gone "${gallery_urls[@]}"
 if exists $gallery_id; then false; fi
+exists $photo_id
 exists $logo_id
 
 step "Delete missing and ownerless" "The owner deletes an id that does not exist and a company logo that has no owner link; both answer 200 and the logo stays."

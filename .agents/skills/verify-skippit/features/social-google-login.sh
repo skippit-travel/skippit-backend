@@ -6,7 +6,7 @@
 # expects: the first Google login registers an active user from the Google profile, keeps only self-assignable roles, and returns a token whose subject is the profile email (GoogleRest.java: google, callGoogle; SocialAuthService.java: Profile, login; AuthUser.java: getUsername) -> First login registers
 # expects: a second Google login signs in the same user and registers no second one (SocialAuthService.java: login; AuthenticationService.java: socialLogin) -> Second login
 # expects: a Google login whose verified email belongs to a native account signs in that account and stores the Google id on it (AuthenticationService.java: socialLogin) -> Login by verified email
-# expects: a Google login whose profile Google refuses answers 404 social.google.user.not.found (SocialAuthService.java: login) -> not driven: the google stub always answers the userinfo call with 200 and cannot fail on demand
+# expects: a Google login whose profile Google refuses answers 404 social.google.user.not.found (SocialAuthService.java: login) -> Refuse a refused profile
 # shares: google-user: the one Google stub profile, whose id and email every Google login and link lands on
 
 STUB_ID=100000000000000000001
@@ -73,3 +73,8 @@ row=$(db "select google_id, google_email from skp_user where id = $native_id")
 echo "$row" > "$EVIDENCE/native-row.txt"
 test "$row" = "$STUB_ID|$STUB_EMAIL"
 test "$(db "select count(*) from skp_user where google_id = '$STUB_ID'")" = 1
+
+step "Refuse a refused profile" "A Google login whose code Google refuses answers 404 social.google.user.not.found and registers no user."
+drop_google_user
+test "$(api --expect 404 --json '{"authenticationCode":"stub-google-refused"}' POST /authentication/google/login | jq -r .error)" = social.google.user.not.found
+test "$(db "select count(*) from skp_user where status <> 'DELETED' and (google_id = '$STUB_ID' or lower(email) = '$STUB_EMAIL')")" = 0

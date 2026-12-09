@@ -10,8 +10,8 @@
 # expects: linking an X profile that belongs to another account is refused with 409 and changes nothing (SocialAuthService.java: link) -> Refuse conflict
 # expects: a signed-in user links X: the X id and email are stored on their own account, also when linked again (src/test/java/com/skippit/security/rest/SocialCallbackTest.java: twitterLinkExchangesWithTheLinkService; TwitterRest.java: link, callTwitter; SocialAuthService.java: link) -> Link
 # expects: a login with an X profile already linked to an account signs in that account (SocialAuthService.java: login) -> Login linked account
-# expects: an X answer without a profile id gives 404 social.twitter.user.not.found on login and 404 on link (SocialAuthService.java: login, link) -> not driven: the X stub always answers the profile, and a failing mode cannot be added to the running stub
-# expects: an X profile without an email is not treated as verified, so no account is found by email (TwitterRest.java: callTwitter) -> not driven: the X stub always answers an email, and an email-less mode cannot be added to the running stub
+# expects: an X answer without a profile id gives 404 social.twitter.user.not.found on login and 404 on link (SocialAuthService.java: login, link) -> No profile id
+# expects: an X profile without an email is not treated as verified, so no account is found by email (TwitterRest.java: callTwitter) -> No email
 # shares: twitter-user: the one stub X profile, its id and email
 
 purge() {
@@ -81,3 +81,29 @@ step "Login linked account" "A login with the linked X profile signs in the link
 linked=$(api --json "$login_body" POST /authentication/twitter/login)
 test "$(jq -r .id_token.id <<< "$linked")" = "$owner"
 test "$(db "select count(*) from skp_user where twitter_id = '300000000000000001'")" = 1
+
+step "No profile id" "An X answer without a profile id gives 404 social.twitter.user.not.found on login and 404 on link, and creates or changes nothing."
+purge
+noprofile_body=$(jq -c '.oauthVerifier = "stub-x-no-profile"' <<< "$login_body")
+noprofile_link_body=$(jq -c '.oauthVerifier = "stub-x-no-profile"' <<< "$link_body")
+refused=$(api --expect 404 --json "$noprofile_body" POST /authentication/twitter/login)
+echo "$refused" > "$EVIDENCE/login-no-profile.json"
+test "$(jq -r '.error // .message // .' <<< "$refused")" != ""
+grep -q 'social.twitter.user.not.found' <<< "$refused"
+test "$(db "select count(*) from skp_user where twitter_id = '300000000000000001'")" = 0
+api --as verify-social-twitter-owner --expect 404 --json "$noprofile_link_body" POST /authentication/twitter/link > /dev/null
+test "$(db "select coalesce(twitter_id, '') from skp_user where id = $owner")" = ""
+
+step "No email" "An X profile without an email is not verified: a login creates a new account with no email and no stored X email instead of finding one by email, and a link stores the X id with no email."
+noemail_body=$(jq -c '.oauthVerifier = "stub-x-no-email"' <<< "$login_body")
+noemail_link_body=$(jq -c '.oauthVerifier = "stub-x-no-email"' <<< "$link_body")
+noemail=$(api --json "$noemail_body" POST /authentication/twitter/login)
+echo "$noemail" | jq '{token_type, scope, id_token}' > "$EVIDENCE/login-no-email.json"
+noemail_id=$(jq -r .id_token.id <<< "$noemail")
+row=$(db "select count(*), max(u.status), bool_and(u.email is null), bool_and(u.twitter_email is null) from skp_user u where u.twitter_id = '300000000000000001'")
+echo "$row" > "$EVIDENCE/row-no-email.txt"
+test "$row" = "1|ACTIVE|t|t"
+test "$(db "select count(*) from skp_user where id = $noemail_id and twitter_id = '300000000000000001'")" = 1
+purge
+api --as verify-social-twitter-owner --json "$noemail_link_body" POST /authentication/twitter/link > /dev/null
+test "$(db "select twitter_id || '|' || coalesce(twitter_email, 'null') from skp_user where id = $owner")" = "300000000000000001|null"

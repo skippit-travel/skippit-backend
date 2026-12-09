@@ -5,18 +5,21 @@
 # expects: a user with a photo gets its id and every image size url, and a newer upload replaces it (UserPhotoRest.java: get; UserService.java: findPhoto) -> Read photo, Read replaced photo
 # expects: each user reads only their own photo (UserPhotoRest.java: get; UserService.java: findPhoto) -> Read photo
 # expects: an anonymous caller is refused with 403 (UserPhotoRest.java: get) -> Refuse anonymous
-# expects: a signed-in user that no longer exists gets 404 (UserPhotoRest.java: get; UserService.java: findPhoto) -> not driven: a deleted user's token cannot be used against the running app, as the account is removed with the sign-in
+# expects: a token whose user no longer exists is refused with 403, before the controller runs, so the 404 of UserPhotoRest.java: get cannot be reached through the API (CurrentUserService.java: getAuthUser) -> Refuse missing user
 
 tmp=$(mktemp -d)
 ids=()
 cleanup() {
+  db "update skp_user set email = '$c@example.test' where id = $cid" > /dev/null || true
   ((${#ids[@]})) && db "delete from skp_file where id in ($(IFS=,; echo "${ids[*]}"))" > /dev/null || true
   rm -rf "$tmp"
 }
 a=verify-media-user-photo-a
 b=verify-media-user-photo-b
+c=verify-media-user-photo-c
 account $a user > /dev/null
 account $b user > /dev/null
+cid=$(account $c user)
 convert -size 200x100 xc:green "$tmp/a.png"
 convert -size 100x100 xc:red "$tmp/b.jpg"
 
@@ -42,3 +45,8 @@ test "$(jq -er .original <<< "$got2")" != "$(jq -er .original <<< "$got")"
 
 step "Refuse anonymous" "A caller without a token gets 403."
 api --expect 403 GET /api/settings/image > /dev/null
+
+step "Refuse missing user" "A token whose account no longer exists is refused with 403."
+tokc=$(signin $c)
+db "update skp_user set email = '$c-gone@example.test' where id = $cid" > /dev/null
+api --token "$tokc" --expect 403 GET /api/settings/image > /dev/null

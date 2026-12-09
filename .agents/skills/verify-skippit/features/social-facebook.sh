@@ -8,19 +8,24 @@
 # expects: linking a Facebook profile that belongs to another account is refused with 409 and changes nothing (SocialAuthService.java: link) -> Refuse conflict
 # expects: a signed-in user links Facebook: the Facebook id and email are stored on their own account, also when linked again (FacebookRest.java: link, callFacebook; SocialAuthService.java: link) -> Link
 # expects: a login with a Facebook profile already linked to an account signs in that account (SocialAuthService.java: login) -> Login linked account
-# expects: a Facebook answer without a profile id gives 404 social.facebook.user.not.found on login and 404 on link (FacebookRest.java: callFacebook; SocialAuthService.java: login, link) -> not driven: the Facebook stub always answers the profile for any token, and a failing mode cannot be added to the running stub
-# expects: a Facebook profile without an email is not treated as verified, so no account is found by email (FacebookRest.java: callFacebook) -> not driven: the Facebook stub always answers an email, and an email-less mode cannot be added to the running stub
+# expects: a Facebook answer without a profile id gives 404 social.facebook.user.not.found on login and 404 on link (FacebookRest.java: callFacebook; SocialAuthService.java: login, link) -> Refuse missing profile
+# expects: a Facebook profile without an email is not treated as verified, so no account is found by email (FacebookRest.java: callFacebook) -> Profile without email
 # shares: facebook-user: the one stub Facebook profile, its id and email
 
 purge() {
   db "with u as (select id, user_details_fk d from skp_user where facebook_id = '200000000000001' and email is null), r as (delete from skp_user_role_assoc where user_fk in (select id from u)), t as (delete from skp_refresh_token where user_fk in (select id from u)), x as (delete from skp_user where id in (select id from u)) delete from skp_user_details where id in (select d from u)" > /dev/null
   db "update skp_user set facebook_id = null, facebook_email = null where email = 'verify-social-facebook-owner@example.test'" > /dev/null
 }
+drop_native() {
+  db "update skp_user set facebook_id = null, facebook_email = null, status = 'DELETED', email = 'verify-social-facebook-gone-' || id || '@example.test' where lower(email) = 'facebook.user@example.test'" > /dev/null
+}
 cleanup() {
   purge || true
+  drop_native || true
 }
 
 owner=$(account verify-social-facebook-owner user)
+drop_native
 purge
 body='{"fbAccessToken":"verify-social-facebook-token"}'
 
@@ -64,3 +69,23 @@ step "Login linked account" "A login with the linked Facebook profile signs in t
 linked=$(api --json "$body" POST /authentication/facebook/login)
 test "$(jq -r .id_token.id <<< "$linked")" = "$owner"
 test "$(db "select count(*) from skp_user where facebook_id = '200000000000001'")" = 1
+
+step "Refuse missing profile" "A Facebook answer without a profile id gives 404 social.facebook.user.not.found on login, 404 on link, creates no account and links nothing."
+purge
+test "$(api --expect 404 --json '{"fbAccessToken":"stub-facebook-no-profile"}' POST /authentication/facebook/login | jq -r .error)" = social.facebook.user.not.found
+api --as verify-social-facebook-owner --expect 404 --json '{"fbAccessToken":"stub-facebook-no-profile"}' POST /authentication/facebook/link > /dev/null
+test "$(db "select count(*) from skp_user where facebook_id = '200000000000001'")" = 0
+test "$(db "select coalesce(facebook_id, '') from skp_user where id = $owner")" = ""
+
+step "Profile without email" "A Facebook profile without an email is not matched to the native account with the Facebook stub's email: the login creates a separate account with no email, and the native account keeps no Facebook link."
+api --json '{"email":"facebook.user@example.test","firstName":"Verify","lastName":"social-facebook","password":"Verify-pass-1","passwordRepeat":"Verify-pass-1","acceptTerms":true,"roles":["role.user"]}' POST /authentication/register > /dev/null
+native_id=$(db "select id from skp_user where lower(email) = 'facebook.user@example.test' and status <> 'DELETED'")
+test -n "$native_id"
+noemail=$(api --json '{"fbAccessToken":"stub-facebook-no-email"}' POST /authentication/facebook/login)
+echo "$noemail" | jq '{token_type, scope, id_token}' > "$EVIDENCE/login-no-email.json"
+new_id=$(jq -er .id_token.id <<< "$noemail")
+test "$new_id" != "$native_id"
+row=$(db "select email is null, facebook_id, facebook_email is null from skp_user where id = $new_id")
+echo "$row" > "$EVIDENCE/row-no-email.txt"
+test "$row" = "t|200000000000001|t"
+test "$(db "select coalesce(facebook_id, '') from skp_user where id = $native_id")" = ""

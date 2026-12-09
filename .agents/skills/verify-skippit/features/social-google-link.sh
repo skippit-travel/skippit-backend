@@ -5,7 +5,7 @@
 # expects: linking is refused with 403 without a token (GoogleRest.java: link) -> Refuse anonymous
 # expects: linking a Google profile that belongs to another user answers 409 and leaves the other user's link alone (SocialAuthService.java: link) -> Refuse a taken profile
 # expects: linking the same profile again by the user that owns it succeeds (SocialAuthService.java: link) -> Link again
-# expects: linking a profile that Google refuses answers 404 (SocialAuthService.java: link) -> not driven: the google stub always answers the userinfo call with 200 and cannot fail on demand
+# expects: linking a profile that Google refuses answers 404 (SocialAuthService.java: link) -> Refuse a refused profile
 # shares: google-user: the one Google stub profile, whose id and email every Google login and link lands on
 
 STUB_ID=100000000000000000001
@@ -46,3 +46,8 @@ api --as $owner --json '{"authenticationCode":"verify-social-google-link-code"}'
 row=$(db "select google_id, google_email from skp_user where id = $owner_id")
 echo "$row" > "$EVIDENCE/owner-row-again.txt"
 test "$row" = "$STUB_ID|$STUB_EMAIL"
+
+step "Refuse a refused profile" "Linking with a code that Google refuses answers 404 and stores no Google id on the signed-in user."
+db "update skp_user set google_id = null, google_email = null where id = $owner_id" > /dev/null
+api --as $owner --expect 404 --json '{"authenticationCode":"stub-google-refused"}' POST /authentication/google/link > /dev/null
+test "$(db "select coalesce(google_id, 'none') from skp_user where id = $owner_id")" = none

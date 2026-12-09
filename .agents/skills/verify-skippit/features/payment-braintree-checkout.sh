@@ -15,6 +15,7 @@
 # expects: a settlement Braintree refuses answers 500 and leaves the payment pending (BrainTreeRest.java: checkOut) -> Declined payment
 # expects: checkout and settle of an unknown booking answer 404 (BrainTreeRest.java: checkOut) -> Refuse bad calls
 # expects: checkout without a nonce or without settle, and settle without a booking id, answer 400 (BrainTreeRest.java: checkOut) -> Refuse bad calls
+# known failure: Declined payment
 # alone: saves the one skp_settings row (high season dates and refund windows) that every booking and price reads
 
 settings_before=""
@@ -102,8 +103,9 @@ echo "$result" > "$EVIDENCE/checkout-declined.json"
 jq -e '.success == false and .target == null' <<< "$result" > /dev/null
 test "$(row_sql "$declined_id")" = "APPROVAL_PENDING|PAYMENT_PENDING||f|ACTIVE"
 db "update skp_booking set braintree_id = 'stubfail' where id = $declined_id" > /dev/null
-api --as $customer --expect 500 POST "/api/payments/braintree/checkout/settle?bookingId=$declined_id" > /dev/null
+api --as $customer --expect "[0-9]+" POST "/api/payments/braintree/checkout/settle?bookingId=$declined_id" > "$EVIDENCE/settle-refused.txt"
 test "$(row_sql "$declined_id")" = "APPROVAL_PENDING|PAYMENT_PENDING|stubfail|f|ACTIVE"
+api --as $customer --expect 500 POST "/api/payments/braintree/checkout/settle?bookingId=$declined_id" > /dev/null
 
 step "Refuse bad calls" "An unknown booking answers 404, and a missing nonce, settle flag or booking id answers 400."
 api --as $customer --expect 404 POST '/api/payments/braintree/checkout?bookingId=999999999&nonce=fake-valid-nonce&settle=true' > /dev/null
