@@ -16,6 +16,9 @@
   },
   "switches": {
     "app": {"default": "host", "modes": {"host": {}, "container": {}}},
+    "web": {"default": "fixed", "modes": {
+      "fixed": {"vars": {"WEB_ADDR": "localhost:3000"}},
+      "given": {"vars": {"WEB_ADDR": "${SKIPPIT_WEB_ADDR}"}}}},
     "nausys": {"default": "stub", "shared": true, "modes": {
       "stub": {"vars": {
         "NAUSYS_URL": "http://localhost:${NAUSYS_STUB_PORT}/CBMS-external/rest/catalogue/v6",

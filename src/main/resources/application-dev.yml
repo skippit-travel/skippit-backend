@@ -54,7 +54,7 @@ skippit:
     public-url: http://localhost:${STORAGE_PORT:9000}/skippit-media
   web:
     protocol: http
-    domain: localhost:3000
+    domain: ${WEB_ADDR:localhost:3000}
   security:
     cors:
       allowed-origins: 'http://localhost:3000'
@@ -70,7 +70,6 @@ skippit:
       facebook:
         app-id: 924575568367239
         app-secret: ${SKIPPIT_SECURITY_PROVIDER_FACEBOOK_APPSECRET:dev-dummy}
-        callback: http://localhost:3000
         graph-url: ${FACEBOOK_GRAPH_URL:https://graph.facebook.com}
       google:
         consumer-id: 917568365304-lsl48p07l8hn6pkdv2apmmfcke42uv4l.apps.googleusercontent.com

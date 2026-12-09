@@ -57,18 +57,23 @@ your shell environment, and `up` stops and names it when it is missing.
 | Switch | Modes | Default | Shared | What the fake does not cover |
 | --- | --- | --- | --- | --- |
 | `app` | `host`, `container` | `host` | no | |
+| `web` | `fixed` (`localhost:3000`), `given` (`SKIPPIT_WEB_ADDR`) | `fixed` | no | |
 | `nausys` | `stub`, `real` (`NAUSYS_PASSWORD`) | `stub` | yes | Answers the ten catalogue calls with one company, one yacht priced 5–25 June 2027 and one of each type. No real data volume, errors or locations mapping. |
 | `braintree` | `stub`, `real` (`BRAINTREE_PRIVATEKEY`) | `stub` | yes | Client token, sale and submit for settlement always succeed. No declines, validation errors, webhooks or browser drop-in. |
 | `google` | `stub`, `real` (`SKIPPIT_SECURITY_PROVIDER_GOOGLE_CONSUMERSECRET`) | `stub` | yes | The authorize page redirects straight back with a code; every code logs in the same verified user. No consent screen or bad codes. |
 | `facebook` | `stub`, `real` (`SKIPPIT_SECURITY_PROVIDER_FACEBOOK_APPSECRET`) | `stub` | yes | Every token is the same user. No token validation; the JavaScript SDK popup runs in the frontend and is not faked. |
 | `x` | `stub`, `real` (`SKIPPIT_SECURITY_PROVIDER_TWITTER_CONSUMERSECRET`) | `stub` | yes | Request token, authorize redirect, access token and profile always succeed for one user. No signature checks or users without email. |
 
+The `web` switch sets the frontend address that emails and social-login redirects point to. The frontend's stack
+starts this stack with `--mode web=given` and `SKIPPIT_WEB_ADDR` set to its own `localhost:<port>`.
+
 The image build needs internet for: Docker Hub (`eclipse-temurin` and `python` base images) and
 `repo.maven.apache.org` (the Maven wrapper, Maven and the dependencies).
 
 ## Needs
 
-No other repository. The frontend (`skippit-travel/skippit-web`) calls this backend; the backend never calls it.
+No other repository. The frontend (`skippit-travel/skippit-web`) calls this backend and starts this stack; the
+backend never calls it.
 
 ## Provides
 
@@ -87,3 +92,4 @@ No other repository. The frontend (`skippit-travel/skippit-web`) calls this back
 - 2026-12-09: Tests use Testcontainers; `StorageIntegrationTest` runs in every test run and its restart test was removed.
 - 2026-12-09: No other repository is started: the frontend calls the backend, never the other way round.
 - 2026-12-09: MinIO comes from `cgr.dev/chainguard/minio`, pinned by digest, in the stack, `dev_setup/` and the tests, because Docker Hub removed `minio/minio` and `minio/mc`.
+- 2026-12-09: The `dev` profile reads the frontend address from `WEB_ADDR` (default `localhost:3000`); the `web` switch lets the frontend's stack set it to its own port.
