@@ -149,6 +149,11 @@ skippit:
   nausys:
     scheduler:
       enabled: false
+      interval: PT10M
+  storage:
+    deletion-drain:
+      initial-delay: PT1M
+      delay: PT10M
   messaging:
     websocket:
       allowed-origins: ${skippit.security.cors.allowed-origins}
