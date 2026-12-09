@@ -25,7 +25,7 @@ public class BrainTreeRest {
     private BraintreeGateway getGateway() {
         if ( gateway == null ) {
             gateway = new BraintreeGateway(
-                    Environment.SANDBOX,
+                    new Environment(properties.url(), Environment.SANDBOX.authURL, Environment.SANDBOX.certificateFilenames, Environment.SANDBOX.getEnvironmentName()),
                     properties.merchantId(),
                     properties.publicKey(),
                     properties.privateKey()

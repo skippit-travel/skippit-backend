@@ -53,37 +53,12 @@ Unit checks need no services:
 timeout 240 ./mvnw -q clean -Dtest=MediaProcessorTest test
 ```
 
-The opt-in integration checks start a Spring server on a random port and expect
-**disposable local services**. They insert fixtures and change the test bucket's
-public-read policy. From the repository, with Docker available and ports
-55433, 19000, and 19001 free, create those services:
+`StorageIntegrationTest` starts a Spring server on a random port against throwaway PostgreSQL and
+MinIO containers (Testcontainers, so Docker must run). It runs with every `./mvnw test`, or alone:
 
 ```sh
-docker run -d --rm --name skippit-phase3-db -e POSTGRES_PASSWORD=phase3-test -e POSTGRES_USER=skippit -e POSTGRES_DB=skippit -p 127.0.0.1:55433:5432 postgres:18-alpine
-docker run -d --rm --name skippit-phase3-s3-a -e MINIO_ROOT_USER=phase3test -e MINIO_ROOT_PASSWORD=phase3-test-secret -p 127.0.0.1:19000:9000 minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e server /data
-docker run -d --rm --name skippit-phase3-s3-b -e MINIO_ROOT_USER=phase3test -e MINIO_ROOT_PASSWORD=phase3-test-secret -p 127.0.0.1:19001:9000 minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e server /data
-docker exec skippit-phase3-db pg_isready -U skippit
+timeout 240 ./mvnw -q clean -Dtest=MediaProcessorTest,StorageIntegrationTest test
 ```
 
-Wait until `pg_isready` reports accepting connections, then run:
-
-```sh
-timeout 240 env SKIPPIT_STORAGE_TESTS=true ./mvnw -q clean -Dtest=MediaProcessorTest,StorageIntegrationTest test
-docker exec skippit-phase3-db createdb -U skippit skippit_b
-timeout 240 env SKIPPIT_STORAGE_TESTS=true TEST_STORAGE_ENDPOINT=http://127.0.0.1:19001 TEST_DATABASE_URL=jdbc:postgresql://127.0.0.1:55433/skippit_b ./mvnw -q clean -Dtest=MediaProcessorTest,StorageIntegrationTest test
-```
-
-To verify previously stored media in a new Spring process before stopping the
-services, run:
-
-```sh
-timeout 240 env SKIPPIT_STORAGE_TESTS=true TEST_STORAGE_RESTART=true ./mvnw -q clean -Dtest=StorageIntegrationTest#persistedMediaSurvivesBackendRestart test
-```
-
-Results are in `target/surefire-reports`. The tests save synthetic media/DTOs in
-`.plans/scratch/` for local visual checks. After inspecting results, stop only
-these disposable services:
-
-```sh
-docker stop skippit-phase3-db skippit-phase3-s3-a skippit-phase3-s3-b
-```
+Results are in `target/surefire-reports`. The test saves synthetic media and DTOs in
+`.plans/scratch/` for local visual checks.

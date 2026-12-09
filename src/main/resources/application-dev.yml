@@ -4,6 +4,9 @@
 # The secrets below are dummy values that only work against those local services.
 # Mail is caught by Mailpit: http://localhost:8025
 #
+# local-stack/stack up writes local-stack/.stack.env; when it exists, its ports and fake
+# outside services replace the values below.
+#
 logging:
   level:
     org:
@@ -11,10 +14,13 @@ logging:
         security: INFO
 
 spring:
+  config:
+    import: optional:file:local-stack/.stack.env[.properties]
   datasource:
+    url: jdbc:postgresql://localhost:${DB_PORT:5432}/skippit
     password: skippit
   mail:
-    port: 1025
+    port: ${MAIL_SMTP_PORT:1025}
     properties:
       mail:
         smtp:
@@ -22,21 +28,37 @@ spring:
           starttls:
             enable: false
 
+server:
+  port: ${API_PORT:8080}
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+
+nausys:
+  url: ${NAUSYS_URL:https://ws.nausys.com/CBMS-external/rest/catalogue/v6}
+  password: ${NAUSYS_PASSWORD:}
+
+braintree:
+  url: ${BRAINTREE_URL:https://api.sandbox.braintreegateway.com:443}
+  private-key: ${BRAINTREE_PRIVATEKEY:}
+
 skippit:
   storage:
-    endpoint: http://localhost:9000
+    endpoint: http://localhost:${STORAGE_PORT:9000}
     region: us-east-1
     bucket: skippit-media
     access-key: skippit-local
     secret-key: skippit-local-secret
     path-style: true
-    public-url: http://localhost:9000/skippit-media
+    public-url: http://localhost:${STORAGE_PORT:9000}/skippit-media
   web:
     protocol: http
     domain: localhost:3000
   security:
     cors:
       allowed-origins: 'http://localhost:3000'
+      allow-any-localhost-port: true
     authentication:
       jwt:
         base64-secret: YbHswSUNpnsKXqdHoE7nUKPRYL83W4K9+ojIeL7Taqlx3+5G2TAalrcHsqHVA5Uj/wW2fhYChRJAvLErZDQLzw==
@@ -47,10 +69,16 @@ skippit:
     provider:
       facebook:
         app-id: 924575568367239
-        app-secret: dev-dummy
+        app-secret: ${SKIPPIT_SECURITY_PROVIDER_FACEBOOK_APPSECRET:dev-dummy}
         callback: http://localhost:3000
+        graph-url: ${FACEBOOK_GRAPH_URL:https://graph.facebook.com}
       google:
         consumer-id: 917568365304-lsl48p07l8hn6pkdv2apmmfcke42uv4l.apps.googleusercontent.com
-        consumer-secret: dev-dummy
+        consumer-secret: ${SKIPPIT_SECURITY_PROVIDER_GOOGLE_CONSUMERSECRET:dev-dummy}
+        authorization-url: ${GOOGLE_AUTHORIZATION_URL:https://accounts.google.com/o/oauth2/v2/auth}
+        token-url: ${GOOGLE_TOKEN_URL:https://oauth2.googleapis.com/token}
+        userinfo-url: ${GOOGLE_USERINFO_URL:https://www.googleapis.com/oauth2/v2/userinfo?alt=json}
       twitter:
-        consumer-secret: dev-dummy
+        consumer-secret: ${SKIPPIT_SECURITY_PROVIDER_TWITTER_CONSUMERSECRET:dev-dummy}
+        api-url: ${X_API_URL:https://api.twitter.com}
+        authorization-url: ${X_AUTHORIZATION_URL:https://api.twitter.com/oauth/authorize}

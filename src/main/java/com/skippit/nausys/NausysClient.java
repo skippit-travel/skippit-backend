@@ -12,14 +12,12 @@ import java.time.Duration;
 
 @Component
 public class NausysClient {
-    private static final String CATALOGUE_URL = "https://ws.nausys.com/CBMS-external/rest/catalogue/v6";
-
     private final RestClient restClient;
     private final String credentials;
 
     public NausysClient(RestClient.Builder restClientBuilder, NausysProperties properties) {
         this.restClient = restClientBuilder
-                .baseUrl(CATALOGUE_URL)
+                .baseUrl(properties.url())
                 .requestFactory(ClientHttpRequestFactoryBuilder.detect().build(
                         HttpClientSettings.defaults().withTimeouts(Duration.ofSeconds(10), Duration.ofMinutes(2))))
                 .build();

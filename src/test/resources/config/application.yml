@@ -1,0 +1,48 @@
+#
+# Every test loads this on top of src/main/resources/application.yml. Tests never use the
+# local profiles or a local stack: the database is a throwaway Testcontainers PostgreSQL,
+# and every other service, outside APIs included, points at an address that cannot resolve.
+#
+spring:
+  profiles:
+    active: test
+  datasource:
+    driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
+    url: jdbc:tc:postgresql:18-alpine:///skippit?TC_DAEMON=true
+    username: skippit
+    password: skippit
+  mail:
+    host: mail.invalid
+
+skippit:
+  storage:
+    endpoint: http://storage.invalid
+    bucket: test
+    access-key: test
+    secret-key: test
+    public-url: http://storage.invalid/test
+  security:
+    authentication:
+      jwt:
+        base64-secret: dGVzdC1vbmx5LWp3dC1zZWNyZXQtbm90LWEtcmVhbC1zZWNyZXQtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+    provider:
+      facebook:
+        app-id: test
+        app-secret: test
+        graph-url: http://facebook.invalid
+      google:
+        consumer-id: test
+        consumer-secret: test
+        authorization-url: http://google.invalid/auth
+        token-url: http://google.invalid/token
+        userinfo-url: http://google.invalid/userinfo
+      twitter:
+        consumer-secret: test
+        api-url: http://x.invalid
+        authorization-url: http://x.invalid/oauth/authorize
+
+nausys:
+  url: http://nausys.invalid
+
+braintree:
+  url: http://braintree.invalid

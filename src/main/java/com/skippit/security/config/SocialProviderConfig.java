@@ -36,7 +36,7 @@ public class SocialProviderConfig {
         return new ServiceBuilder(twitter.getConsumerKey())
                 .apiSecret(twitter.getConsumerSecret())
                 .callback(twitter.getLoginCallback())
-                .build(TwitterApi.instance());
+                .build(twitterApi(twitter));
     }
 
     @Bean
@@ -46,7 +46,7 @@ public class SocialProviderConfig {
         return new ServiceBuilder(twitter.getConsumerKey())
                 .apiSecret(twitter.getConsumerSecret())
                 .callback(twitter.getLinkCallback())
-                .build(TwitterApi.instance());
+                .build(twitterApi(twitter));
     }
 
     @Bean
@@ -57,7 +57,7 @@ public class SocialProviderConfig {
                 .apiSecret(google.getConsumerSecret())
                 .defaultScope("profile email")
                 .callback(google.getLoginCallback())
-                .build(GoogleApi20.instance());
+                .build(googleApi(google));
     }
 
     @Bean
@@ -68,6 +68,39 @@ public class SocialProviderConfig {
                 .apiSecret(google.getConsumerSecret())
                 .defaultScope("profile email")
                 .callback(google.getLinkCallback())
-                .build(GoogleApi20.instance());
+                .build(googleApi(google));
+    }
+
+    private static GoogleApi20 googleApi(SkippitProperties.Security.Provider.Google google) {
+        return new GoogleApi20() {
+            @Override
+            public String getAccessTokenEndpoint() {
+                return google.getTokenUrl();
+            }
+
+            @Override
+            protected String getAuthorizationBaseUrl() {
+                return google.getAuthorizationUrl();
+            }
+        };
+    }
+
+    private static TwitterApi twitterApi(SkippitProperties.Security.Provider.Twitter twitter) {
+        return new TwitterApi() {
+            @Override
+            public String getRequestTokenEndpoint() {
+                return twitter.getApiUrl() + "/oauth/request_token";
+            }
+
+            @Override
+            public String getAccessTokenEndpoint() {
+                return twitter.getApiUrl() + "/oauth/access_token";
+            }
+
+            @Override
+            public String getAuthorizationBaseUrl() {
+                return twitter.getAuthorizationUrl();
+            }
+        };
     }
 }

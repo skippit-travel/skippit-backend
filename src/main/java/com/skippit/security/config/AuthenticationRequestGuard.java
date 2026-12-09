@@ -11,17 +11,21 @@ import org.springframework.web.util.UrlPathHelper;
 import java.io.IOException;
 import java.util.Collection;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public class AuthenticationRequestGuard extends OncePerRequestFilter {
     public static final String MARKER_HEADER = "X-Skippit-Request";
     private static final String AUTHENTICATION_ROOT = "/authentication";
     private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS");
     private static final UrlPathHelper PATH_HELPER = new UrlPathHelper();
+    private static final Pattern LOCALHOST_ORIGIN = Pattern.compile("http://localhost:\\d{1,5}");
 
     private final Set<String> allowedOrigins;
+    private final boolean allowAnyLocalhostPort;
 
-    public AuthenticationRequestGuard(Collection<String> allowedOrigins) {
+    public AuthenticationRequestGuard(Collection<String> allowedOrigins, boolean allowAnyLocalhostPort) {
         this.allowedOrigins = Set.copyOf(allowedOrigins);
+        this.allowAnyLocalhostPort = allowAnyLocalhostPort;
     }
 
     @Override
@@ -36,7 +40,8 @@ public class AuthenticationRequestGuard extends OncePerRequestFilter {
             throws ServletException, IOException {
         boolean marked = "1".equals(request.getHeader(MARKER_HEADER));
         String origin = request.getHeader("Origin");
-        boolean trusted = origin != null && allowedOrigins.contains(origin);
+        boolean trusted = origin != null && (allowedOrigins.contains(origin)
+                || allowAnyLocalhostPort && LOCALHOST_ORIGIN.matcher(origin).matches());
         if (!marked || !trusted) {
             response.setStatus(HttpStatus.FORBIDDEN.value());
             return;

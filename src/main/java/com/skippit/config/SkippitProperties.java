@@ -39,9 +39,16 @@ public class SkippitProperties {
     @NoArgsConstructor
     public static class Security {
         private String contentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
-        private final CorsConfiguration cors = new CorsConfiguration();
+        private final Cors cors = new Cors();
         private final Authentication authentication = new Authentication();
         private final Provider provider = new Provider();
+
+        @Getter
+        @Setter
+        public static class Cors extends CorsConfiguration {
+            public static final String ANY_LOCALHOST_PORT = "http://localhost:[*]";
+            private boolean allowAnyLocalhostPort;
+        }
 
         @Getter
         @NoArgsConstructor
@@ -81,6 +88,7 @@ public class SkippitProperties {
                 private String appId;
                 private String appSecret;
                 private String callback;
+                private String graphUrl;
             }
 
             @Getter
@@ -90,6 +98,8 @@ public class SkippitProperties {
                 private String consumerSecret;
                 private String loginCallback;
                 private String linkCallback;
+                private String apiUrl;
+                private String authorizationUrl;
             }
 
             @Getter
@@ -99,6 +109,9 @@ public class SkippitProperties {
                 private String consumerSecret;
                 private String loginCallback;
                 private String linkCallback;
+                private String authorizationUrl;
+                private String tokenUrl;
+                private String userinfoUrl;
             }
         }
     }

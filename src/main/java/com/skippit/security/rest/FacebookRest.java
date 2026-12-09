@@ -1,5 +1,6 @@
 package com.skippit.security.rest;
 
+import com.skippit.config.SkippitProperties;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import com.github.scribejava.core.model.OAuth2AccessToken;
@@ -34,16 +35,19 @@ public class FacebookRest {
     private final SocialAuthService socialAuthService;
     private final OAuth20Service facebookService;
     private final JsonMapper jsonMapper;
+    private final String graphUrl;
 
     public FacebookRest(
             SocialAuthService socialAuthService,
             @Qualifier("FacebookService")
             OAuth20Service facebookService,
-            JsonMapper jsonMapper
+            JsonMapper jsonMapper,
+            SkippitProperties skippitProperties
     ) {
         this.socialAuthService = socialAuthService;
         this.facebookService = facebookService;
         this.jsonMapper = jsonMapper;
+        this.graphUrl = skippitProperties.getSecurity().getProvider().getFacebook().getGraphUrl();
     }
 
     @PostMapping("/login")
@@ -69,7 +73,7 @@ public class FacebookRest {
             throws IOException, ExecutionException, InterruptedException
     {
         OAuth2AccessToken accessToken = new OAuth2AccessToken(facebookToken);
-        OAuthRequest request = new OAuthRequest(Verb.GET, "https://graph.facebook.com/me");
+        OAuthRequest request = new OAuthRequest(Verb.GET, graphUrl + "/me");
         request.addQuerystringParameter("fields", fields);
         facebookService.signRequest(accessToken, request);
         Response response = facebookService.execute(request);

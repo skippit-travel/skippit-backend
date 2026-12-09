@@ -32,7 +32,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** The real security filter chain in front of the authentication controller. */
 @WebMvcTest(controllers = AuthenticationRest.class, properties = {
-        "spring.profiles.active=dev",
         "skippit.security.cors.allowed-origins=https://app.phase4.test",
 })
 @Import({SecurityConfig.class, AuthenticationRoutingTest.Properties.class})

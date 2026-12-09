@@ -18,37 +18,51 @@ Thymeleaf for emails, AWS SDK for S3, Braintree payments.
 ## Commands
 
 ```bash
-docker compose -f dev_setup/docker-compose.yml up -d    # PostgreSQL 5432, MinIO 9000/9001, Mailpit 8025
-./mvnw spring-boot:run -Dspring-boot.run.profiles=dev   # API on http://localhost:8080
-SPRING_PROFILES_ACTIVE=dev ./mvnw test                  # needs the PostgreSQL above
+local-stack/stack up                                    # the developer's stack: PostgreSQL, MinIO, Mailpit, fakes
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev   # API on the stack's API_PORT (8080 without a stack)
+./mvnw test                                             # needs Docker, no stack
 ./mvnw -q -Dtest=AccessTokenUtilsTest test              # one test class
 ```
 
-The `dev` profile carries dummy secrets that only work against the Compose services, so no
-configuration is needed. CI (`.github/workflows/test.yml`) runs the full test suite on every pull
-request.
+The `dev` profile carries dummy secrets that only work against local services, so no
+configuration is needed. `dev_setup/docker-compose.yml` still starts the same services on fixed
+ports for developers who prefer it. CI (`.github/workflows/test.yml`) runs the full test suite on
+every pull request.
+
+## Local stack
+
+`local-stack/stack` runs this repo's isolated local stack. [`local-stack/README.md`](local-stack/README.md) lists its commands, services and switches.
+
+- To check your work against the running app, start your own stack: `local-stack/stack up --app --stubs --name <name>`, with a name no one else uses, such as your task id. `--app` runs the app in a container, and `--stubs` replaces every shared service with a stub; never call a shared service without the user's permission for that run.
+- Read ports and addresses from `local-stack/stack env --name <name>`. Never assume a port.
+- When you are done, run `local-stack/stack destroy --name <name>`, also after a failure.
+- Never run `up`, `down` or `destroy` without `--name`: the default name is the developer's own stack.
+- Tests need no stack: they start throwaway copies of the services they use and never read a stack's settings.
 
 ## Verifying a change
 
 Tests cover only part of the code, so exercise the change on a running backend:
 
-1. Start the Compose services and the backend with the `dev` profile (above). Flyway builds the
-   schema and reference data on first start.
+1. Start your own stack with the app in a container: `local-stack/stack up --app --stubs --name <name>`.
+   Flyway builds the schema and reference data on first start. Below, `$API`, `$MAIL` and `$MEDIA`
+   stand for `SKIPPIT_API_URL`, `SKIPPIT_MAIL_UI_URL` and `SKIPPIT_MEDIA_URL` from
+   `local-stack/stack env --name <name>`.
 2. Create a user through the frontend signup at `http://localhost:3000`, or with
    `POST /authentication/register` (see `RegisterDto`), with the headers shown in step 3.
 3. Log in. Every non-GET `/authentication/**` request needs an allowed `Origin` and
    `X-Skippit-Request: 1`:
 
    ```bash
-   curl -s -X POST http://localhost:8080/authentication/token \
+   curl -s -X POST "$API/authentication/token" \
      -H 'Content-Type: application/json' -H 'Origin: http://localhost:3000' -H 'X-Skippit-Request: 1' \
      -d '{"grant_type":"password","scope":"token","username":"user@example.test","password":"..."}'
    ```
 
 4. Call `/api/**` with `Authorization: Bearer <access_token>`.
-5. Read sent emails in Mailpit at `http://localhost:8025`, or through its API:
-   `GET http://localhost:8025/api/v1/messages`.
-6. Uploaded media lands in the `skippit-media` bucket at `http://localhost:9000/skippit-media/`.
+5. Read sent emails in Mailpit at `$MAIL`, or through its API: `GET $MAIL/api/v1/messages`.
+6. Uploaded media lands in the `skippit-media` bucket under `$MEDIA/`.
+7. Payments, the Nausys sync and Google, Facebook and X logins answer from the stack's fakes; see
+   the switches in `local-stack/README.md`.
 
 ## Code layout
 

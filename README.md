@@ -43,12 +43,12 @@ deletes it.
 ## Tests
 
 ```bash
-SPRING_PROFILES_ACTIVE=dev ./mvnw test
+./mvnw test
 ```
 
-The tests need the local PostgreSQL. CI (`.github/workflows/test.yml`) runs the same command
-against a PostgreSQL service on every pull request. The storage integration tests are opt-in; see
-`docs/media-storage.md`.
+The tests need Docker: they start throwaway PostgreSQL and MinIO containers through Testcontainers
+and never use the local services. CI (`.github/workflows/test.yml`) runs the same command on every
+pull request.
 
 ## Configuration
 

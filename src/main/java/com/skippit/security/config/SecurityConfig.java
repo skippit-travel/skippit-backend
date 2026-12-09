@@ -86,11 +86,15 @@ public class SecurityConfig {
     @Bean
     public CorsFilter corsFilter() {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        CorsConfiguration config = skippitProperties.getSecurity().getCors();
-        if (!CollectionUtils.isEmpty(config.getAllowedOriginPatterns())) {
+        SkippitProperties.Security.Cors cors = skippitProperties.getSecurity().getCors();
+        if (!CollectionUtils.isEmpty(cors.getAllowedOriginPatterns())) {
             throw new IllegalStateException("skippit.security.cors.allowed-origin-patterns is not supported: list each exact frontend origin in allowed-origins");
         }
-        if (!CollectionUtils.isEmpty(config.getAllowedOrigins())) {
+        CorsConfiguration config = new CorsConfiguration(cors);
+        if (cors.isAllowAnyLocalhostPort()) {
+            config.addAllowedOriginPattern(SkippitProperties.Security.Cors.ANY_LOCALHOST_PORT);
+        }
+        if (!CollectionUtils.isEmpty(config.getAllowedOrigins()) || !CollectionUtils.isEmpty(config.getAllowedOriginPatterns())) {
             logger.debug("Registering CORS filter");
             source.registerCorsConfiguration("/api/**", config);
             source.registerCorsConfiguration("/authentication/**", config);
@@ -161,8 +165,9 @@ public class SecurityConfig {
     }
 
     private AuthenticationRequestGuard authenticationRequestGuard() {
-        List<String> origins = skippitProperties.getSecurity().getCors().getAllowedOrigins();
-        return new AuthenticationRequestGuard(origins == null ? List.of() : origins);
+        SkippitProperties.Security.Cors cors = skippitProperties.getSecurity().getCors();
+        List<String> origins = cors.getAllowedOrigins();
+        return new AuthenticationRequestGuard(origins == null ? List.of() : origins, cors.isAllowAnyLocalhostPort());
     }
 
     private SecretKey jwtSigningKey() {

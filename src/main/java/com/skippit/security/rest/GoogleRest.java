@@ -1,5 +1,6 @@
 package com.skippit.security.rest;
 
+import com.skippit.config.SkippitProperties;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import com.github.scribejava.core.model.OAuth2AccessToken;
@@ -36,17 +37,20 @@ public class GoogleRest {
     private final OAuth20Service googleLinkService;
     private final OAuth20Service googleLoginService;
     private final JsonMapper jsonMapper;
+    private final String userinfoUrl;
 
     public GoogleRest(
             SocialAuthService socialAuthService,
             @Qualifier("GoogleLinkService") OAuth20Service googleLinkService,
             @Qualifier("GoogleLoginService") OAuth20Service googleLoginService,
-            JsonMapper jsonMapper
+            JsonMapper jsonMapper,
+            SkippitProperties skippitProperties
     ) {
         this.socialAuthService = socialAuthService;
         this.googleLinkService = googleLinkService;
         this.googleLoginService = googleLoginService;
         this.jsonMapper = jsonMapper;
+        this.userinfoUrl = skippitProperties.getSecurity().getProvider().getGoogle().getUserinfoUrl();
     }
 
     @PostMapping("/url")
@@ -87,7 +91,7 @@ public class GoogleRest {
     {
         OAuth2AccessToken accessToken = googleService.getAccessToken(authenticationCode);
 
-        OAuthRequest request = new OAuthRequest(Verb.GET, "https://www.googleapis.com/oauth2/v2/userinfo?alt=json");
+        OAuthRequest request = new OAuthRequest(Verb.GET, userinfoUrl);
         googleService.signRequest(accessToken, request);
         Response response = googleService.execute(request);
         if ( response.getCode() != 200 ) {
