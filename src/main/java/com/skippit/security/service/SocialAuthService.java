@@ -6,6 +6,7 @@ import com.skippit.security.model.AuthenticationResponse;
 import com.skippit.user.AuthProvider;
 import com.skippit.user.User;
 import com.skippit.user.UserService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,20 @@ public class SocialAuthService {
                     .body(AuthenticationError.of("social." + provider.name().toLowerCase() + ".user.not.found"));
         }
         Profile profile = found.get();
+        try {
+            return socialLogin(provider, profile, roles, response);
+        } catch (DataIntegrityViolationException e) {
+            // a simultaneous first login registered this social id first; the retry signs in that user
+            return socialLogin(provider, profile, roles, response);
+        }
+    }
+
+    private ResponseEntity<AuthenticationResponse> socialLogin(
+            AuthProvider provider,
+            Profile profile,
+            List<String> roles,
+            HttpServletResponse response
+    ) {
         return authenticationService.socialLogin(profile.socialId(), profile.email(), profile.emailVerified(),
                 profile.firstName(), profile.lastName(), roles, provider, response);
     }
