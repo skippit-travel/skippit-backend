@@ -12,6 +12,9 @@ import java.util.List;
 public interface SkippitFileRepository extends AbstractRepository<SkippitFile> {
     SkippitFile findOneByFilename(String filename);
     List<SkippitFile> findAllByProductIdAndUploadType(Long skipperId, UploadType uploadType);
+    @Query("SELECT f.filename FROM SkippitFile f WHERE f.userDetails.id = :userDetailsId")
+    List<String> findFilenamesByUserDetailsId(@Param("userDetailsId") Long userDetailsId);
+
     @Modifying
     @Query("DELETE FROM SkippitFile f WHERE f.userDetails.id = :userDetailsId")
     void deleteAllByUserDetailsId(@Param("userDetailsId") Long userDetailsId);
