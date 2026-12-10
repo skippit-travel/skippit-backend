@@ -15,13 +15,16 @@ public interface PushDeviceRepository extends JpaRepository<PushDevice, String> 
     void register(@Param("token") String token, @Param("userId") Long userId);
 
     @Modifying
-    void deleteByTokenAndUserId(String token, Long userId);
+    @Query("DELETE FROM PushDevice d WHERE d.token = :token AND d.userId = :userId")
+    void deleteByTokenAndUserId(@Param("token") String token, @Param("userId") Long userId);
 
     @Modifying
-    void deleteByTokenIn(Collection<String> tokens);
+    @Query("DELETE FROM PushDevice d WHERE d.token IN :tokens")
+    void deleteByTokenIn(@Param("tokens") Collection<String> tokens);
 
     @Modifying
-    void deleteByUserId(Long userId);
+    @Query("DELETE FROM PushDevice d WHERE d.userId = :userId")
+    void deleteByUserId(@Param("userId") Long userId);
 
     @Query("SELECT d.token FROM PushDevice d, User u WHERE u.id = d.userId AND u.id = :userId "
             + "AND (u.status IS NULL OR u.status NOT IN (com.skippit.common.Status.DISABLED, com.skippit.common.Status.DELETED))")
