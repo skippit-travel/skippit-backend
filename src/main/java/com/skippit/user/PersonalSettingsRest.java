@@ -13,8 +13,6 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Arrays;
 
 @RestController
@@ -24,21 +22,18 @@ public class PersonalSettingsRest {
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationService authenticationService;
-    private final RefreshTokenService refreshTokenService;
 
     public PersonalSettingsRest(
             UserFacade userFacade,
             UserService userService,
             PasswordEncoder passwordEncoder,
-            AuthenticationService authenticationService,
-            RefreshTokenService refreshTokenService
+            AuthenticationService authenticationService
     ) {
         super();
         this.userFacade = userFacade;
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.authenticationService = authenticationService;
-        this.refreshTokenService = refreshTokenService;
     }
 
     @GetMapping
@@ -107,10 +102,7 @@ public class PersonalSettingsRest {
                     .body(AuthenticationError.of("error.password.change.old.not.match"));
         }
 
-        userDb.getCredentials().setPassword(passwordEncoder.encode(dto.getPasswordNew()));
-        userDb.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
-        userDb = userService.save(userDb);
-        refreshTokenService.deleteByUserId(userDb.getId());
+        userFacade.changePassword(userDb, dto.getPasswordNew());
 
         return authenticationService.nativeWebLogin(userDb.getId(), response);
     }

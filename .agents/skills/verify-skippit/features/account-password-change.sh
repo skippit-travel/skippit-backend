@@ -1,5 +1,5 @@
 # A signed-in user changes their password with their old one, and signs in with the new one.
-# touches: src/main/java/com/skippit/user/PersonalSettingsRest.java src/main/java/com/skippit/user/ChangePasswordDto.java src/main/java/com/skippit/user/RefreshTokenService.java
+# touches: src/main/java/com/skippit/user/PersonalSettingsRest.java src/main/java/com/skippit/user/ChangePasswordDto.java src/main/java/com/skippit/user/RefreshTokenService.java src/main/java/com/skippit/user/UserFacade.java
 # covers: PUT /api/settings/personal/password
 # expects: an anonymous caller is refused the password change (403, the app's Http403ForbiddenEntryPoint) -> Refuse anonymous
 # expects: a missing old password is refused with error.passwd.null (PersonalSettingsRest.java: password) -> Refuse bad input
@@ -10,9 +10,9 @@
 # expects: a refused change leaves the stored password unchanged (PersonalSettingsRest.java: password) -> Refuse bad input
 # expects: a repeated password that differs from the new one is refused with 400 and nothing is saved (PersonalSettingsRest.java: password) -> Refuse mismatched repeat
 # expects: a wrong old password is refused with 400 error.password.change.old.not.match and nothing is saved (PersonalSettingsRest.java: password) -> Refuse wrong old password
-# expects: a correct old password saves the new password hash and today's password_last_changed (PersonalSettingsRest.java: password) -> Change password
-# expects: a change answers a fresh login: access token, id token and a new refresh cookie (PersonalSettingsRest.java: password) -> Change password
-# expects: a change ends the user's other sessions: their refresh tokens are deleted and refused, and only the change's new refresh cookie remains (PersonalSettingsRest.java: password; RefreshTokenService.java: deleteByUserId) -> End other sessions
+# expects: a correct old password saves the new password hash and today's password_last_changed (PersonalSettingsRest.java: password; UserFacade.java: changePassword) -> Change password
+# expects: a change answers a fresh login: access token, id token and a new refresh cookie (PersonalSettingsRest.java: password; UserFacade.java: changePassword) -> Change password
+# expects: a change ends the user's other sessions: their refresh tokens are deleted and refused, and only the change's new refresh cookie remains (UserFacade.java: changePassword; RefreshTokenService.java: deleteByUserId) -> End other sessions
 # expects: after a change the new password signs in and the old one is refused (PersonalSettingsRest.java: password) -> Sign in with new password
 
 P=verify-account-password-change

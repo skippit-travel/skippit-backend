@@ -1,11 +1,14 @@
 package com.skippit.user;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Optional;
 
 @Service
@@ -13,11 +16,21 @@ public class UserFacade {
     private final UserService userService;
     private final RoleService roleService;
     private final UserDetailsService userDetailsService;
+    private final RefreshTokenService refreshTokenService;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserFacade(UserService userService, RoleService roleService, UserDetailsService userDetailsService) {
+    public UserFacade(
+            UserService userService,
+            RoleService roleService,
+            UserDetailsService userDetailsService,
+            RefreshTokenService refreshTokenService,
+            PasswordEncoder passwordEncoder
+    ) {
         this.userService = userService;
         this.roleService = roleService;
         this.userDetailsService = userDetailsService;
+        this.refreshTokenService = refreshTokenService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public User getUser(Long id) {
@@ -47,6 +60,14 @@ public class UserFacade {
         userDb.setUserDetails(userDetails);
 
         return userDb;
+    }
+
+    @Transactional
+    public void changePassword(User user, String newPassword) {
+        user.getCredentials().setPassword(passwordEncoder.encode(newPassword));
+        user.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
+        userService.save(user);
+        refreshTokenService.deleteByUserId(user.getId());
     }
 
     public Optional<User> convertToBusiness(Long userId) {
