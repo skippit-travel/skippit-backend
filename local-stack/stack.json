@@ -14,7 +14,8 @@
     "FACEBOOK_STUB_PORT": 18104,
     "X_STUB_PORT": 18105,
     "EXPO_STUB_PORT": 18106,
-    "APPLE_STUB_PORT": 18107
+    "APPLE_STUB_PORT": 18107,
+    "BRAINTREE_STUB_CLIENT_API_PORT": 18108
   },
   "switches": {
     "app": {"default": "host", "modes": {"host": {}, "container": {}}},
