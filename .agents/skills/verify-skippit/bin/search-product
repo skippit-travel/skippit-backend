@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# search-product skipper <account> [--types A,B] [--licence A,B] [--lang code,code] [--region code] [--location code]
+# search-product skipper <account> [--types A,B] [--licence A,B] [--lang code,code] [--region code [--location code]]
 #                [--status S] [--days YYYY-MM-DD..YYYY-MM-DD:amount] [--min n] [--max n]   -> prints the product id
-# search-product yacht <name> [--status S] [--days from..to:amount]                         -> prints the product id
+# search-product yacht <name> [--region code --location code] [--status S] [--days from..to:amount] -> prints the product id
 # search-product booking <product id> <account> <from> <to> <book status> [status] [payment status] -> prints the booking id
 # search-product --delete <product id>...      removes the products with their availability, bookings and links
 # search-product --delete-geo <code prefix>    removes the regions and locations whose code starts with the prefix
@@ -41,8 +41,22 @@ while (($#)); do
   esac
   shift 2
 done
+[[ -z $location || -n $region ]] || { echo "search-product: --location needs --region" >&2; exit 2; }
 user=NULL
 [[ $kind == skipper ]] && user=$("$VERIFY_SKILL/bin/account" "$name")
+rid=NULL lid=NULL
+if [[ -n $region ]]; then
+  rid=$(db "select id from skp_region where code = $(q "$region") order by id limit 1")
+  if [[ -z $rid ]]; then
+    rid=$(db "insert into skp_region (id, inserted_at, updated_at, code, status, name) values (nextval('skp_region_seq'), now(), now(), $(q "$region"), 'ACTIVE', '{\"textEN\":\"verify\"}') returning id" | head -1)
+  fi
+fi
+if [[ -n $location ]]; then
+  lid=$(db "select id from skp_location where code = $(q "$location") order by id limit 1")
+  if [[ -z $lid ]]; then
+    lid=$(db "insert into skp_location (id, inserted_at, updated_at, code, status, region_fk, name) values (nextval('skp_location_seq'), now(), now(), $(q "$location"), 'ACTIVE', $rid, '{\"textEN\":\"verify\"}') returning id" | head -1)
+  fi
+fi
 disc=$(tr '[:lower:]' '[:upper:]' <<< "$kind")
 id=$(db "insert into skp_product (id, inserted_at, updated_at, discriminator, status, user_fk) values (nextval('skp_product_seq'), now(), now(), '$disc', '$status', $user) returning id" | head -1)
 if [[ $kind == skipper ]]; then
@@ -50,18 +64,9 @@ if [[ $kind == skipper ]]; then
   IFS=, read -ra t <<< "$types"; for x in "${t[@]}"; do [[ -n $x ]] && db "insert into skp_crew_type_assoc values ($id, '$x')" > /dev/null; done
   IFS=, read -ra l <<< "$licence"; for x in "${l[@]}"; do [[ -n $x ]] && db "insert into skp_crew_licence_type_assoc values ($id, '$x')" > /dev/null; done
   IFS=, read -ra g <<< "$lang"; for x in "${g[@]}"; do [[ -n $x ]] && db "insert into skp_crew_language_assoc select $id, id from skp_language where code = $(q "$x")" > /dev/null; done
-  if [[ -n $region ]]; then
-    rid=$(db "select id from skp_region where code = $(q "$region") order by id limit 1")
-    if [[ -z $rid ]]; then
-      rid=$(db "insert into skp_region (id, inserted_at, updated_at, code, status, name) values (nextval('skp_region_seq'), now(), now(), $(q "$region"), 'ACTIVE', '{\"textEN\":\"verify\"}') returning id" | head -1)
-    fi
-    if [[ -n $location && -z $(db "select id from skp_location where code = $(q "$location")") ]]; then
-      db "insert into skp_location (id, inserted_at, updated_at, code, status, region_fk, name) values (nextval('skp_location_seq'), now(), now(), $(q "$location"), 'ACTIVE', $rid, '{\"textEN\":\"verify\"}')" > /dev/null
-    fi
-    db "insert into skp_crew_region_assoc values ($id, $rid)" > /dev/null
-  fi
+  [[ $rid == NULL ]] || db "insert into skp_crew_region_assoc values ($id, $rid)" > /dev/null
 else
-  db "insert into skp_yacht (id, name) values ($id, $(q "$name"))" > /dev/null
+  db "insert into skp_yacht (id, name, location_fk) values ($id, $(q "$name"), $lid)" > /dev/null
 fi
 if [[ -n $days ]]; then
   range=${days%%:*} amount=${days##*:}

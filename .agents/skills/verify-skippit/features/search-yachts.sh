@@ -1,4 +1,4 @@
-# A visitor searches the active yachts that are free and priced on every day of a trip, narrowed by price.
+# A visitor searches the active yachts that are free and priced on every day of a trip, narrowed by price and location.
 # touches: src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/yacht/YachtService.java
 # covers: GET /api/search/yachts
 # expects: an anonymous visitor gets the active yachts that have a price on every day of the trip, each with the offer summed over those days (SearchRest.java: searchYachts; YachtService.java: search) -> Search by dates
@@ -8,6 +8,8 @@
 # expects: a to date before the from date is answered with an empty page, not a server error (YachtService.java: search) -> Refuse reversed range
 # expects: from and to on the same day search that one day (YachtService.java: search) -> One day trip
 # expects: priceFrom and priceTo keep the yachts whose price on every day is inside the range (YachtService.java: search) -> Filter by price
+# expects: the locations filter keeps only the yachts based at one of the given location codes (YachtService.java: search) -> Filter by location
+# expects: a yacht with no location is left out when a location is asked for (YachtService.java: search) -> Filter by location
 # expects: a yacht with an approved booking, or one waiting for approval, on a day of the trip is not listed (YachtService.java: search) -> Booked yachts
 # expects: a rejected booking, a deleted booking, and a booking starting on the last day of the trip do not hide a yacht (YachtService.java: search) -> Booked yachts
 # expects: results come in pages of the requested size and number, with the totals (SearchRest.java: searchYachts; YachtService.java: search) -> Paging
@@ -18,6 +20,7 @@ cleanup() {
   local ids
   ids=$(db "select id from skp_yacht where name like 'verify-search-yachts-%'")
   [[ -z "$ids" ]] || search-product --delete $ids
+  search-product --delete-geo verify-search-yachts-
 }
 cleanup
 mk() { search-product yacht "$@"; }
@@ -44,12 +47,16 @@ rejected=$(mk verify-search-yachts-rejected --days "$d:100")
 deleted=$(mk verify-search-yachts-deleted --days "$d:100")
 edge=$(mk verify-search-yachts-edge --days "$d:100")
 today=$(mk verify-search-yachts-today --days "$today_from..$today_to:111")
+april=2028-04-01..2028-04-10
+at1=$(mk verify-search-yachts-at1 --region verify-search-yachts-reg --location verify-search-yachts-loc1 --days "$april:100")
+at2=$(mk verify-search-yachts-at2 --region verify-search-yachts-reg --location verify-search-yachts-loc2 --days "$april:100")
+nowhere=$(mk verify-search-yachts-nowhere --days "$april:100")
 search-product booking "$approved" verify-search-yachts-booker 2028-03-02 2028-03-03 APPROVED > /dev/null
 search-product booking "$pending" verify-search-yachts-booker 2028-03-03 2028-03-04 APPROVAL_PENDING > /dev/null
 search-product booking "$rejected" verify-search-yachts-booker 2028-03-02 2028-03-03 REJECTED > /dev/null
 search-product booking "$deleted" verify-search-yachts-booker 2028-03-02 2028-03-03 APPROVED DELETED > /dev/null
 search-product booking "$edge" verify-search-yachts-booker 2028-03-04 2028-03-07 APPROVED > /dev/null
-mine=$(jq -nc '[$ARGS.positional[]|tonumber]' --args "$a" "$b" "$gap" "$draft" "$approved" "$pending" "$rejected" "$deleted" "$edge" "$today")
+mine=$(jq -nc '[$ARGS.positional[]|tonumber]' --args "$a" "$b" "$gap" "$draft" "$approved" "$pending" "$rejected" "$deleted" "$edge" "$today" "$at1" "$at2" "$nowhere")
 window="from=2028-03-01&to=2028-03-04"
 
 step "Search by dates" "A visitor searches three days; the active yachts priced on every day come back with the summed offer, a draft and a yacht with a missing day do not."
@@ -80,6 +87,14 @@ jq -e --argjson id "$deleted" '.content | length == 2 and .[0].id == $id' "$EVID
 jq -e '.page.number == 1 and .page.size == 2 and .page.totalElements == 4 and .page.totalPages == 2' "$EVIDENCE/page.json" > /dev/null
 api GET "/api/search/yachts?$window&size=50" > "$EVIDENCE/order.json"
 test "$(jq -c --argjson mine "$mine" '[.content[].id | select(. as $i | $mine | any(. == $i))]' "$EVIDENCE/order.json")" = "[$a,$b,$rejected,$deleted,$edge]"
+
+step "Filter by location" "Location codes in locations keep only the yachts based at one of them; a yacht with no location is left out."
+april_window="from=2028-04-01&to=2028-04-04"
+check "$april_window" "$at1" "$at2" "$nowhere"
+check "$april_window&locations=verify-search-yachts-loc1" "$at1"
+cp "$EVIDENCE/last.json" "$EVIDENCE/location-loc1.json"
+check "$april_window&locations=verify-search-yachts-loc1&locations=verify-search-yachts-loc2" "$at1" "$at2"
+check "$april_window&locations=verify-search-yachts-loc-none"
 
 step "Refuse reversed range" "A to before the from returns an empty page instead of failing."
 api GET "/api/search/yachts?from=2028-03-04&to=2028-03-01" > "$EVIDENCE/reversed.json"
