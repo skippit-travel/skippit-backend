@@ -53,6 +53,7 @@ public class UserService extends AbstractService<User, UserRepository> {
             case GOOGLE -> repo.findByCredentialsGoogleId(socialId);
             case FACEBOOK -> repo.findByCredentialsFacebookId(socialId);
             case TWITTER -> repo.findByCredentialsTwitterId(socialId);
+            case APPLE -> repo.findByCredentialsAppleId(socialId);
             case NATIVE -> throw new IllegalArgumentException("Not a social provider: " + provider);
         };
         if (bySocialId.isPresent() || verifiedEmail == null) {

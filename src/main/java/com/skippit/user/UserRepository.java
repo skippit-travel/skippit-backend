@@ -25,6 +25,7 @@ public interface UserRepository extends AbstractRepository<User> {
     Optional<User> findByCredentialsGoogleId(String googleId);
     Optional<User> findByCredentialsFacebookId(String facebookId);
     Optional<User> findByCredentialsTwitterId(String twitterId);
+    Optional<User> findByCredentialsAppleId(String appleId);
 
     @Query("SELECT u FROM User u WHERE lower(u.credentials.email) = :email AND u.confirmedEmail = :email ORDER BY u.id")
     List<User> findAllByConfirmedEmail(@Param("email") String email);

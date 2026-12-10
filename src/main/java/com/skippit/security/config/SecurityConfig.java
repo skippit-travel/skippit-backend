@@ -131,6 +131,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST,"/authentication/facebook/**").permitAll()
                 .requestMatchers(HttpMethod.POST,"/authentication/twitter/**").permitAll()
                 .requestMatchers(HttpMethod.POST,"/authentication/google/**").permitAll()
+                .requestMatchers(HttpMethod.POST,"/authentication/apple/**").permitAll()
 
                 .requestMatchers(HttpMethod.POST, "/api/newsletter").permitAll()
                 .requestMatchers(HttpMethod.DELETE, "/api/newsletter").permitAll()

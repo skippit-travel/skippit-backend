@@ -13,7 +13,8 @@
     "GOOGLE_STUB_PORT": 18103,
     "FACEBOOK_STUB_PORT": 18104,
     "X_STUB_PORT": 18105,
-    "EXPO_STUB_PORT": 18106
+    "EXPO_STUB_PORT": 18106,
+    "APPLE_STUB_PORT": 18107
   },
   "switches": {
     "app": {"default": "host", "modes": {"host": {}, "container": {}}},
@@ -45,6 +46,8 @@
         "GOOGLE_TOKEN_URL_FROM_CONTAINER": "http://google-stub:8080/token",
         "GOOGLE_USERINFO_URL": "http://localhost:${GOOGLE_STUB_PORT}/oauth2/v2/userinfo?alt=json",
         "GOOGLE_USERINFO_URL_FROM_CONTAINER": "http://google-stub:8080/oauth2/v2/userinfo?alt=json",
+        "GOOGLE_JWKS_URL": "http://localhost:${GOOGLE_STUB_PORT}/oauth2/v3/certs",
+        "GOOGLE_JWKS_URL_FROM_CONTAINER": "http://google-stub:8080/oauth2/v3/certs",
         "SKIPPIT_SECURITY_PROVIDER_GOOGLE_CONSUMERSECRET": "stub"}},
       "real": {"vars": {
         "GOOGLE_AUTHORIZATION_URL": "https://accounts.google.com/o/oauth2/v2/auth",
@@ -52,15 +55,21 @@
         "GOOGLE_TOKEN_URL_FROM_CONTAINER": "https://oauth2.googleapis.com/token",
         "GOOGLE_USERINFO_URL": "https://www.googleapis.com/oauth2/v2/userinfo?alt=json",
         "GOOGLE_USERINFO_URL_FROM_CONTAINER": "https://www.googleapis.com/oauth2/v2/userinfo?alt=json",
+        "GOOGLE_JWKS_URL": "https://www.googleapis.com/oauth2/v3/certs",
+        "GOOGLE_JWKS_URL_FROM_CONTAINER": "https://www.googleapis.com/oauth2/v3/certs",
         "SKIPPIT_SECURITY_PROVIDER_GOOGLE_CONSUMERSECRET": "${SKIPPIT_SECURITY_PROVIDER_GOOGLE_CONSUMERSECRET}"}}}},
     "facebook": {"default": "stub", "shared": true, "modes": {
       "stub": {"vars": {
         "FACEBOOK_GRAPH_URL": "http://localhost:${FACEBOOK_STUB_PORT}",
         "FACEBOOK_GRAPH_URL_FROM_CONTAINER": "http://facebook-stub:8080",
+        "FACEBOOK_JWKS_URL": "http://localhost:${FACEBOOK_STUB_PORT}/.well-known/oauth/openid/jwks/",
+        "FACEBOOK_JWKS_URL_FROM_CONTAINER": "http://facebook-stub:8080/.well-known/oauth/openid/jwks/",
         "SKIPPIT_SECURITY_PROVIDER_FACEBOOK_APPSECRET": "stub"}},
       "real": {"vars": {
         "FACEBOOK_GRAPH_URL": "https://graph.facebook.com",
         "FACEBOOK_GRAPH_URL_FROM_CONTAINER": "https://graph.facebook.com",
+        "FACEBOOK_JWKS_URL": "https://limited.facebook.com/.well-known/oauth/openid/jwks/",
+        "FACEBOOK_JWKS_URL_FROM_CONTAINER": "https://limited.facebook.com/.well-known/oauth/openid/jwks/",
         "SKIPPIT_SECURITY_PROVIDER_FACEBOOK_APPSECRET": "${SKIPPIT_SECURITY_PROVIDER_FACEBOOK_APPSECRET}"}}}},
     "x": {"default": "stub", "shared": true, "modes": {
       "stub": {"vars": {
@@ -73,6 +82,13 @@
         "X_API_URL_FROM_CONTAINER": "https://api.twitter.com",
         "X_AUTHORIZATION_URL": "https://api.twitter.com/oauth/authorize",
         "SKIPPIT_SECURITY_PROVIDER_TWITTER_CONSUMERSECRET": "${SKIPPIT_SECURITY_PROVIDER_TWITTER_CONSUMERSECRET}"}}}},
+    "apple": {"default": "stub", "shared": true, "modes": {
+      "stub": {"vars": {
+        "APPLE_JWKS_URL": "http://localhost:${APPLE_STUB_PORT}/auth/keys",
+        "APPLE_JWKS_URL_FROM_CONTAINER": "http://apple-stub:8080/auth/keys"}},
+      "real": {"vars": {
+        "APPLE_JWKS_URL": "https://appleid.apple.com/auth/keys",
+        "APPLE_JWKS_URL_FROM_CONTAINER": "https://appleid.apple.com/auth/keys"}}}},
     "expo": {"default": "stub", "shared": true, "modes": {
       "stub": {"vars": {
         "EXPO_PUSH_URL": "http://localhost:${EXPO_STUB_PORT}/--/api/v2/push/send",

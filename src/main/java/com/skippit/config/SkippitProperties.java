@@ -6,6 +6,8 @@ import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.web.cors.CorsConfiguration;
 
+import java.util.List;
+
 @Getter
 @NoArgsConstructor
 @ConfigurationProperties(
@@ -81,6 +83,7 @@ public class SkippitProperties {
             private final Facebook facebook = new Facebook();
             private final Twitter twitter = new Twitter();
             private final Google google = new Google();
+            private final Apple apple = new Apple();
 
             @Getter
             @Setter
@@ -89,6 +92,8 @@ public class SkippitProperties {
                 private String appSecret;
                 private String callback;
                 private String graphUrl;
+                private String jwksUri;
+                private String issuer;
             }
 
             @Getter
@@ -112,6 +117,17 @@ public class SkippitProperties {
                 private String authorizationUrl;
                 private String tokenUrl;
                 private String userinfoUrl;
+                private String jwksUri;
+                private List<String> issuers = List.of();
+                private List<String> audiences = List.of();
+            }
+
+            @Getter
+            @Setter
+            public static class Apple {
+                private String jwksUri;
+                private String issuer;
+                private List<String> audiences = List.of();
             }
         }
     }
