@@ -9,6 +9,7 @@
 # expects: a Google user's token acts on that user's own account, found by the token's user id, also when another account has the Google email as its main email (CurrentUserService.java: getAuthUser; CustomUserDetailsService.java: loadUserById) -> Use the app
 # expects: a Google user who links Google again updates their own account, found by id, and never the account whose main email is the Google email (SocialAuthService.java: link; UserService.java: updateUserSocialDetails) -> Use the app
 # expects: the token of a disabled user is refused with 403 (CustomUserDetailsService.java: createAuthUser) -> Refuse a disabled user
+# expects: a Google login into a disabled or deleted account answers 403 and creates no refresh token (AuthenticationService.java: findOrCreateSocialUser) -> Refuse a disabled user
 # expects: simultaneous first Google logins of one profile all sign in the same single user, each with one refresh cookie for that user, and later logins keep working (SocialAuthService.java: login, findOrCreateUser; AuthenticationService.java: findOrCreateSocialUser; RegisterService.java: createSocialUser) -> Simultaneous first logins
 # expects: a Google login whose profile Google refuses answers 404 social.google.user.not.found (SocialAuthService.java: login) -> Refuse a refused profile
 # shares: google-user: the one Google stub profile, whose id and email every Google login and link lands on
@@ -81,9 +82,16 @@ rows=$(db "select id, coalesce(google_id, '-') from skp_user where id in ($user_
 echo "$rows" > "$EVIDENCE/google-id-after-link.txt"
 test "$rows" = "$(printf '%s|%s\n%s|-' "$user_id" "$STUB_ID" "$native_id")"
 
-step "Refuse a disabled user" "Once the Google user is disabled, their still valid token gets 403."
+step "Refuse a disabled user" "Once the Google user is disabled, their still valid token gets 403, and signing in with Google again gets 403 with no new refresh token, also once the account is deleted."
 db "update skp_user set status = 'DISABLED' where id = $user_id" > /dev/null
 api --token "$google_token" --expect 403 GET /api/settings/personal > /dev/null
+refresh_tokens=$(db "select count(*) from skp_refresh_token where user_fk = $user_id")
+for status in DISABLED DELETED; do
+  db "update skp_user set status = '$status' where id = $user_id" > /dev/null
+  api --expect 403 --json '{"authenticationCode":"verify-social-google-login-code"}' POST /authentication/google/login > "$EVIDENCE/login-$status.json"
+done
+test "$(db "select count(*) from skp_refresh_token where user_fk = $user_id")" = "$refresh_tokens"
+test "$(db "select count(*) from skp_user where google_id = '$STUB_ID'")" = 1
 
 step "Refuse a refused profile" "A Google login whose code Google refuses answers 404 social.google.user.not.found and registers no user."
 drop_google_user
