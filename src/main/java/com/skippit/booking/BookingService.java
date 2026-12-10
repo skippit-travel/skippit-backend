@@ -116,6 +116,10 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .map(mediaItem -> BookingResponse.from(mediaItem, mediaUrls));
     }
 
+    public Optional<Booking> findLockedForCustomer(Long id, Long userId) {
+        return repo.findLockedByIdAndUserId(id, userId);
+    }
+
     public Optional<Booking> findByIdAndProductUser(Long orderId, Long productUserId) {
         return repo.findByIdAndProductUserId(orderId, productUserId);
     }

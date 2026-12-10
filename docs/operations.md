@@ -54,6 +54,11 @@ The backend runs the `prod` profile. Its secrets are yeet secrets
 `SKIPPIT_SECURITY_PROVIDER_GOOGLE_CONSUMERSECRET`. Spring reads the database
 password from `POSTGRES_PASSWORD`, so PostgreSQL and the backend share it.
 
+The `prod` profile charges cards through Braintree's production environment, not
+the sandbox. Set the production account's `BRAINTREE_MERCHANTID` and
+`BRAINTREE_PUBLICKEY` the same way, next to its `BRAINTREE_PRIVATEKEY`: without
+them every checkout fails.
+
 yeet accepts secrets only for an app that exists, and a first deploy that does
 not start releases the name. To create the app again, first deploy a
 placeholder service that answers HTTP on port 8080, set the secrets, then

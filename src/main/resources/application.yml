@@ -165,6 +165,7 @@ nausys:
   password:
 
 braintree:
+  environment: sandbox
   url: https://api.sandbox.braintreegateway.com:443
   merchant-id: 23q4gcy4x4kht53t
   public-key: xq2v4dxrz2yvcv5x
