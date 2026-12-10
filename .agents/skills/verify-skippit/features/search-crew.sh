@@ -1,5 +1,5 @@
 # A visitor searches the skippers and crew that are active, free and priced on every day of a trip, narrowed by type, licence, language, place, price and trip length.
-# touches: src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/search/SearchProductPredicates.java
+# touches: src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/search/SearchProductPredicates.java src/main/java/com/skippit/availability/AvailabilityDate.java src/main/java/com/skippit/booking/Offer.java
 # covers: GET /api/search/crew
 # expects: an anonymous visitor gets the active skippers that have a price on every day of the trip, each with the offer summed over those days (SearchRest.java: searchProfiles; SkipperService.java: search) -> Search by dates
 # expects: a skipper that is not active (a draft) is not listed (SkipperService.java: search) -> Search by dates
