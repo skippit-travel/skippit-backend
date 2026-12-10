@@ -1,7 +1,11 @@
+import base64
 import json
+import os
 import re
+import ssl
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
 
 TRANSACTION_ID = "stubtx01"
 SALE = re.compile(r"/merchants/[^/]+/transactions")
@@ -9,7 +13,7 @@ SETTLE = re.compile(r"/merchants/[^/]+/transactions/([^/]+)/submit_for_settlemen
 VOID = re.compile(r"/merchants/[^/]+/transactions/([^/]+)/void")
 CHOSEN_ID = re.compile(rb"stub-tx-([A-Za-z0-9-]+)")
 SUBMIT_FOR_SETTLEMENT = re.compile(rb"<submitForSettlement>true</submitForSettlement>")
-CLIENT_TOKEN = re.compile(r"/merchants/[^/]+/client_token")
+CLIENT_TOKEN = re.compile(r"/merchants/([^/]+)/client_token")
 DECLINED_NONCE = b"stub-declined-nonce"
 FAILING_TRANSACTION_ID = "stubfail"
 AMOUNT = re.compile(rb"<amount>([^<]*)</amount>")
@@ -19,7 +23,13 @@ HELD_NONCE = "stub-held-"
 COMMIT_FAIL_NONCE = "stub-commitfail-"
 COMMIT_FAIL_TRANSACTION_ID = "stubcommitfail"
 RELEASE = re.compile(r"/release/([^/]+)")
+CONFIGURATION = re.compile(r"/merchants/([^/]+)/client_api/v1/configuration")
+TOKENIZE_CARD = re.compile(r"/merchants/[^/]+/client_api/v1/payment_methods/credit_cards")
+CLIENT_API_URL = os.environ.get("CLIENT_API_URL", "https://stub.braintreegateway.com:8443")
+DECLINED_CARD = "4000111111111115"
+CARD_TYPES = {"3": "American Express", "4": "Visa", "5": "MasterCard", "6": "Discover"}
 sales = []
+cards = []
 settles = []
 voids = []
 sales_lock = threading.Lock()
@@ -36,6 +46,46 @@ DECLINED = """<?xml version="1.0" encoding="UTF-8"?>
   <message>Declined</message>
 </api-error-response>
 """
+
+
+def client_token(merchant_id):
+    token = {
+        "version": 2,
+        "authorizationFingerprint": "stub-authorization-fingerprint",
+        "configUrl": f"{CLIENT_API_URL}/merchants/{merchant_id}/client_api/v1/configuration",
+        "environment": "sandbox",
+        "merchantId": merchant_id,
+    }
+    return base64.b64encode(json.dumps(token).encode()).decode()
+
+
+def configuration(merchant_id):
+    return {
+        "environment": "sandbox",
+        "merchantId": merchant_id,
+        "clientApiUrl": f"{CLIENT_API_URL}/merchants/{merchant_id}/client_api",
+        "assetsUrl": "https://assets.braintreegateway.com",
+        "challenges": ["cvv"],
+        "creditCards": {"supportedCardTypes": list(CARD_TYPES.values())},
+        "paypalEnabled": False,
+        "threeDSecureEnabled": False,
+    }
+
+
+def tokenize(request):
+    card = json.loads(request or b"{}").get("creditCard", {})
+    number = re.sub(r"\D", "", card.get("number", ""))
+    with sales_lock:
+        nonce = f"{'stub-declined-nonce' if number == DECLINED_CARD else 'stub-card-nonce'}-{len(cards) + 1}"
+        cards.append({"nonce": nonce, "lastFour": number[-4:], "cardholderName": card.get("cardholderName", "")})
+    return {"creditCards": [{
+        "type": "CreditCard",
+        "nonce": nonce,
+        "description": f"ending in {number[-2:]}",
+        "consumed": False,
+        "details": {"cardType": CARD_TYPES.get(number[:1], "Unknown"), "lastTwo": number[-2:], "lastFour": number[-4:], "bin": number[:6]},
+        "binData": {},
+    }]}
 
 
 def field(pattern, request):
@@ -66,7 +116,21 @@ def transaction(transaction_id, status, amount="10.00"):
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
+    def setup(self):
+        if isinstance(self.request, ssl.SSLSocket):
+            self.request.do_handshake()
+        super().setup()
+
+    def do_OPTIONS(self):
+        self.reply(204, "")
+
     def do_GET(self):
+        configuration_path = CONFIGURATION.fullmatch(urlsplit(self.path).path)
+        if configuration_path:
+            return self.reply(200, json.dumps(configuration(configuration_path.group(1))), "application/json")
+        if self.path == "/cards":
+            with sales_lock:
+                return self.reply(200, json.dumps(cards), "application/json")
         if self.path == "/health":
             return self.reply(200, "<ok/>")
         if self.path == "/sales":
@@ -86,8 +150,12 @@ class Handler(BaseHTTPRequestHandler):
         if release:
             hold(release.group(1)).set()
             return self.reply(200, "<released/>")
-        if CLIENT_TOKEN.fullmatch(self.path):
-            return self.reply(201, '<?xml version="1.0" encoding="UTF-8"?>\n<client-token><value>stub-client-token</value></client-token>\n')
+        client_token_path = CLIENT_TOKEN.fullmatch(self.path)
+        if client_token_path:
+            value = client_token(client_token_path.group(1))
+            return self.reply(201, f'<?xml version="1.0" encoding="UTF-8"?>\n<client-token><value>{value}</value></client-token>\n')
+        if TOKENIZE_CARD.fullmatch(urlsplit(self.path).path):
+            return self.reply(201, json.dumps(tokenize(request)), "application/json")
         if SALE.fullmatch(self.path):
             amount = field(AMOUNT, request)
             nonce = field(NONCE, request)
@@ -121,6 +189,9 @@ class Handler(BaseHTTPRequestHandler):
         data = body.encode()
         self.send_response(status)
         self.send_header("Content-Type", content_type)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", self.headers.get("Access-Control-Request-Headers", "*"))
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -130,4 +201,14 @@ class Server(ThreadingHTTPServer):
     request_queue_size = 128
 
 
+class TlsServer(Server):
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls.load_cert_chain("/stub/cert.pem", "/stub/key.pem")
+
+    def get_request(self):
+        connection, address = super().get_request()
+        return self.tls.wrap_socket(connection, server_side=True, do_handshake_on_connect=False), address
+
+
+threading.Thread(target=TlsServer(("", 8443), Handler).serve_forever, daemon=True).start()
 Server(("", 8080), Handler).serve_forever()

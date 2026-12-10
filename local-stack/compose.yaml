@@ -85,9 +85,12 @@ services:
     <<: *stub
     profiles: [braintree-stub]
     build: stubs/braintree
+    environment:
+      CLIENT_API_URL: https://stub.braintreegateway.com:${BRAINTREE_STUB_CLIENT_API_PORT}
     ports:
       - "127.0.0.1:${BRAINTREE_STUB_PORT}:8080"
       - "${LOCAL_STACK_GATEWAY_IP}:${BRAINTREE_STUB_PORT}:8080"
+      - "127.0.0.1:${BRAINTREE_STUB_CLIENT_API_PORT}:8443"
 
   google-stub:
     <<: *stub
