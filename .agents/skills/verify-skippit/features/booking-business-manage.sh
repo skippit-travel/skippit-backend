@@ -14,7 +14,7 @@
 # expects: the owner approves a booking and the customer is told by email (BookingsRest.java: approve; BookingService.java: approve) -> Approve
 # expects: the owner rejects a booking and the customer is told by email (BookingsRest.java: reject; BookingService.java: reject) -> Reject
 # expects: the owner cancels a booking and the customer is told by email (BookingsRest.java: cancel; BookingService.java: cancel) -> Cancel
-# expects: an admin may approve, reject or cancel the booking of any product (BookingService.java: changeStatus) -> Admin changes
+# expects: an admin may approve, reject or cancel the booking of any product, under the same status rules as the owner (BookingService.java: changeStatus) -> Admin changes
 # expects: another business, the customer and an unknown id get 404 on approve, reject and cancel, and the booking stays unchanged (BookingService.java: changeStatus) -> Refuse others
 # expects: an anonymous caller is refused approve, reject and cancel (403) (BookingsRest.java: approve, BookingsRest.java: reject, BookingsRest.java: cancel) -> Refuse others
 
@@ -42,6 +42,7 @@ b3=$(book 2027-06-10 2027-06-12)
 b4=$(book 2027-06-14 2027-06-16)
 today=$(TZ=Europe/Athens date +%F)
 bt=$(search-product booking "$sid" $cust "$today" "$today" APPROVED)
+db "update skp_booking set inserted_at = (select max(inserted_at) from skp_booking where id in ($b1, $b2, $b3, $b4)) + interval '1 second' where id = $bt" > /dev/null
 api --as $own PUT /api/bookings/$b2/approve > /dev/null
 echo "$b1 $b2 $b3 $b4 $bt" > "$EVIDENCE/booking-ids.txt"
 ids() { jq -c '[.content[].id] | sort' <<< "$1"; }
@@ -113,9 +114,16 @@ jq -e --argjson id "$b2" '.id == $id and .bookStatus == "CANCELED"' <<< "$r" > /
 test "$(db "select book_status from skp_booking where id = $b2")" = CANCELED
 mail $cust@example.test "Booking canceled" > "$EVIDENCE/mail-canceled.json"
 
-step "Admin changes" "An admin approves, rejects and cancels the fourth booking, which belongs to another owner's product."
-jq -e '.bookStatus == "APPROVED"' <<< "$(api --as $adm PUT /api/bookings/$b4/approve)" > /dev/null
+step "Admin changes" "An admin approves the fourth booking, which belongs to another owner's product, is refused rejecting it once approved, and cancels it; the admin rejects a fifth pending booking."
+api --as $adm PUT /api/bookings/$b4/approve > "$EVIDENCE/admin-approve.json"
+jq -e '.bookStatus == "APPROVED"' "$EVIDENCE/admin-approve.json" > /dev/null
 test "$(db "select book_status from skp_booking where id = $b4")" = APPROVED
-jq -e '.bookStatus == "REJECTED"' <<< "$(api --as $adm PUT /api/bookings/$b4/reject)" > /dev/null
-jq -e '.bookStatus == "CANCELED"' <<< "$(api --as $adm PUT /api/bookings/$b4/cancel)" > /dev/null
+api --as $adm --expect 409 PUT /api/bookings/$b4/reject > "$EVIDENCE/admin-reject-approved-409.json"
+api --as $adm PUT /api/bookings/$b4/cancel > "$EVIDENCE/admin-cancel.json"
+jq -e '.bookStatus == "CANCELED"' "$EVIDENCE/admin-cancel.json" > /dev/null
 test "$(db "select book_status from skp_booking where id = $b4")" = CANCELED
+b5=$(book 2027-06-18 2027-06-20)
+api --as $adm PUT /api/bookings/$b5/reject > "$EVIDENCE/admin-reject.json"
+jq -e '.bookStatus == "REJECTED"' "$EVIDENCE/admin-reject.json" > /dev/null
+test "$(db "select book_status from skp_booking where id = $b5")" = REJECTED
+db "select id, book_status from skp_booking where id in ($b4, $b5) order by id" > "$EVIDENCE/admin-rows.txt"

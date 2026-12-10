@@ -166,6 +166,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     public ObjectNode create(AuthUser authUser, CreateBookingDto dto) {
         ProductType type = productService.getType(dto.getProduct());
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(dto.getFrom(), dto.getTo());
+        // the lock comes before the availability check, so a parallel request for this product waits and then sees this booking
+        productService.lockForBooking(dto.getProduct());
         if (!productService.isProductAvailable(dto.getProduct(), dates)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
@@ -255,9 +257,12 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 
     private BookingResponse changeStatus(AuthUser actor, Long bookingId, BookStatus status, Consumer<String> notifyCustomer) {
         Booking booking = (actor.isAdmin()
-                ? repo.findById(bookingId)
-                : repo.findByIdAndProductUserId(bookingId, actor.getId())
+                ? repo.findForUpdateById(bookingId)
+                : repo.findForUpdateByIdAndProductUserId(bookingId, actor.getId())
         ).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!booking.getBookStatus().canChangeTo(status)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
         booking.setBookStatus(status);
 
         afterCommit(() -> {
