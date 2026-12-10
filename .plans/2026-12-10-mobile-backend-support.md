@@ -47,7 +47,7 @@ Today the refresh token travels only in the HttpOnly `refresh_token` cookie, and
   caller (one atomic upsert).
 - `DELETE /api/push-devices` with the same body removes the caller's device (204). It is
   idempotent: an unknown token, or another user's, answers 204 and changes nothing.
-- Migration `V11__push_device.sql`: `skp_push_device(token PK, user_fk → skp_user ON DELETE
+- Migration `V12__push_device.sql`: `skp_push_device(token PK, user_fk → skp_user ON DELETE
   CASCADE)`.
 - Pushes go to the Expo push API after the transaction commits, on a virtual-thread executor, so
   they never fail or slow the request. Each recipient gets their own Expo call (at most 100
@@ -105,7 +105,7 @@ accepted audiences, expiry). Each provider builds its own.
   `https://appleid.apple.com`, audiences `skippit.security.provider.apple.audiences` (bundle IDs;
   empty by default, which refuses every token). `email_verified` (string or boolean) decides
   matching. Private relay addresses (`@privaterelay.appleid.com`) are treated like any verified
-  address. Migration `V12__apple_login.sql` adds `apple_id` (unique) and `apple_email`.
+  address. Migration `V13__apple_login.sql` adds `apple_id` (unique) and `apple_email`.
 - An invalid token answers 404 `social.<provider>.user.not.found`, the existing social login
   error. An unreachable JWKS answers 502.
 - JWKS URIs and issuers are settings, so the local stack's `google`, `facebook` and new `apple`
