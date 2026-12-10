@@ -1,10 +1,10 @@
 # The Braintree fake serves the browser Drop-in: a client token whose configuration and card tokenization answer on a Braintree host name over TLS, so a payment form can be driven against the local stack.
 # touches: local-stack/stubs/braintree/server.py local-stack/stubs/braintree/Dockerfile local-stack/compose.yaml local-stack/stack.json
 # covers: GET /api/payments/braintree/client_token, POST /api/payments/braintree/checkout
-# expects: the client token names the configuration on https://stub.braintreegateway.com at the stub's client API port (server.py: client_token) -> Client token
-# expects: the configuration gives the Drop-in its client API and analytics on that host, Braintree's assets, the card types and the CVV challenge, with PayPal and 3-D Secure off (server.py: configuration) -> Configuration
+# expects: the client token names the configuration on https://stub.braintreegateway.com at the stub's client API port (server.py: client_token, CLIENT_API_URL) -> Client token
+# expects: the configuration gives the Drop-in its client API and analytics on that host, Braintree's assets, the card types and the CVV challenge, with PayPal and 3-D Secure off, over TLS (server.py: configuration, do_GET, tls, get_request, setup) -> Configuration
 # expects: the client API answers a browser's preflight, and its replies allow any origin (server.py: do_OPTIONS, reply) -> Configuration
-# expects: tokenizing a card answers a card nonce with the card's type and last digits, the decline test card a declined nonce, and the fake lists the cards it tokenized (server.py: tokenize) -> Tokenize cards
+# expects: tokenizing a card answers a card nonce with the card's type and last digits, the decline test card a declined nonce, and the fake lists the cards it tokenized (server.py: tokenize, DECLINED_CARD) -> Tokenize cards
 # expects: a checkout with the card nonce is authorized for the booking's total, and one with the declined nonce answers 402 (server.py: do_POST) -> Pay with the nonces
 
 prefix=verify-payment-braintree-dropin
