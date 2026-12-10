@@ -44,6 +44,10 @@ braintree:
   private-key: ${BRAINTREE_PRIVATEKEY:}
 
 skippit:
+  push:
+    expo:
+      url: ${EXPO_PUSH_URL:https://exp.host/--/api/v2/push/send}
+      access-token: ${SKIPPIT_PUSH_EXPO_ACCESSTOKEN:}
   storage:
     endpoint: http://localhost:${STORAGE_PORT:9000}
     region: us-east-1

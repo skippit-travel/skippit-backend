@@ -47,7 +47,7 @@ The tests need no stack: they start throwaway containers through Testcontainers 
 | `minio`, `minio-init` | S3 storage with the public bucket `skippit-media`; console on `STORAGE_CONSOLE_PORT`, user `skippit-local`, password `skippit-local-secret`. |
 | `mailpit` | Catches every email; web UI and API on `MAIL_UI_PORT`. |
 | `app` | The backend from the repo `Dockerfile`, profile `dev` (only with `--app`). |
-| `nausys-stub`, `braintree-stub`, `google-stub`, `facebook-stub`, `x-stub` | Fakes of the outside APIs, from `stubs/<switch>/`. |
+| `nausys-stub`, `braintree-stub`, `google-stub`, `facebook-stub`, `x-stub`, `expo-stub` | Fakes of the outside APIs, from `stubs/<switch>/`. |
 
 ## Switches
 
@@ -63,6 +63,7 @@ your shell environment, and `up` stops and names it when it is missing.
 | `google` | `stub`, `real` (`SKIPPIT_SECURITY_PROVIDER_GOOGLE_CONSUMERSECRET`) | `stub` | yes | The authorize page redirects straight back with a code; every code logs in the same verified user. No consent screen or bad codes. |
 | `facebook` | `stub`, `real` (`SKIPPIT_SECURITY_PROVIDER_FACEBOOK_APPSECRET`) | `stub` | yes | Every token is the same user. No token validation; the JavaScript SDK popup runs in the frontend and is not faked. |
 | `x` | `stub`, `real` (`SKIPPIT_SECURITY_PROVIDER_TWITTER_CONSUMERSECRET`) | `stub` | yes | Request token, authorize redirect, access token and profile always succeed for one user. No signature checks or users without email. |
+| `expo` | `stub`, `real` (`SKIPPIT_PUSH_EXPO_ACCESSTOKEN`) | `stub` | yes | The push send call answers one ticket per message: `DeviceNotRegistered` for a token containing `stub-unregistered`, `ok` for others. A token containing `stub-slow` holds the answer 8 s, one containing `stub-error` makes the whole call answer 500. `GET /stub/sent` lists every message received as `{"authorization", "message"}`, `POST /stub/reset` empties it. No receipts, rate limits or delivery. |
 
 The `web` switch sets the frontend address that emails and social-login redirects point to. The frontend's stack
 starts this stack with `--mode web=given` and `SKIPPIT_WEB_ADDR` set to its own `localhost:<port>`.
@@ -93,3 +94,4 @@ backend never calls it.
 - 2026-12-09: No other repository is started: the frontend calls the backend, never the other way round.
 - 2026-12-09: MinIO comes from `cgr.dev/chainguard/minio`, pinned by digest, in the stack, `dev_setup/` and the tests, because Docker Hub removed `minio/minio` and `minio/mc`.
 - 2026-12-09: The `dev` profile reads the frontend address from `WEB_ADDR` (default `localhost:3000`); the `web` switch lets the frontend's stack set it to its own port.
+- 2026-12-10: A fake of the Expo push API (`expo`), so push notifications for the mobile app can be checked without a phone.

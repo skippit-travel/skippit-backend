@@ -12,7 +12,8 @@
     "BRAINTREE_STUB_PORT": 18102,
     "GOOGLE_STUB_PORT": 18103,
     "FACEBOOK_STUB_PORT": 18104,
-    "X_STUB_PORT": 18105
+    "X_STUB_PORT": 18105,
+    "EXPO_STUB_PORT": 18106
   },
   "switches": {
     "app": {"default": "host", "modes": {"host": {}, "container": {}}},
@@ -71,7 +72,16 @@
         "X_API_URL": "https://api.twitter.com",
         "X_API_URL_FROM_CONTAINER": "https://api.twitter.com",
         "X_AUTHORIZATION_URL": "https://api.twitter.com/oauth/authorize",
-        "SKIPPIT_SECURITY_PROVIDER_TWITTER_CONSUMERSECRET": "${SKIPPIT_SECURITY_PROVIDER_TWITTER_CONSUMERSECRET}"}}}}
+        "SKIPPIT_SECURITY_PROVIDER_TWITTER_CONSUMERSECRET": "${SKIPPIT_SECURITY_PROVIDER_TWITTER_CONSUMERSECRET}"}}}},
+    "expo": {"default": "stub", "shared": true, "modes": {
+      "stub": {"vars": {
+        "EXPO_PUSH_URL": "http://localhost:${EXPO_STUB_PORT}/--/api/v2/push/send",
+        "EXPO_PUSH_URL_FROM_CONTAINER": "http://expo-stub:8080/--/api/v2/push/send",
+        "SKIPPIT_PUSH_EXPO_ACCESSTOKEN": "stub-expo-access-token"}},
+      "real": {"vars": {
+        "EXPO_PUSH_URL": "https://exp.host/--/api/v2/push/send",
+        "EXPO_PUSH_URL_FROM_CONTAINER": "https://exp.host/--/api/v2/push/send",
+        "SKIPPIT_PUSH_EXPO_ACCESSTOKEN": "${SKIPPIT_PUSH_EXPO_ACCESSTOKEN}"}}}}
   },
   "vars": {
     "SKIPPIT_API_URL": "http://localhost:${API_PORT}",

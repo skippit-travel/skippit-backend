@@ -157,6 +157,11 @@ skippit:
   messaging:
     websocket:
       allowed-origins: ${skippit.security.cors.allowed-origins}
+  push:
+    expo:
+      url: https://exp.host/--/api/v2/push/send
+      # Secret, optional: needed only when the Expo project enables enhanced push security.
+      access-token:
 
 nausys:
   url: https://ws.nausys.com/CBMS-external/rest/catalogue/v6

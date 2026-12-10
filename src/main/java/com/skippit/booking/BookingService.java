@@ -27,6 +27,7 @@ import com.skippit.product.Product;
 import com.skippit.product.ProductService;
 import com.skippit.product.ProductTeaserResponse;
 import com.skippit.product.ProductType;
+import com.skippit.push.PushNotifier;
 import com.skippit.security.model.AuthUser;
 import com.skippit.settings.SkippitSettings;
 import com.skippit.settings.SkippitSettingsService;
@@ -72,6 +73,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private final AvailabilityService availabilityService;
     private final SkippitSettingsService skippitSettingsService;
     private final GenericAvailabilityService genericAvailabilityService;
+    private final PushNotifier pushNotifier;
 
     public BookingService(
             BookingRepository repo,
@@ -84,7 +86,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             LocationService locationService,
             AvailabilityService availabilityService,
             SkippitSettingsService skippitSettingsService,
-            GenericAvailabilityService genericAvailabilityService
+            GenericAvailabilityService genericAvailabilityService,
+            PushNotifier pushNotifier
     ) {
         super(repo);
         this.validator = validator;
@@ -97,6 +100,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         this.availabilityService = availabilityService;
         this.skippitSettingsService = skippitSettingsService;
         this.genericAvailabilityService = genericAvailabilityService;
+        this.pushNotifier = pushNotifier;
     }
 
     @Transactional(readOnly = true)
@@ -231,6 +235,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             booking.setConversation(Conversation.create(user, product.getUser()));
         }
         Booking saved = save(booking);
+        pushNotifier.bookingChanged(saved, authUser.getId());
 
         if (StringUtils.hasText(dto.getMessage()) && saved.getConversation() != null) {
             messagingFacade.saveMessage(authUser.getId(), saved.getConversation().getId(), dto.getMessage());
@@ -278,6 +283,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
         settlePayment.accept(booking);
         booking.setBookStatus(status);
+        pushNotifier.bookingChanged(booking, actor.getId());
 
         afterCommit(() -> {
             String customerEmail = booking.getUser().getCredentials().getEmail();
