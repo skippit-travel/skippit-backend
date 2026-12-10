@@ -42,6 +42,7 @@ public class ConfirmRest {
         }
 
         user.setConfirmationToken(null);
+        user.setConfirmedEmail(user.getCredentials().getEmail().toLowerCase());
         user.setStatus(Status.ACTIVE);
         user.setLastLogin(ZonedDateTime.now());
         userService.save(user);

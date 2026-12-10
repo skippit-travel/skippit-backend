@@ -70,7 +70,12 @@ public class PersonalSettingsRest {
 
         User userDb = userService.findById(user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        userDb.getCredentials().setEmail(dto.getEmail().toLowerCase());
+        String newEmail = dto.getEmail().toLowerCase();
+        if (!newEmail.equals(userDb.getCredentials().getEmail())) {
+            // a pending confirmation link went to the old address and must not confirm the new one
+            userDb.setConfirmationToken(null);
+        }
+        userDb.getCredentials().setEmail(newEmail);
         userDb = userService.save(userDb);
 
         return authenticationService.nativeWebLogin(userDb.getId(), response);

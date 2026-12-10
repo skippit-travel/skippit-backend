@@ -58,7 +58,7 @@ public class UserService extends AbstractService<User, UserRepository> {
         if (bySocialId.isPresent() || verifiedEmail == null) {
             return bySocialId;
         }
-        return repo.findAllByAnyEmail(verifiedEmail.toLowerCase()).stream().findFirst();
+        return repo.findAllByConfirmedEmail(verifiedEmail.toLowerCase()).stream().findFirst();
     }
 
     public User findByConfirmationToken(String token) {
