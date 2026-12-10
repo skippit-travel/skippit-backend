@@ -24,18 +24,21 @@ public class PersonalSettingsRest {
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationService authenticationService;
+    private final RefreshTokenService refreshTokenService;
 
     public PersonalSettingsRest(
             UserFacade userFacade,
             UserService userService,
             PasswordEncoder passwordEncoder,
-            AuthenticationService authenticationService
+            AuthenticationService authenticationService,
+            RefreshTokenService refreshTokenService
     ) {
         super();
         this.userFacade = userFacade;
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.authenticationService = authenticationService;
+        this.refreshTokenService = refreshTokenService;
     }
 
     @GetMapping
@@ -89,9 +92,16 @@ public class PersonalSettingsRest {
             ChangePasswordDto dto,
             HttpServletResponse response
     ) {
+        if (!dto.getPasswordNew().equals(dto.getPasswordRepeat())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+
         User userDb = userService.findById(user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (userDb.getCredentials().getPassword().equals(passwordEncoder.encode(dto.getPasswordOld()))) {
+        String storedPassword = userDb.getCredentials().getPassword();
+        boolean oldPasswordMatches = !AuthUtils.SOCIAL_PASSWORD_SSO.equals(storedPassword)
+                && passwordEncoder.matches(dto.getPasswordOld(), storedPassword);
+        if (!oldPasswordMatches) {
             return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)
                     .body(AuthenticationError.of("error.password.change.old.not.match"));
@@ -100,6 +110,7 @@ public class PersonalSettingsRest {
         userDb.getCredentials().setPassword(passwordEncoder.encode(dto.getPasswordNew()));
         userDb.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
         userDb = userService.save(userDb);
+        refreshTokenService.deleteByUserId(userDb.getId());
 
         return authenticationService.nativeWebLogin(userDb.getId(), response);
     }
