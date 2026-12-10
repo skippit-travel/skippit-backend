@@ -11,7 +11,7 @@
 # expects: a repeated password that differs from the new one is refused with 400 and nothing is saved (PersonalSettingsRest.java: password) -> Refuse mismatched repeat
 # expects: a wrong old password is refused with 400 error.password.change.old.not.match and nothing is saved (PersonalSettingsRest.java: password) -> Refuse wrong old password
 # expects: a correct old password saves the new password hash and today's password_last_changed (PersonalSettingsRest.java: password; UserFacade.java: changePassword) -> Change password
-# expects: a change answers a fresh login: access token, id token and a new refresh cookie (PersonalSettingsRest.java: password; UserFacade.java: changePassword) -> Change password
+# expects: a change answers a fresh login: access token, id token and a new refresh cookie (PersonalSettingsRest.java: password) -> Change password
 # expects: a change ends the user's other sessions: their refresh tokens are deleted and refused, and only the change's new refresh cookie remains (UserFacade.java: changePassword; RefreshTokenService.java: deleteByUserId) -> End other sessions
 # expects: after a change the new password signs in and the old one is refused (PersonalSettingsRest.java: password) -> Sign in with new password
 
