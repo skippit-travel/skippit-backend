@@ -20,6 +20,10 @@ public class ProductService extends AbstractService<Product, ProductRepository> 
         return repo.getProductType(id);
     }
 
+    public void lockForBooking(Long productId) {
+        repo.lockById(productId);
+    }
+
     public boolean isProductAvailable(Long productId, List<LocalDate> days) {
         if (ListUtils.isEmpty(days)) return false;
         var specs = getAvailableProductSpecifications(productId, days);

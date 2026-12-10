@@ -1,0 +1,76 @@
+# A booking only moves from pending to approved, rejected or canceled, or from approved to canceled, and two requests never hold the same dates.
+# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/BookStatus.java src/main/java/com/skippit/booking/BookingRepository.java src/main/java/com/skippit/product/ProductService.java src/main/java/com/skippit/product/ProductRepository.java
+# covers: POST /api/bookings, PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel
+# expects: a canceled booking cannot be approved, rejected or canceled again (409), so its reopened dates stay with the next customer (BookingService.java: changeStatus, BookStatus.java: canChangeTo) -> Canceled stays canceled
+# expects: a rejected booking cannot be approved or canceled (409) (BookingService.java: changeStatus, BookStatus.java: canChangeTo) -> Rejected stays rejected
+# expects: an approved booking cannot be rejected or approved again (409), but can still be canceled (BookingService.java: changeStatus, BookStatus.java: canChangeTo) -> Approved booking
+# expects: parallel requests for the same dates store one booking and refuse the rest with 404 (BookingService.java: create, ProductService.java: lockForBooking) -> Parallel requests
+# expects: a parallel approve and reject of one pending booking let only one through, the other gets 409 (BookingService.java: changeStatus, BookingRepository.java: findForUpdateByIdAndProductUserId) -> Parallel decisions
+
+p=verify-booking-rules
+own=$p-own ca=$p-ca cb=$p-cb
+sid=""
+
+cleanup() {
+  convs=$(db "select conversation_fk from skp_booking where product_fk = ${sid:-0} and conversation_fk is not null" || true)
+  [[ -z "$sid" ]] || search-product --delete "$sid" || true
+  for c in $convs; do conversation --delete "$c" || true; done
+  search-product --delete-geo "$p" || true
+}
+
+account $own business > /dev/null
+account $ca user > /dev/null
+account $cb user > /dev/null
+signin $own > /dev/null
+signin $ca > /dev/null
+signin $cb > /dev/null
+sid=$(search-product skipper $own --region $p-reg --location $p-loc --days 2027-06-01..2027-06-30:100)
+loc=$(db "select id from skp_location where code = '$p-loc'")
+body() { jq -nc --argjson p "$sid" --arg f "$1" --arg t "$2" --argjson d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}'; }
+book() { api --as "$1" --expect 201 --json "$(body "$2" "$3")" POST /api/bookings | jq -er .bookingId; }
+status_of() { db "select book_status from skp_booking where id = $1"; }
+
+step "Canceled stays canceled" "The owner cancels A's booking, B books the reopened dates, and approving, rejecting or canceling A again answers 409 while A stays canceled and B pending."
+a=$(book $ca 2027-06-02 2027-06-04)
+api --as $own PUT /api/bookings/$a/cancel > /dev/null
+b=$(book $cb 2027-06-02 2027-06-04)
+api --as $own --expect 409 PUT /api/bookings/$a/approve > "$EVIDENCE/reapprove-canceled.json"
+api --as $own --expect 409 PUT /api/bookings/$a/reject > /dev/null
+api --as $own --expect 409 PUT /api/bookings/$a/cancel > /dev/null
+db "select id, book_status from skp_booking where id in ($a, $b) order by id" > "$EVIDENCE/reopened-dates.txt"
+test "$(status_of $a)|$(status_of $b)" = "CANCELED|APPROVAL_PENDING"
+
+step "Approved booking" "The owner approves B; rejecting or approving it again answers 409 and it stays approved, then canceling it works."
+api --as $own PUT /api/bookings/$b/approve > /dev/null
+api --as $own --expect 409 PUT /api/bookings/$b/reject > "$EVIDENCE/reject-approved.json"
+api --as $own --expect 409 PUT /api/bookings/$b/approve > /dev/null
+test "$(status_of $b)" = APPROVED
+jq -e '.bookStatus == "CANCELED"' <<< "$(api --as $own PUT /api/bookings/$b/cancel)" > /dev/null
+
+step "Rejected stays rejected" "The owner rejects a pending booking; approving or canceling it answers 409 and it stays rejected."
+c=$(book $ca 2027-06-10 2027-06-12)
+api --as $own PUT /api/bookings/$c/reject > /dev/null
+api --as $own --expect 409 PUT /api/bookings/$c/approve > /dev/null
+api --as $own --expect 409 PUT /api/bookings/$c/cancel > /dev/null
+test "$(status_of $c)" = REJECTED
+
+step "Parallel requests" "Eight requests for the same dates sent at once store exactly one booking; the others answer 404."
+mkdir -p "$EVIDENCE/parallel"
+for i in 1 2 3 4 5 6 7 8; do
+  who=$ca; ((i % 2)) && who=$cb
+  api --as $who --expect '201|404' --json "$(body 2027-06-20 2027-06-22)" POST /api/bookings > "$EVIDENCE/parallel/$i.json" &
+done
+wait
+grep -l bookingId "$EVIDENCE"/parallel/*.json > "$EVIDENCE/parallel-created.txt" || true
+db "select id, user_fk, book_status from skp_booking where product_fk = $sid and date_from::date = '2027-06-20' order by id" > "$EVIDENCE/parallel-rows.txt"
+test "$(wc -l < "$EVIDENCE/parallel-created.txt")" -eq 1
+test "$(db "select count(*) from skp_booking where product_fk = $sid and date_from::date = '2027-06-20'")" = 1
+
+step "Parallel decisions" "An approve and a reject of the same pending booking sent at once: one answers 200, the other 409, and the row holds the winner."
+d=$(book $ca 2027-06-25 2027-06-27)
+api --as $own --expect '200|409' PUT /api/bookings/$d/approve > "$EVIDENCE/race-approve.json" &
+api --as $own --expect '200|409' PUT /api/bookings/$d/reject > "$EVIDENCE/race-reject.json" &
+wait
+jq -es 'map(has("bookStatus")) | sort == [false, true]' "$EVIDENCE/race-approve.json" "$EVIDENCE/race-reject.json" > /dev/null
+winner=$(jq -rs 'map(select(.bookStatus)) | .[0].bookStatus' "$EVIDENCE/race-approve.json" "$EVIDENCE/race-reject.json")
+test "$(status_of $d)" = "$winner"
