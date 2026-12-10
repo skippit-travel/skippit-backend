@@ -1,5 +1,6 @@
 package com.skippit.availability;
 
+import com.querydsl.core.types.dsl.NumberExpression;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -36,4 +37,13 @@ public class AvailabilityDate {
     @ManyToOne
     @JoinColumn(name = "availability_fk")
     private Availability availability;
+
+    public int finalAmount() {
+        if (discount == null) return amount;
+        return amount - amount * discount / 100;
+    }
+
+    public static NumberExpression<Integer> finalAmount(QAvailabilityDate date) {
+        return date.amount.subtract(date.amount.multiply(date.discount.coalesce(0)).divide(100));
+    }
 }

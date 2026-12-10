@@ -12,12 +12,7 @@ public record AvailabilityDateResponse(Long id, LocalDate date, Integer amount, 
                 date.getDate(),
                 date.getAmount(),
                 date.getDiscount(),
-                applyDiscount(date.getAmount(), date.getDiscount())
+                date.finalAmount()
         );
-    }
-
-    private static Integer applyDiscount(Integer amount, Integer discount) {
-        if (discount == null || discount == 0) return amount;
-        return amount - amount * discount / 100;
     }
 }
