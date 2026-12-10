@@ -7,6 +7,8 @@ TRANSACTION_ID = "stubtx01"
 SALE = re.compile(r"/merchants/[^/]+/transactions")
 SETTLE = re.compile(r"/merchants/[^/]+/transactions/([^/]+)/submit_for_settlement")
 VOID = re.compile(r"/merchants/[^/]+/transactions/([^/]+)/void")
+CHOSEN_ID = re.compile(rb"stub-tx-([A-Za-z0-9-]+)")
+SUBMIT_FOR_SETTLEMENT = re.compile(rb"<submitForSettlement>true</submitForSettlement>")
 CLIENT_TOKEN = re.compile(r"/merchants/[^/]+/client_token")
 DECLINED_NONCE = b"stub-declined-nonce"
 FAILING_TRANSACTION_ID = "stubfail"
@@ -18,6 +20,7 @@ COMMIT_FAIL_NONCE = "stub-commitfail-"
 COMMIT_FAIL_TRANSACTION_ID = "stubcommitfail"
 RELEASE = re.compile(r"/release/([^/]+)")
 sales = []
+settles = []
 voids = []
 sales_lock = threading.Lock()
 holds = {}
@@ -69,6 +72,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/sales":
             with sales_lock:
                 return self.reply(200, json.dumps(sales), "application/json")
+        if self.path == "/settles":
+            with sales_lock:
+                return self.reply(200, json.dumps(settles), "application/json")
         if self.path == "/voids":
             with sales_lock:
                 return self.reply(200, json.dumps(voids), "application/json")
@@ -91,23 +97,25 @@ class Handler(BaseHTTPRequestHandler):
                 hold(nonce).wait(20)
             if DECLINED_NONCE in request:
                 return self.reply(422, DECLINED)
-            transaction_id = COMMIT_FAIL_TRANSACTION_ID if COMMIT_FAIL_NONCE in nonce else TRANSACTION_ID
-            return self.reply(201, transaction(transaction_id, "authorized", amount))
+            chosen = CHOSEN_ID.search(request)
+            transaction_id = COMMIT_FAIL_TRANSACTION_ID if COMMIT_FAIL_NONCE in nonce else chosen.group(1).decode() if chosen else TRANSACTION_ID
+            status = "submitted_for_settlement" if SUBMIT_FOR_SETTLEMENT.search(request) else "authorized"
+            return self.reply(201, transaction(transaction_id, status, amount))
         self.reply(404, "<not-found/>")
 
     def do_PUT(self):
         self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        void = VOID.fullmatch(self.path)
-        if void:
-            with sales_lock:
-                voids.append(void.group(1))
-            return self.reply(200, transaction(void.group(1), "voided"))
         settle = SETTLE.fullmatch(self.path)
-        if settle and settle.group(1) == FAILING_TRANSACTION_ID:
+        void = VOID.fullmatch(self.path)
+        target = settle or void
+        if not target:
+            return self.reply(404, "<not-found/>")
+        transaction_id = target.group(1)
+        with sales_lock:
+            (settles if settle else voids).append(transaction_id)
+        if transaction_id == FAILING_TRANSACTION_ID:
             return self.reply(422, DECLINED)
-        if settle:
-            return self.reply(200, transaction(settle.group(1), "submitted_for_settlement"))
-        self.reply(404, "<not-found/>")
+        self.reply(200, transaction(transaction_id, "submitted_for_settlement" if settle else "voided"))
 
     def reply(self, status, body, content_type="application/xml"):
         data = body.encode()

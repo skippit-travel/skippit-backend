@@ -83,4 +83,8 @@ public class Booking extends BaseModel {
 
     @Embedded
     private Cancellation cancellation = new Cancellation();
+
+    public boolean awaitsApproval() {
+        return bookStatus == BookStatus.APPROVAL_PENDING && !Boolean.FALSE.equals(requireApproval);
+    }
 }

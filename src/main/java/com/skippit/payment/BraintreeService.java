@@ -11,6 +11,7 @@ import com.skippit.booking.PaymentStatus;
 import com.skippit.common.Status;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,26 +25,26 @@ import java.math.BigDecimal;
 @Service
 public class BraintreeService {
     private final Logger logger = LoggerFactory.getLogger(BraintreeService.class);
-    private final BraintreeProperties properties;
+    private final BraintreeGateway gateway;
     private final BookingService bookingService;
-    private BraintreeGateway gateway;
 
-    public BraintreeService(BraintreeProperties properties, BookingService bookingService) {
-        this.properties = properties;
+    public BraintreeService(@Lazy BraintreeGateway gateway, BookingService bookingService) {
+        this.gateway = gateway;
         this.bookingService = bookingService;
     }
 
     public String clientToken() {
-        return gateway().clientToken().generate();
+        return gateway.clientToken().generate();
     }
 
     @Transactional
-    public Result<Transaction> checkout(Long userId, Long bookingId, String nonce, boolean settle) {
+    public Result<Transaction> checkout(Long userId, Long bookingId, String nonce) {
         Booking booking = lockedCustomerBooking(bookingId, userId);
         if (!isPayable(booking) || booking.getBraintreeId() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
+        boolean settle = !booking.awaitsApproval();
         TransactionRequest request = new TransactionRequest()
                 .amount(BigDecimal.valueOf(booking.getOffer().getTotal(), 2))
                 .orderId(booking.getId().toString())
@@ -51,7 +52,7 @@ public class BraintreeService {
                 .options()
                 .submitForSettlement(settle)
                 .done();
-        Result<Transaction> result = gateway().transaction().sale(request);
+        Result<Transaction> result = gateway.transaction().sale(request);
         if (!result.isSuccess()) {
             logger.info("Braintree declined the sale for booking {}: {}", bookingId, result.getMessage());
             throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, result.getMessage());
@@ -64,33 +65,6 @@ public class BraintreeService {
             booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
         }
         return result;
-    }
-
-    @Transactional
-    public void settle(Long userId, Long bookingId) {
-        Booking booking = lockedCustomerBooking(bookingId, userId);
-        if (!isPayable(booking) || booking.getBraintreeId() == null) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT);
-        }
-
-        Result<Transaction> result = gateway().transaction().submitForSettlement(booking.getBraintreeId());
-        if (!result.isSuccess()) {
-            logger.info("Braintree refused to settle transaction {} of booking {}: {}", booking.getBraintreeId(), bookingId, result.getMessage());
-            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, result.getMessage());
-        }
-        booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
-    }
-
-    private synchronized BraintreeGateway gateway() {
-        if (gateway == null) {
-            gateway = new BraintreeGateway(
-                    properties.gatewayEnvironment(),
-                    properties.merchantId(),
-                    properties.publicKey(),
-                    properties.privateKey()
-            );
-        }
-        return gateway;
     }
 
     private Booking lockedCustomerBooking(Long bookingId, Long userId) {
@@ -121,7 +95,7 @@ public class BraintreeService {
                     return;
                 }
                 try {
-                    Result<Transaction> voided = gateway().transaction().voidTransaction(transactionId);
+                    Result<Transaction> voided = gateway.transaction().voidTransaction(transactionId);
                     if (!voided.isSuccess()) {
                         logger.error("Could not void Braintree transaction {} of booking {}: {}", transactionId, bookingId, voided.getMessage());
                     }
