@@ -87,7 +87,7 @@ class StorageIntegrationTest {
         jdbc.update("insert into skp_user(id, user_details_fk, email, status) values (-301, -301, 'phase3@example.test', 'ACTIVE') on conflict do nothing");
         jdbc.update("insert into skp_product(id, user_fk, discriminator, status) values (-301, -301, 'SKIPPER', 'ACTIVE') on conflict do nothing");
         jdbc.update("insert into skp_crew(id) values (-301) on conflict do nothing");
-        when(users.loadUserByUsername(anyString())).thenReturn(authUser());
+        when(users.loadUserById(anyLong())).thenReturn(authUser());
     }
 
     private AuthUser authUser() {

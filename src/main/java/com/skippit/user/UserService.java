@@ -5,7 +5,6 @@ import com.skippit.storage.ImageResponse;
 import com.skippit.storage.MediaUrls;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.Optional;
@@ -70,14 +69,11 @@ public class UserService extends AbstractService<User, UserRepository> {
         return repo.findByForgotPasswordToken(forgotPasswordToken);
     }
 
-    public User updateUserSocialDetails(String loggedEmail, String email, String socialId, AuthProvider provider) {
-        String searchEmail = !StringUtils.isEmpty(loggedEmail) ? loggedEmail : email;
-        return findByEmail(searchEmail)
-                .map(u -> {
-                    u.getCredentials().setSocialId(socialId, provider);
-                    u.getCredentials().setSocialEmail(email, provider);
-                    return save(u);
-                })
-                .orElse(null);
+    public void updateUserSocialDetails(Long userId, String email, String socialId, AuthProvider provider) {
+        findById(userId).ifPresent(u -> {
+            u.getCredentials().setSocialId(socialId, provider);
+            u.getCredentials().setSocialEmail(email, provider);
+            save(u);
+        });
     }
 }

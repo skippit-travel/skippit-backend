@@ -7,6 +7,7 @@
 # expects: a refresh with an unknown token answers 404 REFRESH_TOKEN_NOT_FOUND (AuthenticationRest.java: refresh; RefreshTokenService.java: findByToken) -> Refuse refresh
 # expects: a refresh body without grant_type or scope is refused with 400 (AuthenticationRest.java: refresh) -> Refuse refresh
 # expects: a refresh with an expired token answers 406 REFRESH_TOKEN_EXPIRED and deletes the stored token (RefreshTokenService.java: validate; AuthenticationRest.java: refresh) -> Expired token
+# expects: a refresh for a disabled or deleted account is refused with 403 and issues no token (AuthenticationRest.java: refresh; User.java: isNotActive) -> Refuse inactive account
 # expects: signing out from the canonical frontend answers 200 with the CORS headers, clears the refresh cookie and deletes the stored token (src/test/java/com/skippit/security/config/AuthenticationRoutingTest.java: revokesFromTheCanonicalFrontend; AuthenticationRest.java: logout; AccessTokenUtils.java: removeRefreshTokenCookie; RefreshTokenService.java: deleteByToken) -> Revoke
 # expects: after sign-out the cleared token cannot be refreshed (RefreshTokenService.java: findByToken) -> Revoke
 # expects: signing out with no cookie or an unknown token still answers 200, clears the cookie and deletes nothing else (AuthenticationRest.java: logout; AccessTokenUtils.java: getRefreshToken) -> Revoke without token
@@ -14,9 +15,13 @@
 # expects: a password reset deletes every refresh token of the user (RefreshTokenService.java: deleteByUserId; ForgotPasswordRest.java: forgotPasswordChange) -> Reset deletes tokens
 
 user=verify-auth-refresh-revoke-user
+inactive=verify-auth-refresh-revoke-inactive
 resetter=verify-auth-refresh-revoke-r$RANDOM
 body='{"grant_type":"refresh_token","scope":"token"}'
-cleanup() { db "delete from skp_refresh_token where user_fk in (select id from skp_user where email like 'verify-auth-refresh-revoke-%')" > /dev/null || true; }
+cleanup() {
+  db "update skp_user set status = 'ACTIVE' where email = '$inactive@example.test'" > /dev/null || true
+  db "delete from skp_refresh_token where user_fk in (select id from skp_user where email like 'verify-auth-refresh-revoke-%')" > /dev/null || true
+}
 cleanup
 
 cookie_of() { grep -i '^set-cookie: refresh_token=' "$1" | tr -d '\r' | sed -E 's/^[^=]*=([^;]*).*/\1/'; }
@@ -28,6 +33,7 @@ refresh() { api --expect "${3:-200}" --json "$body" POST /authentication/refresh
 
 uid=$(account "$user" user)
 account "$resetter" user > /dev/null
+inactive_id=$(account "$inactive" user)
 
 step "Refresh rotates" "A refresh with the valid cookie returns a new access token and id token, sets a new cookie, and replaces the stored token."
 c1=$(login "$user" "$EVIDENCE/login.h")
@@ -56,6 +62,16 @@ step "Expired token" "A refresh with an expired token answers 406 REFRESH_TOKEN_
 db "update skp_refresh_token set expiration = now() - interval '1 hour' where token = '$c2'" > /dev/null
 api --expect 406 --json "$body" POST /authentication/refresh -b "refresh_token=$c2" | tee "$EVIDENCE/expired.json" | jq -e '.error == "REFRESH_TOKEN_EXPIRED"' > /dev/null
 test "$(db "select count(*) from skp_refresh_token where token = '$c2'")" = 0
+
+step "Refuse inactive account" "A refresh for an account that was disabled, or deleted, after it signed in answers 403 and sets no new cookie."
+for status in DISABLED DELETED; do
+  db "update skp_user set status = 'ACTIVE' where id = $inactive_id" > /dev/null
+  ci=$(login "$inactive" "$EVIDENCE/login-inactive.h")
+  db "update skp_user set status = '$status' where id = $inactive_id" > /dev/null
+  refresh "$ci" "$EVIDENCE/refresh-$status.h" 403 > /dev/null
+  test -z "$(cookie_of "$EVIDENCE/refresh-$status.h")"
+  head -1 "$EVIDENCE/refresh-$status.h" > "$EVIDENCE/refresh-$status-status.txt"
+done
 
 step "Cookie alone" "A valid refresh cookie with no bearer token is refused 403 on an API mutation."
 c3=$(login "$user" "$EVIDENCE/login3.h")

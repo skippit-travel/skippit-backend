@@ -6,13 +6,13 @@
 # expects: each user reads only their own photo (UserPhotoRest.java: get; UserService.java: findPhoto) -> Read photo
 # expects: an upload replaces only the uploader's own photo, also when user ids and user details ids differ (UploadFacade.java: writeToDatabase; SkippitFileService.java: deleteByUser) -> Keep other user's photo
 # expects: an anonymous caller is refused with 403 (UserPhotoRest.java: get) -> Refuse anonymous
-# expects: a token whose user no longer exists is refused with 403, before the controller runs, so the 404 of UserPhotoRest.java: get cannot be reached through the API (CurrentUserService.java: getAuthUser) -> Refuse missing user
+# expects: a token whose user was deleted is refused with 403, before the controller runs, so the 404 of UserPhotoRest.java: get cannot be reached through the API (CurrentUserService.java: getAuthUser) -> Refuse missing user
 
 tmp=$(mktemp -d)
 ids=()
 swapped=""
 cleanup() {
-  db "update skp_user set email = '$c@example.test' where id = $cid" > /dev/null || true
+  db "update skp_user set status = 'ACTIVE' where id = $cid" > /dev/null || true
   [[ -n "$swapped" ]] && db "update skp_user set user_details_fk = case id when $upid then $updet when $vid then $vdet end where id in ($upid, $vid)" > /dev/null || true
   ((${#ids[@]})) && db "delete from skp_file where id in ($(IFS=,; echo "${ids[*]}"))" > /dev/null || true
   rm -rf "$tmp"
@@ -49,9 +49,9 @@ test "$(jq -er .original <<< "$got2")" != "$(jq -er .original <<< "$got")"
 step "Refuse anonymous" "A caller without a token gets 403."
 api --expect 403 GET /api/settings/image > /dev/null
 
-step "Refuse missing user" "A token whose account no longer exists is refused with 403."
+step "Refuse missing user" "A token whose account was deleted is refused with 403."
 tokc=$(signin $c)
-db "update skp_user set email = '$c-gone@example.test' where id = $cid" > /dev/null
+db "update skp_user set status = 'DELETED' where id = $cid" > /dev/null
 api --token "$tokc" --expect 403 GET /api/settings/image > /dev/null
 
 step "Keep other user's photo" "Two users whose user ids and user details ids differ each have a photo; a new upload by one replaces only their own photo, and the other keeps theirs."

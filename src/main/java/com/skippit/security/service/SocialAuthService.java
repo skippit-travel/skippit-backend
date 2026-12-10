@@ -74,7 +74,7 @@ public class SocialAuthService {
         }
 
         try {
-            userService.updateUserSocialDetails(authUser.getUsername(), profile.email(), profile.socialId(), provider);
+            userService.updateUserSocialDetails(authUser.getId(), profile.email(), profile.socialId(), provider);
         } catch (DataIntegrityViolationException e) {
             if (!isUniqueViolation(e)) {
                 throw e;
