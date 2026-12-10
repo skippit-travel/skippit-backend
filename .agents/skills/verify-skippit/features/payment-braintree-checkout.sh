@@ -16,7 +16,7 @@
 # expects: settling an authorized booking confirms its payment and answers 200 (BraintreeService.java: settle) -> Settle authorized
 # expects: settling a booking whose payment is already confirmed answers 409 (BraintreeService.java: settle) -> Settle authorized
 # expects: a successful checkout with settle=true charges the offer total, stores the transaction id and confirms the payment (BraintreeService.java: checkout) -> Pay and settle
-# expects: a checkout sent while another checkout of the same booking waits on Braintree waits for it, then answers 409 and charges nothing (BraintreeService.java: checkout, lockedCustomerBooking; BookingRepository.java: findLockedByIdAndUserId) -> Double submit
+# expects: a checkout sent while another checkout of the same booking waits on Braintree answers 409 at once and charges nothing (BraintreeService.java: checkout, lockedCustomerBooking; BookingRepository.java: findLockedByIdAndUserId) -> Double submit
 # expects: approving a booking while its checkout waits on Braintree keeps both the approval and the stored transaction (Booking.java: Booking; BookingService.java: changeStatus) -> Approve during checkout
 # expects: a checkout of a rejected booking answers 409 and charges nothing (BraintreeService.java: checkout) -> Refuse an unpayable booking
 # expects: settling a booking with no transaction answers 409 (BraintreeService.java: settle) -> Refuse an unpayable booking
@@ -136,16 +136,14 @@ jq -e --argjson total "$total" '.success == true and .target.amount == $total' <
 sales "$n" | jq -e --arg total "$total" '. == [$total]' > /dev/null
 test "$(row_sql "$high_id")" = "APPROVAL_PENDING|PAYMENT_CONFIRMED|$stub_transaction|t|ACTIVE"
 
-step "Double submit" "A second checkout sent while the first is held at Braintree waits for it, then answers 409; the booking is charged once."
+step "Double submit" "A second checkout sent while the first is held at Braintree answers 409 at once; the booking is charged once."
 a=$(nonce stub-held-double)
 b=$(nonce double-second)
 checkout $customer 200 "$double_id" "$a" true > /dev/null & first=$!
 wait_for 10 sale_received "$a"
-checkout $customer 409 "$double_id" "$b" true > /dev/null & second=$!
-wait_for 10 booking_lock_waits
+checkout $customer 409 "$double_id" "$b" true > "$EVIDENCE/double-submit-second.json"
 curl -sf -X POST "localhost:$BRAINTREE_STUB_PORT/release/$a" > /dev/null
 wait $first
-wait $second
 charges=$(jq -n --argjson a "$(sales "$a")" --argjson b "$(sales "$b")" '$a + $b')
 echo "$charges" > "$EVIDENCE/double-submit-sales.json"
 jq -e --arg total "$(total_of "$double_id")" '. == [$total]' <<< "$charges" > /dev/null

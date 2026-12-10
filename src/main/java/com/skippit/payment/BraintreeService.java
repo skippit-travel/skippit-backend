@@ -11,6 +11,7 @@ import com.skippit.booking.PaymentStatus;
 import com.skippit.common.Status;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,6 +53,7 @@ public class BraintreeService {
                 .done();
         Result<Transaction> result = gateway().transaction().sale(request);
         if (!result.isSuccess()) {
+            logger.info("Braintree declined the sale for booking {}: {}", bookingId, result.getMessage());
             throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, result.getMessage());
         }
 
@@ -73,6 +75,7 @@ public class BraintreeService {
 
         Result<Transaction> result = gateway().transaction().submitForSettlement(booking.getBraintreeId());
         if (!result.isSuccess()) {
+            logger.info("Braintree refused to settle transaction {} of booking {}: {}", booking.getBraintreeId(), bookingId, result.getMessage());
             throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, result.getMessage());
         }
         booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
@@ -91,8 +94,13 @@ public class BraintreeService {
     }
 
     private Booking lockedCustomerBooking(Long bookingId, Long userId) {
-        return bookingService.findLockedForCustomer(bookingId, userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        try {
+            return bookingService.findLockedForCustomer(bookingId, userId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        }
+        catch (PessimisticLockingFailureException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Another payment of this booking is in progress");
+        }
     }
 
     private boolean isPayable(Booking booking) {
@@ -105,6 +113,10 @@ public class BraintreeService {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
+                if (status == STATUS_UNKNOWN) {
+                    logger.error("Commit of booking {} after Braintree transaction {} has an unknown outcome", bookingId, transactionId);
+                    return;
+                }
                 if (status != STATUS_ROLLED_BACK) {
                     return;
                 }
