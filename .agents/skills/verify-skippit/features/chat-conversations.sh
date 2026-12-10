@@ -1,7 +1,8 @@
 # A user lists their conversations, opens one and marks its incoming messages read.
-# touches: src/main/java/com/skippit/messaging/ConversationsRest.java src/main/java/com/skippit/messaging/MessagingService.java src/main/java/com/skippit/security/model/AuthUser.java src/main/java/com/skippit/security/utils/CurrentUser.java
+# touches: src/main/java/com/skippit/messaging/ConversationsRest.java src/main/java/com/skippit/messaging/MessagingService.java src/main/java/com/skippit/messaging/MessageTeaserResponse.java src/main/java/com/skippit/security/model/AuthUser.java src/main/java/com/skippit/security/utils/CurrentUser.java
 # covers: GET /api/conversations, GET /api/conversations/{conversationId}, PUT /api/conversations/{conversationId}/read
 # expects: a user lists only the conversations they take part in, newest update first, with participants and the last message, and the list pages (ConversationsRest.java: getConversations; MessagingService.java: getConversations) -> List conversations
+# expects: the last message names its sender's id and its status, so a client can tell an unread conversation (MessageTeaserResponse.java: from) -> List conversations, Mark read
 # expects: the list takes a sort and a page size and number (ConversationsRest.java: getConversations) -> List conversations
 # expects: the caller is the user of the bearer token (CurrentUser.java: CurrentUser; AuthUser.java: getUsername) -> List conversations
 # expects: a participant opens one conversation with its participants and last message (ConversationsRest.java: getConversation; MessagingService.java: getConversation, getConversationResponse) -> Open one conversation
@@ -30,13 +31,15 @@ stomp --as verify-chat-conversations-b --subscribe "/topic/conversations/$conv1/
 stomp --as verify-chat-conversations-b --subscribe "/topic/conversations/$conv1/messages" --send "/app/chat/$conv1" '{"content":"verify-chat-conversations-m2","uuid":"u2"}' --receive 1 > /dev/null
 stomp --as verify-chat-conversations-a --subscribe "/topic/conversations/$conv2/messages" --send "/app/chat/$conv2" '{"content":"verify-chat-conversations-x","uuid":"u3"}' --receive 1 > /dev/null
 
-step "List conversations" "A lists two conversations, newest update first, each with both participants and its last message; sort, size and page change the listing; b and c each see only their own; d sees none."
+step "List conversations" "A lists two conversations, newest update first, each with both participants and its last message with its sender's id and status; sort, size and page change the listing; b and c each see only their own; d sees none."
 list=$(api --as verify-chat-conversations-a GET /api/conversations)
 echo "$list" > "$EVIDENCE/list-a.json"
 jq -e --argjson c1 "$conv1" --argjson c2 "$conv2" --argjson a "$aid" --argjson b "$bid" --argjson c "$cid" '
   [.content[].id] == [$c2, $c1] and .page.totalElements == 2 and .page.size == 10
   and .content[0].participant1.id == $a and .content[0].participant2.id == $c and .content[0].lastMessage.content == "verify-chat-conversations-x"
-  and .content[1].participant1.id == $a and .content[1].participant2.id == $b and .content[1].lastMessage.content == "verify-chat-conversations-m2"' <<< "$list" > /dev/null
+  and .content[1].participant1.id == $a and .content[1].participant2.id == $b and .content[1].lastMessage.content == "verify-chat-conversations-m2"
+  and .content[0].lastMessage.senderId == $a and .content[0].lastMessage.status == "SENT"
+  and .content[1].lastMessage.senderId == $b and .content[1].lastMessage.status == "SENT"' <<< "$list" > /dev/null
 api --as verify-chat-conversations-a GET /api/conversations -G --data-urlencode sort=updatedAt:ASC | jq -e --argjson c1 "$conv1" --argjson c2 "$conv2" '[.content[].id] == [$c1, $c2]' > /dev/null
 api --as verify-chat-conversations-a GET /api/conversations -G --data-urlencode size=1 --data-urlencode page=1 | jq -e --argjson c1 "$conv1" '[.content[].id] == [$c1] and .page.size == 1 and .page.number == 1 and .page.totalPages == 2' > /dev/null
 api --as verify-chat-conversations-b GET /api/conversations | jq -e --argjson c1 "$conv1" '[.content[].id] == [$c1] and .page.totalElements == 1' > /dev/null
@@ -52,7 +55,7 @@ api --as verify-chat-conversations-c --expect 404 GET "/api/conversations/$conv1
 api --as verify-chat-conversations-a --expect 404 GET "/api/conversations/999999999" > /dev/null
 api --expect 403 GET "/api/conversations/$conv1" > /dev/null
 
-step "Mark read" "While a watches the conversation's updates topic, a marks the conversation read: b's messages become READ and the last message is published on the topic."
+step "Mark read" "While a watches the conversation's updates topic, a marks the conversation read: b's messages become READ, the last message is published on the topic, and the list shows that last message READ."
 updates="$EVIDENCE/watch.jsonl"
 stomp --as verify-chat-conversations-a --subscribe "/topic/conversations/$conv1/messages" --subscribe "/topic/conversations/$conv1/messages/updates" --receive 99 --timeout 55 > "$updates" 2> "$EVIDENCE/watch.err" &
 watcher=$!
@@ -65,6 +68,8 @@ wait_for 25 try_read
 jq -e --argjson c1 "$conv1" 'select(.destination | endswith("/messages/updates")) | .body | .conversationId == $c1 and .content == "verify-chat-conversations-m2" and .status == "READ"' "$updates" > /dev/null
 test "$(db "select string_agg(status, ',') from msg_message where conversation_fk = $conv1")" = "READ,READ"
 test "$(db "select status from msg_message where conversation_fk = $conv2")" = SENT
+api --as verify-chat-conversations-a GET /api/conversations | tee "$EVIDENCE/list-after-read.json" |
+  jq -e --argjson c1 "$conv1" --argjson b "$bid" '.content[] | select(.id == $c1) | .lastMessage.senderId == $b and .lastMessage.status == "READ"' > /dev/null
 
 step "Mark read again" "Marking read with nothing unread leaves the rows as they are and publishes no further update; a later message from b is announced only when a marks it read."
 updates_before=$(grep -c '/messages/updates' "$updates")
