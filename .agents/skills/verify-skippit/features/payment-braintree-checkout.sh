@@ -54,7 +54,7 @@ product=$(db "select id from skp_yacht order by id limit 1")
 row_sql() { db "select book_status, payment_status, coalesce(braintree_id, ''), is_high_season, status from skp_booking where id = $1"; }
 tx() { echo "vpbc-$$-$1"; }
 nonce() { echo "stub-tx-$(tx "$1")"; }
-stub() { curl -sf "localhost:$BRAINTREE_STUB_PORT/$1"; }
+stub() { curl -sf "localhost:$BRAINTREE_STUB_PORT/$1" "${@:2}"; }
 sales() { stub sales | jq -c --arg n "$1" '[.[] | select(.nonce == $n) | .amount]'; }
 settled() { stub settles | jq -e --arg id "$1" 'index($id) != null' > /dev/null; }
 voided() { stub voids | jq -e --arg id "$1" 'index($id) != null' > /dev/null; }
@@ -99,11 +99,11 @@ high_id=$(create 2027-06-17 2027-06-19 | jq -r .bookingId)
 declined_id=$(create 2027-06-11 2027-06-13 | jq -r .bookingId)
 double_id=$(create 2027-06-21 2027-06-23 | jq -r .bookingId)
 during_approve_id=$(create 2027-06-19 2027-06-21 | jq -r .bookingId)
-during_reject_id=$(create 2027-06-27 2027-06-29 | jq -r .bookingId)
+during_reject_id=$(create 2027-06-24 2027-06-26 | jq -r .bookingId)
 void_id=$(create 2027-06-05 2027-06-07 | jq -r .bookingId)
 refused_id=$(create 2027-06-09 2027-06-11 | jq -r .bookingId)
 reject_id=$(create 2027-06-13 2027-06-15 | jq -r .bookingId)
-cancel_id=$(create 2027-06-25 2027-06-27 | jq -r .bookingId)
+cancel_id=$(create 2027-06-23 2027-06-24 | jq -r .bookingId)
 row=$(db "select status, book_status, payment_status, is_high_season, guests, require_approval, date_from::date, date_to::date, full_refund_date::date, partial_refund_date::date, product_fk, braintree_id is null from skp_booking where id = $low_id")
 echo "$row" > "$EVIDENCE/booking-low-row.txt"
 test "$row" = "ACTIVE|APPROVAL_PENDING|PAYMENT_PENDING|f|3|t|2027-06-07|2027-06-09|2027-04-27|2027-05-17|$product|t"
