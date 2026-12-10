@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -84,6 +85,9 @@ public class AuthenticationRest {
 
         List<String> scopes = Arrays.asList(refreshRequestDto.getScope().split(" "));
         User user = refreshToken.get().getUser();
+        if (user.isNotActive()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
         AuthUser authUser = AuthUser.builder()
                 .id(user.getId())
                 .username(user.getCredentials().getUsername())
