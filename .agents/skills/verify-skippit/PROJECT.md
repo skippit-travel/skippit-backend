@@ -190,12 +190,11 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
 - The sign-in username `<name>@example.test` may be at most 50 characters (`POST /authentication/token` answers 400
   "size must be between 1 and 50"), so account names stay at 37 characters or fewer: `verify-skl-qual-$$-own`, not the
   full feature name.
-- Accounts survive between drives of a run and cannot be deleted (`DELETE /api/users` answers 500). A recipe that
-  changes an account (password, email, registration) or creates a skipper uses a per-drive suffix (`$$` or `$RANDOM`),
+- Accounts survive between drives of a run, and a deleted one keeps its row and its email. A recipe that changes or
+  deletes an account (password, email, registration) or creates a skipper uses a per-drive suffix (`$$` or `$RANDOM`),
   or resets its rows with `bin/db` first.
-- A user owns one skipper listing: a second `POST /api/business/listings/skippers` answers 400. Deleting a listing
-  answers 500 (`DELETE /api/business/listings/skippers/{id}`, invalid bulk-update SQL), so mark it deleted with
-  `db "update skp_product set status='DELETED' where id=<id>"` or the admin `PUT /api/admin/listings/skippers/<id>/status?status=DELETED`.
+- A user owns one skipper listing: a second `POST /api/business/listings/skippers` answers 400. Delete it with
+  `DELETE /api/business/listings/skippers/{id}`, which marks it DELETED.
 - A skipper stores one crew type: two types give 500 (`skp_crew_type_assoc` has `crew_fk` alone as primary key). A
   listing `PUT` without `qualifications` drops them all, so resend them on every save.
 - Uploads declare `meta` (`/api/media`, `/qualifications`, logos) and `frontMeta`/`backMeta` (listing submit) optional,

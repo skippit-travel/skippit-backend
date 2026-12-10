@@ -1,6 +1,6 @@
 # An admin lists every account, and a user deletes their own account, which also removes their skippers, sessions and push devices.
-# touches: src/main/java/com/skippit/user/UserRest.java src/main/java/com/skippit/user/UserFacade.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/product/Product.java src/main/java/com/skippit/skipper/SkipperService.java
-# covers: GET /api/users, DELETE /api/users
+# touches: src/main/java/com/skippit/user/UserRest.java src/main/java/com/skippit/user/UserFacade.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/product/Product.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/security/rest/ConfirmRest.java
+# covers: GET /api/users, DELETE /api/users, PUT /authentication/confirm
 # expects: an admin lists the accounts with id, names, email and roles (UserRest.java: get; UserService.java: findAllResponses) -> List users
 # expects: a non-admin account and a caller without a token are refused the list (403, the app's Http403ForbiddenEntryPoint) -> Refuse others
 # expects: a caller without a token is refused the deletion (403) -> Refuse others
@@ -8,6 +8,7 @@
 # expects: deleting an account also marks all of the user's skippers deleted, and leaves other users' skippers alone (UserFacade.java: delete; SkipperService.java: deleteAllForUser) -> Delete account
 # expects: deleting an account ends every session: its refresh tokens are gone and refreshing is refused (UserFacade.java: delete) -> Delete account
 # expects: deleting an account removes the user's push devices, and leaves other users' devices alone (UserFacade.java: delete) -> Delete account
+# expects: the confirmation link of a deleted account does not bring it back (ConfirmRest.java: put) -> Refuse the confirmation link
 
 cleanup() {
   db "with c as (delete from skp_crew where id in (select id from skp_product where user_fk in (select id from skp_user where email like 'verify-account-users-delete-%'))) delete from skp_product where user_fk in (select id from skp_user where email like 'verify-account-users-delete-%')" > /dev/null || true
@@ -53,3 +54,8 @@ test "$kept" = "0|ExponentPushToken[verify-account-users-delete-other]"
 api --expect 403 --json "$login" POST /authentication/token > /dev/null
 native refresh "{\"grant_type\":\"refresh_token\",\"scope\":\"token idtoken\",\"refresh_token\":\"$refresh_token\"}" -w '\n%{http_code}\n' > "$EVIDENCE/refresh-after.txt"
 test "$(tail -n 1 "$EVIDENCE/refresh-after.txt")" = 404
+
+step "Refuse the confirmation link" "A deleted account that never used its confirmation link uses it now: it gets 404 and stays deleted."
+db "update skp_user set confirmation_token = 'verify-account-users-delete-$$' where id = $leaver_id" > /dev/null
+api --expect 404 PUT "/authentication/confirm?token=verify-account-users-delete-$$" > "$EVIDENCE/confirm-after.json"
+test "$(db "select status from skp_user where id = $leaver_id")" = DELETED
