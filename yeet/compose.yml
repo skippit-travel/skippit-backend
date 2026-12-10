@@ -22,6 +22,10 @@ services:
       SKIPPIT_STORAGE_BUCKET: skippit-media
       SKIPPIT_STORAGE_PATHSTYLE: 'true'
       SKIPPIT_STORAGE_PUBLICURL: https://media.skippit.gr/skippit-media
+      BRAINTREE_ENVIRONMENT: sandbox
+      BRAINTREE_URL: https://api.sandbox.braintreegateway.com:443
+      BRAINTREE_MERCHANTID: 23q4gcy4x4kht53t
+      BRAINTREE_PUBLICKEY: xq2v4dxrz2yvcv5x
     depends_on:
       postgresql:
         condition: service_healthy
