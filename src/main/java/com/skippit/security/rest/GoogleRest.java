@@ -22,6 +22,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Optional;
@@ -68,11 +69,11 @@ public class GoogleRest {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthenticationResponse> google(@RequestBody GoogleDto dto, HttpServletResponse response)
+    public ResponseEntity<AuthenticationResponse> google(@RequestBody GoogleDto dto, HttpServletRequest request, HttpServletResponse response)
             throws InterruptedException, ExecutionException, IOException
     {
         Optional<Profile> profile = callGoogle(googleLoginService, dto.getAuthenticationCode());
-        return socialAuthService.login(AuthProvider.GOOGLE, profile, dto.getRoles(), response);
+        return socialAuthService.login(AuthProvider.GOOGLE, profile, dto.getRoles(), request, response);
     }
 
     @PostMapping("/link")

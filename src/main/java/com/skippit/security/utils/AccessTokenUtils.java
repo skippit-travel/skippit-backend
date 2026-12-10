@@ -53,6 +53,10 @@ public class AccessTokenUtils {
         response.addCookie(cookie);
     }
 
+    public static boolean isNativeClient(HttpServletRequest request) {
+        return AuthenticationConstants.NATIVE_CLIENT.equals(request.getHeader(AuthenticationConstants.CLIENT_HEADER));
+    }
+
     public static Optional<String> getRefreshToken(HttpServletRequest request) {
         return Optional.ofNullable(request.getCookies())
                 .stream()

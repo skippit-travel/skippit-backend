@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Optional;
@@ -51,11 +52,11 @@ public class FacebookRest {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthenticationResponse> login(@RequestBody FacebookDto dto, HttpServletResponse response)
+    public ResponseEntity<AuthenticationResponse> login(@RequestBody FacebookDto dto, HttpServletRequest request, HttpServletResponse response)
             throws InterruptedException, ExecutionException, IOException
     {
         Optional<Profile> profile = callFacebook("id,email,first_name,last_name", dto.getFbAccessToken());
-        return socialAuthService.login(AuthProvider.FACEBOOK, profile, dto.getRoles(), response);
+        return socialAuthService.login(AuthProvider.FACEBOOK, profile, dto.getRoles(), request, response);
     }
 
     @PostMapping("/link")

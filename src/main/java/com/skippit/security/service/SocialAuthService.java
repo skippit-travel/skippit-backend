@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +35,7 @@ public class SocialAuthService {
             AuthProvider provider,
             Optional<Profile> found,
             List<String> roles,
+            HttpServletRequest request,
             HttpServletResponse response
     ) {
         if ( found.isEmpty() ) {
@@ -42,7 +44,7 @@ public class SocialAuthService {
                     .body(AuthenticationError.of("social." + provider.name().toLowerCase() + ".user.not.found"));
         }
         AuthUser user = findOrCreateUser(provider, found.get(), roles);
-        return authenticationService.generateJWTResponse(response, user, List.of("token", "idtoken"));
+        return authenticationService.generateJWTResponse(request, response, user, List.of("token", "idtoken"));
     }
 
     private AuthUser findOrCreateUser(AuthProvider provider, Profile profile, List<String> roles) {

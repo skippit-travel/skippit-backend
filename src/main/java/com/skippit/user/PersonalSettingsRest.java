@@ -5,6 +5,7 @@ import com.skippit.security.model.AuthenticationError;
 import com.skippit.security.model.AuthenticationResponse;
 import com.skippit.security.service.AuthenticationService;
 import com.skippit.security.utils.CurrentUser;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -46,16 +47,18 @@ public class PersonalSettingsRest {
     public ResponseEntity<AuthenticationResponse> name(
             @CurrentUser AuthUser user,
             @RequestBody @Validated(NameValidationGroup.class) SettingsDto dto,
+            HttpServletRequest request,
             HttpServletResponse response
     ) {
         userFacade.updateName(user.getId(), dto.getFirstName(), dto.getLastName());
-        return authenticationService.generateJWTResponse(response, user, Arrays.asList("token", "idtoken"));
+        return authenticationService.generateJWTResponse(request, response, user, Arrays.asList("token", "idtoken"));
     }
 
     @PutMapping("/email")
     public ResponseEntity<AuthenticationResponse> email(
             @CurrentUser AuthUser user,
             @RequestBody @Validated(EmailValidationGroup.class) SettingsDto dto,
+            HttpServletRequest request,
             HttpServletResponse response
     ) {
         boolean hasConflict = userService.findByEmail(dto.getEmail())
@@ -76,7 +79,7 @@ public class PersonalSettingsRest {
         userDb.getCredentials().setEmail(newEmail);
         userDb = userService.save(userDb);
 
-        return authenticationService.nativeWebLogin(userDb.getId(), response);
+        return authenticationService.nativeWebLogin(userDb.getId(), request, response);
     }
 
     @PutMapping("/password")
@@ -85,6 +88,7 @@ public class PersonalSettingsRest {
             @RequestBody
             @Validated(value = { PasswordChangeValidationGroup.class })
             ChangePasswordDto dto,
+            HttpServletRequest request,
             HttpServletResponse response
     ) {
         if (!dto.getPasswordNew().equals(dto.getPasswordRepeat())) {
@@ -104,6 +108,6 @@ public class PersonalSettingsRest {
 
         userFacade.changePassword(userDb, dto.getPasswordNew());
 
-        return authenticationService.nativeWebLogin(userDb.getId(), response);
+        return authenticationService.nativeWebLogin(userDb.getId(), request, response);
     }
 }

@@ -15,4 +15,7 @@ public class RefreshRequestDto {
 
     @NotNull
     private String scope;
+
+    @JsonProperty("refresh_token")
+    private String refreshToken;
 }

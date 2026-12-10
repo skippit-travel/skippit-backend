@@ -25,14 +25,41 @@ historical aliases (`www`, `skippitravel.*`) until the edge redirects them.
 not set `SKIPPIT_SECURITY_AUTHENTICATION_JWT_REFRESHTOKENCOOKIE_*`.
 
 **Request protection.** Every `/authentication/**` request other than GET,
-HEAD and OPTIONS needs `X-Skippit-Request: 1` and an allowed Origin. Anything
-else gets 403 before a cookie or token changes. Command-line clients send both explicitly:
+HEAD and OPTIONS needs `X-Skippit-Request: 1` and an allowed Origin (native
+clients without cookies: see below). Anything else gets 403 before a cookie or
+token changes. Command-line clients send both explicitly:
 
 ```bash
 curl -i -X POST http://localhost:3000/authentication/token \
   -H 'Content-Type: application/json' -H 'X-Skippit-Request: 1' \
   -H 'Origin: http://localhost:3000' \
   -d '{"username":"user@example.test","password":"...","grant_type":"password","scope":"token"}'
+```
+
+**Native clients.** The mobile app sends `X-Skippit-Client: native` and keeps
+the refresh token itself. In that mode:
+
+- Every response that issues tokens (`/authentication/token`, every social
+  login, register, confirm, and the personal settings name, email and password
+  changes) returns it in the body as `refresh_token` and sets no cookie.
+- `POST /authentication/refresh` reads `refresh_token` from the JSON body and
+  never the cookie; without it the answer is 400 `REFRESH_TOKEN_NOT_PRESENT`.
+- `POST /authentication/revoke` takes `{"refresh_token": "..."}` (400 without
+  it), deletes that token and sets no cookie.
+- The guard skips the Origin check when the request also has no `Cookie`
+  header; `X-Skippit-Request: 1` is still required. A native-mode request that
+  sends a cookie is checked like a browser request. Forgery needs the victim's
+  cookies, so a request that neither sends nor receives cookies gains nothing
+  from a browser session. The header is not in the CORS allowed headers, so a
+  page on another origin cannot send it.
+
+```bash
+curl -i -X POST https://api.example.com/authentication/token \
+  -H 'Content-Type: application/json' -H 'X-Skippit-Request: 1' -H 'X-Skippit-Client: native' \
+  -d '{"username":"user@example.test","password":"...","grant_type":"password","scope":"token idtoken"}'
+curl -i -X POST https://api.example.com/authentication/refresh \
+  -H 'Content-Type: application/json' -H 'X-Skippit-Request: 1' -H 'X-Skippit-Client: native' \
+  -d '{"grant_type":"refresh_token","scope":"token idtoken","refresh_token":"..."}'
 ```
 
 `/api/**` accepts only the bearer token; the refresh cookie alone never
@@ -43,8 +70,8 @@ users can subscribe only to their own conversations.
 `/api`, `/authentication`, `/oauth` and `/chat` and their `/...` sub-paths;
 deny everything else, including `/actuator`, `/management`, `/v3/api-docs`,
 `/swagger-ui` and `/error`. Keep Spring's own port private. Preserve paths,
-queries, bodies, Origin, Referer, Cookie, Set-Cookie, Authorization, Timezone
-and X-Skippit-Request. Support WebSocket upgrade and unbuffered SockJS polling
+queries, bodies, Origin, Referer, Cookie, Set-Cookie, Authorization, Timezone,
+X-Skippit-Request and X-Skippit-Client. Support WebSocket upgrade and unbuffered SockJS polling
 on `/chat`. Keep the total request body limit at 10 MiB (`client_max_body_size
 10M`). Aliases should redirect with 301 to the canonical origin, preserving
 path and query; social login started on an alias cannot return to it.
