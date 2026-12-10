@@ -3,7 +3,7 @@
 # covers: GET /api/availability, GET /api/availability/check/{id}
 # expects: a product's open dates are listed, and an unknown product has none (AvailabilityRest.java: get; GenericAvailabilityService.java: fetchAvailability) -> List open dates
 # expects: a request without the product parameter is refused with 400 (AvailabilityRest.java: get) -> List open dates
-# expects: a booked date is left out of the open dates (GenericAvailabilityService.java: fetchAvailability) -> Skip booked dates
+# expects: a booked date is left out of the open dates, and the check-out day stays open (GenericAvailabilityService.java: fetchAvailability) -> Skip booked dates
 # expects: a booking that is canceled or not active does not hide a date (GenericAvailabilityService.java: fetchAvailability) -> Skip booked dates
 # expects: the offer of a date range adds each day's amount, then a percentage commission, then VAT on both, with no sign-in (AvailabilityRest.java: get; BookingService.java: createOffer; Offer.java: of, forDates, commission) -> Quote percentage
 # expects: a fixed commission is added whole to the offer (Offer.java: commission) -> Quote fixed commission
@@ -83,7 +83,7 @@ test "$(api GET "/api/availability/check/999999999?from=2027-03-01&to=2027-03-03
 api --expect 400 GET "/api/availability/check/$skipper" > /dev/null
 
 step "Skip booked dates" "An approved booking on 2 March hides that date and blocks quotes through it; a canceled booking on 4 March changes nothing."
-db "insert into skp_booking (id, product_fk, user_fk, status, book_status, date_from, date_to) values (nextval('skp_booking_seq'), $skipper, $owner_id, 'ACTIVE', 'APPROVED', '2027-03-02', '2027-03-02'), (nextval('skp_booking_seq'), $skipper, $owner_id, 'ACTIVE', 'CANCELED', '2027-03-04', '2027-03-04'), (nextval('skp_booking_seq'), $skipper, $owner_id, 'DELETED', 'APPROVED', '2027-03-05', '2027-03-05')" > /dev/null
+db "insert into skp_booking (id, product_fk, user_fk, status, book_status, date_from, date_to) values (nextval('skp_booking_seq'), $skipper, $owner_id, 'ACTIVE', 'APPROVED', '2027-03-02', '2027-03-03'), (nextval('skp_booking_seq'), $skipper, $owner_id, 'ACTIVE', 'CANCELED', '2027-03-04', '2027-03-05'), (nextval('skp_booking_seq'), $skipper, $owner_id, 'DELETED', 'APPROVED', '2027-03-05', '2027-03-06')" > /dev/null
 list=$(api GET "/api/availability?product=$skipper")
 echo "$list" > "$EVIDENCE/dates-with-booking.json"
 jq -e 'sort == ["2027-03-01","2027-03-03","2027-03-04","2027-03-05"]' <<< "$list" > /dev/null

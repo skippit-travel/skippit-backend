@@ -158,7 +158,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .putPOJO("product", productDto)
                 .putPOJO("offer", OfferResponse.from(offer))
                 .putPOJO("cancellation", CancellationResponse.from(cancellation))
-                .putPOJO("requestParams", new OverviewParams(from, to, guests, location))
+                .putPOJO("requestParams", new OverviewParams(from, Collections.max(dates).plusDays(1), guests, location))
                 .put("isHighSeason", isHighSeason(from, settings))
                 .put("requireApproval", product.getAvailability().getRequireApproval());
     }
@@ -202,7 +202,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .user(user)
                 .product(product)
                 .from(from)
-                .to(Collections.max(dates))
+                .to(Collections.max(dates).plusDays(1))
                 .guests(dto.getGuests())
                 .offer(Offer.forDates(dates, availabilities, settings))
                 .isHighSeason(isHighSeason(from, settings))

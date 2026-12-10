@@ -1,5 +1,5 @@
 # A customer previews the offer for a skipper or yacht on chosen dates, then submits a booking request.
-# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Offer.java src/main/java/com/skippit/availability/AvailabilityDate.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/security/model/AuthUser.java
+# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Offer.java src/main/java/com/skippit/availability/AvailabilityDate.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/security/model/AuthUser.java src/main/resources/db/migration/V10__booking_date_to_check_out.sql
 # covers: GET /api/bookings/overview, POST /api/bookings
 # expects: the overview of a skipper on free dates shows the product, the priced offer (amount, commission, VAT, total), the dates, guests and a low-season flag (BookingsRest.java: overview; BookingService.java: overview) -> Preview offer
 # expects: the overview shows the cancellation refund dates counted back from the first day (BookingService.java: overview) -> Preview offer
@@ -7,14 +7,15 @@
 # expects: the overview carries the product's require-approval option (BookingService.java: overview) -> Preview offer
 # expects: a departure location code is resolved into the request parameters (BookingService.java: overview) -> Preview offer
 # expects: an unknown departure code is left out of the request parameters (BookingService.java: overview) -> Preview unknown departure
+# expects: a same-day request prices one day and answers the next day as its check-out (BookingService.java: overview) -> Preview one day
 # expects: dates that start in the high season are flagged as high season (BookingService.java: overview) -> Preview high season
 # expects: the overview of dates outside the availability answers 404 (BookingService.java: overview) -> Refuse preview
 # expects: the overview of a stay shorter than the minimum days answers 404 (BookingService.java: overview) -> Refuse preview
 # expects: the overview of a stay longer than the maximum days answers 404 (BookingService.java: overview) -> Refuse preview
-# expects: the overview of an end date not after the start date answers 404 (BookingService.java: overview) -> Refuse preview
+# expects: the overview of a same-day request for a skipper whose minimum is two days answers 404 (BookingService.java: overview) -> Refuse preview
 # expects: the overview needs the product, from and to parameters (BookingsRest.java: overview) -> Refuse preview
 # expects: an anonymous caller is refused the overview and the booking (403) (BookingsRest.java: overview, BookingsRest.java: create) -> Refuse preview, Refuse booking
-# expects: a customer's skipper booking request is stored pending approval and pending payment with its dates, guests, departure and conversation (BookingsRest.java: create; BookingService.java: create) -> Book skipper
+# expects: a customer's skipper booking request is stored pending approval and pending payment with its dates (the requested check-out as its end), guests, departure and conversation (BookingsRest.java: create; BookingService.java: create) -> Book skipper
 # expects: the booking response gives the booking id, the skip-payment setting and the require-approval option (BookingService.java: create) -> Book skipper
 # expects: the booking stores the same offer and refund dates the overview showed (BookingService.java: create) -> Book skipper
 # expects: the customer's optional message is saved as the first chat message of the skipper booking's conversation (BookingService.java: create) -> Book skipper
@@ -67,6 +68,11 @@ hs=$(api --as $cust GET "/api/bookings/overview?product=$sid&from=2027-07-12&to=
 echo "$hs" > "$EVIDENCE/overview-high-season.json"
 jq -e '.isHighSeason == true' <<< "$hs" > /dev/null
 
+step "Preview one day" "A same-day request for the yacht prices one day and answers the next day as check-out."
+one=$(api --as $cust GET "/api/bookings/overview?product=$yid&from=2027-07-05&to=2027-07-05")
+echo "$one" > "$EVIDENCE/overview-one-day.json"
+jq -e '.offer.amount == 50 and .requestParams.from == "2027-07-05" and .requestParams.to == "2027-07-06"' <<< "$one" > /dev/null
+
 step "Book skipper" "The customer submits the skipper request with every field; the booking is stored pending, the message is saved, and both emails arrive."
 cr=$(api --as $cust --expect 201 --json "$(jq -nc --argjson p "$sid" --argjson d "$loc" '{product: $p, from: "2027-06-20", to: "2027-06-22", guests: 3, departure: $d, message: "verify-booking-request hello skipper"}')" POST /api/bookings)
 echo "$cr" > "$EVIDENCE/booking-created.json"
@@ -75,7 +81,7 @@ skip=$(db "select skip_payment from skp_settings order by id limit 1")
 jq -e --arg skip "$skip" '.requireApproval == false and .skipPayment == ($skip == "t")' <<< "$cr" > /dev/null
 row=$(db "select product_fk, user_fk, date_from::date, date_to::date, guests, status, book_status, payment_status, product, is_high_season, require_approval, departure_fk, conversation_fk is not null, amount from skp_booking where id = $bid")
 echo "$row" > "$EVIDENCE/booking-row.txt"
-test "$row" = "$sid|$(account $cust)|2027-06-20|2027-06-21|3|ACTIVE|APPROVAL_PENDING|PAYMENT_PENDING|SKIPPER|f|f|$loc|t|200"
+test "$row" = "$sid|$(account $cust)|2027-06-20|2027-06-22|3|ACTIVE|APPROVAL_PENDING|PAYMENT_PENDING|SKIPPER|f|f|$loc|t|200"
 test "$(db "select full_refund_date::date < partial_refund_date::date from skp_booking where id = $bid")" = t
 test "$(db "select full_refund_date::date from skp_booking where id = $bid")" = "$(jq -r .cancellation.fullRefundDate <<< "$ov")"
 test "$(db "select content from msg_message where conversation_fk = (select conversation_fk from skp_booking where id = $bid)")" = "verify-booking-request hello skipper"
@@ -89,7 +95,7 @@ ybid=$(jq -er .bookingId <<< "$yr")
 jq -e '.requireApproval == true' <<< "$yr" > /dev/null
 yrow=$(db "select product, is_high_season, require_approval, departure_fk is null, conversation_fk is null, date_to::date, amount from skp_booking where id = $ybid")
 echo "$yrow" > "$EVIDENCE/yacht-row.txt"
-test "$yrow" = "YACHT|t|t|t|t|2027-07-12|150"
+test "$yrow" = "YACHT|t|t|t|t|2027-07-13|150"
 mail $cust@example.test "Booking request sent" > /dev/null
 test "$(db "select count(*) from msg_message where content = 'dropped message'")" = 0
 
@@ -108,7 +114,7 @@ drow=$(db "select amount, commission, vat, total from skp_booking where id = $db
 echo "$drow" > "$EVIDENCE/discount-booking-row.txt"
 test "$drow" = "$(jq -r '.offer | "\(.amount)|\(.commission)|\(.vat)|\(.total)"' <<< "$dov")"
 
-step "Refuse preview" "The overview refuses booked dates, dates outside the availability, a too short or too long stay, an end not after the start, missing parameters and anonymous callers."
+step "Refuse preview" "The overview refuses booked dates, dates outside the availability, a too short or too long stay, a same-day request below the minimum, missing parameters and anonymous callers."
 api --as $cust --expect 404 GET "/api/bookings/overview?product=$sid&from=2027-06-21&to=2027-06-23" > /dev/null
 api --as $cust --expect 404 GET "/api/bookings/overview?product=$sid&from=2027-01-12&to=2027-01-14" > /dev/null
 api --as $cust --expect 404 GET "/api/bookings/overview?product=$sid&from=2027-06-25&to=2027-06-26" > /dev/null

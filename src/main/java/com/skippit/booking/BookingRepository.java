@@ -31,7 +31,7 @@ public interface BookingRepository extends AbstractRepository<Booking> {
         "WHERE b.product.id IN :productIds " +
         "AND b.bookStatus = com.skippit.booking.BookStatus.APPROVED " +
         "AND b.paymentStatus = com.skippit.booking.PaymentStatus.PAYMENT_CONFIRMED " +
-        "AND b.to < :currentDate " +
+        "AND b.to <= :currentDate " +
         "GROUP BY b.product.id"
     )
     List<Object[]> getCompletedBookingCountsForProducts(@Param("productIds") List<Long> skipperIds, @Param("currentDate") LocalDate currentDate);
