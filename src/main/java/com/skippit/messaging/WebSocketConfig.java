@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.MessageDeliveryException;
-import org.springframework.messaging.simp.SimpMessageType;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.messaging.simp.stomp.StompCommand;
@@ -81,7 +80,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 if (StompCommand.CONNECT.equals(command) || StompCommand.STOMP.equals(command)) {
                     accessor.setUser(authenticate(message, accessor.getFirstNativeHeader("Authorization")));
                 }
-                else if (SimpMessageType.MESSAGE.equals(accessor.getMessageType())) {
+                else if (StompCommand.SEND.equals(command) || StompCommand.MESSAGE.equals(command)) {
                     userId(message, accessor);
                     if (!String.valueOf(accessor.getDestination()).startsWith(APP_PREFIX + "/")) {
                         throw new MessageDeliveryException(message, "Send not allowed");
