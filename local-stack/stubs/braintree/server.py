@@ -1,4 +1,6 @@
+import json
 import re
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TRANSACTION_ID = "stubtx01"
@@ -7,6 +9,10 @@ SETTLE = re.compile(r"/merchants/[^/]+/transactions/([^/]+)/submit_for_settlemen
 CLIENT_TOKEN = re.compile(r"/merchants/[^/]+/client_token")
 DECLINED_NONCE = b"stub-declined-nonce"
 FAILING_TRANSACTION_ID = "stubfail"
+AMOUNT = re.compile(rb"<amount>([^<]*)</amount>")
+NONCE = re.compile(rb"<paymentMethodNonce>([^<]*)</paymentMethodNonce>")
+sales = []
+sales_lock = threading.Lock()
 DECLINED = """<?xml version="1.0" encoding="UTF-8"?>
 <api-error-response>
   <errors><errors type="array"/></errors>
@@ -16,13 +22,18 @@ DECLINED = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
-def transaction(transaction_id, status):
+def field(pattern, request):
+    match = pattern.search(request)
+    return match.group(1).decode() if match else ""
+
+
+def transaction(transaction_id, status, amount="10.00"):
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <transaction>
   <id>{transaction_id}</id>
   <status>{status}</status>
   <type>sale</type>
-  <amount>10.00</amount>
+  <amount>{amount}</amount>
   <currency-iso-code>EUR</currency-iso-code>
   <processor-response-code>1000</processor-response-code>
   <processor-response-text>Approved</processor-response-text>
@@ -42,6 +53,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             return self.reply(200, "<ok/>")
+        if self.path == "/sales":
+            with sales_lock:
+                return self.reply(200, json.dumps(sales), "application/json")
         self.reply(404, "<not-found/>")
 
     def do_POST(self):
@@ -49,9 +63,13 @@ class Handler(BaseHTTPRequestHandler):
         if CLIENT_TOKEN.fullmatch(self.path):
             return self.reply(201, '<?xml version="1.0" encoding="UTF-8"?>\n<client-token><value>stub-client-token</value></client-token>\n')
         if SALE.fullmatch(self.path):
+            amount = field(AMOUNT, request)
+            nonce = field(NONCE, request)
+            with sales_lock:
+                sales.append({"nonce": nonce, "amount": amount})
             if DECLINED_NONCE in request:
                 return self.reply(422, DECLINED)
-            return self.reply(201, transaction(TRANSACTION_ID, "authorized"))
+            return self.reply(201, transaction(TRANSACTION_ID, "authorized", amount))
         self.reply(404, "<not-found/>")
 
     def do_PUT(self):
@@ -63,10 +81,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, transaction(settle.group(1), "submitted_for_settlement"))
         self.reply(404, "<not-found/>")
 
-    def reply(self, status, body):
+    def reply(self, status, body, content_type="application/xml"):
         data = body.encode()
         self.send_response(status)
-        self.send_header("Content-Type", "application/xml")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)

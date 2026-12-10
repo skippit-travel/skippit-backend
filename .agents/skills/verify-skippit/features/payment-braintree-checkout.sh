@@ -1,21 +1,27 @@
-# A customer pays a booking through Braintree: gets a client token, authorizes or pays and settles a booking, and settles an authorized one.
-# touches: src/main/java/com/skippit/payment/BrainTreeRest.java src/main/java/com/skippit/payment/BraintreeProperties.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/Cancellation.java src/main/java/com/skippit/settings/SkippitSettingsService.java
+# A customer pays their own booking through Braintree: gets a client token, authorizes or pays and settles a booking for its total, and settles an authorized one.
+# touches: src/main/java/com/skippit/payment/BrainTreeRest.java src/main/java/com/skippit/payment/BraintreeService.java src/main/java/com/skippit/payment/BraintreeProperties.java src/main/java/com/skippit/booking/BookingRepository.java local-stack/stubs/braintree/server.py src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/Cancellation.java src/main/java/com/skippit/settings/SkippitSettingsService.java
 # covers: GET /api/payments/braintree/client_token, POST /api/payments/braintree/checkout, POST /api/payments/braintree/checkout/settle
-# expects: a signed-in user gets a Braintree client token from the configured gateway (BrainTreeRest.java: generateClientToken, getGateway; BraintreeProperties.java: BraintreeProperties) -> Client token
-# expects: an anonymous caller is refused the client token, checkout and settle (403) (BrainTreeRest.java: generateClientToken, checkOut) -> Refuse anonymous
+# expects: a signed-in user gets a Braintree client token from the configured gateway (BraintreeService.java: clientToken, gateway; BraintreeProperties.java: gatewayEnvironment) -> Client token
+# expects: the prod profile talks to Braintree's production environment, other profiles to the sandbox (BraintreeProperties.java: gatewayEnvironment) -> not driven: the run only reaches the Braintree stub, and production needs real production credentials
+# expects: an anonymous caller is refused the client token, checkout and settle (403) (BrainTreeRest.java: generateClientToken, checkOut, settle) -> Refuse anonymous
 # expects: the overview of a low-season stay is not high season and its refund dates come from the low-season windows (BookingService.java: overview, isHighSeason, cancellation) -> Overview
 # expects: a stay starting on the first day of the high season is high season with the high-season refund windows (BookingService.java: isHighSeason, cancellation) -> Overview
 # expects: the overview of dates with no availability answers 404 (BookingService.java: overview) -> Overview
 # expects: the overview with an unknown departure code answers without a departure location (BookingService.java: overview) -> Overview
 # expects: creating a booking stores it as active, approval pending and payment pending with its offer, season flag and refund dates, and answers bookingId, skipPayment and requireApproval (BookingService.java: create, isHighSeason, cancellation) -> Create bookings
-# expects: a successful checkout without settling stores the Braintree transaction id and leaves the payment pending (BrainTreeRest.java: checkOut) -> Authorize payment
-# expects: settling an authorized booking confirms its payment and answers 200 (BrainTreeRest.java: checkOut) -> Settle authorized
-# expects: a successful checkout with settle=true stores the transaction id and confirms the payment (BrainTreeRest.java: checkOut) -> Pay and settle
-# expects: a declined sale returns the unsuccessful result and leaves the booking untouched (BrainTreeRest.java: checkOut) -> Declined payment
-# expects: a settlement Braintree refuses answers 500 and leaves the payment pending (BrainTreeRest.java: checkOut) -> Declined payment
-# expects: checkout and settle of an unknown booking answer 404 (BrainTreeRest.java: checkOut) -> Refuse bad calls
-# expects: checkout without a nonce or without settle, and settle without a booking id, answer 400 (BrainTreeRest.java: checkOut) -> Refuse bad calls
-# known failure: Declined payment
+# expects: checkout and settle of another user's booking answer 404, charge nothing and leave the booking untouched (BraintreeService.java: checkout, settle, lockedCustomerBooking) -> Refuse another user's booking
+# expects: a successful checkout without settling charges the booking's offer total, stores the Braintree transaction id and leaves the payment pending (BraintreeService.java: checkout) -> Authorize payment
+# expects: a checkout of a booking that already has a transaction answers 409 and charges nothing (BraintreeService.java: checkout) -> Refuse a second payment
+# expects: settling an authorized booking confirms its payment and answers 200 (BraintreeService.java: settle) -> Settle authorized
+# expects: settling a booking whose payment is already confirmed answers 409 (BraintreeService.java: settle) -> Settle authorized
+# expects: a successful checkout with settle=true charges the offer total, stores the transaction id and confirms the payment (BraintreeService.java: checkout) -> Pay and settle
+# expects: two checkouts of one booking at the same time charge it once: one answers 200, the other 409 (BraintreeService.java: checkout, lockedCustomerBooking; BookingRepository.java: findLockedByIdAndUserId) -> Double submit
+# expects: a checkout of a rejected booking answers 409 and charges nothing (BraintreeService.java: checkout) -> Refuse an unpayable booking
+# expects: settling a booking with no transaction answers 409 (BraintreeService.java: settle) -> Refuse an unpayable booking
+# expects: a declined sale answers 402 and leaves the booking untouched (BraintreeService.java: checkout) -> Declined payment
+# expects: a settlement Braintree refuses answers 402 and leaves the payment pending (BraintreeService.java: settle) -> Declined payment
+# expects: checkout and settle of an unknown booking answer 404, and the checkout charges nothing (BraintreeService.java: checkout, settle) -> Refuse bad calls
+# expects: checkout without a nonce or without settle, and settle without a booking id, answer 400 (BrainTreeRest.java: checkOut, settle) -> Refuse bad calls
 # alone: saves the one skp_settings row (high season dates and refund windows) that every booking and price reads
 
 settings_before=""
@@ -30,11 +36,17 @@ cleanup() {
 cleanup
 customer=$prefix-cu
 admin=$prefix-ad
+other=$prefix-ot
 account $customer user > /dev/null
 account $admin admin > /dev/null
+account $other user > /dev/null
 product=$(db "select id from skp_yacht order by id limit 1")
 stub_transaction=stubtx01
 row_sql() { db "select book_status, payment_status, coalesce(braintree_id, ''), is_high_season, status from skp_booking where id = $1"; }
+nonce() { echo "verify-pbc-$$-$RANDOM-$1"; }
+sales() { curl -sf "localhost:$BRAINTREE_STUB_PORT/sales" | jq -c --arg n "$1" '[.[] | select(.nonce == $n) | .amount]'; }
+total_of() { db "select total from skp_booking where id = $1" | awk '{ printf "%.2f", $1 / 100 }'; }
+checkout() { api --as "$1" --expect "$2" POST "/api/payments/braintree/checkout?bookingId=$3&nonce=$4&settle=$5"; }
 
 step "Client token" "A signed-in user asks for a client token and gets the gateway's token."
 token=$(api --as $customer GET /api/payments/braintree/client_token)
@@ -71,6 +83,8 @@ jq -e '.bookingId != null and .skipPayment == false and .requireApproval == true
 low_id=$(jq -r .bookingId <<< "$low_created")
 high_id=$(create 2027-06-17 2027-06-19 | jq -r .bookingId)
 declined_id=$(create 2027-06-11 2027-06-13 | jq -r .bookingId)
+double_id=$(create 2027-06-21 2027-06-23 | jq -r .bookingId)
+rejected_id=$(create 2027-06-23 2027-06-25 | jq -r .bookingId)
 row=$(db "select status, book_status, payment_status, is_high_season, guests, require_approval, date_from::date, date_to::date, full_refund_date::date, partial_refund_date::date, product_fk, braintree_id is null from skp_booking where id = $low_id")
 echo "$row" > "$EVIDENCE/booking-low-row.txt"
 test "$row" = "ACTIVE|APPROVAL_PENDING|PAYMENT_PENDING|f|3|t|2027-06-07|2027-06-09|2027-04-27|2027-05-17|$product|t"
@@ -78,11 +92,27 @@ row=$(db "select is_high_season, full_refund_date::date, partial_refund_date::da
 echo "$row" > "$EVIDENCE/booking-high-row.txt"
 test "$row" = "t|2027-04-07|2027-04-27"
 
-step "Authorize payment" "Checkout with settle=false succeeds; the booking keeps payment pending and stores the transaction id."
-result=$(api --as $customer --json '{}' POST "/api/payments/braintree/checkout?bookingId=$low_id&nonce=fake-valid-nonce&settle=false")
+step "Refuse another user's booking" "Another user's checkout and settle of the customer's booking answer 404; Braintree gets no sale and the booking is untouched."
+n=$(nonce other)
+checkout $other 404 "$low_id" "$n" true > "$EVIDENCE/checkout-other.json"
+test "$(sales "$n")" = "[]"
+api --as $other --expect 404 POST "/api/payments/braintree/checkout/settle?bookingId=$low_id" > /dev/null
+test "$(row_sql "$low_id")" = "APPROVAL_PENDING|PAYMENT_PENDING||f|ACTIVE"
+
+step "Authorize payment" "Checkout with settle=false charges the booking's total; the booking keeps payment pending and stores the transaction id."
+n=$(nonce authorize)
+total=$(total_of "$low_id")
+result=$(checkout $customer 200 "$low_id" "$n" false)
 echo "$result" > "$EVIDENCE/checkout-authorize.json"
-jq -e --arg id $stub_transaction '.success == true and .target.id == $id' <<< "$result" > /dev/null
+jq -e --arg id $stub_transaction --argjson total "$total" '.success == true and .target.id == $id and .target.amount == $total' <<< "$result" > /dev/null
+sales "$n" | tee "$EVIDENCE/sale-authorize.json" | jq -e --arg total "$total" '. == [$total]' > /dev/null
 echo "$(row_sql "$low_id")" > "$EVIDENCE/authorized-row.txt"
+test "$(row_sql "$low_id")" = "APPROVAL_PENDING|PAYMENT_PENDING|$stub_transaction|f|ACTIVE"
+
+step "Refuse a second payment" "A second checkout of the authorized booking answers 409 and Braintree gets no sale."
+n=$(nonce second)
+checkout $customer 409 "$low_id" "$n" true > /dev/null
+test "$(sales "$n")" = "[]"
 test "$(row_sql "$low_id")" = "APPROVAL_PENDING|PAYMENT_PENDING|$stub_transaction|f|ACTIVE"
 
 step "Settle authorized" "Settling the authorized booking answers 200 and confirms its payment."
@@ -90,25 +120,47 @@ settled=$(api --as $customer POST "/api/payments/braintree/checkout/settle?booki
 echo "$settled" > "$EVIDENCE/settle.json"
 test "$settled" = '"OK"'
 test "$(row_sql "$low_id")" = "APPROVAL_PENDING|PAYMENT_CONFIRMED|$stub_transaction|f|ACTIVE"
+api --as $customer --expect 409 POST "/api/payments/braintree/checkout/settle?bookingId=$low_id" > /dev/null
 
-step "Pay and settle" "Checkout with settle=true succeeds; the booking stores the transaction id and its payment is confirmed."
-result=$(api --as $customer POST "/api/payments/braintree/checkout?bookingId=$high_id&nonce=fake-valid-nonce&settle=true")
+step "Pay and settle" "Checkout with settle=true charges the booking's total; the booking stores the transaction id and its payment is confirmed."
+n=$(nonce settle)
+total=$(total_of "$high_id")
+result=$(checkout $customer 200 "$high_id" "$n" true)
 echo "$result" > "$EVIDENCE/checkout-settle.json"
-jq -e '.success == true' <<< "$result" > /dev/null
+jq -e --argjson total "$total" '.success == true and .target.amount == $total' <<< "$result" > /dev/null
+sales "$n" | jq -e --arg total "$total" '. == [$total]' > /dev/null
 test "$(row_sql "$high_id")" = "APPROVAL_PENDING|PAYMENT_CONFIRMED|$stub_transaction|t|ACTIVE"
 
-step "Declined payment" "A declined sale returns an unsuccessful result and leaves the booking untouched; a refused settlement answers 500 and keeps the payment pending."
-result=$(api --as $customer POST "/api/payments/braintree/checkout?bookingId=$declined_id&nonce=stub-declined-nonce&settle=true")
-echo "$result" > "$EVIDENCE/checkout-declined.json"
-jq -e '.success == false and .target == null' <<< "$result" > /dev/null
+step "Double submit" "Two checkouts of one booking sent at the same time charge it once: one answers 200, the other 409."
+a=$(nonce double-a)
+b=$(nonce double-b)
+checkout $customer "200|409" "$double_id" "$a" true > /dev/null & first=$!
+checkout $customer "200|409" "$double_id" "$b" true > /dev/null & second=$!
+wait $first
+wait $second
+charges=$(jq -n --argjson a "$(sales "$a")" --argjson b "$(sales "$b")" '$a + $b')
+echo "$charges" > "$EVIDENCE/double-submit-sales.json"
+jq -e --arg total "$(total_of "$double_id")" '. == [$total]' <<< "$charges" > /dev/null
+test "$(row_sql "$double_id")" = "APPROVAL_PENDING|PAYMENT_CONFIRMED|$stub_transaction|f|ACTIVE"
+
+step "Refuse an unpayable booking" "A checkout of a rejected booking answers 409 and charges nothing; settling a booking with no transaction answers 409."
+db "update skp_booking set book_status = 'REJECTED' where id = $rejected_id" > /dev/null
+n=$(nonce rejected)
+checkout $customer 409 "$rejected_id" "$n" true > /dev/null
+test "$(sales "$n")" = "[]"
+api --as $customer --expect 409 POST "/api/payments/braintree/checkout/settle?bookingId=$declined_id" > /dev/null
+
+step "Declined payment" "A declined sale answers 402 and leaves the booking untouched; a refused settlement answers 402 and keeps the payment pending."
+checkout $customer 402 "$declined_id" "$(nonce stub-declined-nonce)" true > "$EVIDENCE/checkout-declined.json"
 test "$(row_sql "$declined_id")" = "APPROVAL_PENDING|PAYMENT_PENDING||f|ACTIVE"
 db "update skp_booking set braintree_id = 'stubfail' where id = $declined_id" > /dev/null
-api --as $customer --expect "[0-9]+" POST "/api/payments/braintree/checkout/settle?bookingId=$declined_id" > "$EVIDENCE/settle-refused.txt"
+api --as $customer --expect 402 POST "/api/payments/braintree/checkout/settle?bookingId=$declined_id" > "$EVIDENCE/settle-refused.json"
 test "$(row_sql "$declined_id")" = "APPROVAL_PENDING|PAYMENT_PENDING|stubfail|f|ACTIVE"
-api --as $customer --expect 500 POST "/api/payments/braintree/checkout/settle?bookingId=$declined_id" > /dev/null
 
-step "Refuse bad calls" "An unknown booking answers 404, and a missing nonce, settle flag or booking id answers 400."
-api --as $customer --expect 404 POST '/api/payments/braintree/checkout?bookingId=999999999&nonce=fake-valid-nonce&settle=true' > /dev/null
+step "Refuse bad calls" "An unknown booking answers 404 and charges nothing, and a missing nonce, settle flag or booking id answers 400."
+n=$(nonce unknown)
+checkout $customer 404 999999999 "$n" true > /dev/null
+test "$(sales "$n")" = "[]"
 api --as $customer --expect 404 POST '/api/payments/braintree/checkout/settle?bookingId=999999999' > /dev/null
 api --as $customer --expect 400 POST "/api/payments/braintree/checkout?bookingId=$low_id&settle=true" > /dev/null
 api --as $customer --expect 400 POST "/api/payments/braintree/checkout?bookingId=$low_id&nonce=fake-valid-nonce" > /dev/null
