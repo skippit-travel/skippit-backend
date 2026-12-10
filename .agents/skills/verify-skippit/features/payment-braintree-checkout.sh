@@ -141,7 +141,7 @@ a=$(nonce stub-held-double)
 b=$(nonce double-second)
 checkout $customer 200 "$double_id" "$a" true > /dev/null & first=$!
 wait_for 10 sale_received "$a"
-checkout $customer 409 "$double_id" "$b" true > "$EVIDENCE/double-submit-second.json"
+api --as $customer --expect 409 --max-time 10 POST "/api/payments/braintree/checkout?bookingId=$double_id&nonce=$b&settle=true" > "$EVIDENCE/double-submit-second.json"
 curl -sf -X POST "localhost:$BRAINTREE_STUB_PORT/release/$a" > /dev/null
 wait $first
 charges=$(jq -n --argjson a "$(sales "$a")" --argjson b "$(sales "$b")" '$a + $b')

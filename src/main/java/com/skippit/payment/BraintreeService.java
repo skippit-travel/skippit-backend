@@ -99,7 +99,7 @@ public class BraintreeService {
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         }
         catch (PessimisticLockingFailureException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Another payment of this booking is in progress");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The booking is being updated, try again");
         }
     }
 
