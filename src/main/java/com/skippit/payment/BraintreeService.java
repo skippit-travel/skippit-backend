@@ -21,21 +21,17 @@ import java.math.BigDecimal;
 @Service
 @Transactional
 public class BraintreeService {
-    private final BraintreeGateway gateway;
+    private final BraintreeProperties properties;
     private final BookingService bookingService;
+    private BraintreeGateway gateway;
 
     public BraintreeService(BraintreeProperties properties, BookingService bookingService) {
-        this.gateway = new BraintreeGateway(
-                properties.gatewayEnvironment(),
-                properties.merchantId(),
-                properties.publicKey(),
-                properties.privateKey()
-        );
+        this.properties = properties;
         this.bookingService = bookingService;
     }
 
     public String clientToken() {
-        return gateway.clientToken().generate();
+        return gateway().clientToken().generate();
     }
 
     public Result<Transaction> checkout(Long userId, Long bookingId, String nonce, boolean settle) {
@@ -50,7 +46,7 @@ public class BraintreeService {
                 .options()
                 .submitForSettlement(settle)
                 .done();
-        Result<Transaction> result = gateway.transaction().sale(request);
+        Result<Transaction> result = gateway().transaction().sale(request);
         if (!result.isSuccess()) {
             throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, result.getMessage());
         }
@@ -70,11 +66,23 @@ public class BraintreeService {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
-        Result<Transaction> result = gateway.transaction().submitForSettlement(booking.getBraintreeId());
+        Result<Transaction> result = gateway().transaction().submitForSettlement(booking.getBraintreeId());
         if (!result.isSuccess()) {
             throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, result.getMessage());
         }
         booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
+    }
+
+    private synchronized BraintreeGateway gateway() {
+        if (gateway == null) {
+            gateway = new BraintreeGateway(
+                    properties.gatewayEnvironment(),
+                    properties.merchantId(),
+                    properties.publicKey(),
+                    properties.privateKey()
+            );
+        }
+        return gateway;
     }
 
     private Booking lockedCustomerBooking(Long bookingId, Long userId) {
@@ -93,7 +101,7 @@ public class BraintreeService {
             @Override
             public void afterCompletion(int status) {
                 if (status == STATUS_ROLLED_BACK) {
-                    gateway.transaction().voidTransaction(transactionId);
+                    gateway().transaction().voidTransaction(transactionId);
                 }
             }
         });

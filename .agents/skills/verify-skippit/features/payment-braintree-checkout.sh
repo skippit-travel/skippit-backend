@@ -11,6 +11,7 @@
 # expects: creating a booking stores it as active, approval pending and payment pending with its offer, season flag and refund dates, and answers bookingId, skipPayment and requireApproval (BookingService.java: create, isHighSeason, cancellation) -> Create bookings
 # expects: checkout and settle of another user's booking answer 404, charge nothing and leave the booking untouched (BraintreeService.java: checkout, settle, lockedCustomerBooking) -> Refuse another user's booking
 # expects: a successful checkout without settling charges the booking's offer total, stores the Braintree transaction id and leaves the payment pending (BraintreeService.java: checkout) -> Authorize payment
+# expects: a sale whose booking update then fails to commit is voided at Braintree (BraintreeService.java: voidIfRolledBack, afterCompletion) -> not driven: needs the database to fail the commit after Braintree accepted the sale
 # expects: a checkout of a booking that already has a transaction answers 409 and charges nothing (BraintreeService.java: checkout) -> Refuse a second payment
 # expects: settling an authorized booking confirms its payment and answers 200 (BraintreeService.java: settle) -> Settle authorized
 # expects: settling a booking whose payment is already confirmed answers 409 (BraintreeService.java: settle) -> Settle authorized
