@@ -75,7 +75,7 @@ forged="{\"id\":1,\"uuid\":\"verify-chat-stomp-live-forged\",\"conversationId\":
 send_forged_then_real() {
   for command in SEND MESSAGE; do
     for destination in "$topic" "$topic/updates"; do
-      stomp --as verify-chat-stomp-live-a --frame "$command" "$destination" "$forged" --expect-error 'Send not allowed' --timeout 10 > "$EVIDENCE/forged-$command-${destination##*/}.txt"
+      stomp --as verify-chat-stomp-live-a --frame "$command" "$destination" "$forged" --expect-error 'Send not allowed' > "$EVIDENCE/forged-$command-${destination##*/}.txt" || return 1
     done
   done
   stomp --as verify-chat-stomp-live-a --send "/app/chat/$conv" '{"content":"verify-chat-stomp-live-real","uuid":"verify-chat-stomp-live-real"}' --receive 0 > /dev/null
