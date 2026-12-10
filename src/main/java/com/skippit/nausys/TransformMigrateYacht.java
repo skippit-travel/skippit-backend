@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
 public class TransformMigrateYacht {
     private TransformMigrateYacht() {}
 
-    public static Yacht toYacht(NAUSYS_RestYacht nausysYacht, Long productId, YachtModel model, SailType sailType, SteeringType steeringType, Location location) {
+    public static Yacht toYacht(NAUSYS_RestYacht nausysYacht, Long companyId, Long productId, YachtModel model, SailType sailType, SteeringType steeringType, Location location) {
         Optional<NAUSYS_RestYachtCheckInPeriod> checkInPeriod = nausysYacht.getCheckInPeriods()
                 .stream()
                 .findFirst();
@@ -67,7 +67,7 @@ public class TransformMigrateYacht {
                 .sailType(sailType)
                 .steeringType(steeringType)
                 .location(location)
-                .externalSource(new ExternalSource(nausysYacht.getId().toString(), BookingManagerSource.NAUSYS))
+                .externalSource(new ExternalSource(nausysYacht.getId().toString(), BookingManagerSource.NAUSYS, companyId.toString()))
                 .build();
     }
 

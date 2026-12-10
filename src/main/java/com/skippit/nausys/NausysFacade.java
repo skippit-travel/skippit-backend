@@ -31,11 +31,16 @@ public class NausysFacade {
         this.catalogueSyncService = catalogueSyncService;
     }
 
-    public NausysSync syncYachts() {
-        fetch("charterCompanies", NAUSYS_RestCharterCompanyList.class, NAUSYS_RestCharterCompanyList::getCompanies)
-                .forEach(company -> yachtSyncService.syncYachts(
-                        fetch("yachts/{charterCompanyId}", NAUSYS_RestYachtList.class, NAUSYS_RestYachtList::getYachts, company.getId())
-                ));
+    public synchronized NausysSync syncYachts() {
+        for (NAUSYS_RestCharterCompany company : fetch("charterCompanies", NAUSYS_RestCharterCompanyList.class, NAUSYS_RestCharterCompanyList::getCompanies)) {
+            NAUSYS_RestYachtList yachtList = nausysClient.post("/yachts/{charterCompanyId}", NAUSYS_RestYachtList.class, company.getId());
+            List<NAUSYS_RestYacht> yachts = yachtList == null || !"OK".equals(yachtList.getStatus()) ? null : yachtList.getYachts();
+            if (yachts == null || yachts.isEmpty()) {
+                logger.warn("Skipped charter company {}: Nausys returned no yachts for it", company.getId());
+                continue;
+            }
+            yachtSyncService.syncYachts(company.getId(), yachts);
+        }
 
         logger.info("Finished yachts sync");
         return nausysSyncService.logYachtsSync();

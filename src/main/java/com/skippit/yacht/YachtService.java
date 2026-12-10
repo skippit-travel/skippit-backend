@@ -7,6 +7,7 @@ import com.skippit.common.ActiveTimezones;
 import com.skippit.common.DateUtils;
 import com.skippit.common.PageFilters;
 import com.skippit.common.Status;
+import com.skippit.product.BookingManagerSource;
 import com.skippit.search.SearchFilters;
 import com.skippit.search.SearchProductPredicates;
 import com.skippit.settings.SkippitSettings;
@@ -47,6 +48,10 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
 
     public List<Yacht> findAllByExternalId(List<String> ids) {
         return repo.findAllByExternalSourceIdIn(ids);
+    }
+
+    public List<Yacht> findAllActiveFromCompany(BookingManagerSource source, String companyId) {
+        return repo.findAllByExternalSourceSourceAndExternalSourceCompanyIdAndStatus(source, companyId, Status.ACTIVE);
     }
 
     public Yacht save(Yacht yacht) {

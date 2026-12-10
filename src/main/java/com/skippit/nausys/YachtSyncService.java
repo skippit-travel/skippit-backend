@@ -5,8 +5,10 @@ import com.skippit.availability.AvailabilityDate;
 import com.skippit.availability.AvailabilityService;
 import com.skippit.availability.TransformAvailability;
 import com.skippit.common.DateUtils;
+import com.skippit.common.Status;
 import com.skippit.location.Location;
 import com.skippit.nausys.dto.NAUSYS_RestYacht;
+import com.skippit.product.BookingManagerSource;
 import com.skippit.yacht.*;
 import com.skippit.yacht.YachtService;
 import org.springframework.stereotype.Service;
@@ -29,7 +31,7 @@ public class YachtSyncService {
         this.availabilityService = availabilityService;
     }
 
-    public void syncYachts(List<NAUSYS_RestYacht> restYachts) {
+    public void syncYachts(Long companyId, List<NAUSYS_RestYacht> restYachts) {
         List<String> nausysIds = restYachts.stream()
                 .map(NAUSYS_RestYacht::getId)
                 .map(String::valueOf)
@@ -50,6 +52,7 @@ public class YachtSyncService {
                 // That way we update the existing record instead of creating a new one
                 .map(nausysRestYacht -> TransformMigrateYacht.toYacht(
                         nausysRestYacht,
+                        companyId,
                         Optional.ofNullable(oldYachtsMap.get(nausysRestYacht.getId())).map(Yacht::getId).orElse(null),
                         modelMappings.get(nausysRestYacht.getYachtModelId()),
                         sailTypeMappings.get(nausysRestYacht.getSailTypeId()),
@@ -140,6 +143,14 @@ public class YachtSyncService {
                 })
                 .toList();
         availabilityService.saveDates(dates);
+
+        retireYachtsMissingFrom(companyId, new HashSet<>(nausysIds));
+    }
+
+    private void retireYachtsMissingFrom(Long companyId, Set<String> nausysIds) {
+        yachtService.findAllActiveFromCompany(BookingManagerSource.NAUSYS, companyId.toString()).stream()
+                .filter(yacht -> !nausysIds.contains(yacht.getExternalSource().getId()))
+                .forEach(yacht -> yacht.setStatus(Status.DELETED));
     }
 
     private record NausysYachtDate(Long nausysId, LocalDate date) {}
