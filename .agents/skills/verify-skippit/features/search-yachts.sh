@@ -48,8 +48,8 @@ deleted=$(mk verify-search-yachts-deleted --days "$d:100")
 edge=$(mk verify-search-yachts-edge --days "$d:100")
 today=$(mk verify-search-yachts-today --days "$today_from..$today_to:111")
 april=2028-04-01..2028-04-10
-at1=$(mk verify-search-yachts-at1 --location verify-search-yachts-loc1 --days "$april:100")
-at2=$(mk verify-search-yachts-at2 --location verify-search-yachts-loc2 --days "$april:100")
+at1=$(mk verify-search-yachts-at1 --region verify-search-yachts-reg --location verify-search-yachts-loc1 --days "$april:100")
+at2=$(mk verify-search-yachts-at2 --region verify-search-yachts-reg --location verify-search-yachts-loc2 --days "$april:100")
 nowhere=$(mk verify-search-yachts-nowhere --days "$april:100")
 search-product booking "$approved" verify-search-yachts-booker 2028-03-02 2028-03-03 APPROVED > /dev/null
 search-product booking "$pending" verify-search-yachts-booker 2028-03-03 2028-03-04 APPROVAL_PENDING > /dev/null
