@@ -104,7 +104,9 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
   and `/voids` → `["<transaction id>"]`.
   The client token is a real one for the browser Drop-in: its configuration and card tokenization answer over TLS on
   `https://stub.braintreegateway.com:$BRAINTREE_STUB_CLIENT_API_PORT` (the Drop-in accepts only Braintree's domains
-  over https), with a self-signed certificate, so a browser maps the name to `127.0.0.1` and ignores certificate errors;
+  over https), with a self-signed certificate, so a browser maps the name to `127.0.0.1` (`--host-resolver-rules`), ignores certificate
+  errors and, from Chrome 142, runs with `--disable-features=LocalNetworkAccessChecks`: the card fields load from Braintree's
+  public `assets.braintreegateway.com` (so the Drop-in needs the internet), and Chrome stops such frames from calling a local address;
   curl reaches it with `-k --resolve stub.braintreegateway.com:$BRAINTREE_STUB_CLIENT_API_PORT:127.0.0.1`. Tokenizing
   `4000111111111115` gives the nonce `stub-declined-nonce-<n>`, any other card `stub-card-nonce-<n>`;
   `curl -s localhost:$BRAINTREE_STUB_PORT/cards` → `[{"nonce","lastFour","cardholderName"}]`.

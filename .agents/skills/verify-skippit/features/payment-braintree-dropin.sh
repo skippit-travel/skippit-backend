@@ -5,11 +5,13 @@
 # expects: the configuration gives the Drop-in its client API and analytics on that host, Braintree's assets, the card types and the CVV challenge, with PayPal and 3-D Secure off, over TLS (server.py: configuration, do_GET, tls, get_request, setup) -> Configuration
 # expects: the client API answers a browser's preflight, and its replies allow any origin (server.py: do_OPTIONS, reply) -> Configuration
 # expects: tokenizing a card answers a card nonce with the card's type and last digits, the decline test card a declined nonce, and the fake lists the cards it tokenized (server.py: tokenize, DECLINED_CARD) -> Tokenize cards
-# expects: a checkout with the card nonce is authorized for the booking's total, and one with the declined nonce answers 402 (server.py: do_POST) -> Pay with the nonces
+# expects: a checkout with the card nonce pays the booking's total (the fixture yacht skips approval, so it settles at once), and one with the declined nonce answers 402 (server.py: do_POST) -> Pay with the nonces
 
 prefix=verify-payment-braintree-dropin
+yacht=""
 cleanup() {
   db "delete from skp_booking where user_fk in (select id from skp_user where email like '$prefix-%')" > /dev/null || true
+  [[ -z "$yacht" ]] || search-product --delete "$yacht" || true
 }
 
 cleanup
@@ -17,8 +19,8 @@ customer=$prefix-cu
 account $customer user > /dev/null
 host=stub.braintreegateway.com
 client_api() { curl -sfk --resolve "$host:$BRAINTREE_STUB_CLIENT_API_PORT:127.0.0.1" "$@"; }
-product=$(db "select id from skp_yacht order by id limit 1")
-create() { api --as $customer --expect 201 --json "{\"product\":$product,\"from\":\"$1\",\"to\":\"$2\",\"guests\":2}" POST /api/bookings | jq -r .bookingId; }
+yacht=$(search-product yacht $prefix-yacht --days 2027-06-01..2027-06-30:100)
+create() { api --as $customer --expect 201 --json "{\"product\":$yacht,\"from\":\"$1\",\"to\":\"$2\",\"guests\":2}" POST /api/bookings | jq -r .bookingId; }
 tokenize() {
   client_api -X POST -H 'Content-Type: application/json' "$api_url/v1/payment_methods/credit_cards" \
     --data "{\"creditCard\":{\"number\":\"$1\",\"expirationDate\":\"12/30\",\"cvv\":\"123\",\"cardholderName\":\"Ann Lee\"}}"
@@ -46,7 +48,7 @@ declined=$(tokenize 4000111111111115 | jq -er .creditCards[0].nonce)
 curl -sf "localhost:$BRAINTREE_STUB_PORT/cards" | jq -e --arg g "$good" --arg d "$declined" \
   'any(.[]; .nonce == $g and .lastFour == "1111" and .cardholderName == "Ann Lee") and any(.[]; .nonce == $d and .lastFour == "1115")' > /dev/null
 
-step "Pay with the nonces" "Checkout with the card nonce authorizes the booking's total; checkout with the declined nonce answers 402 and stores no transaction."
+step "Pay with the nonces" "Checkout with the card nonce pays the booking's total; checkout with the declined nonce answers 402 and stores no transaction."
 paid=$(create 2027-06-10 2027-06-12)
 declined_booking=$(create 2027-06-14 2027-06-16)
 api --as $customer --expect 402 POST "/api/payments/braintree/checkout?bookingId=$declined_booking&nonce=$declined" > /dev/null
@@ -54,5 +56,5 @@ api --as $customer POST "/api/payments/braintree/checkout?bookingId=$paid&nonce=
 total=$(db "select total from skp_booking where id = $paid" | awk '{ printf "%.2f", $1 / 100 }')
 curl -sf "localhost:$BRAINTREE_STUB_PORT/sales" | tee "$EVIDENCE/sales.json" | jq -e --arg n "$good" --arg t "$total" --arg b "$paid" \
   '[.[] | select(.nonce == $n)] == [{nonce: $n, amount: $t, orderId: $b}]' > /dev/null
-test "$(db "select coalesce(braintree_id, '') || ' ' || payment_status from skp_booking where id = $paid")" = "stubtx01 PAYMENT_PENDING"
+test "$(db "select coalesce(braintree_id, '') || ' ' || payment_status from skp_booking where id = $paid")" = "stubtx01 PAYMENT_CONFIRMED"
 test "$(db "select coalesce(braintree_id, 'none') from skp_booking where id = $declined_booking")" = none

@@ -59,7 +59,7 @@ your shell environment, and `up` stops and names it when it is missing.
 | `app` | `host`, `container` | `host` | no | |
 | `web` | `fixed` (`localhost:3000`), `given` (`SKIPPIT_WEB_ADDR`) | `fixed` | no | |
 | `nausys` | `stub`, `real` (`NAUSYS_PASSWORD`) | `stub` | yes | Answers the ten catalogue calls with two companies, each with one yacht priced 5–25 June 2027, and one of each type. `POST /stub/fail/<path>` makes one call answer with Nausys status `ERROR`, `POST /stub/empty/<path>` with an empty list, until `POST /stub/pass/<path>` or `POST /stub/reset`. No real data volume or locations mapping. |
-| `braintree` | `stub`, `real` (`BRAINTREE_PRIVATEKEY`) | `stub` | yes | Client token, sale, submit for settlement and void succeed; the nonce `stub-declined-nonce` declines the sale. Serves the browser Drop-in a client token whose configuration and card tokenization answer over TLS on `https://stub.braintreegateway.com:<BRAINTREE_STUB_CLIENT_API_PORT>`: the browser must map that name to `127.0.0.1` and accept the stub's self-signed certificate, and the card `4000111111111115` gets a declined nonce. No validation errors, 3-D Secure, PayPal or webhooks. |
+| `braintree` | `stub`, `real` (`BRAINTREE_PRIVATEKEY`) | `stub` | yes | Client token, sale, submit for settlement and void succeed; the nonce `stub-declined-nonce` declines the sale. Serves the browser Drop-in a client token whose configuration and card tokenization answer over TLS on `https://stub.braintreegateway.com:<BRAINTREE_STUB_CLIENT_API_PORT>`: the browser must map that name to `127.0.0.1`, accept the stub's self-signed certificate and, in Chrome 142 or later, run with `--disable-features=LocalNetworkAccessChecks` (the card fields come from Braintree's public `assets.braintreegateway.com`, which Chrome otherwise stops from calling a local address). The Drop-in's script and card fields still load from Braintree over the internet. The card `4000111111111115` gets a declined nonce. No validation errors, 3-D Secure, PayPal or webhooks. |
 | `google` | `stub`, `real` (`SKIPPIT_SECURITY_PROVIDER_GOOGLE_CONSUMERSECRET`) | `stub` | yes | The authorize page redirects straight back with a code; every code logs in the same verified user. No consent screen or bad codes. Serves a JWKS and mints ID tokens for the native login: `POST /stub/id-token` with claims to override (`sub`, `email`, `aud`, `exp`, ...) answers `{"idToken"}`. |
 | `facebook` | `stub`, `real` (`SKIPPIT_SECURITY_PROVIDER_FACEBOOK_APPSECRET`) | `stub` | yes | Every token is the same user. No token validation; the JavaScript SDK popup runs in the frontend and is not faked. Serves a JWKS and mints Limited Login tokens with `POST /stub/id-token`, as the `google` fake does. |
 | `apple` | `stub`, `real` | `stub` | yes | Serves a JWKS and mints Sign in with Apple identity tokens with `POST /stub/id-token`, as the `google` fake does; the default user has a private relay email. No authorization codes, token revocation or server-to-server notifications. The real mode reads only Apple's public keys. |
@@ -69,8 +69,9 @@ your shell environment, and `up` stops and names it when it is missing.
 The `web` switch sets the frontend address that emails and social-login redirects point to. The frontend's stack
 starts this stack with `--mode web=given` and `SKIPPIT_WEB_ADDR` set to its own `localhost:<port>`.
 
-The image build needs internet for: Docker Hub (`eclipse-temurin` and `python` base images) and
-`repo.maven.apache.org` (the Maven wrapper, Maven and the dependencies).
+The image build needs internet for: Docker Hub (`eclipse-temurin` and `python` base images),
+`repo.maven.apache.org` (the Maven wrapper, Maven and the dependencies) and `dl-cdn.alpinelinux.org` (the Braintree
+fake's `openssl`, for its certificate).
 
 ## Needs
 
