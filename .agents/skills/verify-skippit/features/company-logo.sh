@@ -1,5 +1,6 @@
 # A business user uploads, replaces and removes a company logo, with or without attaching the new company to their skipper listing.
 # touches: src/main/java/com/skippit/company/CompanyDetailsFacade.java src/main/java/com/skippit/company/CompanyDetailsRest.java src/main/java/com/skippit/listing/SkippersListingFacade.java src/main/java/com/skippit/storage/MediaUrls.java
+# touches: src/main/java/com/skippit/company/CompanyDetailsService.java src/main/java/com/skippit/company/TransformCompanyDetails.java
 # covers: POST /api/companies/logo, POST /api/companies/{id}/logo, DELETE /api/companies/{id}/logo
 # expects: a logo uploaded without a skipper creates a DRAFT company owned by the caller, with the logo stored and its public image URLs returned (CompanyDetailsRest.java: uploadLogo; CompanyDetailsFacade.java: createCompanyAndUploadLogo; MediaUrls.java: url) -> Upload logo
 # expects: a logo uploaded with the caller's own crewId attaches the new company to that skipper and moves the listing to STEP_4 (CompanyDetailsRest.java: uploadLogo; SkippersListingFacade.java: isOwner, addCompany) -> Attach to skipper
@@ -12,6 +13,10 @@
 # expects: deleting a logo clears the company's reference and deletes the file row and its stored objects (src/test/java/com/skippit/storage/StorageIntegrationTest.java: logoDeleteEndpointClearsReferenceAndDeletesObjects; CompanyDetailsRest.java: deleteLogo; CompanyDetailsFacade.java: deleteLogo) -> Delete logo
 # expects: deleting the logo of a company that has none still answers OK (CompanyDetailsFacade.java: deleteLogo) -> Delete logo again
 # expects: deleting the logo of another user's or a missing company is refused with 404 and leaves the logo (CompanyDetailsRest.java: deleteLogo; CompanyDetailsFacade.java: deleteLogo) -> Refuse foreign delete
+# expects: a company save ignores the logo in its body: a new company gets no logo even when the body names another skipper's identity card file, and the response never shows that file (CompanyDetailsService.java: createUpdate; TransformCompanyDetails.java: fromDto) -> Ignore logo in company save
+# expects: updating a company keeps its stored logo, whether the body leaves the logo out or names another file (CompanyDetailsService.java: createUpdate) -> Ignore logo in company save
+# expects: deleting the logo of a company saved with another skipper's identity card file id leaves that file in place (CompanyDetailsFacade.java: deleteLogo) -> Ignore logo in company save
+# expects: a skipper draft save ignores the company logo in its body: a new draft company gets no logo and an own draft company keeps its stored logo (SkippersListingFacade.java: saveDraft; TransformCompanyDetails.java: fromDto) -> Ignore logo in draft save
 # expects: the owner reads the name of their skipper listing, and another user is refused with 403 (SkippersListingFacade.java: getName) -> Read skipper name
 # expects: the public image base URL must be an absolute HTTP(S) URL without query, fragment or credentials, or the app refuses to start (MediaUrls.java: MediaUrls) -> not driven: the app starts only with a valid base URL and the run has no way to restart the shared app with a broken one
 # known failure: Refuse missing meta
@@ -49,6 +54,7 @@ step "Attach to skipper" "The owner uploads a logo with their own crewId; the ne
 resp=$(api --as $owner POST /api/companies/logo -F "file=@$logo" -F "meta=$meta" -F "crewId=$skipper")
 echo "$resp" > "$EVIDENCE/upload-crew.json"
 crew_company=$(jq -er .id <<< "$resp")
+crew_logo=$(jq -er .logo.id <<< "$resp")
 test "$crew_company" != "$company"
 test "$(db "select company_fk from skp_crew where id = $skipper")" = "$crew_company"
 test "$(db "select step from skp_crew where id = $skipper")" = "STEP_4"
@@ -86,6 +92,35 @@ step "Refuse foreign delete" "Another user, and a missing company id, get 404 wh
 api --as $other --expect 404 DELETE /api/companies/$company/logo > /dev/null
 api --as $owner --expect 404 DELETE /api/companies/999999999/logo > /dev/null
 test "$(db "select logo_fk from skp_company_details where id = $company")" = "$new_id"
+
+step "Ignore logo in company save" "The owner saves companies naming another skipper's identity card file as logo; no company takes that file, the own logo stays, and a logo delete leaves the identity card."
+victim_skipper=$(skipper $other --status PENDING)
+victim_file=$(db "select min(id) from skp_file where product_fk = $victim_skipper and upload_type = 'IDENTITY_CARD'")
+test -n "$victim_file"
+resp=$(api --as $owner --expect 201 --json "{\"registeredName\":\"verify-company-logo-steal\",\"logo\":{\"id\":$victim_file}}" POST /api/companies)
+echo "$resp" > "$EVIDENCE/save-foreign-logo.json"
+stolen=$(jq -er .id <<< "$resp")
+jq -e '.logo == null' <<< "$resp" > /dev/null
+test "$(db "select coalesce(logo_fk::text, 'none') from skp_company_details where id = $stolen")" = none
+resp=$(api --as $owner --json "{\"id\":$company,\"registeredName\":\"verify-company-logo-own\",\"logo\":{\"id\":$victim_file}}" PUT /api/companies)
+echo "$resp" > "$EVIDENCE/update-foreign-logo.json"
+jq -e --argjson id "$new_id" '.logo.id == $id' <<< "$resp" > /dev/null
+resp=$(api --as $owner --json "{\"id\":$company,\"registeredName\":\"verify-company-logo-own\"}" PUT /api/companies)
+jq -e --argjson id "$new_id" '.logo.id == $id' <<< "$resp" > /dev/null
+test "$(db "select logo_fk from skp_company_details where id = $company")" = "$new_id"
+api --as $owner DELETE /api/companies/$stolen/logo > /dev/null
+test "$(db "select count(*) from skp_file where id = $victim_file and product_fk = $victim_skipper")" = 1
+
+step "Ignore logo in draft save" "The owner saves the skipper draft naming another skipper's identity card file as logo, with a new and with its own draft company; neither takes that file and the draft company keeps its logo."
+draft() { api --as $owner --json "$1" PUT /api/business/listings/skippers/$skipper; }
+resp=$(draft "{\"firstName\":\"Verifyfirst\",\"lastName\":\"Verifylast\",\"company\":{\"registeredName\":\"verify-company-logo-draft\",\"logo\":{\"id\":$victim_file}}}")
+echo "$resp" > "$EVIDENCE/draft-new-foreign-logo.json"
+jq -e '.values.company.id != null and .values.company.logo == null' <<< "$resp" > /dev/null
+resp=$(draft "{\"firstName\":\"Verifyfirst\",\"lastName\":\"Verifylast\",\"company\":{\"id\":$crew_company,\"registeredName\":\"verify-company-logo-draft\",\"logo\":{\"id\":$victim_file}}}")
+echo "$resp" > "$EVIDENCE/draft-own-foreign-logo.json"
+jq -e --argjson c "$crew_company" --argjson l "$crew_logo" '.values.company.id == $c and .values.company.logo.id == $l' <<< "$resp" > /dev/null
+test "$(db "select logo_fk from skp_company_details where id = $crew_company")" = "$crew_logo"
+test "$(db "select count(*) from skp_file where id = $victim_file and product_fk = $victim_skipper")" = 1
 
 step "Delete logo" "The owner deletes the logo; the company has no logo, the file row is gone and the stored objects answer 404."
 url=$(api --as $owner GET /api/companies/$company | jq -er .logo.original)

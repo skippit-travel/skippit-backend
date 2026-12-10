@@ -4,7 +4,6 @@ import com.skippit.common.Status;
 import com.skippit.common.TransformPhone;
 import com.skippit.location.CountryDto;
 import com.skippit.location.TransformCountry;
-import com.skippit.storage.ImageDto;
 import com.skippit.storage.MediaUrls;
 import com.skippit.storage.SkippitFile;
 import com.skippit.storage.TransformFile;
@@ -54,7 +53,7 @@ public class TransformCompanyDetails {
                 .build();
     }
 
-    public static CompanyDetails fromDto(CompanyDetailsDto dto, User user) {
+    public static CompanyDetails fromDto(CompanyDetailsDto dto, User user, SkippitFile logo) {
         return CompanyDetails.builder()
                 .id(dto.getId())
                 .status(Optional.ofNullable(dto.getStatus()).orElse(Status.DRAFT))
@@ -72,7 +71,7 @@ public class TransformCompanyDetails {
                 .vatCode(Optional.ofNullable(dto.getVatCode()).map(String::trim).orElse(null))
                 .vatNumber(Optional.ofNullable(dto.getVatNumber()).map(String::trim).orElse(null))
                 .directorName(Optional.ofNullable(dto.getDirectorName()).map(String::trim).orElse(null))
-                .logo(Optional.ofNullable(dto.getLogo()).map(ImageDto::getId).map(TransformFile::get).orElse(null))
+                .logo(logo)
                 .user(user)
                 .build();
     }
