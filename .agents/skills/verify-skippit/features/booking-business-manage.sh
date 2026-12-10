@@ -42,6 +42,7 @@ b3=$(book 2027-06-10 2027-06-12)
 b4=$(book 2027-06-14 2027-06-16)
 today=$(TZ=Europe/Athens date +%F)
 bt=$(search-product booking "$sid" $cust "$today" "$today" APPROVED)
+db "update skp_booking set inserted_at = (select max(inserted_at) from skp_booking where id in ($b1, $b2, $b3, $b4)) + interval '1 second' where id = $bt" > /dev/null
 api --as $own PUT /api/bookings/$b2/approve > /dev/null
 echo "$b1 $b2 $b3 $b4 $bt" > "$EVIDENCE/booking-ids.txt"
 ids() { jq -c '[.content[].id] | sort' <<< "$1"; }
