@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // stomp [--as <account> | --token <jwt>] [--subscribe <destination>]... [--send <destination> <json>]...
 //       [--frame <command> <destination> <json>]...
-//       [--receive <n>] [--expect-error <text>] [--timeout <seconds>]
-// Opens the run's chat WebSocket (ws://<api>/chat), sends CONNECT with the bearer token, subscribes and waits for each
+//       [--receive <n>] [--expect-error <text>] [--timeout <seconds>] [--path <endpoint>] [--origin <origin>]
+// Opens the run's chat WebSocket (ws://<api>/chat, or the --path endpoint such as /chat/native, sending --origin as Origin), sends CONNECT with the bearer token, subscribes and waits for each
 // subscription's receipt, sends each frame (SEND, or the command --frame names), then prints every MESSAGE it receives as one JSON line
 // {"destination", "body"} until it has <n> of them. Exits 1 with the server's ERROR frame on stderr, or after the timeout
 // (default 20 s) naming what it waited for. With --expect-error it exits 0 once an ERROR frame contains <text>.
@@ -11,7 +11,7 @@ const path = require("node:path");
 const skill = process.env.VERIFY_SKILL || path.resolve(__dirname, "..");
 
 const args = process.argv.slice(2);
-let token = "", account = "", receive = 0, expectError = "", timeout = 20;
+let token = "", account = "", receive = 0, expectError = "", timeout = 20, endpoint = "/chat", origin = "";
 const subscriptions = [], sends = [];
 while (args.length) {
   const option = args.shift();
@@ -23,6 +23,8 @@ while (args.length) {
   else if (option === "--receive") receive = Number(args.shift());
   else if (option === "--expect-error") expectError = args.shift();
   else if (option === "--timeout") timeout = Number(args.shift());
+  else if (option === "--path") endpoint = args.shift();
+  else if (option === "--origin") origin = args.shift();
   else { console.error(`stomp: unknown option ${option}`); process.exit(2); }
 }
 
@@ -34,7 +36,7 @@ let state = "connecting";
 const fail = (message) => { console.error(`stomp: ${message}`); process.exit(1); };
 setTimeout(() => fail(`timed out after ${timeout}s while ${state}`), timeout * 1000);
 
-const socket = new WebSocket(apiUrl.replace(/^http/, "ws") + "/chat");
+const socket = new WebSocket(apiUrl.replace(/^http/, "ws") + endpoint, origin ? { headers: { Origin: origin } } : undefined);
 const frame = (command, headers, body = "") =>
   socket.send(`${command}\n${Object.entries(headers).map(([k, v]) => `${k}:${v}`).join("\n")}\n\n${body}\0`);
 

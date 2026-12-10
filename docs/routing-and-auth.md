@@ -66,13 +66,22 @@ curl -i -X POST https://api.example.com/authentication/refresh \
 authenticates. Chat requires the bearer token in the STOMP CONNECT frame, and
 users can subscribe only to their own conversations.
 
+**Chat for native clients.** `/chat` (raw WebSocket and SockJS) accepts only
+allowed origins. React Native's WebSocket sends an Origin built from the target
+URL (for example `https://api.skippit.gr`), which `/chat` refuses with 403, so
+the app connects to the raw STOMP endpoint `/chat/native`, which accepts any
+Origin. That is safe because chat never uses cookies: the session is the bearer
+token in CONNECT. The app sends `CONNECT` with `Authorization:Bearer <access
+token>`, subscribes to `/topic/conversations/<id>/messages` and sends to
+`/app/chat/<id>` with `{"content", "uuid"}`, as the web app does.
+
 **Edge (reverse proxy) contract.** On a public backend address, forward only
 `/api`, `/authentication`, `/oauth` and `/chat` and their `/...` sub-paths;
 deny everything else, including `/actuator`, `/management`, `/v3/api-docs`,
 `/swagger-ui` and `/error`. Keep Spring's own port private. Preserve paths,
 queries, bodies, Origin, Referer, Cookie, Set-Cookie, Authorization, Timezone,
-X-Skippit-Request and X-Skippit-Client. Support WebSocket upgrade and unbuffered SockJS polling
-on `/chat`. Keep the total request body limit at 10 MiB (`client_max_body_size
+X-Skippit-Request and X-Skippit-Client. Support WebSocket upgrade on `/chat` and `/chat/native`
+and unbuffered SockJS polling on `/chat`. Keep the total request body limit at 10 MiB (`client_max_body_size
 10M`). Aliases should redirect with 301 to the canonical origin, preserving
 path and query; social login started on an alias cannot return to it.
 Spring ignores `Host`/`Forwarded` headers (`server.request.header.forwarded.strategy=none`);
