@@ -94,8 +94,8 @@ backend never calls it.
 - 2026-12-09: The `dev` profile accepts any `http://localhost:<port>` origin, so a future frontend stack on any port can call the backend.
 - 2026-12-09: Tests use Testcontainers; `StorageIntegrationTest` runs in every test run and its restart test was removed.
 - 2026-12-09: No other repository is started: the frontend calls the backend, never the other way round.
-- 2026-12-10: The Braintree fake serves the browser Drop-in on a Braintree host name over TLS, because the Drop-in accepts only Braintree's domains over https; the browser maps the name to the stub and accepts its self-signed certificate.
 - 2026-12-09: MinIO comes from `cgr.dev/chainguard/minio`, pinned by digest, in the stack, `dev_setup/` and the tests, because Docker Hub removed `minio/minio` and `minio/mc`.
 - 2026-12-09: The `dev` profile reads the frontend address from `WEB_ADDR` (default `localhost:3000`); the `web` switch lets the frontend's stack set it to its own port.
 - 2026-12-10: The `google`, `facebook` and new `apple` fakes mint ID tokens for the native social logins with a fresh RSA key per start, in plain Python shared through `stubs/idtoken.py`, so their images build from `stubs/` and need no packages.
 - 2026-12-10: A fake of the Expo push API (`expo`), so push notifications for the mobile app can be checked without a phone.
+- 2026-12-10: The Braintree fake serves the browser Drop-in on a Braintree host name over TLS, because the Drop-in accepts only Braintree's domains over https; the browser maps the name to the stub and accepts its self-signed certificate.

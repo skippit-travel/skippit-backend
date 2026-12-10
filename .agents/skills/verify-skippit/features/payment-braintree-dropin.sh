@@ -8,10 +8,11 @@
 # expects: a checkout with the card nonce pays the booking's total (the fixture yacht skips approval, so it settles at once), and one with the declined nonce answers 402 (server.py: do_POST) -> Pay with the nonces
 
 prefix=verify-payment-braintree-dropin
-yacht=""
 cleanup() {
+  local yachts
   db "delete from skp_booking where user_fk in (select id from skp_user where email like '$prefix-%')" > /dev/null || true
-  [[ -z "$yacht" ]] || search-product --delete "$yacht" || true
+  yachts=$(db "select id from skp_yacht where name = '$prefix-yacht'")
+  [[ -z "$yachts" ]] || search-product --delete $yachts || true
 }
 
 cleanup
