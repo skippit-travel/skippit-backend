@@ -1,5 +1,5 @@
 # A customer previews the offer for a skipper or yacht on chosen dates, then submits a booking request.
-# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Offer.java src/main/java/com/skippit/availability/AvailabilityDate.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/security/model/AuthUser.java
+# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Offer.java src/main/java/com/skippit/availability/AvailabilityDate.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/security/model/AuthUser.java src/main/resources/db/migration/V8__booking_date_to_check_out.sql
 # covers: GET /api/bookings/overview, POST /api/bookings
 # expects: the overview of a skipper on free dates shows the product, the priced offer (amount, commission, VAT, total), the dates, guests and a low-season flag (BookingsRest.java: overview; BookingService.java: overview) -> Preview offer
 # expects: the overview shows the cancellation refund dates counted back from the first day (BookingService.java: overview) -> Preview offer
