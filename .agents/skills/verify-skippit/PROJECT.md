@@ -96,7 +96,8 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
   It keeps every sale it received in memory, declined ones too: `curl -s localhost:$BRAINTREE_STUB_PORT/sales` →
   `[{"nonce","amount","orderId"}]`, the amount as sent (`"452.07"`). Send a fresh nonce per check and filter by it.
   A nonce containing `stub-held-` holds its sale unanswered until `POST /release/<nonce>` (at most 20 s), to drive what
-  happens while a checkout waits on Braintree.
+  happens while a checkout waits on Braintree. A nonce containing `stub-commitfail-` gets the transaction id
+  `stubcommitfail`. Voids are kept too: `curl -s localhost:$BRAINTREE_STUB_PORT/voids` → `["<transaction id>"]`.
 - **google**: the authorize page redirects back with a code; every code is the verified user `google.user@example.test`
   (id `100000000000000000001`).
 - **facebook**: every token is `facebook.user@example.test` (id `200000000000001`); no token validation.

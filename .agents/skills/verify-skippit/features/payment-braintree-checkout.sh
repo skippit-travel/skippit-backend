@@ -11,7 +11,7 @@
 # expects: creating a booking stores it as active, approval pending and payment pending with its offer, season flag and refund dates, and answers bookingId, skipPayment and requireApproval (BookingService.java: create, isHighSeason, cancellation) -> Create bookings
 # expects: checkout and settle of another user's booking answer 404, charge nothing and leave the booking untouched (BraintreeService.java: checkout, settle, lockedCustomerBooking) -> Refuse another user's booking
 # expects: a successful checkout without settling charges the booking's offer total under the booking id as order id, stores the Braintree transaction id and leaves the payment pending (BraintreeService.java: checkout) -> Authorize payment
-# expects: a sale whose booking update then fails to commit is voided at Braintree (BraintreeService.java: voidIfRolledBack, afterCompletion) -> not driven: needs the database to fail the commit after Braintree accepted the sale
+# expects: a sale whose booking update then fails to commit is voided at Braintree and the booking stays unpaid (BraintreeService.java: voidIfRolledBack, afterCompletion) -> Void when the save fails
 # expects: a checkout of a booking that already has a transaction answers 409 and charges nothing (BraintreeService.java: checkout) -> Refuse a second payment
 # expects: settling an authorized booking confirms its payment and answers 200 (BraintreeService.java: settle) -> Settle authorized
 # expects: settling a booking whose payment is already confirmed answers 409 (BraintreeService.java: settle) -> Settle authorized
@@ -29,6 +29,7 @@
 settings_before=""
 prefix=verify-payment-braintree-checkout
 cleanup() {
+  db "drop trigger if exists verify_pbc_fail_save on skp_booking; drop function if exists verify_pbc_fail_save()" > /dev/null || true
   db "delete from skp_booking where user_fk in (select id from skp_user where email like '$prefix-%')" > /dev/null || true
   [[ -n "$settings_before" ]] || return 0
   id=$(db "select id from skp_settings order by id limit 1")
@@ -90,6 +91,7 @@ declined_id=$(create 2027-06-11 2027-06-13 | jq -r .bookingId)
 double_id=$(create 2027-06-21 2027-06-23 | jq -r .bookingId)
 rejected_id=$(create 2027-06-23 2027-06-25 | jq -r .bookingId)
 approved_id=$(create 2027-06-19 2027-06-21 | jq -r .bookingId)
+void_id=$(create 2027-06-05 2027-06-07 | jq -r .bookingId)
 row=$(db "select status, book_status, payment_status, is_high_season, guests, require_approval, date_from::date, date_to::date, full_refund_date::date, partial_refund_date::date, product_fk, braintree_id is null from skp_booking where id = $low_id")
 echo "$row" > "$EVIDENCE/booking-low-row.txt"
 test "$row" = "ACTIVE|APPROVAL_PENDING|PAYMENT_PENDING|f|3|t|2027-06-07|2027-06-09|2027-04-27|2027-05-17|$product|t"
@@ -159,6 +161,14 @@ curl -sf -X POST "localhost:$BRAINTREE_STUB_PORT/release/$held" > /dev/null
 wait $paying
 wait $approving
 row_sql "$approved_id" | tee "$EVIDENCE/approve-during-checkout-row.txt" | grep -qx "APPROVED|PAYMENT_CONFIRMED|$stub_transaction|t|ACTIVE"
+
+step "Void when the save fails" "A database trigger refuses the booking update after Braintree accepted the sale; checkout answers 500, the sale is voided at Braintree and the booking stays unpaid."
+db "create function verify_pbc_fail_save() returns trigger language plpgsql as \$\$ begin if new.braintree_id = 'stubcommitfail' then raise exception 'verify: refuse booking save'; end if; return new; end \$\$" > /dev/null
+db "create trigger verify_pbc_fail_save before update on skp_booking for each row execute function verify_pbc_fail_save()" > /dev/null
+checkout $customer 500 "$void_id" "$(nonce stub-commitfail-sale)" true > /dev/null
+curl -sf "localhost:$BRAINTREE_STUB_PORT/voids" | tee "$EVIDENCE/voids.json" | jq -e 'index("stubcommitfail") != null' > /dev/null
+row_sql "$void_id" | tee "$EVIDENCE/void-row.txt" | grep -qx "APPROVAL_PENDING|PAYMENT_PENDING||f|ACTIVE"
+db "drop trigger verify_pbc_fail_save on skp_booking; drop function verify_pbc_fail_save()" > /dev/null
 
 step "Refuse an unpayable booking" "A checkout of a rejected booking answers 409 and charges nothing; settling a booking with no transaction answers 409."
 db "update skp_booking set book_status = 'REJECTED' where id = $rejected_id" > /dev/null

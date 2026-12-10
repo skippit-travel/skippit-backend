@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 TRANSACTION_ID = "stubtx01"
 SALE = re.compile(r"/merchants/[^/]+/transactions")
 SETTLE = re.compile(r"/merchants/[^/]+/transactions/([^/]+)/submit_for_settlement")
+VOID = re.compile(r"/merchants/[^/]+/transactions/([^/]+)/void")
 CLIENT_TOKEN = re.compile(r"/merchants/[^/]+/client_token")
 DECLINED_NONCE = b"stub-declined-nonce"
 FAILING_TRANSACTION_ID = "stubfail"
@@ -13,8 +14,11 @@ AMOUNT = re.compile(rb"<amount>([^<]*)</amount>")
 NONCE = re.compile(rb"<paymentMethodNonce>([^<]*)</paymentMethodNonce>")
 ORDER_ID = re.compile(rb"<orderId>([^<]*)</orderId>")
 HELD_NONCE = "stub-held-"
+COMMIT_FAIL_NONCE = "stub-commitfail-"
+COMMIT_FAIL_TRANSACTION_ID = "stubcommitfail"
 RELEASE = re.compile(r"/release/([^/]+)")
 sales = []
+voids = []
 sales_lock = threading.Lock()
 holds = {}
 
@@ -65,6 +69,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/sales":
             with sales_lock:
                 return self.reply(200, json.dumps(sales), "application/json")
+        if self.path == "/voids":
+            with sales_lock:
+                return self.reply(200, json.dumps(voids), "application/json")
         self.reply(404, "<not-found/>")
 
     def do_POST(self):
@@ -84,11 +91,17 @@ class Handler(BaseHTTPRequestHandler):
                 hold(nonce).wait(20)
             if DECLINED_NONCE in request:
                 return self.reply(422, DECLINED)
-            return self.reply(201, transaction(TRANSACTION_ID, "authorized", amount))
+            transaction_id = COMMIT_FAIL_TRANSACTION_ID if COMMIT_FAIL_NONCE in nonce else TRANSACTION_ID
+            return self.reply(201, transaction(transaction_id, "authorized", amount))
         self.reply(404, "<not-found/>")
 
     def do_PUT(self):
         self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        void = VOID.fullmatch(self.path)
+        if void:
+            with sales_lock:
+                voids.append(void.group(1))
+            return self.reply(200, transaction(void.group(1), "voided"))
         settle = SETTLE.fullmatch(self.path)
         if settle and settle.group(1) == FAILING_TRANSACTION_ID:
             return self.reply(422, DECLINED)
