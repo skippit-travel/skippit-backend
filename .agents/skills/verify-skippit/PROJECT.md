@@ -141,8 +141,7 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
   `-b`) go **after** `METHOD path`; before it only `--as`, `--token`, `--expect`, `--json` and `--max-time`. It prints
   the body, so never add `-o` or `-w`. 30 s limit.
 - `account verify-x-owner business` → user id (cached per run). `account --password` prints the password.
-  `account --delete verify-x-owner` calls `DELETE /api/users`, which answers 500 for every user (a product defect), so
-  never rely on it in cleanup: delete your rows with `bin/db`, and leave accounts to `bin/verify down`.
+  Leave accounts to `bin/verify down`: a deleted account keeps its row and its email.
 - `signin verify-x-owner` → bearer token, cached for 480 s.
 - `db "select status from skp_user where email = 'verify-x-owner@example.test'"` → rows as `a|b`, no header. 10 s connect limit.
 - `mail verify-x-owner@example.test 'Verify email'` → newest matching email as JSON `{Subject, To, Text, HTML}`; waits 20 s.

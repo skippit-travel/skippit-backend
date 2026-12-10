@@ -9,8 +9,6 @@
 # expects: names with only blanks are accepted but change nothing (UserFacade.java: updateName) -> Blank names change nothing
 # expects: a missing name is refused (PersonalSettingsRest.java: name) -> Refuse bad names
 
-cleanup() { account --delete verify-account-profile-name-user > /dev/null 2>&1 || true; }
-
 account verify-account-profile-name-user user > /dev/null
 user=verify-account-profile-name-user
 db "update skp_user_details set first_name = 'Verify', last_name = 'verify-account-profile-name-user' where id = (select user_details_fk from skp_user where email = 'verify-account-profile-name-user@example.test')" > /dev/null

@@ -2,7 +2,6 @@ package com.skippit.user;
 
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
-import com.skippit.skipper.SkipperService;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -14,11 +13,11 @@ import java.util.List;
 @RequestMapping(value = "/api/users")
 public class UserRest {
     private final UserService userService;
-    private final SkipperService skipperService;
+    private final UserFacade userFacade;
 
-    public UserRest(UserService userService, SkipperService skipperService) {
+    public UserRest(UserService userService, UserFacade userFacade) {
         this.userService = userService;
-        this.skipperService = skipperService;
+        this.userFacade = userFacade;
     }
 
     @GetMapping
@@ -28,7 +27,6 @@ public class UserRest {
 
     @DeleteMapping
     public void delete(@CurrentUser AuthUser user) {
-        skipperService.deleteAllForUser(user.getId());
-        userService.softDelete(user.getId());
+        userFacade.delete(user.getId());
     }
 }

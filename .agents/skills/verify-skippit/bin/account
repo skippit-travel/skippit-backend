@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # account <name> [user|business|admin]...   create a confirmed native account once per run and print its user id
-# account --delete <name>                   delete the account through DELETE /api/users and forget its cached state
 # The email is <name>@example.test and the password is the one `account --password` prints. Name accounts
 # verify-<feature>-<role>. Signing up goes through POST /authentication/register and PUT /authentication/confirm;
 # only the admin role, which no one can give themselves, is inserted into skp_user_role_assoc.
@@ -12,13 +11,6 @@ accounts=$VERIFY_RUN_DIR/accounts
 mkdir -p "$accounts"
 
 if [[ "${1:-}" == --password ]]; then echo "$password"; exit 0; fi
-if [[ "${1:-}" == --delete ]]; then
-  name=${2:?account --delete <name>}
-  [[ -f "$accounts/$name.id" ]] || { echo "account: $name was not created in this run" >&2; exit 1; }
-  "$VERIFY_SKILL/bin/api" --as "$name" DELETE /api/users > /dev/null
-  rm -f "$accounts/$name".*
-  exit 0
-fi
 
 name=${1:?account <name> [user|business|admin]...}
 shift

@@ -10,8 +10,6 @@
 # expects: the /chat endpoint accepts a WebSocket upgrade and the SockJS info call from an allowed origin and refuses a foreign origin with 403 (WebSocketConfig.java: registerStompEndpoints) -> Endpoint origins
 # expects: the authentication interceptor is installed on the inbound channel, so every frame passes it (WebSocketConfig.java: configureClientInboundChannel, authInterceptor) -> Refuse missing token, Refuse unauthenticated frames
 
-cleanup() { account --delete verify-chat-stomp-connect-user > /dev/null || true; }
-
 account verify-chat-stomp-connect-user user > /dev/null
 connect_headers='accept-version:1.2|host:localhost|heart-beat:0,0|Authorization:Bearer @token'
 
