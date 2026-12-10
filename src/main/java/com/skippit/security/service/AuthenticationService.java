@@ -71,6 +71,9 @@ public class AuthenticationService {
     ) {
         User user = userService.findBySocial(provider, socialId, emailVerified ? email : null)
             .map(u -> {
+                if (u.isNotActive()) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+                }
                 u.setLastLogin(ZonedDateTime.now());
                 u.getCredentials().setSocialId(socialId, provider);
                 if (email != null) {

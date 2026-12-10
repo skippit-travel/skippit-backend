@@ -4,9 +4,9 @@
 # expects: a user without a photo gets an empty image answer (UserPhotoRest.java: get; UserService.java: findPhoto) -> Read empty photo
 # expects: a user with a photo gets its id and every image size url, and a newer upload replaces it (UserPhotoRest.java: get; UserService.java: findPhoto) -> Read photo, Read replaced photo
 # expects: each user reads only their own photo (UserPhotoRest.java: get; UserService.java: findPhoto) -> Read photo
-# expects: an upload replaces only the uploader's own photo, also when user ids and user details ids differ (UploadFacade.java: writeToDatabase; SkippitFileService.java: deleteByUser) -> Keep other user's photo
+# expects: an upload replaces only the uploader's own photo, also when user ids and user details ids differ (UploadFacade.java: writeToDatabase; SkippitFileService.java: deleteUserPhotos) -> Keep other user's photo
 # expects: an anonymous caller is refused with 403 (UserPhotoRest.java: get) -> Refuse anonymous
-# expects: a token whose user was deleted is refused with 403, before the controller runs, so the 404 of UserPhotoRest.java: get cannot be reached through the API (CurrentUserService.java: getAuthUser) -> Refuse missing user
+# expects: a token whose user was deleted is refused with 403, before the controller runs, so the 404 of UserPhotoRest.java: get cannot be reached through the API (CurrentUserService.java: getAuthUser) -> Refuse deleted user
 
 tmp=$(mktemp -d)
 ids=()
@@ -49,7 +49,7 @@ test "$(jq -er .original <<< "$got2")" != "$(jq -er .original <<< "$got")"
 step "Refuse anonymous" "A caller without a token gets 403."
 api --expect 403 GET /api/settings/image > /dev/null
 
-step "Refuse missing user" "A token whose account was deleted is refused with 403."
+step "Refuse deleted user" "A token whose account was deleted is refused with 403."
 tokc=$(signin $c)
 db "update skp_user set status = 'DELETED' where id = $cid" > /dev/null
 api --token "$tokc" --expect 403 GET /api/settings/image > /dev/null
