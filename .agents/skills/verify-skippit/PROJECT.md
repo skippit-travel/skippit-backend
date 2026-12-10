@@ -91,13 +91,16 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
   the body; `POST /stub/empty/<path>` makes it answer `"status":"OK"` with an empty list. Each lasts until
   `POST /stub/pass/<path>` or `POST /stub/reset`. The switches live in the stub for the whole run, so only
   recipes marked `# shares: nausys-data` use it, and reset it in their cleanup.
-- **braintree**: client token, sale and submit for settlement succeed; the nonce `stub-declined-nonce` makes the sale
-  fail (`Result.isSuccess` false), and the transaction id `stubfail` makes submit for settlement fail. No webhooks.
+- **braintree**: client token, sale, submit for settlement and void succeed; the nonce `stub-declined-nonce` makes the sale
+  fail (`Result.isSuccess` false), and the transaction id `stubfail` makes submit for settlement and void fail. A
+  nonce containing `stub-tx-<id>` gets the transaction id `<id>`, others get `stubtx01`. A sale sent with
+  submit for settlement answers `submitted_for_settlement`, others `authorized`. No webhooks.
   It keeps every sale it received in memory, declined ones too: `curl -s localhost:$BRAINTREE_STUB_PORT/sales` →
   `[{"nonce","amount","orderId"}]`, the amount as sent (`"452.07"`). Send a fresh nonce per check and filter by it.
   A nonce containing `stub-held-` holds its sale unanswered until `POST /release/<nonce>` (at most 20 s), to drive what
   happens while a checkout waits on Braintree. A nonce containing `stub-commitfail-` gets the transaction id
-  `stubcommitfail`. Voids are kept too: `curl -s localhost:$BRAINTREE_STUB_PORT/voids` → `["<transaction id>"]`.
+  `stubcommitfail`. Settlements and voids are kept too, refused ones included: `curl -s localhost:$BRAINTREE_STUB_PORT/settles`
+  and `/voids` → `["<transaction id>"]`.
 - **google**: the authorize page redirects back with a code; every code is the verified user `google.user@example.test`
   (id `100000000000000000001`).
 - **facebook**: every token is `facebook.user@example.test` (id `200000000000001`); no token validation.

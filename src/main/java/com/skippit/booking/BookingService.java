@@ -1,5 +1,9 @@
 package com.skippit.booking;
 
+import com.braintreegateway.BraintreeGateway;
+import com.braintreegateway.Result;
+import com.braintreegateway.Transaction;
+import com.braintreegateway.exceptions.BraintreeException;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 import com.skippit.availability.Availability;
@@ -32,6 +36,7 @@ import com.skippit.user.User;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -51,12 +56,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 @Service
 public class BookingService extends AbstractService<Booking, BookingRepository> {
     private final Logger logger = LoggerFactory.getLogger(BookingService.class);
 
     private final Validator validator;
+    private final BraintreeGateway braintreeGateway;
     private final MediaUrls mediaUrls;
     private final EmailFacade emailFacade;
     private final ProductService productService;
@@ -69,6 +76,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     public BookingService(
             BookingRepository repo,
             Validator validator,
+            @Lazy BraintreeGateway braintreeGateway,
             MediaUrls mediaUrls,
             EmailFacade emailFacade,
             ProductService productService,
@@ -80,6 +88,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     ) {
         super(repo);
         this.validator = validator;
+        this.braintreeGateway = braintreeGateway;
         this.mediaUrls = mediaUrls;
         this.emailFacade = emailFacade;
         this.productService = productService;
@@ -248,18 +257,18 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     public BookingResponse approve(AuthUser user, Long bookingId) {
-        return changeStatus(user, bookingId, BookStatus.APPROVED, emailFacade::sendBookingRequestApprove);
+        return changeStatus(user, bookingId, BookStatus.APPROVED, this::capturePayment, emailFacade::sendBookingRequestApprove);
     }
 
     public BookingResponse reject(AuthUser user, Long bookingId) {
-        return changeStatus(user, bookingId, BookStatus.REJECTED, emailFacade::sendBookingRequestReject);
+        return changeStatus(user, bookingId, BookStatus.REJECTED, this::voidPayment, emailFacade::sendBookingRequestReject);
     }
 
     public BookingResponse cancel(AuthUser user, Long bookingId) {
-        return changeStatus(user, bookingId, BookStatus.CANCELED, emailFacade::sendBookingCanceled);
+        return changeStatus(user, bookingId, BookStatus.CANCELED, this::voidPayment, emailFacade::sendBookingCanceled);
     }
 
-    private BookingResponse changeStatus(AuthUser actor, Long bookingId, BookStatus status, Consumer<String> notifyCustomer) {
+    private BookingResponse changeStatus(AuthUser actor, Long bookingId, BookStatus status, Consumer<Booking> settlePayment, Consumer<String> notifyCustomer) {
         Booking booking = (actor.isAdmin()
                 ? repo.findForUpdateById(bookingId)
                 : repo.findForUpdateByIdAndProductUserId(bookingId, actor.getId())
@@ -267,6 +276,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         if (!booking.getBookStatus().canChangeTo(status)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+        settlePayment.accept(booking);
         booking.setBookStatus(status);
 
         afterCommit(() -> {
@@ -279,6 +289,44 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             }
         });
         return BookingResponse.from(booking, mediaUrls);
+    }
+
+    private void capturePayment(Booking booking) {
+        if (!holdsAuthorizedPayment(booking)) {
+            return;
+        }
+        if (!succeeds("capture", booking, () -> braintreeGateway.transaction().submitForSettlement(booking.getBraintreeId()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
+        }
+        booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
+    }
+
+    private void voidPayment(Booking booking) {
+        if (!holdsAuthorizedPayment(booking)) {
+            return;
+        }
+        // a refused void is not fatal: an authorization that cannot be voided, such as an expired one, holds no money
+        succeeds("void", booking, () -> braintreeGateway.transaction().voidTransaction(booking.getBraintreeId()));
+    }
+
+    private boolean succeeds(String action, Booking booking, Supplier<Result<Transaction>> call) {
+        String reason;
+        try {
+            Result<Transaction> result = call.get();
+            if (result.isSuccess()) {
+                return true;
+            }
+            reason = result.getMessage();
+        }
+        catch (BraintreeException e) {
+            reason = e.toString();
+        }
+        logger.warn("Could not {} transaction {} of booking {}: {}", action, booking.getBraintreeId(), booking.getId(), reason);
+        return false;
+    }
+
+    private boolean holdsAuthorizedPayment(Booking booking) {
+        return booking.getBraintreeId() != null && booking.getPaymentStatus() == PaymentStatus.PAYMENT_PENDING;
     }
 
     private void afterCommit(Runnable action) {
