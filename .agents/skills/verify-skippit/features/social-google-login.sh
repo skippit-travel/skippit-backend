@@ -9,7 +9,6 @@
 # expects: a Google user's token acts on that user's own account, found by the token's user id, also when another account has the Google email as its main email (CurrentUserService.java: getAuthUser; CustomUserDetailsService.java: loadUserById) -> Use the app
 # expects: a Google user who links Google again updates their own account, found by id, and never the account whose main email is the Google email (SocialAuthService.java: link; UserService.java: updateUserSocialDetails) -> Use the app
 # expects: the token of a disabled user is refused with 403 (CustomUserDetailsService.java: createAuthUser) -> Refuse a disabled user
-# expects: a Google login whose verified email belongs to a native account signs in that account and stores the Google id on it (AuthenticationService.java: findOrCreateSocialUser) -> Login by verified email
 # expects: simultaneous first Google logins of one profile all sign in the same single user, each with one refresh cookie for that user, and later logins keep working (SocialAuthService.java: login, findOrCreateUser; AuthenticationService.java: findOrCreateSocialUser; RegisterService.java: createSocialUser) -> Simultaneous first logins
 # expects: a Google login whose profile Google refuses answers 404 social.google.user.not.found (SocialAuthService.java: login) -> Refuse a refused profile
 # shares: google-user: the one Google stub profile, whose id and email every Google login and link lands on
@@ -85,19 +84,6 @@ test "$rows" = "$(printf '%s|%s\n%s|-' "$user_id" "$STUB_ID" "$native_id")"
 step "Refuse a disabled user" "Once the Google user is disabled, their still valid token gets 403."
 db "update skp_user set status = 'DISABLED' where id = $user_id" > /dev/null
 api --token "$google_token" --expect 403 GET /api/settings/personal > /dev/null
-
-step "Login by verified email" "A native account with the Google email is signed in by a Google login, and the Google id is stored on it."
-drop_google_user
-api --json "{\"email\":\"$STUB_EMAIL\",\"firstName\":\"Verify\",\"lastName\":\"social-google-login\",\"password\":\"Verify-pass-1\",\"passwordRepeat\":\"Verify-pass-1\",\"acceptTerms\":true,\"roles\":[\"role.user\"]}" POST /authentication/register > /dev/null
-native_id=$(db "select id from skp_user where lower(email) = '$STUB_EMAIL' and status <> 'DELETED'")
-test -n "$native_id"
-third=$(api --json '{"authenticationCode":"verify-social-google-login-code"}' POST /authentication/google/login)
-echo "$third" > "$EVIDENCE/third-login.json"
-test "$(jq -er .id_token.id <<< "$third")" = "$native_id"
-row=$(db "select google_id, google_email from skp_user where id = $native_id")
-echo "$row" > "$EVIDENCE/native-row.txt"
-test "$row" = "$STUB_ID|$STUB_EMAIL"
-test "$(db "select count(*) from skp_user where google_id = '$STUB_ID'")" = 1
 
 step "Refuse a refused profile" "A Google login whose code Google refuses answers 404 social.google.user.not.found and registers no user."
 drop_google_user

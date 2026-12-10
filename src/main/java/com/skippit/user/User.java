@@ -40,6 +40,9 @@ public class User extends BaseModel {
     @Column(name = "confirmation_token")
     private String confirmationToken;
 
+    @Column(name = "confirmed_email")
+    private String confirmedEmail;
+
     @Column(name = "forgot_password_token")
     private String forgotPasswordToken;
 
