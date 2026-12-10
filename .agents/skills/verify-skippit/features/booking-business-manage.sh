@@ -1,10 +1,11 @@
 # A business owner lists the bookings of their products with quick filters, opens one, and approves, rejects or cancels it.
-# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/booking/BusinessBookingsRest.java
+# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/BookingsSpecs.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/booking/BusinessBookingsRest.java
 # covers: GET /api/business/bookings, GET /api/business/bookings/{id}, PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel
 # expects: a business owner lists only the bookings of their own products, newest first, with the first page of ten (BusinessBookingsRest.java: get; BookingService.java: findForUser) -> List bookings
 # expects: the list pages by page and size and sorts by the sort parameter (BusinessBookingsRest.java: get; BookingService.java: findForUser) -> List bookings
 # expects: the pending quick filter lists upcoming bookings still waiting for approval (BookingService.java: findForUser) -> Quick filters
-# expects: the current quick filter lists bookings that start and end today (BookingService.java: findForUser) -> Quick filters
+# expects: the current quick filter lists approved bookings whose dates include today, from their first to their last booked day (BookingService.java: findForUser, BookingsSpecs.java: current) -> Quick filters
+# expects: the current quick filter leaves out a canceled booking whose dates include today (BookingService.java: findForUser, BookingsSpecs.java: current) -> Quick filters
 # expects: the upcoming quick filter lists approved bookings that start after today (BookingService.java: findForUser) -> Quick filters
 # expects: an unknown quick filter lists every booking of the owner (BookingService.java: findForUser) -> Quick filters
 # expects: an account without the business authority is refused the list (403), and so is an anonymous caller (BusinessBookingsRest.java: get, AuthUser.java: isBusiness) -> Refuse others
@@ -41,25 +42,29 @@ b2=$(book 2027-06-06 2027-06-08)
 b3=$(book 2027-06-10 2027-06-12)
 b4=$(book 2027-06-14 2027-06-16)
 today=$(TZ=Europe/Athens date +%F)
+yesterday=$(TZ=Europe/Athens date -d yesterday +%F)
+tomorrow=$(TZ=Europe/Athens date -d tomorrow +%F)
 bt=$(search-product booking "$sid" $cust "$today" "$today" APPROVED)
-db "update skp_booking set inserted_at = (select max(inserted_at) from skp_booking where id in ($b1, $b2, $b3, $b4)) + interval '1 second' where id = $bt" > /dev/null
+bm=$(search-product booking "$sid" $cust "$yesterday" "$tomorrow" APPROVED)
+bx=$(search-product booking "$sid" $cust "$yesterday" "$tomorrow" CANCELED)
+db "update skp_booking set inserted_at = (select max(inserted_at) from skp_booking where id in ($b1, $b2, $b3, $b4)) + (id - $bt + 1) * interval '1 second' where id in ($bt, $bm, $bx)" > /dev/null
 api --as $own PUT /api/bookings/$b2/approve > /dev/null
-echo "$b1 $b2 $b3 $b4 $bt" > "$EVIDENCE/booking-ids.txt"
+echo "$b1 $b2 $b3 $b4 $bt $bm $bx" > "$EVIDENCE/booking-ids.txt"
 ids() { jq -c '[.content[].id] | sort' <<< "$1"; }
 sorted() { printf '%s\n' "$@" | sort -n | jq -sc .; }
 
-step "List bookings" "The owner lists the five bookings of their product newest first, pages them, sorts oldest first; the other business sees an empty list."
+step "List bookings" "The owner lists the seven bookings of their product newest first, pages them, sorts oldest first; the other business sees an empty list."
 l=$(api --as $own GET /api/business/bookings)
 echo "$l" > "$EVIDENCE/list.json"
-jq -e '.page.totalElements == 5 and .page.size == 10 and .page.number == 0 and .content[0].id > .content[4].id and (.content | map(.id) | . == sort | not)' <<< "$l" > /dev/null
-test "$(ids "$l")" = "$(sorted $b1 $b2 $b3 $b4 $bt)"
-pg=$(api --as $own GET "/api/business/bookings?page=2&size=2")
-jq -e '.page.totalElements == 5 and .page.totalPages == 3 and (.content | length) == 1' <<< "$pg" > /dev/null
+jq -e '.page.totalElements == 7 and .page.size == 10 and .page.number == 0 and .content[0].id > .content[4].id and (.content | map(.id) | . == sort | not)' <<< "$l" > /dev/null
+test "$(ids "$l")" = "$(sorted $b1 $b2 $b3 $b4 $bt $bm $bx)"
+pg=$(api --as $own GET "/api/business/bookings?page=3&size=2")
+jq -e '.page.totalElements == 7 and .page.totalPages == 4 and (.content | length) == 1' <<< "$pg" > /dev/null
 asc=$(api --as $own GET "/api/business/bookings?sort=insertedAt:ASC")
 jq -e --argjson b1 "$b1" '.content[0].id == $b1' <<< "$asc" > /dev/null
 jq -e '.page.totalElements == 0 and (.content | length) == 0' <<< "$(api --as $oth GET /api/business/bookings)" > /dev/null
 
-step "Quick filters" "Pending lists the two upcoming pending bookings, upcoming the approved future one, current today's booking, and an unknown filter every booking."
+step "Quick filters" "Pending lists the two upcoming pending bookings, upcoming the approved future one, current the approved bookings under way today but not the canceled one, and an unknown filter every booking."
 pend=$(api --as $own GET "/api/business/bookings?quickFilter=pending")
 echo "$pend" > "$EVIDENCE/quick-pending.json"
 test "$(ids "$pend")" = "$(sorted $b1 $b3 $b4)"
@@ -68,9 +73,9 @@ echo "$upc" > "$EVIDENCE/quick-upcoming.json"
 test "$(ids "$upc")" = "$(sorted $b2)"
 cur=$(api --as $own GET "/api/business/bookings?quickFilter=current")
 echo "$cur" > "$EVIDENCE/quick-current.json"
-test "$(ids "$cur")" = "$(sorted $bt)"
+test "$(ids "$cur")" = "$(sorted $bt $bm)"
 unk=$(api --as $own GET "/api/business/bookings?quickFilter=whatever")
-test "$(ids "$unk")" = "$(sorted $b1 $b2 $b3 $b4 $bt)"
+test "$(ids "$unk")" = "$(sorted $b1 $b2 $b3 $b4 $bt $bm $bx)"
 
 step "Open booking" "The owner opens a booking of their product and sees the customer, status, dates, offer and cancellation."
 d=$(api --as $own GET /api/business/bookings/$b1)

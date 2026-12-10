@@ -27,8 +27,9 @@ public class BookingsSpecs {
     }
     public static <T extends BaseModel> Specification<T> current(LocalDate now) {
         return (root, query, builder) -> builder.and(
-            builder.greaterThanOrEqualTo(root.get("from"), now),
-            builder.lessThanOrEqualTo(root.get("to"), now)
+            builder.lessThanOrEqualTo(root.get("from"), now),
+            builder.greaterThanOrEqualTo(root.get("to"), now),
+            builder.equal(root.get("bookStatus"), BookStatus.APPROVED)
         );
     }
     public static <T extends BaseModel> Specification<T> upcoming(LocalDate now) {
