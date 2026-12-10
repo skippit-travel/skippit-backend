@@ -6,7 +6,8 @@
 # expects: a retired yacht that Nausys returns again is active after the next sync (TransformMigrateYacht.java: toYacht) -> Reactivate returning yacht
 # expects: when one company's yacht list fails to load, the sync retires no yacht (NausysFacade.java: syncYachts) -> Keep yachts when a company fails
 # expects: when the charter company list fails to load, the sync retires no yacht (NausysFacade.java: syncYachts) -> Keep yachts when companies fail
-# shares: nausys-data: the stub's failure switch, the Stub Breeze status and the Nausys yacht rows every Nausys feature reads
+# expects: when every company answers OK but no yacht loads, the sync retires no yacht (NausysFacade.java: syncYachts) -> Keep yachts when no yacht loads
+# shares: nausys-data: the stub's switches, the Stub Breeze status and the Nausys yacht rows every Nausys feature reads
 
 a=verify-nausys-retire-admin
 p=verify-nausys-yacht-retirement-
@@ -77,3 +78,12 @@ api --as $a POST /api/admin/nausys/sync/yachts > /dev/null
 db "select id, status, external_source_id from skp_product where id in ($kept, $kept2) order by id" > "$EVIDENCE/companies-failure-status.txt"
 test "$(status_of "$kept2")" = "ACTIVE"
 test "$(status_of "$kept")" = "ACTIVE"
+
+step "Keep yachts when no yacht loads" "With the charter company list answering OK again and the Stub Charter yacht list answering OK but empty, Stub Breeze and a third stale Nausys yacht stay ACTIVE after a yachts sync."
+curl -fsS -X POST "$stub/stub/empty/yachts/1001" > /dev/null
+curl -fsS -X POST "$stub/stub/pass/charterCompanies" > /dev/null
+kept3=$(stale_yacht kept-empty 4)
+api --as $a POST /api/admin/nausys/sync/yachts > /dev/null
+db "select id, status, external_source_id from skp_product where id in ($breeze, $kept3) order by id" > "$EVIDENCE/empty-fleet-status.txt"
+test "$(status_of "$kept3")" = "ACTIVE"
+test "$(status_of "$breeze")" = "ACTIVE"

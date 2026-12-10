@@ -58,7 +58,7 @@ your shell environment, and `up` stops and names it when it is missing.
 | --- | --- | --- | --- | --- |
 | `app` | `host`, `container` | `host` | no | |
 | `web` | `fixed` (`localhost:3000`), `given` (`SKIPPIT_WEB_ADDR`) | `fixed` | no | |
-| `nausys` | `stub`, `real` (`NAUSYS_PASSWORD`) | `stub` | yes | Answers the ten catalogue calls with one company, one yacht priced 5–25 June 2027 and one of each type. `POST /stub/fail/<path>` makes one call answer with Nausys status `ERROR` until `POST /stub/pass/<path>` or `POST /stub/reset`. No real data volume or locations mapping. |
+| `nausys` | `stub`, `real` (`NAUSYS_PASSWORD`) | `stub` | yes | Answers the ten catalogue calls with one company, one yacht priced 5–25 June 2027 and one of each type. `POST /stub/fail/<path>` makes one call answer with Nausys status `ERROR`, `POST /stub/empty/<path>` with an empty list, until `POST /stub/pass/<path>` or `POST /stub/reset`. No real data volume or locations mapping. |
 | `braintree` | `stub`, `real` (`BRAINTREE_PRIVATEKEY`) | `stub` | yes | Client token, sale and submit for settlement always succeed. No declines, validation errors, webhooks or browser drop-in. |
 | `google` | `stub`, `real` (`SKIPPIT_SECURITY_PROVIDER_GOOGLE_CONSUMERSECRET`) | `stub` | yes | The authorize page redirects straight back with a code; every code logs in the same verified user. No consent screen or bad codes. |
 | `facebook` | `stub`, `real` (`SKIPPIT_SECURITY_PROVIDER_FACEBOOK_APPSECRET`) | `stub` | yes | Every token is the same user. No token validation; the JavaScript SDK popup runs in the frontend and is not faked. |

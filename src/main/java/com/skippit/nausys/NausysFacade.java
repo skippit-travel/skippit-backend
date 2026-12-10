@@ -36,7 +36,7 @@ public class NausysFacade {
     public synchronized NausysSync syncYachts() {
         NAUSYS_RestCharterCompanyList companyList = nausysClient.post("/charterCompanies", NAUSYS_RestCharterCompanyList.class);
         List<NAUSYS_RestCharterCompany> companies = Optional.ofNullable(companyList).map(NAUSYS_RestCharterCompanyList::getCompanies).orElse(List.of());
-        boolean allYachtsLoaded = companyList != null && "OK".equals(companyList.getStatus()) && !companies.isEmpty();
+        boolean allYachtsLoaded = companyList != null && "OK".equals(companyList.getStatus());
         Set<String> syncedNausysIds = new HashSet<>();
         for (NAUSYS_RestCharterCompany company : companies) {
             NAUSYS_RestYachtList yachtList = nausysClient.post("/yachts/{charterCompanyId}", NAUSYS_RestYachtList.class, company.getId());
@@ -50,10 +50,10 @@ public class NausysFacade {
             yachts.forEach(yacht -> syncedNausysIds.add(yacht.getId().toString()));
         }
 
-        if (allYachtsLoaded) {
+        if (allYachtsLoaded && !syncedNausysIds.isEmpty()) {
             yachtSyncService.retireYachtsMissingFrom(syncedNausysIds);
         } else {
-            logger.warn("Skipped retiring Nausys yachts: the charter companies or a company's yachts did not load");
+            logger.warn("Skipped retiring Nausys yachts: the charter companies or a company's yachts did not load, or no yacht loaded");
         }
 
         logger.info("Finished yachts sync");

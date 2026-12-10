@@ -41,7 +41,7 @@ YACHTS = {"yachts": [{
 }]}
 
 
-failing_paths = set()
+path_modes = {}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -54,20 +54,25 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        if self.path.startswith("/stub/fail/"):
-            failing_paths.add(self.path.removeprefix("/stub/fail/"))
-            return self.reply(200, {"failing": sorted(failing_paths)})
-        if self.path.startswith("/stub/pass/"):
-            failing_paths.discard(self.path.removeprefix("/stub/pass/"))
-            return self.reply(200, {"failing": sorted(failing_paths)})
-        if self.path == "/stub/reset":
-            failing_paths.clear()
-            return self.reply(200, {"failing": []})
+        if self.path.startswith("/stub/"):
+            mode, _, target = self.path.removeprefix("/stub/").partition("/")
+            if mode == "reset":
+                path_modes.clear()
+            elif mode == "pass":
+                path_modes.pop(target, None)
+            elif mode in ("fail", "empty"):
+                path_modes[target] = mode
+            else:
+                return self.reply(404, {"status": "ERROR", "errorCode": 404})
+            return self.reply(200, path_modes)
         path = self.path.removeprefix(PREFIX) if self.path.startswith(PREFIX) else None
         body = YACHTS if path == f"yachts/{COMPANY_ID}" else CATALOGUE.get(path)
         if body is None:
             return self.reply(404, {"status": "ERROR", "errorCode": 404})
-        self.reply(200, {"status": "ERROR" if path in failing_paths else "OK", **body})
+        mode = path_modes.get(path)
+        if mode == "empty":
+            body = {key: [] for key in body}
+        self.reply(200, {"status": "ERROR" if mode == "fail" else "OK", **body})
 
     def reply(self, status, body):
         data = json.dumps(body).encode()
