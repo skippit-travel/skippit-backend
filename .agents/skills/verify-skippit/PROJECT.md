@@ -102,6 +102,12 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
   happens while a checkout waits on Braintree. A nonce containing `stub-commitfail-` gets the transaction id
   `stubcommitfail`. Settlements and voids are kept too, refused ones included: `curl -s localhost:$BRAINTREE_STUB_PORT/settles`
   and `/voids` → `["<transaction id>"]`.
+  The client token is a real one for the browser Drop-in: its configuration and card tokenization answer over TLS on
+  `https://stub.braintreegateway.com:$BRAINTREE_STUB_CLIENT_API_PORT` (the Drop-in accepts only Braintree's domains
+  over https), with a self-signed certificate, so a browser maps the name to `127.0.0.1` and ignores certificate errors;
+  curl reaches it with `-k --resolve stub.braintreegateway.com:$BRAINTREE_STUB_CLIENT_API_PORT:127.0.0.1`. Tokenizing
+  `4000111111111115` gives the nonce `stub-declined-nonce-<n>`, any other card `stub-card-nonce-<n>`;
+  `curl -s localhost:$BRAINTREE_STUB_PORT/cards` → `[{"nonce","lastFour","cardholderName"}]`.
 - **google**: the authorize page redirects back with a code; every code is the verified user `google.user@example.test`
   (id `100000000000000000001`).
 - **facebook**: every token is `facebook.user@example.test` (id `200000000000001`); no token validation.

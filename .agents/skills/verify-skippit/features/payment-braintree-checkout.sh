@@ -66,7 +66,7 @@ booking_lock_waits() { test "$(db "select count(*) from pg_stat_activity where w
 step "Client token" "A signed-in user asks for a client token and gets the gateway's token."
 token=$(api --as $customer GET /api/payments/braintree/client_token)
 echo "$token" > "$EVIDENCE/client-token.txt"
-test "$token" = "stub-client-token"
+base64 -d <<< "$token" | jq -e '.version == 2 and .authorizationFingerprint == "stub-authorization-fingerprint"' > /dev/null
 
 step "Refuse anonymous" "A caller without a token gets 403 for the client token and checkout."
 api --expect 403 GET /api/payments/braintree/client_token > /dev/null

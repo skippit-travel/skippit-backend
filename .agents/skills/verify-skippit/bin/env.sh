@@ -9,7 +9,7 @@ export VERIFY_ORIGIN=http://localhost:3000
 if [[ -f "$VERIFY_RUN_DIR/stack.env" ]]; then
   while IFS='=' read -r key value; do
     case $key in
-      SKIPPIT_API_URL | SKIPPIT_MAIL_UI_URL | SKIPPIT_MEDIA_URL | DB_PORT | STORAGE_PORT | MANAGEMENT_PORT | LOCAL_STACK_PROJECT | *_STUB_PORT) export "$key=$value" ;;
+      SKIPPIT_API_URL | SKIPPIT_MAIL_UI_URL | SKIPPIT_MEDIA_URL | DB_PORT | STORAGE_PORT | MANAGEMENT_PORT | LOCAL_STACK_PROJECT | *_STUB_PORT | BRAINTREE_STUB_CLIENT_API_PORT) export "$key=$value" ;;
     esac
   done < "$VERIFY_RUN_DIR/stack.env"
 fi
