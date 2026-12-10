@@ -1,6 +1,7 @@
 package com.skippit.security.rest;
 
 import com.skippit.email.EmailFacade;
+import com.skippit.push.PushDeviceService;
 import com.skippit.user.ChangePasswordDto;
 import com.skippit.user.PasswordForgotValidationGroup;
 import com.skippit.user.RefreshTokenService;
@@ -26,17 +27,20 @@ public class ForgotPasswordRest {
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
+    private final PushDeviceService pushDeviceService;
 
     public ForgotPasswordRest(
             EmailFacade emailFacade,
             UserService userService,
             PasswordEncoder passwordEncoder,
-            RefreshTokenService refreshTokenService
+            RefreshTokenService refreshTokenService,
+            PushDeviceService pushDeviceService
     ) {
         this.emailFacade = emailFacade;
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.refreshTokenService = refreshTokenService;
+        this.pushDeviceService = pushDeviceService;
     }
 
     @PostMapping
@@ -76,6 +80,7 @@ public class ForgotPasswordRest {
         user.getCredentials().setPassword(passwordEncoder.encode(dto.getPasswordNew()));
         userService.save(user);
         refreshTokenService.deleteByUserId(user.getId());
+        pushDeviceService.removeAllOf(user.getId());
         emailFacade.sendPasswordChanged(
                 user.getCredentials().getEmail(),
                 user.getUserDetails().getFirstName()

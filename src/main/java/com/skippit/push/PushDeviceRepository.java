@@ -20,5 +20,10 @@ public interface PushDeviceRepository extends JpaRepository<PushDevice, String> 
     @Modifying
     void deleteByTokenIn(Collection<String> tokens);
 
-    List<PushDevice> findAllByUserIdIn(Collection<Long> userIds);
+    @Modifying
+    void deleteByUserId(Long userId);
+
+    @Query("SELECT d.token FROM PushDevice d, User u WHERE u.id = d.userId AND u.id = :userId "
+            + "AND (u.status IS NULL OR u.status NOT IN (com.skippit.common.Status.DISABLED, com.skippit.common.Status.DELETED))")
+    List<String> findActiveTokensOf(@Param("userId") Long userId);
 }

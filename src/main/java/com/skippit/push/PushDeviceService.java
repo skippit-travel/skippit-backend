@@ -27,8 +27,12 @@ public class PushDeviceService {
         repo.deleteByTokenIn(tokens);
     }
 
+    public void removeAllOf(Long userId) {
+        repo.deleteByUserId(userId);
+    }
+
     @Transactional(readOnly = true)
-    public List<String> tokensOf(Collection<Long> userIds) {
-        return repo.findAllByUserIdIn(userIds).stream().map(PushDevice::getToken).toList();
+    public List<String> tokensOf(Long userId) {
+        return repo.findActiveTokensOf(userId);
     }
 }

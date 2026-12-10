@@ -2,7 +2,7 @@
 
 Status: in progress.
 
-Phase 1 of the mobile app plan (React Native + Expo, separate `skippit-mobile` repository). The app
+Phase 1 of the mobile app plan (React Native + Expo, in a separate repository). The app
 keeps Skippit's own authentication, so the backend needs four things: a token flow that works
 without cookies, push notifications, native social login and a chat endpoint that native WebSockets
 can reach. Web behavior does not change.
@@ -10,7 +10,7 @@ can reach. Web behavior does not change.
 ## Terms
 
 - **Native client:** the mobile app. It opts in per request with the header
-  `X-Skippit-Client: native`.
+  `X-Skippit-Client: native` and sends no `Origin` header.
 - **ID token:** a signed JWT a provider's native SDK hands the app (Google, Apple, Facebook
   Limited Login). The backend checks its signature against the provider's public keys (JWKS), its
   issuer, its audience (our client IDs) and its expiry.
@@ -22,7 +22,10 @@ can reach. Web behavior does not change.
 Today the refresh token travels only in the HttpOnly `refresh_token` cookie, and every
 `/authentication/**` write needs `X-Skippit-Request: 1` and an allowed `Origin`.
 
-- A request with `X-Skippit-Client: native` is a native-mode request.
+- A request with `X-Skippit-Client: native` and no `Origin` header is a native-mode request. A
+  request with an `Origin` is always a web request: browsers always send `Origin` on writes and
+  script cannot remove it, so script on an allowed page (for example after an XSS) can never get
+  the refresh token in a response body. The native revoke handler has the same condition.
 - Every endpoint that issues tokens (password login, every social login, register, confirm, and
   the personal settings name, email and password changes) returns the refresh token in the body as
   `refresh_token` and sets no cookie in native mode. Web responses do not change.
@@ -47,8 +50,10 @@ Today the refresh token travels only in the HttpOnly `refresh_token` cookie, and
 - Migration `V11__push_device.sql`: `skp_push_device(token PK, user_fk → skp_user ON DELETE
   CASCADE)`.
 - Pushes go to the Expo push API after the transaction commits, on a virtual-thread executor, so
-  they never fail or slow the request. Failures are logged. Tokens whose ticket says
-  `DeviceNotRegistered` are deleted.
+  they never fail or slow the request. Each recipient gets their own Expo call (at most 100
+  messages each), so one user's bad token cannot fail another user's push. Failures are logged.
+  Tokens whose ticket says `DeviceNotRegistered` are deleted. Disabled and deleted users get no
+  push, and a password change or reset deletes all the user's devices, like their refresh tokens.
   - New chat message → the other participant. `data: {"type": "message", "conversationId": <id>}`.
   - New booking request → the product owner. Approve, reject or cancel → every party (customer,
     owner) except the one who made the change, so an admin's change reaches both.
@@ -81,10 +86,12 @@ accepted audiences, expiry). Each provider builds its own.
   `https://www.facebook.com`, audience the app ID, JWKS
   `https://limited.facebook.com/.well-known/oauth/openid/jwks/` (Facebook's discovery document
   names a `www.facebook.com` host for the same keys; both are settings). Email counts as verified
-  when present, as in the classic login. Facebook does not document that the token's `sub` equals
-  the app-scoped id the Graph API returns (its subject type is "pairwise"), so the same person may
-  get a different `facebook_id` through Limited Login; the verified email still matches them to one
-  account.
+  when present, as in the classic login. The token's `sub` is stored as the `facebook_id`. Facebook's Limited
+  Login FAQ says to use the app-scoped ID in the OIDC token, which is what the classic login stores,
+  but its discovery document lists the subject type "pairwise". If the two ids ever differed, a
+  person who first signed in with the classic login would get a second account, because email
+  matching only finds accounts with a confirmed password-login email. Follow-up: confirm with a real
+  account during the mobile sign-in phase that both logins give the same id.
 - **Sign in with Apple:** `POST /authentication/apple/id-token` with
   `{"idToken", "firstName", "lastName", "roles"}`. Apple sends the name only on the first
   authorization, so the app forwards it; it is used only when the account is created. Issuer
@@ -102,7 +109,7 @@ accepted audiences, expiry). Each provider builds its own.
 
 The raw WebSocket endpoint `/chat` already exists next to SockJS, and CONNECT already carries the
 bearer token. React Native's WebSocket sends an `Origin` derived from the target URL (Android's
-`WebSocketModule.kt` adds `getDefaultOrigin(url)`, for example `https://api.skippit.gr`), which is not an allowed origin and, behind the TLS proxy, not the same
+`WebSocketModule.kt` adds `getDefaultOrigin(url)`, for example `https://api.example.com`), which is not an allowed origin and, behind the TLS proxy, not the same
 origin either, so `/chat` refuses the handshake with 403. A raw STOMP endpoint `/chat/native` accepts
 any origin; that is safe because chat authenticates with the bearer token in CONNECT, never with a
 cookie. The edge already forwards `/chat/...`.

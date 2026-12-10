@@ -1,7 +1,7 @@
 # The app's users get a push through Expo when a chat message arrives and when a booking is requested, approved or canceled.
 # touches: src/main/java/com/skippit/push/PushNotifier.java src/main/java/com/skippit/push/ExpoPushProperties.java src/main/java/com/skippit/messaging/MessagingFacade.java src/main/java/com/skippit/booking/BookingService.java local-stack/stubs/expo/server.py
 # covers: STOMP SEND /app/chat/{conversationId}, POST /api/bookings, PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/cancel
-# expects: a chat message sends the recipient's devices a push titled with the sender's first name, with the message and data {type: message, conversationId}, and the sender gets none (PushNotifier.java: messageSent, send; MessagingFacade.java: MessagingFacade, MessagingFacade.java: saveMessage; PushDeviceRepository.java: findAllByUserIdIn) -> Chat message push
+# expects: a chat message sends the recipient's devices a push titled with the sender's first name, with the message and data {type: message, conversationId}, and the sender gets none (PushNotifier.java: messageSent, send; MessagingFacade.java: MessagingFacade, MessagingFacade.java: saveMessage; PushDeviceRepository.java: findActiveTokensOf; PushDeviceService.java: tokensOf) -> Chat message push
 # expects: the push call carries the configured Expo access token as a bearer token (PushNotifier.java: PushNotifier) -> Chat message push
 # expects: a token Expo answers DeviceNotRegistered for is deleted, and the user's other devices stay (PushNotifier.java: send; PushDeviceService.java: removeAll) -> Unregistered token removed
 # expects: a booking request sends the product owner a push with data {type: booking, bookingId, status: APPROVAL_PENDING}, and the customer gets none (PushNotifier.java: bookingChanged; BookingService.java: create) -> Booking request push
@@ -9,14 +9,18 @@
 # expects: an admin's cancel reaches both the customer and the owner (PushNotifier.java: bookingChanged) -> Admin change reaches both
 # expects: a slow Expo does not delay the request that triggers the push, because sending runs after commit on its own thread (PushNotifier.java: sendAfterCommit) -> Slow Expo does not delay
 # expects: an Expo error does not fail the triggering request and deletes no device (PushNotifier.java: send) -> Failing Expo does not fail
+# expects: one user's failing push does not stop another user's push, because each user's devices go in their own Expo call (PushNotifier.java: deliver) -> Admin change reaches both
+# expects: a disabled user's devices get no push (PushDeviceRepository.java: findActiveTokensOf) -> Disabled user gets none
 
 p=verify-push-notif
 a=$p-a b=$p-b own=$p-own cust=$p-cust adm=$p-adm
 ta="ExponentPushToken[$p-$$-a]" tb="ExponentPushToken[$p-$$-b]" tgone="ExponentPushToken[stub-unregistered-$p-$$]"
 town="ExponentPushToken[$p-$$-own]" tcust="ExponentPushToken[$p-$$-cust]"
 tslow="ExponentPushToken[stub-slow-$p-$$]" terr="ExponentPushToken[stub-error-$p-$$]"
-conv="" sid=""
+conv="" conv2="" sid=""
 cleanup() {
+  db "update skp_user set status = 'ACTIVE' where email = '$b@example.test'" > /dev/null || true
+  [[ -z "$conv2" ]] || conversation --delete "$conv2" || true
   db "delete from skp_push_device where token like '%$p-%'" > /dev/null || true
   [[ -z "$conv" ]] || conversation --delete "$conv" || true
   convs=$(db "select conversation_fk from skp_booking where product_fk = ${sid:-0} and conversation_fk is not null" || true)
@@ -49,7 +53,8 @@ jq -e --argjson c "$conv" --arg m "verify push $$" '.[0] | .authorization == "Be
 test "$(sent_to "$ta")" = "[]"
 
 step "Unregistered token removed" "Expo answered DeviceNotRegistered for B's second token, so it is deleted while B's working token stays."
-wait_for 20 test "$(db "select count(*) from skp_push_device where token = '$tgone'")" = 0
+gone() { test "$(db "select count(*) from skp_push_device where token = '$tgone'")" = 0; }
+wait_for 20 gone
 db "select token from skp_push_device where token like '%$p-$$-%' order by token" > "$EVIDENCE/devices-after-chat.txt"
 test "$(db "select count(*) from skp_push_device where token = '$tb'")" = 1
 
@@ -93,3 +98,14 @@ b3=$(book 2027-06-14 2027-06-16)
 wait_for 20 has_push "$terr" "map(select(.message.data.bookingId == $b3)) | length == 1"
 test "$(db "select count(*) from skp_push_device where token in ('$terr', '$town')")" = 2
 echo "booking $b3 created (201) while Expo answered 500" > "$EVIDENCE/failing-expo.txt"
+
+step "Disabled user gets none" "With B disabled, A's chat message to B reaches Expo for nobody, while A's next message to the owner, sent after it, does."
+db "update skp_user set status = 'DISABLED' where email = '$b@example.test'" > /dev/null
+conv2=$(conversation $a $own)
+stomp --as $a --send "/app/chat/$conv" "{\"content\":\"verify disabled $$\",\"uuid\":\"d$$\"}" --receive 0 > /dev/null
+stomp --as $a --send "/app/chat/$conv2" "{\"content\":\"verify after disabled $$\",\"uuid\":\"o$$\"}" --receive 0 > /dev/null
+wait_for 20 has_push "$town" "map(select(.message.body == \"verify after disabled $$\")) | length == 1"
+db "update skp_user set status = 'ACTIVE' where email = '$b@example.test'" > /dev/null
+sent_to "$tb" > "$EVIDENCE/disabled-user.json"
+jq -e --arg m "verify disabled $$" 'map(select(.message.body == $m)) | length == 0' "$EVIDENCE/disabled-user.json" > /dev/null
+test "$(db "select count(*) from msg_message where content = 'verify disabled $$'")" = 1

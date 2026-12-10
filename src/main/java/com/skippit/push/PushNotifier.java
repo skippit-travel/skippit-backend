@@ -30,6 +30,7 @@ import java.util.stream.Stream;
 public class PushNotifier {
     private static final Logger logger = LoggerFactory.getLogger(PushNotifier.class);
     private static final int MAX_BODY_LENGTH = 180;
+    private static final int MAX_MESSAGES_PER_REQUEST = 100;
 
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
     private final PushDeviceService pushDeviceService;
@@ -57,7 +58,9 @@ public class PushNotifier {
         ObjectNode data = JsonNodeFactory.instance.objectNode()
                 .put("type", "message")
                 .put("conversationId", conversation.getId());
-        String body = content.length() > MAX_BODY_LENGTH ? content.substring(0, MAX_BODY_LENGTH - 1) + "…" : content;
+        String body = content.length() > MAX_BODY_LENGTH
+                ? content.substring(0, content.offsetByCodePoints(0, content.codePointCount(0, MAX_BODY_LENGTH - 1))) + "…"
+                : content;
         sendAfterCommit(List.of(recipient.getId()), StringUtils.hasText(senderName) ? senderName : "New message", body, data);
     }
 
@@ -94,41 +97,46 @@ public class PushNotifier {
     }
 
     private void send(List<Long> userIds, String title, String body, ObjectNode data) {
-        try {
-            List<String> tokens = pushDeviceService.tokensOf(userIds);
-            if (tokens.isEmpty()) {
-                return;
+        for (Long userId : userIds) {
+            try {
+                List<String> tokens = pushDeviceService.tokensOf(userId);
+                for (int from = 0; from < tokens.size(); from += MAX_MESSAGES_PER_REQUEST) {
+                    deliver(userId, tokens.subList(from, Math.min(from + MAX_MESSAGES_PER_REQUEST, tokens.size())), title, body, data);
+                }
+            } catch (RuntimeException e) {
+                logger.error("Could not send push notifications to user {}", userId, e);
             }
-            ArrayNode messages = JsonNodeFactory.instance.arrayNode();
-            tokens.forEach(token -> messages.addObject()
-                    .put("to", token)
-                    .put("title", title)
-                    .put("body", body)
-                    .put("sound", "default")
-                    .set("data", data));
-            JsonNode response = restClient.post()
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(messages)
-                    .retrieve()
-                    .body(JsonNode.class);
+        }
+    }
 
-            JsonNode tickets = response == null ? JsonNodeFactory.instance.missingNode() : response.path("data");
-            List<String> unregistered = new ArrayList<>();
-            for (int i = 0; i < tokens.size(); i++) {
-                JsonNode ticket = tickets.path(i);
-                if ("error".equals(ticket.path("status").asString(null))) {
-                    String error = ticket.path("details").path("error").asString(null);
-                    logger.warn("Expo refused a push to user {}: {} {}", userIds, error, ticket.path("message").asString(""));
-                    if ("DeviceNotRegistered".equals(error)) {
-                        unregistered.add(tokens.get(i));
-                    }
+    private void deliver(Long userId, List<String> tokens, String title, String body, ObjectNode data) {
+        ArrayNode messages = JsonNodeFactory.instance.arrayNode();
+        tokens.forEach(token -> messages.addObject()
+                .put("to", token)
+                .put("title", title)
+                .put("body", body)
+                .put("sound", "default")
+                .set("data", data));
+        JsonNode response = restClient.post()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(messages)
+                .retrieve()
+                .body(JsonNode.class);
+
+        JsonNode tickets = response == null ? JsonNodeFactory.instance.missingNode() : response.path("data");
+        List<String> unregistered = new ArrayList<>();
+        for (int i = 0; i < tokens.size(); i++) {
+            JsonNode ticket = tickets.path(i);
+            if ("error".equals(ticket.path("status").asString(null))) {
+                String error = ticket.path("details").path("error").asString(null);
+                logger.warn("Expo refused a push to user {}: {} {}", userId, error, ticket.path("message").asString(""));
+                if ("DeviceNotRegistered".equals(error)) {
+                    unregistered.add(tokens.get(i));
                 }
             }
-            if (!unregistered.isEmpty()) {
-                pushDeviceService.removeAll(unregistered);
-            }
-        } catch (RuntimeException e) {
-            logger.error("Could not send push notifications to users {}", userIds, e);
+        }
+        if (!unregistered.isEmpty()) {
+            pushDeviceService.removeAll(unregistered);
         }
     }
 }
