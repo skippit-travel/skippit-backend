@@ -44,11 +44,11 @@ rejected=$(mk verify-search-yachts-rejected --days "$d:100")
 deleted=$(mk verify-search-yachts-deleted --days "$d:100")
 edge=$(mk verify-search-yachts-edge --days "$d:100")
 today=$(mk verify-search-yachts-today --days "$today_from..$today_to:111")
-search-product booking "$approved" verify-search-yachts-booker 2028-03-02 2028-03-02 APPROVED > /dev/null
-search-product booking "$pending" verify-search-yachts-booker 2028-03-03 2028-03-03 APPROVAL_PENDING > /dev/null
-search-product booking "$rejected" verify-search-yachts-booker 2028-03-02 2028-03-02 REJECTED > /dev/null
-search-product booking "$deleted" verify-search-yachts-booker 2028-03-02 2028-03-02 APPROVED DELETED > /dev/null
-search-product booking "$edge" verify-search-yachts-booker 2028-03-04 2028-03-06 APPROVED > /dev/null
+search-product booking "$approved" verify-search-yachts-booker 2028-03-02 2028-03-03 APPROVED > /dev/null
+search-product booking "$pending" verify-search-yachts-booker 2028-03-03 2028-03-04 APPROVAL_PENDING > /dev/null
+search-product booking "$rejected" verify-search-yachts-booker 2028-03-02 2028-03-03 REJECTED > /dev/null
+search-product booking "$deleted" verify-search-yachts-booker 2028-03-02 2028-03-03 APPROVED DELETED > /dev/null
+search-product booking "$edge" verify-search-yachts-booker 2028-03-04 2028-03-07 APPROVED > /dev/null
 mine=$(jq -nc '[$ARGS.positional[]|tonumber]' --args "$a" "$b" "$gap" "$draft" "$approved" "$pending" "$rejected" "$deleted" "$edge" "$today")
 window="from=2028-03-01&to=2028-03-04"
 

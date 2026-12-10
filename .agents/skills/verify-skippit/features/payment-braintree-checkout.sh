@@ -73,7 +73,7 @@ high_id=$(create 2027-06-17 2027-06-19 | jq -r .bookingId)
 declined_id=$(create 2027-06-11 2027-06-13 | jq -r .bookingId)
 row=$(db "select status, book_status, payment_status, is_high_season, guests, require_approval, date_from::date, date_to::date, full_refund_date::date, partial_refund_date::date, product_fk, braintree_id is null from skp_booking where id = $low_id")
 echo "$row" > "$EVIDENCE/booking-low-row.txt"
-test "$row" = "ACTIVE|APPROVAL_PENDING|PAYMENT_PENDING|f|3|t|2027-06-07|2027-06-08|2027-04-27|2027-05-17|$product|t"
+test "$row" = "ACTIVE|APPROVAL_PENDING|PAYMENT_PENDING|f|3|t|2027-06-07|2027-06-09|2027-04-27|2027-05-17|$product|t"
 row=$(db "select is_high_season, full_refund_date::date, partial_refund_date::date from skp_booking where id = $high_id")
 echo "$row" > "$EVIDENCE/booking-high-row.txt"
 test "$row" = "t|2027-04-07|2027-04-27"

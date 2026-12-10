@@ -202,7 +202,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .user(user)
                 .product(product)
                 .from(from)
-                .to(Collections.max(dates))
+                .to(Collections.max(dates).plusDays(1))
                 .guests(dto.getGuests())
                 .offer(Offer.forDates(dates, availabilities, settings))
                 .isHighSeason(isHighSeason(from, settings))

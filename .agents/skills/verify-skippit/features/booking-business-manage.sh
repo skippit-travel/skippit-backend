@@ -81,7 +81,7 @@ test "$(ids "$unk")" = "$(sorted $b1 $b2 $b3 $b4 $bt $bm $bx $bp)"
 step "Open booking" "The owner opens a booking of their product and sees the customer, status, dates, offer and cancellation."
 d=$(api --as $own GET /api/business/bookings/$b1)
 echo "$d" > "$EVIDENCE/details.json"
-jq -e --argjson id "$b1" --argjson sid "$sid" '.id == $id and .product.id == $sid and .bookStatus == "APPROVAL_PENDING" and .from == "2027-06-02" and .to == "2027-06-03"
+jq -e --argjson id "$b1" --argjson sid "$sid" '.id == $id and .product.id == $sid and .bookStatus == "APPROVAL_PENDING" and .from == "2027-06-02" and .to == "2027-06-04"
   and .guests == 2 and .offer.amount == 200 and .user.id != null and .cancellation.fullRefundDate != null' <<< "$d" > /dev/null
 
 step "Refuse others" "Customers and anonymous callers are refused the list; other business, customer and unknown ids get 404; nothing changes on refused approve, reject and cancel."

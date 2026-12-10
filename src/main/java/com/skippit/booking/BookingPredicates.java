@@ -22,7 +22,7 @@ public class BookingPredicates {
                     .or(booking.bookStatus.eq(BookStatus.APPROVED))
             )
             .and(booking.from.loe(date))
-            .and(booking.to.goe(date));
+            .and(booking.to.gt(date));
     }
 
     public static BooleanExpression hasNotBookingForDate(QProduct product, LocalDate date) {

@@ -62,13 +62,13 @@ big=$(mk --types CLIENT --days "2028-05-01..2028-05-02:30000000")
 db "update skp_availability_date set discount = 80 where availability_fk = (select id from skp_availability where product_fk = $big)" > /dev/null
 odd=$(mk --types CLIENT --days "2028-05-10..2028-05-10:99")
 db "update skp_availability_date set discount = 33 where availability_fk = (select id from skp_availability where product_fk = $odd)" > /dev/null
-search-product booking "$approved" verify-search-crew-owner 2028-04-02 2028-04-02 APPROVED > /dev/null
-search-product booking "$pending" verify-search-crew-owner 2028-04-03 2028-04-03 APPROVAL_PENDING > /dev/null
-search-product booking "$s3" verify-search-crew-owner 2028-04-02 2028-04-02 REJECTED > /dev/null
-search-product booking "$s2" verify-search-crew-owner 2028-04-04 2028-04-06 APPROVED > /dev/null
-search-product booking "$s1" verify-search-crew-owner 2026-01-01 2026-01-03 APPROVED ACTIVE PAYMENT_CONFIRMED > /dev/null
-search-product booking "$s1" verify-search-crew-owner 2026-02-01 2026-02-03 APPROVED ACTIVE PAYMENT_PENDING > /dev/null
-search-product booking "$s1" verify-search-crew-owner 2026-03-01 2026-03-03 REJECTED ACTIVE PAYMENT_CONFIRMED > /dev/null
+search-product booking "$approved" verify-search-crew-owner 2028-04-02 2028-04-03 APPROVED > /dev/null
+search-product booking "$pending" verify-search-crew-owner 2028-04-03 2028-04-04 APPROVAL_PENDING > /dev/null
+search-product booking "$s3" verify-search-crew-owner 2028-04-02 2028-04-03 REJECTED > /dev/null
+search-product booking "$s2" verify-search-crew-owner 2028-04-04 2028-04-07 APPROVED > /dev/null
+search-product booking "$s1" verify-search-crew-owner 2026-01-01 2026-01-04 APPROVED ACTIVE PAYMENT_CONFIRMED > /dev/null
+search-product booking "$s1" verify-search-crew-owner 2026-02-01 2026-02-04 APPROVED ACTIVE PAYMENT_PENDING > /dev/null
+search-product booking "$s1" verify-search-crew-owner 2026-03-01 2026-03-04 REJECTED ACTIVE PAYMENT_CONFIRMED > /dev/null
 mine=$(jq -nc '[$ARGS.positional[]|tonumber]' --args "$s1" "$s2" "$s3" "$draft" "$gap" "$min5" "$max2" "$approved" "$pending" "$today" "$half" "$full" "$big" "$odd")
 window="from=2028-04-01&to=2028-04-04"
 

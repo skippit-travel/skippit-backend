@@ -48,7 +48,7 @@ step "Open booking" "The customer opens one of their bookings and sees its statu
 d=$(api --as $c1 GET /api/bookings/$b2)
 echo "$d" > "$EVIDENCE/details.json"
 jq -e --argjson id "$b2" --argjson sid "$sid" '.id == $id and .productType == "SKIPPER" and .bookStatus == "APPROVAL_PENDING" and .paymentStatus == "PAYMENT_PENDING"
-  and .product.id == $sid and .from == "2027-06-06" and .to == "2027-06-07" and .guests == 2 and .offer.amount == 200
+  and .product.id == $sid and .from == "2027-06-06" and .to == "2027-06-08" and .guests == 2 and .offer.amount == 200
   and .offer.total == (.offer.amount + .offer.commission + .offer.vat) and .conversation.id != null
   and .cancellation.fullRefundDate != null and .isHighSeason == false' <<< "$d" > /dev/null
 test "$(jq -r .conversation.id <<< "$d")" = "$(db "select conversation_fk from skp_booking where id = $b2")"

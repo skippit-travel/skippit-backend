@@ -18,7 +18,7 @@ public class BookingSpecification {
                 builder.equal(root.get("bookStatus"), BookStatus.APPROVED)
             ),
             builder.lessThanOrEqualTo(root.get("from"), date),
-            builder.greaterThanOrEqualTo(root.get("to"), date)
+            builder.greaterThan(root.get("to"), date)
         );
     }
 
@@ -31,7 +31,7 @@ public class BookingSpecification {
                 builder.equal(root.get("bookStatus"), BookStatus.APPROVED)
             ),
             builder.lessThanOrEqualTo(root.get("from"), date),
-            builder.greaterThanOrEqualTo(root.get("to"), date)
+            builder.greaterThan(root.get("to"), date)
         );
     }
 }
