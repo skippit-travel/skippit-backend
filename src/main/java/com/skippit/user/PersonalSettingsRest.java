@@ -13,8 +13,6 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Arrays;
 
 @RestController
@@ -89,17 +87,22 @@ public class PersonalSettingsRest {
             ChangePasswordDto dto,
             HttpServletResponse response
     ) {
+        if (!dto.getPasswordNew().equals(dto.getPasswordRepeat())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+
         User userDb = userService.findById(user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (userDb.getCredentials().getPassword().equals(passwordEncoder.encode(dto.getPasswordOld()))) {
+        String storedPassword = userDb.getCredentials().getPassword();
+        boolean oldPasswordMatches = !AuthUtils.SOCIAL_PASSWORD_SSO.equals(storedPassword)
+                && passwordEncoder.matches(dto.getPasswordOld(), storedPassword);
+        if (!oldPasswordMatches) {
             return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)
                     .body(AuthenticationError.of("error.password.change.old.not.match"));
         }
 
-        userDb.getCredentials().setPassword(passwordEncoder.encode(dto.getPasswordNew()));
-        userDb.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
-        userDb = userService.save(userDb);
+        userFacade.changePassword(userDb, dto.getPasswordNew());
 
         return authenticationService.nativeWebLogin(userDb.getId(), response);
     }
