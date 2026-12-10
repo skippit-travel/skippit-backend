@@ -1,8 +1,9 @@
 # A customer previews the offer for a skipper or yacht on chosen dates, then submits a booking request.
-# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/security/model/AuthUser.java
+# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Offer.java src/main/java/com/skippit/availability/AvailabilityDate.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/security/model/AuthUser.java
 # covers: GET /api/bookings/overview, POST /api/bookings
 # expects: the overview of a skipper on free dates shows the product, the priced offer (amount, commission, VAT, total), the dates, guests and a low-season flag (BookingsRest.java: overview; BookingService.java: overview) -> Preview offer
 # expects: the overview shows the cancellation refund dates counted back from the first day (BookingService.java: overview) -> Preview offer
+# expects: the offer charges each day's discounted price, the same final amount the owner's calendar shows, with the discount rounded down to the cent (BookingService.java: overview; Offer.java: forDates; AvailabilityDate.java: finalAmount) -> Book discounted dates
 # expects: the overview carries the product's require-approval option (BookingService.java: overview) -> Preview offer
 # expects: a departure location code is resolved into the request parameters (BookingService.java: overview) -> Preview offer
 # expects: an unknown departure code is left out of the request parameters (BookingService.java: overview) -> Preview unknown departure
@@ -92,6 +93,21 @@ test "$yrow" = "YACHT|t|t|t|t|2027-07-12|150"
 mail $cust@example.test "Booking request sent" > /dev/null
 test "$(db "select count(*) from msg_message where content = 'dropped message'")" = 0
 
+step "Book discounted dates" "The owner prices 12 June at 120 with 25% off (final 90) and 13 June at 99 with 33% off (final 67); the overview and the stored booking charge 157, the sum of the calendar's final amounts."
+cal=/api/business/listings/skippers/$sid/availability
+api --as $own POST "$cal/dates?startDate=2027-06-12T00:00:00&endDate=2027-06-12T00:00:00&amount=120&discount=25" > /dev/null
+api --as $own POST "$cal/dates?startDate=2027-06-13T00:00:00&endDate=2027-06-13T00:00:00&amount=99&discount=33" > /dev/null
+finals=$(api --as $own GET "$cal" | jq -c '[.dates[] | select(.date == "2027-06-12" or .date == "2027-06-13") | .amountFinal]')
+echo "$finals" > "$EVIDENCE/discount-calendar-finals.json"
+test "$finals" = "[90,67]"
+dov=$(api --as $cust GET "/api/bookings/overview?product=$sid&from=2027-06-12&to=2027-06-14&guests=2&departure=$p-loc")
+echo "$dov" > "$EVIDENCE/discount-overview.json"
+jq -e '.offer.amount == 157 and .offer.total == (.offer.amount + .offer.commission + .offer.vat)' <<< "$dov" > /dev/null
+dbk=$(api --as $cust --expect 201 --json "$(jq -nc --argjson p "$sid" --argjson d "$loc" '{product: $p, from: "2027-06-12", to: "2027-06-14", guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId)
+drow=$(db "select amount, commission, vat, total from skp_booking where id = $dbk")
+echo "$drow" > "$EVIDENCE/discount-booking-row.txt"
+test "$drow" = "$(jq -r '.offer | "\(.amount)|\(.commission)|\(.vat)|\(.total)"' <<< "$dov")"
+
 step "Refuse preview" "The overview refuses booked dates, dates outside the availability, a too short or too long stay, an end not after the start, missing parameters and anonymous callers."
 api --as $cust --expect 404 GET "/api/bookings/overview?product=$sid&from=2027-06-21&to=2027-06-23" > /dev/null
 api --as $cust --expect 404 GET "/api/bookings/overview?product=$sid&from=2027-01-12&to=2027-01-14" > /dev/null
@@ -111,4 +127,4 @@ api --as $cust --expect 400 --json "$(body "$sid" 2027-06-27 2027-06-29 1 null)"
 api --as $cust --expect 400 --json "$(body "$sid" 2027-06-27 2027-06-29 null "$loc")" POST /api/bookings > /dev/null
 api --as $cust --expect 400 --json "$(body "$sid" 2027-06-27 2027-06-29 0 "$loc")" POST /api/bookings > /dev/null
 api --expect 403 --json "$(body "$sid" 2027-06-27 2027-06-29 1 "$loc")" POST /api/bookings > /dev/null
-test "$(db "select count(*) from skp_booking where product_fk in ($sid, $yid)")" = 2
+test "$(db "select count(*) from skp_booking where product_fk in ($sid, $yid)")" = 3

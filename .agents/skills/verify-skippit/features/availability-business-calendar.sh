@@ -10,6 +10,7 @@
 # expects: pricing days again replaces the earlier prices of those days and keeps the other days (SkippersListingFacade.java: replaceAvailabilityDates) -> Reprice dates
 # expects: pricing days for a skipper without a calendar row creates it (SkippersListingFacade.java: replaceAvailabilityDates) -> Rebuild missing calendar
 # expects: an amount of zero or less is refused with 400 and changes no day (BusinessAvailabilityRest.java: post) -> Refuse bad amount
+# expects: a discount below 0 or above 100 percent is refused with 400 and changes no day (BusinessAvailabilityRest.java: post) -> Refuse bad amount
 # expects: the calendar shows only today's and later dates, while past dates stay stored (SkippersListingFacade.java: getAvailability) -> Hide past dates
 # expects: another business account gets 404 when reading the calendar (SkippersListingFacade.java: getAvailability) -> Refuse other owner
 # expects: another business account gets 404 when saving options (SkippersListingFacade.java: saveAvailabilityOptions) -> Refuse other owner
@@ -61,9 +62,11 @@ jq -e '(.dates | map({(.date): .amount}) | add) == {"2027-04-01":120,"2027-04-02
   and (.dates | length) == 8 and .dates[0].discount == 25 and .dates[2].discount == null' <<< "$cal" > /dev/null
 test "$(count)" = "8"
 
-step "Refuse bad amount" "An amount of 0 and an amount of -5 both get 400, and the stored days stay as they were."
+step "Refuse bad amount" "An amount of 0 or -5, and a discount of -1 or 101, each get 400, and the stored days stay as they were."
 api --as $owner --expect 400 POST "$base/dates?startDate=2027-05-01T00:00:00&endDate=2027-05-03T00:00:00&amount=0" > /dev/null
 api --as $owner --expect 400 POST "$base/dates?startDate=2027-05-01T00:00:00&endDate=2027-05-03T00:00:00&amount=-5" > /dev/null
+api --as $owner --expect 400 POST "$base/dates?startDate=2027-05-01T00:00:00&endDate=2027-05-03T00:00:00&amount=100&discount=-1" > /dev/null
+api --as $owner --expect 400 POST "$base/dates?startDate=2027-05-01T00:00:00&endDate=2027-05-03T00:00:00&amount=100&discount=101" > /dev/null
 test "$(count)" = "8"
 
 step "Hide past dates" "Pricing 1 to 3 January 2020 answers three days, but the calendar lists only the eight future days."

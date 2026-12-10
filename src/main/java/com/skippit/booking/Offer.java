@@ -37,7 +37,7 @@ public class Offer implements Serializable {
         int amount = availabilities
                 .stream()
                 .filter(av -> days.contains(av.getDate()))
-                .mapToInt(AvailabilityDate::getAmount)
+                .mapToInt(AvailabilityDate::finalAmount)
                 .sum();
         return of(amount, settings);
     }

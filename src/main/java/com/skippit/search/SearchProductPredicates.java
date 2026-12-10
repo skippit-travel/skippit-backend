@@ -10,6 +10,7 @@ import com.querydsl.core.types.dsl.EntityPathBase;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQuery;
+import com.skippit.availability.AvailabilityDate;
 import com.skippit.availability.QAvailabilityDate;
 import com.skippit.product.QProduct;
 import jakarta.persistence.EntityManager;
@@ -33,9 +34,9 @@ public class SearchProductPredicates {
         BooleanExpression overallPredicate = null;
 
         for (LocalDate date : days) {
-            BooleanExpression amountPredicate = dateRoot.amount.goe(Objects.requireNonNullElse(priceFrom, 0));
+            BooleanExpression amountPredicate = AvailabilityDate.finalAmount(dateRoot).goe(Objects.requireNonNullElse(priceFrom, 0));
             if (priceTo != null) {
-                amountPredicate = amountPredicate.and(dateRoot.amount.loe(priceTo));
+                amountPredicate = amountPredicate.and(AvailabilityDate.finalAmount(dateRoot).loe(priceTo));
             }
 
             BooleanExpression dateSubquery = JPAExpressions.selectOne()
@@ -78,14 +79,14 @@ public class SearchProductPredicates {
                         .reduce(new BooleanBuilder(), BooleanBuilder::or, BooleanBuilder::or)
                 );
 
-                SubQueryExpression<Integer> totalPriceSubquery = JPAExpressions
-                        .select(qAvailabilityDate.amount.sum())
+                SubQueryExpression<Long> totalPriceSubquery = JPAExpressions
+                        .select(AvailabilityDate.finalAmount(qAvailabilityDate).sum())
                         .from(qAvailabilityDate)
                         .where(wherePredicates);
 
                 orderSpecifiers.add(new OrderSpecifier<>(
                         direction,
-                        Expressions.numberTemplate(Integer.class, "({0})", totalPriceSubquery),
+                        Expressions.numberTemplate(Long.class, "({0})", totalPriceSubquery),
                         OrderSpecifier.NullHandling.NullsLast
                 ));
             }
