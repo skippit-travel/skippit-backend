@@ -38,11 +38,16 @@ echo "$body" > "$EVIDENCE/profile-active.json"
 jq -e --argjson id "$id" '.id == $id and .status == "ACTIVE" and .type == "SKIPPER" and (.name | length) > 0 and .bio == "verify-product-pages-crew-profile bio"' <<< "$body" > /dev/null
 
 step "Qualifications without scans" "An anonymous caller and the owner open an ACTIVE skipper with an uploaded certificate; its qualification is listed with no photo."
-cert=$(skipper $p-cert)
-for who in "" cert; do
-  body=$(api ${who:+--as $p-$who} GET /api/product/crew/$cert)
-  echo "$body" > "$EVIDENCE/profile-qualifications-${who:-anonymous}.json"
-  jq -e '(.qualifications | length) == 1 and .qualifications[0].qualification.id == 1 and all(.qualifications[]; has("photo") | not)' <<< "$body" > /dev/null
+cert_owner=$p-cert-$$
+cert=$(skipper $cert_owner)
+ids+=("$cert")
+scan=$(db "select f.filename from skp_crew_qualification_assoc a join skp_file f on f.id = a.photo_fk where a.crew_fk = $cert and f.upload_type = 'QUALIFICATION'")
+test -n "$scan"
+for who in anonymous owner; do
+  body=$(api $([[ $who == owner ]] && echo "--as $cert_owner") GET /api/product/crew/$cert)
+  echo "$body" > "$EVIDENCE/profile-qualifications-$who.json"
+  jq -e '(.qualifications | length) == 1 and .qualifications[0].qualification.id == 1 and .qualifications[0].qualification.type == "LICENCE" and all(.qualifications[]; has("photo") | not)' <<< "$body" > /dev/null
+  if grep -q "$scan" <<< "$body"; then echo "certificate scan $scan is in the profile" >&2; exit 1; fi
 done
 
 step "Owner sees unlisted" "The owner opens the profile while it is PENDING, DRAFT or HIDDEN and gets it with that status."
