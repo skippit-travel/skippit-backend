@@ -12,7 +12,7 @@
 # expects: the overview of dates outside the availability answers 404 (BookingService.java: overview) -> Refuse preview
 # expects: the overview of a stay shorter than the minimum days answers 404 (BookingService.java: overview) -> Refuse preview
 # expects: the overview of a stay longer than the maximum days answers 404 (BookingService.java: overview) -> Refuse preview
-# expects: the overview of an end date not after the start date answers 404 (BookingService.java: overview) -> Refuse preview
+# expects: the overview of a same-day request for a skipper whose minimum is two days answers 404 (BookingService.java: overview) -> Refuse preview
 # expects: the overview needs the product, from and to parameters (BookingsRest.java: overview) -> Refuse preview
 # expects: an anonymous caller is refused the overview and the booking (403) (BookingsRest.java: overview, BookingsRest.java: create) -> Refuse preview, Refuse booking
 # expects: a customer's skipper booking request is stored pending approval and pending payment with its dates (the requested check-out as its end), guests, departure and conversation (BookingsRest.java: create; BookingService.java: create) -> Book skipper
@@ -114,7 +114,7 @@ drow=$(db "select amount, commission, vat, total from skp_booking where id = $db
 echo "$drow" > "$EVIDENCE/discount-booking-row.txt"
 test "$drow" = "$(jq -r '.offer | "\(.amount)|\(.commission)|\(.vat)|\(.total)"' <<< "$dov")"
 
-step "Refuse preview" "The overview refuses booked dates, dates outside the availability, a too short or too long stay, an end not after the start, missing parameters and anonymous callers."
+step "Refuse preview" "The overview refuses booked dates, dates outside the availability, a too short or too long stay, a same-day request below the minimum, missing parameters and anonymous callers."
 api --as $cust --expect 404 GET "/api/bookings/overview?product=$sid&from=2027-06-21&to=2027-06-23" > /dev/null
 api --as $cust --expect 404 GET "/api/bookings/overview?product=$sid&from=2027-01-12&to=2027-01-14" > /dev/null
 api --as $cust --expect 404 GET "/api/bookings/overview?product=$sid&from=2027-06-25&to=2027-06-26" > /dev/null
