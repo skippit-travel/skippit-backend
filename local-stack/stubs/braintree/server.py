@@ -65,6 +65,7 @@ def configuration(merchant_id):
         "merchantId": merchant_id,
         "clientApiUrl": f"{CLIENT_API_URL}/merchants/{merchant_id}/client_api",
         "assetsUrl": "https://assets.braintreegateway.com",
+        "analytics": {"url": f"{CLIENT_API_URL}/analytics"},
         "challenges": ["cvv"],
         "creditCards": {"supportedCardTypes": list(CARD_TYPES.values())},
         "paypalEnabled": False,
@@ -154,6 +155,8 @@ class Handler(BaseHTTPRequestHandler):
         if client_token_path:
             value = client_token(client_token_path.group(1))
             return self.reply(201, f'<?xml version="1.0" encoding="UTF-8"?>\n<client-token><value>{value}</value></client-token>\n')
+        if self.path == "/analytics":
+            return self.reply(200, "{}", "application/json")
         if TOKENIZE_CARD.fullmatch(urlsplit(self.path).path):
             return self.reply(201, json.dumps(tokenize(request)), "application/json")
         if SALE.fullmatch(self.path):
