@@ -11,8 +11,17 @@ DECLINED_NONCE = b"stub-declined-nonce"
 FAILING_TRANSACTION_ID = "stubfail"
 AMOUNT = re.compile(rb"<amount>([^<]*)</amount>")
 NONCE = re.compile(rb"<paymentMethodNonce>([^<]*)</paymentMethodNonce>")
+ORDER_ID = re.compile(rb"<orderId>([^<]*)</orderId>")
+HELD_NONCE = "stub-held-"
+RELEASE = re.compile(r"/release/([^/]+)")
 sales = []
 sales_lock = threading.Lock()
+holds = {}
+
+
+def hold(nonce):
+    with sales_lock:
+        return holds.setdefault(nonce, threading.Event())
 DECLINED = """<?xml version="1.0" encoding="UTF-8"?>
 <api-error-response>
   <errors><errors type="array"/></errors>
@@ -60,13 +69,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         request = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        release = RELEASE.fullmatch(self.path)
+        if release:
+            hold(release.group(1)).set()
+            return self.reply(200, "<released/>")
         if CLIENT_TOKEN.fullmatch(self.path):
             return self.reply(201, '<?xml version="1.0" encoding="UTF-8"?>\n<client-token><value>stub-client-token</value></client-token>\n')
         if SALE.fullmatch(self.path):
             amount = field(AMOUNT, request)
             nonce = field(NONCE, request)
             with sales_lock:
-                sales.append({"nonce": nonce, "amount": amount})
+                sales.append({"nonce": nonce, "amount": amount, "orderId": field(ORDER_ID, request)})
+            if HELD_NONCE in nonce:
+                hold(nonce).wait(20)
             if DECLINED_NONCE in request:
                 return self.reply(422, DECLINED)
             return self.reply(201, transaction(TRANSACTION_ID, "authorized", amount))

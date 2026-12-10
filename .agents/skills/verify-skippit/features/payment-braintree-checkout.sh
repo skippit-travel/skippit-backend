@@ -10,13 +10,14 @@
 # expects: the overview with an unknown departure code answers without a departure location (BookingService.java: overview) -> Overview
 # expects: creating a booking stores it as active, approval pending and payment pending with its offer, season flag and refund dates, and answers bookingId, skipPayment and requireApproval (BookingService.java: create, isHighSeason, cancellation) -> Create bookings
 # expects: checkout and settle of another user's booking answer 404, charge nothing and leave the booking untouched (BraintreeService.java: checkout, settle, lockedCustomerBooking) -> Refuse another user's booking
-# expects: a successful checkout without settling charges the booking's offer total, stores the Braintree transaction id and leaves the payment pending (BraintreeService.java: checkout) -> Authorize payment
+# expects: a successful checkout without settling charges the booking's offer total under the booking id as order id, stores the Braintree transaction id and leaves the payment pending (BraintreeService.java: checkout) -> Authorize payment
 # expects: a sale whose booking update then fails to commit is voided at Braintree (BraintreeService.java: voidIfRolledBack, afterCompletion) -> not driven: needs the database to fail the commit after Braintree accepted the sale
 # expects: a checkout of a booking that already has a transaction answers 409 and charges nothing (BraintreeService.java: checkout) -> Refuse a second payment
 # expects: settling an authorized booking confirms its payment and answers 200 (BraintreeService.java: settle) -> Settle authorized
 # expects: settling a booking whose payment is already confirmed answers 409 (BraintreeService.java: settle) -> Settle authorized
 # expects: a successful checkout with settle=true charges the offer total, stores the transaction id and confirms the payment (BraintreeService.java: checkout) -> Pay and settle
 # expects: two checkouts of one booking at the same time charge it once: one answers 200, the other 409 (BraintreeService.java: checkout, lockedCustomerBooking; BookingRepository.java: findLockedByIdAndUserId) -> Double submit
+# expects: approving a booking while its checkout waits on Braintree keeps both the approval and the stored transaction (Booking.java: Booking; BookingService.java: changeStatus) -> Approve during checkout
 # expects: a checkout of a rejected booking answers 409 and charges nothing (BraintreeService.java: checkout) -> Refuse an unpayable booking
 # expects: settling a booking with no transaction answers 409 (BraintreeService.java: settle) -> Refuse an unpayable booking
 # expects: a declined sale answers 402 and leaves the booking untouched (BraintreeService.java: checkout) -> Declined payment
@@ -86,6 +87,7 @@ high_id=$(create 2027-06-17 2027-06-19 | jq -r .bookingId)
 declined_id=$(create 2027-06-11 2027-06-13 | jq -r .bookingId)
 double_id=$(create 2027-06-21 2027-06-23 | jq -r .bookingId)
 rejected_id=$(create 2027-06-23 2027-06-25 | jq -r .bookingId)
+approved_id=$(create 2027-06-19 2027-06-21 | jq -r .bookingId)
 row=$(db "select status, book_status, payment_status, is_high_season, guests, require_approval, date_from::date, date_to::date, full_refund_date::date, partial_refund_date::date, product_fk, braintree_id is null from skp_booking where id = $low_id")
 echo "$row" > "$EVIDENCE/booking-low-row.txt"
 test "$row" = "ACTIVE|APPROVAL_PENDING|PAYMENT_PENDING|f|3|t|2027-06-07|2027-06-09|2027-04-27|2027-05-17|$product|t"
@@ -106,7 +108,7 @@ total=$(total_of "$low_id")
 result=$(checkout $customer 200 "$low_id" "$n" false)
 echo "$result" > "$EVIDENCE/checkout-authorize.json"
 jq -e --arg id $stub_transaction --argjson total "$total" '.success == true and .target.id == $id and .target.amount == $total' <<< "$result" > /dev/null
-sales "$n" | tee "$EVIDENCE/sale-authorize.json" | jq -e --arg total "$total" '. == [$total]' > /dev/null
+curl -sf "localhost:$BRAINTREE_STUB_PORT/sales" | jq -c --arg n "$n" '[.[] | select(.nonce == $n)]' | tee "$EVIDENCE/sale-authorize.json" | jq -e --arg total "$total" --arg order "$low_id" '. == [{nonce: .[0].nonce, amount: $total, orderId: $order}]' > /dev/null
 echo "$(row_sql "$low_id")" > "$EVIDENCE/authorized-row.txt"
 test "$(row_sql "$low_id")" = "APPROVAL_PENDING|PAYMENT_PENDING|$stub_transaction|f|ACTIVE"
 
@@ -143,6 +145,19 @@ charges=$(jq -n --argjson a "$(sales "$a")" --argjson b "$(sales "$b")" '$a + $b
 echo "$charges" > "$EVIDENCE/double-submit-sales.json"
 jq -e --arg total "$(total_of "$double_id")" '. == [$total]' <<< "$charges" > /dev/null
 test "$(row_sql "$double_id")" = "APPROVAL_PENDING|PAYMENT_CONFIRMED|$stub_transaction|t|ACTIVE"
+
+step "Approve during checkout" "An admin approves a booking while its checkout is held at Braintree; after the checkout answers, the booking is approved, paid and keeps its transaction id."
+held=$(nonce stub-held-sale)
+checkout $customer 200 "$approved_id" "$held" true > /dev/null & paying=$!
+sale_received() { test "$(sales "$1")" != "[]"; }
+booking_update_waits() { test "$(db "select count(*) from pg_stat_activity where wait_event_type = 'Lock' and query like 'update skp_booking%'")" -ge 1; }
+wait_for 10 sale_received "$held"
+api --as $admin PUT "/api/bookings/$approved_id/approve" > /dev/null & approving=$!
+wait_for 10 booking_update_waits
+curl -sf -X POST "localhost:$BRAINTREE_STUB_PORT/release/$held" > /dev/null
+wait $paying
+wait $approving
+row_sql "$approved_id" | tee "$EVIDENCE/approve-during-checkout-row.txt" | grep -qx "APPROVED|PAYMENT_CONFIRMED|$stub_transaction|t|ACTIVE"
 
 step "Refuse an unpayable booking" "A checkout of a rejected booking answers 409 and charges nothing; settling a booking with no transaction answers 409."
 db "update skp_booking set book_status = 'REJECTED' where id = $rejected_id" > /dev/null

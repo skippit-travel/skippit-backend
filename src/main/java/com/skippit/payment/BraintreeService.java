@@ -9,6 +9,8 @@ import com.skippit.booking.Booking;
 import com.skippit.booking.BookingService;
 import com.skippit.booking.PaymentStatus;
 import com.skippit.common.Status;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,8 +21,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 
 @Service
-@Transactional
 public class BraintreeService {
+    private final Logger logger = LoggerFactory.getLogger(BraintreeService.class);
     private final BraintreeProperties properties;
     private final BookingService bookingService;
     private BraintreeGateway gateway;
@@ -34,6 +36,7 @@ public class BraintreeService {
         return gateway().clientToken().generate();
     }
 
+    @Transactional
     public Result<Transaction> checkout(Long userId, Long bookingId, String nonce, boolean settle) {
         Booking booking = lockedCustomerBooking(bookingId, userId);
         if (!isPayable(booking) || booking.getBraintreeId() != null) {
@@ -42,6 +45,7 @@ public class BraintreeService {
 
         TransactionRequest request = new TransactionRequest()
                 .amount(BigDecimal.valueOf(booking.getOffer().getTotal(), 2))
+                .orderId(booking.getId().toString())
                 .paymentMethodNonce(nonce)
                 .options()
                 .submitForSettlement(settle)
@@ -52,7 +56,7 @@ public class BraintreeService {
         }
 
         String transactionId = result.getTarget().getId();
-        voidIfRolledBack(transactionId);
+        voidIfRolledBack(transactionId, bookingId);
         booking.setBraintreeId(transactionId);
         if (settle) {
             booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
@@ -60,6 +64,7 @@ public class BraintreeService {
         return result;
     }
 
+    @Transactional
     public void settle(Long userId, Long bookingId) {
         Booking booking = lockedCustomerBooking(bookingId, userId);
         if (!isPayable(booking) || booking.getBraintreeId() == null) {
@@ -96,12 +101,16 @@ public class BraintreeService {
                 && (booking.getBookStatus() == BookStatus.APPROVAL_PENDING || booking.getBookStatus() == BookStatus.APPROVED);
     }
 
-    private void voidIfRolledBack(String transactionId) {
+    private void voidIfRolledBack(String transactionId, Long bookingId) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
-                if (status == STATUS_ROLLED_BACK) {
-                    gateway().transaction().voidTransaction(transactionId);
+                if (status != STATUS_ROLLED_BACK) {
+                    return;
+                }
+                Result<Transaction> voided = gateway().transaction().voidTransaction(transactionId);
+                if (!voided.isSuccess()) {
+                    logger.error("Could not void Braintree transaction {} of booking {}: {}", transactionId, bookingId, voided.getMessage());
                 }
             }
         });

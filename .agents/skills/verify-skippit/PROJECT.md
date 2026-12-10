@@ -94,7 +94,9 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
 - **braintree**: client token, sale and submit for settlement succeed; the nonce `stub-declined-nonce` makes the sale
   fail (`Result.isSuccess` false), and the transaction id `stubfail` makes submit for settlement fail. No webhooks.
   It keeps every sale it received in memory, declined ones too: `curl -s localhost:$BRAINTREE_STUB_PORT/sales` →
-  `[{"nonce","amount"}]`, the amount as sent (`"452.07"`). Send a fresh nonce per check and filter by it.
+  `[{"nonce","amount","orderId"}]`, the amount as sent (`"452.07"`). Send a fresh nonce per check and filter by it.
+  A nonce containing `stub-held-` holds its sale unanswered until `POST /release/<nonce>` (at most 20 s), to drive what
+  happens while a checkout waits on Braintree.
 - **google**: the authorize page redirects back with a code; every code is the verified user `google.user@example.test`
   (id `100000000000000000001`).
 - **facebook**: every token is `facebook.user@example.test` (id `200000000000001`); no token validation.
