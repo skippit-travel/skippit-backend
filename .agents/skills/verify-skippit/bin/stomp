@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // stomp [--as <account> | --token <jwt>] [--subscribe <destination>]... [--send <destination> <json>]...
+//       [--frame <command> <destination> <json>]...
 //       [--receive <n>] [--expect-error <text>] [--timeout <seconds>]
 // Opens the run's chat WebSocket (ws://<api>/chat), sends CONNECT with the bearer token, subscribes and waits for each
-// subscription's receipt, sends each frame, then prints every MESSAGE it receives as one JSON line
+// subscription's receipt, sends each frame (SEND, or the command --frame names), then prints every MESSAGE it receives as one JSON line
 // {"destination", "body"} until it has <n> of them. Exits 1 with the server's ERROR frame on stderr, or after the timeout
 // (default 20 s) naming what it waited for. With --expect-error it exits 0 once an ERROR frame contains <text>.
 const { execFileSync } = require("node:child_process");
@@ -17,7 +18,8 @@ while (args.length) {
   if (option === "--as") account = args.shift();
   else if (option === "--token") token = args.shift();
   else if (option === "--subscribe") subscriptions.push(args.shift());
-  else if (option === "--send") sends.push([args.shift(), args.shift()]);
+  else if (option === "--send") sends.push(["SEND", args.shift(), args.shift()]);
+  else if (option === "--frame") sends.push([args.shift(), args.shift(), args.shift()]);
   else if (option === "--receive") receive = Number(args.shift());
   else if (option === "--expect-error") expectError = args.shift();
   else if (option === "--timeout") timeout = Number(args.shift());
@@ -45,7 +47,7 @@ function afterReceipts(next) {
 
 function sendAll() {
   state = sends.length ? "sending" : "waiting for messages";
-  sends.forEach(([destination, body]) => frame("SEND", { destination, "content-type": "application/json" }, body));
+  sends.forEach(([command, destination, body]) => frame(command, { destination, "content-type": "application/json" }, body));
   waitForMessages();
 }
 
