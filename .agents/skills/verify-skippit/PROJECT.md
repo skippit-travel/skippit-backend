@@ -180,4 +180,3 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
 - Passwords are stored as `{bcrypt}...`. In dev the guard allows any `http://localhost:<port>` origin; use
   `http://127.0.0.1:<port>` as a refused one. The guard's 403 has an empty body, CORS answers "Invalid CORS request".
 - Login's `id_token` is an object `{id, name, accountComplete}`. Register also issues a refresh token.
-- A user created by a social login has no `skp_user.email` and gets 403 on every `/api/**` route (a product defect).

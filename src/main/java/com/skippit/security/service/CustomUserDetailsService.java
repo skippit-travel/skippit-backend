@@ -35,6 +35,13 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .orElseThrow(() -> new UsernameNotFoundException("User with email " + username + " was not found in the database"));
     }
 
+    public AuthUser loadUserById(Long id) {
+        return userService
+                .findById(id)
+                .map(this::createAuthUser)
+                .orElseThrow(() -> new UsernameNotFoundException("User " + id + " was not found in the database"));
+    }
+
     private AuthUser createAuthUser(User user) {
         if (user.isNotActive()) {
             throw new UserNotActivatedException("User " + user.getCredentials().getEmail() + " was not activated");
@@ -42,7 +49,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         return AuthUser.builder()
                 .id(user.getId())
-                .username(user.getCredentials().getEmail())
+                .username(user.getCredentials().getUsername())
                 .password(user.getCredentials().getPassword())
                 .authorities(user.getAuthorities())
                 .build();

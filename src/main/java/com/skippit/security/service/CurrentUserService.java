@@ -17,6 +17,6 @@ public class CurrentUserService {
     }
 
     public AuthUser getAuthUser(Jwt jwt) {
-        return customUserDetailsService.loadUserByUsername(jwt.getSubject());
+        return customUserDetailsService.loadUserById(Long.valueOf(jwt.getId()));
     }
 }
