@@ -2,7 +2,7 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PREFIX = "/CBMS-external/rest/catalogue/v6/"
-COMPANY_ID = 1001
+COMPANIES = {1001: ("Stub Charter", 4001, "Stub Breeze"), 1002: ("Stub Fleet", 4002, "Stub Gale")}
 
 
 def text(english):
@@ -10,7 +10,8 @@ def text(english):
 
 
 CATALOGUE = {
-    "charterCompanies": {"companies": [{"id": COMPANY_ID, "name": "Stub Charter", "companyName": "Stub Charter Ltd"}]},
+    "charterCompanies": {"companies": [
+        {"id": company_id, "name": name, "companyName": f"{name} Ltd"} for company_id, (name, _, _) in COMPANIES.items()]},
     "locations": {"locations": [{"id": 2001, "name": text("Stub Marina"), "lat": 37.94, "lon": 23.64, "regionId": 1}]},
     "sailTypes": {"sailTypes": [{"id": 3001, "name": text("Full batten")}]},
     "steeringTypes": {"steeringTypes": [{"id": 3101, "name": text("Wheel")}]},
@@ -26,19 +27,27 @@ CATALOGUE = {
 
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
-YACHTS = {"yachts": [{
-    "id": 4001, "name": "Stub Breeze", "companyId": COMPANY_ID, "locationId": 2001, "yachtModelId": 3401,
-    "draft": 2.0, "cabins": 3, "berthsTotal": 8, "maxPersons": 8, "wc": 2, "enginePower": 40.0,
-    "steeringTypeId": 3101, "sailTypeId": 3001, "genoaTypeId": 1, "fuelTank": 150, "waterTank": 300,
-    "standardYachtEquipment": [{"id": 1, "quantity": 1, "equipmentId": 3601}],
-    "pictures": [],
-    "checkInPeriods": [{
-        "dateFrom": "01.01.2027", "dateTo": "31.12.2027", "checkInTime": "17:00:00", "checkOutTime": "09:00:00",
-        **{f"checkIn{day}": day == "Saturday" for day in DAYS},
-        **{f"checkOut{day}": day == "Saturday" for day in DAYS}}],
-    "seasonSpecificData": [{"seasonId": 1, "prices": [
-        {"id": 1, "dateFrom": "05.06.2027", "dateTo": "25.06.2027", "price": 1400.0, "currency": "EUR", "type": "WEEKLY"}]}],
-}]}
+
+
+def yacht(yacht_id, name, company_id):
+    return {
+        "id": yacht_id, "name": name, "companyId": company_id, "locationId": 2001, "yachtModelId": 3401,
+        "draft": 2.0, "cabins": 3, "berthsTotal": 8, "maxPersons": 8, "wc": 2, "enginePower": 40.0,
+        "steeringTypeId": 3101, "sailTypeId": 3001, "genoaTypeId": 1, "fuelTank": 150, "waterTank": 300,
+        "standardYachtEquipment": [{"id": 1, "quantity": 1, "equipmentId": 3601}],
+        "pictures": [],
+        "checkInPeriods": [{
+            "dateFrom": "01.01.2027", "dateTo": "31.12.2027", "checkInTime": "17:00:00", "checkOutTime": "09:00:00",
+            **{f"checkIn{day}": day == "Saturday" for day in DAYS},
+            **{f"checkOut{day}": day == "Saturday" for day in DAYS}}],
+        "seasonSpecificData": [{"seasonId": 1, "prices": [
+            {"id": 1, "dateFrom": "05.06.2027", "dateTo": "25.06.2027", "price": 1400.0, "currency": "EUR", "type": "WEEKLY"}]}],
+    }
+
+
+YACHT_LISTS = {
+    f"yachts/{company_id}": {"yachts": [yacht(yacht_id, yacht_name, company_id)]}
+    for company_id, (_, yacht_id, yacht_name) in COMPANIES.items()}
 
 
 path_modes = {}
@@ -66,7 +75,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(404, {"status": "ERROR", "errorCode": 404})
             return self.reply(200, path_modes)
         path = self.path.removeprefix(PREFIX) if self.path.startswith(PREFIX) else None
-        body = YACHTS if path == f"yachts/{COMPANY_ID}" else CATALOGUE.get(path)
+        body = YACHT_LISTS.get(path, CATALOGUE.get(path))
         if body is None:
             return self.reply(404, {"status": "ERROR", "errorCode": 404})
         mode = path_modes.get(path)

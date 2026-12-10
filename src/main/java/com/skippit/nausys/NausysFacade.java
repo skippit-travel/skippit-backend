@@ -41,8 +41,8 @@ public class NausysFacade {
         for (NAUSYS_RestCharterCompany company : companies) {
             NAUSYS_RestYachtList yachtList = nausysClient.post("/yachts/{charterCompanyId}", NAUSYS_RestYachtList.class, company.getId());
             List<NAUSYS_RestYacht> yachts = yachtList == null || !"OK".equals(yachtList.getStatus()) ? null : yachtList.getYachts();
-            if (yachts == null) {
-                logger.warn("Nausys returned no yacht list for charter company {}", company.getId());
+            if (yachts == null || yachts.isEmpty()) {
+                logger.warn("Nausys returned no yachts for charter company {}", company.getId());
                 allYachtsLoaded = false;
                 continue;
             }
@@ -53,7 +53,7 @@ public class NausysFacade {
         if (allYachtsLoaded && !syncedNausysIds.isEmpty()) {
             yachtSyncService.retireYachtsMissingFrom(syncedNausysIds);
         } else {
-            logger.warn("Skipped retiring Nausys yachts: the charter companies or a company's yachts did not load, or no yacht loaded");
+            logger.warn("Skipped retiring Nausys yachts: the charter company list or a company's yacht list failed or was empty");
         }
 
         logger.info("Finished yachts sync");
