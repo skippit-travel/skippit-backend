@@ -17,7 +17,7 @@
 # expects: settling a booking whose payment is already confirmed answers 409 (BraintreeService.java: settle) -> Settle authorized
 # expects: a successful checkout with settle=true charges the offer total, stores the transaction id and confirms the payment (BraintreeService.java: checkout) -> Pay and settle
 # expects: a checkout sent while another checkout of the same booking waits on Braintree answers 409 at once and charges nothing (BraintreeService.java: checkout, lockedCustomerBooking; BookingRepository.java: findLockedByIdAndUserId) -> Double submit
-# expects: approving a booking while its checkout waits on Braintree keeps both the approval and the stored transaction (Booking.java: Booking; BookingService.java: changeStatus) -> Approve during checkout
+# expects: approving a booking while its checkout waits on Braintree keeps both the approval and the stored transaction (BookingService.java: changeStatus; BookingRepository.java: findForUpdateById) -> Approve during checkout
 # expects: a checkout of a rejected booking answers 409 and charges nothing (BraintreeService.java: checkout) -> Refuse an unpayable booking
 # expects: settling a booking with no transaction answers 409 (BraintreeService.java: settle) -> Refuse an unpayable booking
 # expects: a declined sale answers 402 and leaves the booking untouched (BraintreeService.java: checkout) -> Declined payment

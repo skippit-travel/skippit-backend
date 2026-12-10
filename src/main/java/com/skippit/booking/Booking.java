@@ -9,7 +9,6 @@ import com.skippit.user.User;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDate;
 
@@ -19,7 +18,6 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @SuperBuilder(toBuilder = true)
 @Entity
-@DynamicUpdate
 @Table(name = "skp_booking",
     indexes = {
         @Index(columnList = "id", name = "booking_id_idx"),
