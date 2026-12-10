@@ -5,8 +5,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -32,10 +34,27 @@ public class NausysFacade {
     }
 
     public NausysSync syncYachts() {
-        fetch("charterCompanies", NAUSYS_RestCharterCompanyList.class, NAUSYS_RestCharterCompanyList::getCompanies)
-                .forEach(company -> yachtSyncService.syncYachts(
-                        fetch("yachts/{charterCompanyId}", NAUSYS_RestYachtList.class, NAUSYS_RestYachtList::getYachts, company.getId())
-                ));
+        List<NAUSYS_RestCharterCompany> companies = fetch("charterCompanies", NAUSYS_RestCharterCompanyList.class, NAUSYS_RestCharterCompanyList::getCompanies);
+        boolean allYachtsLoaded = !companies.isEmpty();
+        Set<String> syncedNausysIds = new HashSet<>();
+        for (NAUSYS_RestCharterCompany company : companies) {
+            List<NAUSYS_RestYacht> yachts = Optional.ofNullable(nausysClient.post("/yachts/{charterCompanyId}", NAUSYS_RestYachtList.class, company.getId()))
+                    .map(NAUSYS_RestYachtList::getYachts)
+                    .orElse(null);
+            if (yachts == null) {
+                logger.warn("Nausys returned no yacht list for charter company {}", company.getId());
+                allYachtsLoaded = false;
+                continue;
+            }
+            yachtSyncService.syncYachts(yachts);
+            yachts.forEach(yacht -> syncedNausysIds.add(yacht.getId().toString()));
+        }
+
+        if (allYachtsLoaded) {
+            yachtSyncService.retireYachtsMissingFrom(syncedNausysIds);
+        } else {
+            logger.warn("Skipped retiring Nausys yachts: the charter companies or a company's yachts did not load");
+        }
 
         logger.info("Finished yachts sync");
         return nausysSyncService.logYachtsSync();

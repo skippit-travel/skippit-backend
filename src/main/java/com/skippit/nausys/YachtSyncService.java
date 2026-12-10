@@ -5,8 +5,10 @@ import com.skippit.availability.AvailabilityDate;
 import com.skippit.availability.AvailabilityService;
 import com.skippit.availability.TransformAvailability;
 import com.skippit.common.DateUtils;
+import com.skippit.common.Status;
 import com.skippit.location.Location;
 import com.skippit.nausys.dto.NAUSYS_RestYacht;
+import com.skippit.product.BookingManagerSource;
 import com.skippit.yacht.*;
 import com.skippit.yacht.YachtService;
 import org.springframework.stereotype.Service;
@@ -140,6 +142,12 @@ public class YachtSyncService {
                 })
                 .toList();
         availabilityService.saveDates(dates);
+    }
+
+    public void retireYachtsMissingFrom(Set<String> nausysIds) {
+        yachtService.findAllActiveFromSource(BookingManagerSource.NAUSYS).stream()
+                .filter(yacht -> !nausysIds.contains(yacht.getExternalSource().getId()))
+                .forEach(yacht -> yacht.setStatus(Status.DELETED));
     }
 
     private record NausysYachtDate(Long nausysId, LocalDate date) {}

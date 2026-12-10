@@ -41,6 +41,9 @@ YACHTS = {"yachts": [{
 }]}
 
 
+failing_paths = set()
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -51,7 +54,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        if self.path.startswith("/stub/fail/"):
+            failing_paths.add(self.path.removeprefix("/stub/fail/"))
+            return self.reply(200, {"failing": sorted(failing_paths)})
+        if self.path == "/stub/reset":
+            failing_paths.clear()
+            return self.reply(200, {"failing": []})
         path = self.path.removeprefix(PREFIX) if self.path.startswith(PREFIX) else None
+        if path in failing_paths:
+            return self.reply(200, {"status": "ERROR", "errorCode": 500})
         if path == f"yachts/{COMPANY_ID}":
             return self.reply(200, {"status": "OK", **YACHTS})
         if path in CATALOGUE:

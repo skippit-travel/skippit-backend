@@ -80,11 +80,13 @@ All four overrides come from `bin/launch.sh`. Recipes about Nausys data or delet
 
 ## Stubs
 
-Each answers on `localhost:<NAME>_STUB_PORT` (env.sh exports it) and `GET /health`. None stores anything. Braintree,
-Google, Facebook and X can fail on demand. A stub change takes effect after the next `bin/verify up`, which rebuilds it.
+Each answers on `localhost:<NAME>_STUB_PORT` (env.sh exports it) and `GET /health`. None stores data; only the Nausys failure switch below is state. Braintree,
+Google, Facebook, X and Nausys can fail on demand. A stub change takes effect after the next `bin/verify up`, which rebuilds it.
 
 - **nausys**: the ten catalogue calls with one company `Stub Charter`, one location, one model, one yacht priced 5–25 June
-  2027. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`.
+  2027. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`. `POST /stub/fail/<catalogue path>` (such as `yachts/1001` or `charterCompanies`) makes that call answer
+  `{"status":"ERROR"}` with no list until `POST /stub/reset`. The switch lives in the stub for the whole run, so only
+  recipes marked `# shares: nausys-data` use it, and reset it in their cleanup.
 - **braintree**: client token, sale and submit for settlement succeed; the nonce `stub-declined-nonce` makes the sale
   fail (`Result.isSuccess` false), and the transaction id `stubfail` makes submit for settlement fail. No webhooks.
 - **google**: the authorize page redirects back with a code; every code is the verified user `google.user@example.test`
