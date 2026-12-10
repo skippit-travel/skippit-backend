@@ -7,7 +7,7 @@
 # expects: a request with an Origin header is a web request even with the native header, so browser script never gets a refresh token in a body: login and a settings change set the cookie and put no refresh token in the body, and revoke ignores the body token (AccessTokenUtils.java: isNativeClient; AuthenticationRest.java: nativeLogout) -> Origin means web mode
 # expects: a native refresh with an unknown token answers 404 REFRESH_TOKEN_NOT_FOUND (AuthenticationRest.java: refresh) -> Native refresh errors
 # expects: a native sign-out deletes the body's refresh token, answers 200 and sets no cookie; an unknown token also answers 200; a missing one 400 (AuthenticationRest.java: nativeLogout; AuthenticationConstants.java: NATIVE_CLIENT_CONDITION) -> Native revoke
-# expects: a native-mode request that carries a Cookie header still needs an allowed Origin (AuthenticationRequestGuard.java: doFilterInternal) -> Cookie needs an origin
+# expects: a native-mode request that carries a Cookie header still needs an allowed Origin, for refresh and revoke alike (AuthenticationRequestGuard.java: doFilterInternal) -> Cookie needs an origin
 # expects: a native-mode request without X-Skippit-Request: 1 is refused with 403 (AuthenticationRequestGuard.java: doFilterInternal) -> Marker still required
 # expects: native registration returns the refresh token in the body and sets no cookie (RegisterRest.java: register; AuthenticationService.java: nativeWebLogin) -> Native register
 # expects: a native personal settings change that issues new tokens returns the refresh token in the body and sets no cookie (PersonalSettingsRest.java: name) -> Native settings change
@@ -75,6 +75,7 @@ status=$(native revoke POST /authentication/revoke "{\"refresh_token\":\"$r2\"}"
 test "$status" = 200
 no_cookie_set revoke
 test "$(stored "$r2")" = 0
+test "$(native refresh-after-revoke POST /authentication/refresh "{\"grant_type\":\"refresh_token\",\"scope\":\"token\",\"refresh_token\":\"$r2\"}")" = 404
 test "$(native revoke-unknown POST /authentication/revoke '{"refresh_token":"verify-auth-native-unknown"}')" = 200
 no_cookie_set revoke-unknown
 test "$(native revoke-none POST /authentication/revoke '{}')" = 400
@@ -87,12 +88,16 @@ status=$(native cookie-no-origin POST /authentication/refresh "{\"grant_type\":\
 test "$status" = 403
 test ! -s "$EVIDENCE/cookie-no-origin.json"
 test "$(stored "$c1")" = 1
+test "$(native revoke-cookie-no-origin POST /authentication/revoke "{\"refresh_token\":\"$c1\"}" -b "refresh_token=$c1")" = 403
+test "$(stored "$c1")" = 1
+echo "native refresh with Cookie and no Origin: $status; native revoke with Cookie and no Origin: 403; the cookie's token is still stored" > "$EVIDENCE/cookie-no-origin.txt"
 
 step "Marker still required" "A native login without X-Skippit-Request: 1 gets an empty 403."
 status=$(curl -sS --max-time 20 -o "$EVIDENCE/no-marker.json" -w '%{http_code}' -X POST -H 'X-Skippit-Client: native' -H 'Content-Type: application/json' \
   --data "{\"grant_type\":\"password\",\"scope\":\"token\",\"username\":\"$user@example.test\",\"password\":\"Verify-pass-1\"}" "$API/authentication/token")
 test "$status" = 403
 test ! -s "$EVIDENCE/no-marker.json"
+echo "native login without X-Skippit-Request: HTTP $status, empty body" > "$EVIDENCE/no-marker.txt"
 
 step "Native register" "Registering in native mode answers 201 with the refresh token in the body and no Set-Cookie."
 status=$(native register POST /authentication/register "{\"email\":\"$newbie@example.test\",\"firstName\":\"Verify\",\"lastName\":\"Native\",\"password\":\"Verify-pass-1\",\"passwordRepeat\":\"Verify-pass-1\",\"acceptTerms\":true,\"roles\":[\"role.user\"]}")

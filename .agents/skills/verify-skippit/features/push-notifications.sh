@@ -10,6 +10,7 @@
 # expects: a slow Expo does not delay the request that triggers the push, because sending runs after commit on its own thread (PushNotifier.java: sendAfterCommit) -> Slow Expo does not delay
 # expects: an Expo error does not fail the triggering request and deletes no device (PushNotifier.java: send) -> Failing Expo does not fail
 # expects: one user's failing push does not stop another user's push, because each user's devices go in their own Expo call (PushNotifier.java: deliver) -> Admin change reaches both
+# expects: the owner's cancel sends the customer a push with status CANCELED, and the owner gets none (PushNotifier.java: bookingChanged) -> Owner cancel push
 # expects: a disabled user's devices get no push (PushDeviceRepository.java: findActiveTokensOf) -> Disabled user gets none
 
 p=verify-push-notif
@@ -44,6 +45,7 @@ register $b "$tgone"
 register $own "$town"
 register $cust "$tcust"
 conv=$(conversation $a $b)
+db "select token, user_fk from skp_push_device where token like '%$p-$$-%' or token like '%stub-unregistered-$p-$$%' order by token" > "$EVIDENCE/devices-before-chat.txt"
 
 step "Chat message push" "A sends B a chat message; Expo receives one push to B's token titled Verify with the message, data {type: message, conversationId} and the bearer token, and none to A."
 stomp --as $a --send "/app/chat/$conv" "{\"content\":\"verify push $$\",\"uuid\":\"u$$\"}" --receive 0 > /dev/null
@@ -91,6 +93,8 @@ took=$((($(date +%s%N) - began) / 1000000))
 echo "reject took ${took} ms while Expo held the push" > "$EVIDENCE/slow-expo.txt"
 test "$took" -lt 3000
 wait_for 20 has_push "$tslow" 'map(select(.message.data.status == "REJECTED")) | length == 1'
+sent_to "$tslow" > "$EVIDENCE/booking-reject-push.json"
+jq -e --argjson b "$b2" '.[0].message | .title == "Booking rejected" and .data == {type: "booking", bookingId: $b, status: "REJECTED"}' "$EVIDENCE/booking-reject-push.json" > /dev/null
 
 step "Failing Expo does not fail" "With an owner device that makes Expo answer 500, a new booking request still answers 201 and no device is deleted."
 register $own "$terr"
@@ -98,6 +102,14 @@ b3=$(book 2027-06-14 2027-06-16)
 wait_for 20 has_push "$terr" "map(select(.message.data.bookingId == $b3)) | length == 1"
 test "$(db "select count(*) from skp_push_device where token in ('$terr', '$town')")" = 2
 echo "booking $b3 created (201) while Expo answered 500" > "$EVIDENCE/failing-expo.txt"
+grep -h "Could not send push notifications to user" "$VERIFY_SKILL/.cache/runs/$VERIFY_RUN_ID/"*.log 2>/dev/null | tail -3 >> "$EVIDENCE/failing-expo.txt" || true
+
+step "Owner cancel push" "The owner cancels the pending booking; the customer's device gets a push with status CANCELED and the owner's devices get none for it."
+db "delete from skp_push_device where token = '$terr'" > /dev/null
+api --as $own PUT "/api/bookings/$b3/cancel" > /dev/null
+wait_for 20 has_push "$tcust" "map(select(.message.data.bookingId == $b3 and .message.data.status == \"CANCELED\")) | length == 1"
+sent_to "$tcust" | jq --argjson b "$b3" 'map(select(.message.data.bookingId == $b))' > "$EVIDENCE/booking-owner-cancel-push.json"
+test "$(sent_to "$town" | jq --argjson b "$b3" 'map(select(.message.data.bookingId == $b and .message.data.status == "CANCELED")) | length')" = 0
 
 step "Disabled user gets none" "With B disabled, A's chat message to B reaches Expo for nobody, while A's next message to the owner, sent after it, does."
 db "update skp_user set status = 'DISABLED' where email = '$b@example.test'" > /dev/null

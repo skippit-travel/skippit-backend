@@ -37,6 +37,8 @@ step "Token moves" "B registers A's first token; the token now belongs to B and 
 api --as $b --expect 204 --json "$(body "$t1")" POST /api/push-devices > /dev/null
 test "$(owner "$t1")" = "$bid"
 test "$(owner "$t2")" = "$aid"
+echo "A is user $aid, B is user $bid" > "$EVIDENCE/token-moved.txt"
+db "select token, user_fk from skp_push_device where token like '%verify-push-devices-$$-%' order by token" >> "$EVIDENCE/token-moved.txt"
 
 step "Remove devices" "A removing B's token changes nothing (204); B removes it (204), and removing it again or an unknown token answers 204."
 api --as $a --expect 204 --json "$(body "$t1")" DELETE /api/push-devices > /dev/null
@@ -52,6 +54,8 @@ step "Refuse bad tokens" "A missing token, a token that is not an Expo push toke
 api --as $a --expect 400 --json '{}' POST /api/push-devices > "$EVIDENCE/missing.json"
 api --as $a --expect 400 --json '{"token":"not-an-expo-token"}' POST /api/push-devices > "$EVIDENCE/bad.json"
 api --expect 403 --json "$(body "$t1")" POST /api/push-devices > /dev/null
+api --expect 403 --json "$(body "$t1")" DELETE /api/push-devices > /dev/null
+echo "anonymous POST and DELETE /api/push-devices: 403" > "$EVIDENCE/anonymous.txt"
 test "$(db "select count(*) from skp_push_device where token in ('not-an-expo-token', '$t1')")" = 0
 
 step "Password change ends devices" "A user with two devices changes the password in settings and both devices are gone; a device registered afterwards is gone after a password reset."
