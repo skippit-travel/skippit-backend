@@ -1,9 +1,11 @@
 package com.skippit.security.config;
 
+import com.skippit.security.utils.AccessTokenUtils;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.UrlPathHelper;
@@ -40,7 +42,8 @@ public class AuthenticationRequestGuard extends OncePerRequestFilter {
             throws ServletException, IOException {
         boolean marked = "1".equals(request.getHeader(MARKER_HEADER));
         String origin = request.getHeader("Origin");
-        boolean trusted = origin != null && (allowedOrigins.contains(origin)
+        boolean nativeWithoutCookies = AccessTokenUtils.isNativeClient(request) && request.getHeader(HttpHeaders.COOKIE) == null;
+        boolean trusted = nativeWithoutCookies || origin != null && (allowedOrigins.contains(origin)
                 || allowAnyLocalhostPort && LOCALHOST_ORIGIN.matcher(origin).matches());
         if (!marked || !trusted) {
             response.setStatus(HttpStatus.FORBIDDEN.value());

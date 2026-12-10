@@ -11,6 +11,8 @@ import com.github.scribejava.core.oauth.OAuth20Service;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.model.AuthenticationResponse;
 import com.skippit.security.model.FacebookDto;
+import com.skippit.security.model.IdTokenDto;
+import com.skippit.security.service.IdTokenVerifier;
 import com.skippit.security.service.SocialAuthService;
 import com.skippit.security.service.SocialAuthService.Profile;
 import com.skippit.security.utils.CurrentUser;
@@ -24,8 +26,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 
@@ -36,6 +41,7 @@ public class FacebookRest {
     private final OAuth20Service facebookService;
     private final JsonMapper jsonMapper;
     private final String graphUrl;
+    private final IdTokenVerifier limitedLoginVerifier;
 
     public FacebookRest(
             SocialAuthService socialAuthService,
@@ -47,15 +53,26 @@ public class FacebookRest {
         this.socialAuthService = socialAuthService;
         this.facebookService = facebookService;
         this.jsonMapper = jsonMapper;
-        this.graphUrl = skippitProperties.getSecurity().getProvider().getFacebook().getGraphUrl();
+        var facebook = skippitProperties.getSecurity().getProvider().getFacebook();
+        this.graphUrl = facebook.getGraphUrl();
+        this.limitedLoginVerifier = new IdTokenVerifier(facebook.getJwksUri(), List.of(facebook.getIssuer()), List.of(facebook.getAppId()));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthenticationResponse> login(@RequestBody FacebookDto dto, HttpServletResponse response)
+    public ResponseEntity<AuthenticationResponse> login(@RequestBody FacebookDto dto, HttpServletRequest request, HttpServletResponse response)
             throws InterruptedException, ExecutionException, IOException
     {
         Optional<Profile> profile = callFacebook("id,email,first_name,last_name", dto.getFbAccessToken());
-        return socialAuthService.login(AuthProvider.FACEBOOK, profile, dto.getRoles(), response);
+        return socialAuthService.login(AuthProvider.FACEBOOK, profile, dto.getRoles(), request, response);
+    }
+
+    @PostMapping("/id-token")
+    public ResponseEntity<AuthenticationResponse> idToken(@Valid @RequestBody IdTokenDto dto, HttpServletRequest request, HttpServletResponse response) {
+        Optional<Profile> profile = limitedLoginVerifier.verify(dto.getIdToken()).map(jwt -> {
+            String email = jwt.getClaimAsString("email");
+            return new Profile(jwt.getSubject(), email, email != null, jwt.getClaimAsString("given_name"), jwt.getClaimAsString("family_name"));
+        });
+        return socialAuthService.login(AuthProvider.FACEBOOK, profile, dto.getRoles(), request, response);
     }
 
     @PostMapping("/link")

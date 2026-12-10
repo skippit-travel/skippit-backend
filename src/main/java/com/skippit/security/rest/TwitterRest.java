@@ -18,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.HashMap;
@@ -72,11 +73,11 @@ public class TwitterRest {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthenticationResponse> login(@RequestBody TwitterDto dto, HttpServletResponse response)
+    public ResponseEntity<AuthenticationResponse> login(@RequestBody TwitterDto dto, HttpServletRequest request, HttpServletResponse response)
             throws InterruptedException, ExecutionException, IOException
     {
         Optional<Profile> profile = callTwitter(twitterLoginService, dto);
-        return socialAuthService.login(AuthProvider.TWITTER, profile, dto.getRoles(), response);
+        return socialAuthService.login(AuthProvider.TWITTER, profile, dto.getRoles(), request, response);
     }
 
     @PostMapping("/link")

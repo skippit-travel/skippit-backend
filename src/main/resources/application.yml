@@ -144,6 +144,10 @@ skippit:
         authorization-url: https://accounts.google.com/o/oauth2/v2/auth
         token-url: https://oauth2.googleapis.com/token
         userinfo-url: https://www.googleapis.com/oauth2/v2/userinfo?alt=json
+        audiences: ${skippit.security.provider.google.consumer-id}
+      apple:
+        # empty refuses every Apple token
+        audiences:
   email:
     noreply: Skippit <noreply@skippit.gr>
   nausys:
@@ -157,6 +161,11 @@ skippit:
   messaging:
     websocket:
       allowed-origins: ${skippit.security.cors.allowed-origins}
+  push:
+    expo:
+      url: https://exp.host/--/api/v2/push/send
+      # Secret, optional: needed only when the Expo project enables enhanced push security.
+      access-token:
 
 nausys:
   url: https://ws.nausys.com/CBMS-external/rest/catalogue/v6

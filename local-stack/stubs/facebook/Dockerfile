@@ -1,3 +1,3 @@
 FROM python:3.13-alpine
-COPY server.py /stub/server.py
+COPY idtoken.py facebook/server.py /stub/
 CMD ["python", "-u", "/stub/server.py"]

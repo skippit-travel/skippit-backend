@@ -37,6 +37,12 @@ public class Credentials implements Serializable {
     @Column(name = "google_email")
     private String googleEmail;
 
+    @Column(name = "apple_id")
+    private String appleId;
+
+    @Column(name = "apple_email")
+    private String appleEmail;
+
     public void setSocialId(String id, AuthProvider provider) {
         if (AuthProvider.FACEBOOK.equals(provider)) {
             this.facebookId = id;
@@ -46,6 +52,9 @@ public class Credentials implements Serializable {
         }
         else if (AuthProvider.GOOGLE.equals(provider)) {
             this.googleId = id;
+        }
+        else if (AuthProvider.APPLE.equals(provider)) {
+            this.appleId = id;
         }
     }
 
@@ -59,6 +68,9 @@ public class Credentials implements Serializable {
         else if (AuthProvider.GOOGLE.equals(provider)) {
             this.googleEmail = email;
         }
+        else if (AuthProvider.APPLE.equals(provider)) {
+            this.appleEmail = email;
+        }
     }
 
     public String getUsername() {
@@ -70,6 +82,7 @@ public class Credentials implements Serializable {
             if (StringUtils.hasText(facebookEmail)) usernames.add(facebookEmail);
             if (StringUtils.hasText(twitterEmail)) usernames.add(twitterEmail);
             if (StringUtils.hasText(googleEmail)) usernames.add(googleEmail);
+            if (StringUtils.hasText(appleEmail)) usernames.add(appleEmail);
         }
         return String.join(",", usernames);
     }

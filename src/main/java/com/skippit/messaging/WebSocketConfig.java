@@ -63,6 +63,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 .setAllowedOrigins(allowedOrigins)
                 .setAllowedOriginPatterns(allowedOriginPatterns)
                 .withSockJS();
+        // native apps send an Origin of the API's own address; chat authenticates with the CONNECT bearer token, never a cookie
+        registry.addEndpoint("/chat/native").setAllowedOriginPatterns("*");
     }
 
     @Override

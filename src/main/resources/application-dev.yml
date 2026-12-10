@@ -44,6 +44,10 @@ braintree:
   private-key: ${BRAINTREE_PRIVATEKEY:}
 
 skippit:
+  push:
+    expo:
+      url: ${EXPO_PUSH_URL:https://exp.host/--/api/v2/push/send}
+      access-token: ${SKIPPIT_PUSH_EXPO_ACCESSTOKEN:}
   storage:
     endpoint: http://localhost:${STORAGE_PORT:9000}
     region: us-east-1
@@ -71,12 +75,18 @@ skippit:
         app-id: 924575568367239
         app-secret: ${SKIPPIT_SECURITY_PROVIDER_FACEBOOK_APPSECRET:dev-dummy}
         graph-url: ${FACEBOOK_GRAPH_URL:https://graph.facebook.com}
+        jwks-uri: ${FACEBOOK_JWKS_URL:https://limited.facebook.com/.well-known/oauth/openid/jwks/}
       google:
         consumer-id: 917568365304-lsl48p07l8hn6pkdv2apmmfcke42uv4l.apps.googleusercontent.com
         consumer-secret: ${SKIPPIT_SECURITY_PROVIDER_GOOGLE_CONSUMERSECRET:dev-dummy}
         authorization-url: ${GOOGLE_AUTHORIZATION_URL:https://accounts.google.com/o/oauth2/v2/auth}
         token-url: ${GOOGLE_TOKEN_URL:https://oauth2.googleapis.com/token}
         userinfo-url: ${GOOGLE_USERINFO_URL:https://www.googleapis.com/oauth2/v2/userinfo?alt=json}
+        jwks-uri: ${GOOGLE_JWKS_URL:https://www.googleapis.com/oauth2/v3/certs}
+        audiences: ${skippit.security.provider.google.consumer-id},skippit-dev-ios,skippit-dev-android
+      apple:
+        jwks-uri: ${APPLE_JWKS_URL:https://appleid.apple.com/auth/keys}
+        audiences: gr.skippit.app.dev
       twitter:
         consumer-secret: ${SKIPPIT_SECURITY_PROVIDER_TWITTER_CONSUMERSECRET:dev-dummy}
         api-url: ${X_API_URL:https://api.twitter.com}

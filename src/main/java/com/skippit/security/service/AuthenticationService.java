@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.ZonedDateTime;
 import java.util.Arrays;
@@ -48,7 +49,7 @@ public class AuthenticationService {
         this.refreshTokenService = refreshTokenService;
     }
 
-    public ResponseEntity<AuthenticationResponse> nativeWebLogin(Long userId, HttpServletResponse response) {
+    public ResponseEntity<AuthenticationResponse> nativeWebLogin(Long userId, HttpServletRequest request, HttpServletResponse response) {
         User user = userService.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         AuthUser principal = AuthUser.builder()
@@ -57,7 +58,7 @@ public class AuthenticationService {
                 .password("")
                 .authorities(user.getAuthorities())
                 .build();
-        return generateJWTResponse(response, principal, Arrays.asList("token", "idtoken"));
+        return generateJWTResponse(request, response, principal, Arrays.asList("token", "idtoken"));
     }
 
     public AuthUser findOrCreateSocialUser(
@@ -91,14 +92,17 @@ public class AuthenticationService {
                 .build();
     }
 
-    public ResponseEntity<AuthenticationResponse> generateJWTResponse(HttpServletResponse response, Authentication authentication, List<String> scopes) {
-        return generateJWTResponse(response, (AuthUser) authentication.getPrincipal(), scopes);
+    public ResponseEntity<AuthenticationResponse> generateJWTResponse(HttpServletRequest request, HttpServletResponse response, Authentication authentication, List<String> scopes) {
+        return generateJWTResponse(request, response, (AuthUser) authentication.getPrincipal(), scopes);
     }
 
-    public ResponseEntity<AuthenticationResponse> generateJWTResponse(HttpServletResponse response, AuthUser authUser, List<String> scopes) {
+    public ResponseEntity<AuthenticationResponse> generateJWTResponse(HttpServletRequest request, HttpServletResponse response, AuthUser authUser, List<String> scopes) {
         String jwt = accessTokenProvider.createToken(authUser);
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(authUser.getId());
-        AccessTokenUtils.createRefreshTokenCookie(refreshToken, response);
+        boolean nativeClient = AccessTokenUtils.isNativeClient(request);
+        if (!nativeClient) {
+            AccessTokenUtils.createRefreshTokenCookie(refreshToken, response);
+        }
 
         IdToken idToken = scopes.contains("idtoken")
                 ? idTokenProvider.createToken(authUser.getId())
@@ -108,6 +112,7 @@ public class AuthenticationService {
                 .tokenType(AuthenticationConstants.AUTHORIZATION_BEARER)
                 .scope(String.join(" ", scopes))
                 .accessToken(jwt)
+                .refreshToken(nativeClient ? refreshToken.getToken() : null)
                 .idToken(idToken)
                 .build();
 

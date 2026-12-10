@@ -2,6 +2,8 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from idtoken import Signer
+
 PROFILE = {
     "id": "100000000000000000001",
     "email": "google.user@example.test",
@@ -11,6 +13,15 @@ PROFILE = {
     "family_name": "Google",
 }
 REFUSED_CODE = "stub-google-refused"
+SIGNER = Signer("stub-google", {
+    "iss": "https://accounts.google.com",
+    "aud": "skippit-dev-ios",
+    "sub": PROFILE["id"],
+    "email": PROFILE["email"],
+    "email_verified": True,
+    "given_name": PROFILE["given_name"],
+    "family_name": PROFILE["family_name"],
+})
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -28,6 +39,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location", f"{redirect}?{urlencode(params)}")
             self.send_header("Content-Length", "0")
             return self.end_headers()
+        if url.path == "/oauth2/v3/certs":
+            return self.reply(200, SIGNER.jwks())
         if url.path == "/oauth2/v2/userinfo":
             authorization = self.headers.get("Authorization", "")
             if not authorization.startswith("Bearer ") or authorization == f"Bearer {REFUSED_CODE}":
@@ -36,7 +49,10 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(404, {"error": "not_found"})
 
     def do_POST(self):
-        form = parse_qs(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode())
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
+        if urlsplit(self.path).path == "/stub/id-token":
+            return self.reply(200, {"idToken": SIGNER.mint(json.loads(body or "{}"))})
+        form = parse_qs(body)
         if urlsplit(self.path).path == "/token":
             refused = form.get("code") == [REFUSED_CODE]
             return self.reply(200, {

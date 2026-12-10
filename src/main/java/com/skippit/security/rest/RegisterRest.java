@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.Optional;
@@ -44,7 +45,7 @@ public class RegisterRest {
     }
 
     @PostMapping
-    public ResponseEntity<AuthenticationResponse> register(@Valid @RequestBody RegisterDto dto, HttpServletResponse response) {
+    public ResponseEntity<AuthenticationResponse> register(@Valid @RequestBody RegisterDto dto, HttpServletRequest request, HttpServletResponse response) {
         logger.info("Register request from: {}", dto.getEmail());
 
         Optional<User> userExists = userService.findByEmail(dto.getEmail());
@@ -68,7 +69,7 @@ public class RegisterRest {
         }
 
         logger.info("User: {} logged in after registration", user.getCredentials().getEmail());
-        ResponseEntity<AuthenticationResponse> res = authenticationService.nativeWebLogin(user.getId(), response);
+        ResponseEntity<AuthenticationResponse> res = authenticationService.nativeWebLogin(user.getId(), request, response);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(res.getBody());

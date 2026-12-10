@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-@JsonPropertyOrder({ "scope", "token_type", "access_token", "id_token" })
+@JsonPropertyOrder({ "scope", "token_type", "access_token", "refresh_token", "id_token" })
 public class JWTToken implements AuthenticationResponse {
     @JsonProperty("token_type")
     private String tokenType;
@@ -23,6 +23,9 @@ public class JWTToken implements AuthenticationResponse {
 
     @JsonProperty("access_token")
     private String accessToken;
+
+    @JsonProperty("refresh_token")
+    private String refreshToken;
 
     @JsonProperty("id_token")
     private IdToken idToken;

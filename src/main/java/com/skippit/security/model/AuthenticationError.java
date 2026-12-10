@@ -27,5 +27,6 @@ public class AuthenticationError implements AuthenticationResponse, Serializable
         REFRESH_TOKEN_EXPIRED,
         REFRESH_TOKEN_NOT_FOUND,
         REFRESH_TOKEN_COOKIE_NOT_PRESENT,
+        REFRESH_TOKEN_NOT_PRESENT,
     }
 }

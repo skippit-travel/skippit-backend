@@ -11,6 +11,8 @@ import com.github.scribejava.core.oauth.OAuth20Service;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.model.AuthenticationResponse;
 import com.skippit.security.model.GoogleDto;
+import com.skippit.security.model.IdTokenDto;
+import com.skippit.security.service.IdTokenVerifier;
 import com.skippit.security.service.SocialAuthService;
 import com.skippit.security.service.SocialAuthService.Profile;
 import com.skippit.security.utils.CurrentUser;
@@ -22,7 +24,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import java.io.IOException;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
@@ -38,6 +42,7 @@ public class GoogleRest {
     private final OAuth20Service googleLoginService;
     private final JsonMapper jsonMapper;
     private final String userinfoUrl;
+    private final IdTokenVerifier idTokenVerifier;
 
     public GoogleRest(
             SocialAuthService socialAuthService,
@@ -50,7 +55,9 @@ public class GoogleRest {
         this.googleLinkService = googleLinkService;
         this.googleLoginService = googleLoginService;
         this.jsonMapper = jsonMapper;
-        this.userinfoUrl = skippitProperties.getSecurity().getProvider().getGoogle().getUserinfoUrl();
+        var google = skippitProperties.getSecurity().getProvider().getGoogle();
+        this.userinfoUrl = google.getUserinfoUrl();
+        this.idTokenVerifier = new IdTokenVerifier(google.getJwksUri(), google.getIssuers(), google.getAudiences());
     }
 
     @PostMapping("/url")
@@ -68,11 +75,23 @@ public class GoogleRest {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthenticationResponse> google(@RequestBody GoogleDto dto, HttpServletResponse response)
+    public ResponseEntity<AuthenticationResponse> google(@RequestBody GoogleDto dto, HttpServletRequest request, HttpServletResponse response)
             throws InterruptedException, ExecutionException, IOException
     {
         Optional<Profile> profile = callGoogle(googleLoginService, dto.getAuthenticationCode());
-        return socialAuthService.login(AuthProvider.GOOGLE, profile, dto.getRoles(), response);
+        return socialAuthService.login(AuthProvider.GOOGLE, profile, dto.getRoles(), request, response);
+    }
+
+    @PostMapping("/id-token")
+    public ResponseEntity<AuthenticationResponse> idToken(@Valid @RequestBody IdTokenDto dto, HttpServletRequest request, HttpServletResponse response) {
+        Optional<Profile> profile = idTokenVerifier.verify(dto.getIdToken()).map(jwt -> new Profile(
+                jwt.getSubject(),
+                jwt.getClaimAsString("email"),
+                IdTokenVerifier.isTrue(jwt.getClaim("email_verified")),
+                jwt.getClaimAsString("given_name"),
+                jwt.getClaimAsString("family_name")
+        ));
+        return socialAuthService.login(AuthProvider.GOOGLE, profile, dto.getRoles(), request, response);
     }
 
     @PostMapping("/link")

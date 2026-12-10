@@ -1,5 +1,6 @@
 package com.skippit.messaging;
 
+import com.skippit.push.PushNotifier;
 import com.skippit.storage.MediaUrls;
 import com.skippit.user.User;
 import com.skippit.user.UserService;
@@ -17,11 +18,13 @@ public class MessagingFacade {
 
     private final UserService userService;
     private final MessagingService messagingService;
+    private final PushNotifier pushNotifier;
 
-    public MessagingFacade(UserService userService, MessagingService messagingService, MediaUrls mediaUrls) {
+    public MessagingFacade(UserService userService, MessagingService messagingService, MediaUrls mediaUrls, PushNotifier pushNotifier) {
         this.mediaUrls = mediaUrls;
         this.userService = userService;
         this.messagingService = messagingService;
+        this.pushNotifier = pushNotifier;
     }
 
     @Transactional
@@ -40,6 +43,7 @@ public class MessagingFacade {
         conversation.setLastMessage(message);
         conversation = messagingService.save(conversation);
         message.setConversation(conversation);
+        pushNotifier.messageSent(user, conversation, content);
 
         return MessageResponse.from(message, mediaUrls);
     }

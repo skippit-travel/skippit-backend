@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.ZonedDateTime;
 
@@ -32,7 +33,7 @@ public class ConfirmRest {
     }
 
     @PutMapping(params = "token")
-    public ResponseEntity<AuthenticationResponse> put(@RequestParam String token, HttpServletResponse response) {
+    public ResponseEntity<AuthenticationResponse> put(@RequestParam String token, HttpServletRequest request, HttpServletResponse response) {
         User user = userService.findByConfirmationToken(token);
         if ( user == null ) {
             logger.info("Could not find user for a register confirmation token");
@@ -48,6 +49,6 @@ public class ConfirmRest {
         userService.save(user);
         logger.info("User confirmed: {}", user.getCredentials().getEmail());
 
-        return authenticationService.nativeWebLogin(user.getId(), response);
+        return authenticationService.nativeWebLogin(user.getId(), request, response);
     }
 }

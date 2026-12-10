@@ -1,5 +1,6 @@
 package com.skippit.user;
 
+import com.skippit.push.PushDeviceService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -18,19 +19,22 @@ public class UserFacade {
     private final UserDetailsService userDetailsService;
     private final RefreshTokenService refreshTokenService;
     private final PasswordEncoder passwordEncoder;
+    private final PushDeviceService pushDeviceService;
 
     public UserFacade(
             UserService userService,
             RoleService roleService,
             UserDetailsService userDetailsService,
             RefreshTokenService refreshTokenService,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            PushDeviceService pushDeviceService
     ) {
         this.userService = userService;
         this.roleService = roleService;
         this.userDetailsService = userDetailsService;
         this.refreshTokenService = refreshTokenService;
         this.passwordEncoder = passwordEncoder;
+        this.pushDeviceService = pushDeviceService;
     }
 
     public User getUser(Long id) {
@@ -68,6 +72,7 @@ public class UserFacade {
         user.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
         userService.save(user);
         refreshTokenService.deleteByUserId(user.getId());
+        pushDeviceService.removeAllOf(user.getId());
     }
 
     public Optional<User> convertToBusiness(Long userId) {

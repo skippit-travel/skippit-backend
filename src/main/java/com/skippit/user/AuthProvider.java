@@ -4,5 +4,6 @@ public enum AuthProvider {
     NATIVE,
     FACEBOOK,
     TWITTER,
-    GOOGLE
+    GOOGLE,
+    APPLE
 }
