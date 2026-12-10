@@ -21,7 +21,8 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
   `local-stack/.stack-<run id>.{json,lock,env}`.
 - With `VERIFY_APP=dev` the run also owns one host process group: `./mvnw spring-boot:run`, started through `bin/detach setsid`,
   whose leader's pid is in `.cache/runs/<run id>/app.pid` and whose environment holds `VERIFY_RUN_ID=<run id>`.
-- `--stubs` replaces every shared outside API with the stack's fake: Nausys, Braintree, Google, Facebook, X and Expo. No run
+- `--stubs` replaces every shared outside API with the stack's fake: Nausys, Braintree, Google, Facebook, Apple, X and
+  Expo. No run
   ever calls a real one.
 - Out of reach: a real Braintree charge, decline or webhook; real social-provider consent screens, bad codes or token
   checks; real Nausys data volume and the exact shape of its errors. The stubs below succeed unless a recipe asks
@@ -104,6 +105,11 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
 - **google**: the authorize page redirects back with a code; every code is the verified user `google.user@example.test`
   (id `100000000000000000001`).
 - **facebook**: every token is `facebook.user@example.test` (id `200000000000001`); no token validation.
+- **ID tokens** (native sign-in): the google, facebook and apple stubs each serve a JWKS with a fresh RSA key per start
+  and mint signed ID tokens: `curl -s -X POST localhost:$<NAME>_STUB_PORT/stub/id-token -d '{"sub": "...", ...}'`
+  answers `{"idToken"}`; any claim in the body overrides the default (Google audience `skippit-dev-ios`, Facebook the
+  dev app ID, Apple `gr.skippit.app.dev` with a private relay email).
+- **apple**: only the JWKS and the ID-token mint above; Apple has no web login here.
 - **x**: request token, authorize, access token and profile always succeed for `x.user@example.test` (`xavier_ex`).
 - **expo**: the push send call keeps every message and answers one ticket per message. A token containing
   `stub-unregistered` gets `DeviceNotRegistered`, one containing `stub-slow` holds the answer 8 s, one containing

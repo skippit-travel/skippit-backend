@@ -55,6 +55,10 @@ mode:
   a cookie needs an allowed Origin, which makes it a web request, so a native
   request never uses a cookie. Forgery needs the victim's cookies, so a request
   that neither sends nor receives cookies gains nothing from a browser session.
+  The app therefore sends no cookies at all (for example `credentials: 'omit'`).
+- Push devices: the app registers its Expo push token with `POST /api/push-devices`
+  after every sign-in and after a password change (which deletes all the user's
+  devices), and calls `DELETE /api/push-devices` before revoking on sign-out.
 
 ```bash
 curl -i -X POST https://api.example.com/authentication/token \

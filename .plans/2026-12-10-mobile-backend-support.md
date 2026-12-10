@@ -54,6 +54,10 @@ Today the refresh token travels only in the HttpOnly `refresh_token` cookie, and
   messages each), so one user's bad token cannot fail another user's push. Failures are logged.
   Tokens whose ticket says `DeviceNotRegistered` are deleted. Disabled and deleted users get no
   push, and a password change or reset deletes all the user's devices, like their refresh tokens.
+- App contract: register the token after every sign-in and after a password change, and call
+  `DELETE` before revoking on sign-out. A device whose session expired keeps getting the same
+  user's pushes until that phone signs in again; like refresh tokens, a social-only user cannot end
+  another phone's session today.
   - New chat message → the other participant. `data: {"type": "message", "conversationId": <id>}`.
   - New booking request → the product owner. Approve, reject or cancel → every party (customer,
     owner) except the one who made the change, so an admin's change reaches both.
