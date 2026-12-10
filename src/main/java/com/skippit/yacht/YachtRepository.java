@@ -12,5 +12,5 @@ import java.util.List;
 public interface YachtRepository extends AbstractRepository<Yacht>, QuerydslPredicateExecutor<Yacht> {
     List<Yacht> findAllByExternalSourceIdIn(List<String> ids);
 
-    List<Yacht> findAllByExternalSourceSourceAndStatus(BookingManagerSource source, Status status);
+    List<Yacht> findAllByExternalSourceSourceAndExternalSourceCompanyIdAndStatus(BookingManagerSource source, String companyId, Status status);
 }

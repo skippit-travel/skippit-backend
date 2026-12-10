@@ -5,10 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -34,26 +32,14 @@ public class NausysFacade {
     }
 
     public synchronized NausysSync syncYachts() {
-        NAUSYS_RestCharterCompanyList companyList = nausysClient.post("/charterCompanies", NAUSYS_RestCharterCompanyList.class);
-        List<NAUSYS_RestCharterCompany> companies = Optional.ofNullable(companyList).map(NAUSYS_RestCharterCompanyList::getCompanies).orElse(List.of());
-        boolean allYachtsLoaded = companyList != null && "OK".equals(companyList.getStatus());
-        Set<String> syncedNausysIds = new HashSet<>();
-        for (NAUSYS_RestCharterCompany company : companies) {
+        for (NAUSYS_RestCharterCompany company : fetch("charterCompanies", NAUSYS_RestCharterCompanyList.class, NAUSYS_RestCharterCompanyList::getCompanies)) {
             NAUSYS_RestYachtList yachtList = nausysClient.post("/yachts/{charterCompanyId}", NAUSYS_RestYachtList.class, company.getId());
             List<NAUSYS_RestYacht> yachts = yachtList == null || !"OK".equals(yachtList.getStatus()) ? null : yachtList.getYachts();
             if (yachts == null || yachts.isEmpty()) {
-                logger.warn("Nausys returned no yachts for charter company {}", company.getId());
-                allYachtsLoaded = false;
+                logger.warn("Skipped charter company {}: Nausys returned no yachts for it", company.getId());
                 continue;
             }
-            yachtSyncService.syncYachts(yachts);
-            yachts.forEach(yacht -> syncedNausysIds.add(yacht.getId().toString()));
-        }
-
-        if (allYachtsLoaded && !syncedNausysIds.isEmpty()) {
-            yachtSyncService.retireYachtsMissingFrom(syncedNausysIds);
-        } else {
-            logger.warn("Skipped retiring Nausys yachts: the charter company list or a company's yacht list failed or was empty");
+            yachtSyncService.syncYachts(company.getId(), yachts);
         }
 
         logger.info("Finished yachts sync");

@@ -19,4 +19,7 @@ public class ExternalSource {
     @Column(name = "external_source")
     @Enumerated(EnumType.STRING)
     private BookingManagerSource source;
+
+    @Column(name = "external_company_id")
+    private String companyId;
 }

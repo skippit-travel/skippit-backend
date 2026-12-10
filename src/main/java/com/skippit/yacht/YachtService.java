@@ -50,8 +50,8 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         return repo.findAllByExternalSourceIdIn(ids);
     }
 
-    public List<Yacht> findAllActiveFromSource(BookingManagerSource source) {
-        return repo.findAllByExternalSourceSourceAndStatus(source, Status.ACTIVE);
+    public List<Yacht> findAllActiveFromCompany(BookingManagerSource source, String companyId) {
+        return repo.findAllByExternalSourceSourceAndExternalSourceCompanyIdAndStatus(source, companyId, Status.ACTIVE);
     }
 
     public Yacht save(Yacht yacht) {

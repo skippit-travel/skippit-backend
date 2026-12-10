@@ -31,7 +31,7 @@ public class YachtSyncService {
         this.availabilityService = availabilityService;
     }
 
-    public void syncYachts(List<NAUSYS_RestYacht> restYachts) {
+    public void syncYachts(Long companyId, List<NAUSYS_RestYacht> restYachts) {
         List<String> nausysIds = restYachts.stream()
                 .map(NAUSYS_RestYacht::getId)
                 .map(String::valueOf)
@@ -52,6 +52,7 @@ public class YachtSyncService {
                 // That way we update the existing record instead of creating a new one
                 .map(nausysRestYacht -> TransformMigrateYacht.toYacht(
                         nausysRestYacht,
+                        companyId,
                         Optional.ofNullable(oldYachtsMap.get(nausysRestYacht.getId())).map(Yacht::getId).orElse(null),
                         modelMappings.get(nausysRestYacht.getYachtModelId()),
                         sailTypeMappings.get(nausysRestYacht.getSailTypeId()),
@@ -142,10 +143,12 @@ public class YachtSyncService {
                 })
                 .toList();
         availabilityService.saveDates(dates);
+
+        retireYachtsMissingFrom(companyId, new HashSet<>(nausysIds));
     }
 
-    public void retireYachtsMissingFrom(Set<String> nausysIds) {
-        yachtService.findAllActiveFromSource(BookingManagerSource.NAUSYS).stream()
+    private void retireYachtsMissingFrom(Long companyId, Set<String> nausysIds) {
+        yachtService.findAllActiveFromCompany(BookingManagerSource.NAUSYS, companyId.toString()).stream()
                 .filter(yacht -> !nausysIds.contains(yacht.getExternalSource().getId()))
                 .forEach(yacht -> yacht.setStatus(Status.DELETED));
     }
