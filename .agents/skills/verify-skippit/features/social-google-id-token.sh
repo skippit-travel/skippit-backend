@@ -1,9 +1,9 @@
 # A mobile app user signs in with the ID token of Google's native SDK, and is registered on the first sign-in.
-# touches: src/main/java/com/skippit/security/rest/GoogleRest.java src/main/java/com/skippit/security/service/IdTokenVerifier.java src/main/java/com/skippit/security/model/IdTokenDto.java src/main/java/com/skippit/security/service/SocialAuthService.java
+# touches: src/main/java/com/skippit/security/rest/GoogleRest.java src/main/java/com/skippit/security/service/IdTokenVerifier.java src/main/java/com/skippit/security/model/IdTokenDto.java src/main/java/com/skippit/security/service/SocialAuthService.java src/main/java/com/skippit/config/SkippitProperties.java local-stack/stubs/google/server.py local-stack/stubs/idtoken.py
 # covers: POST /authentication/google/id-token
 # expects: a valid Google ID token for an allowed client ID registers an active user with the token's Google id, email and names, and keeps only self-assignable roles (GoogleRest.java: idToken; IdTokenVerifier.java: verify; SocialAuthService.java: login) -> First sign-in registers
 # expects: a second sign-in with the same Google id signs in the same user (SocialAuthService.java: login) -> Second sign-in
-# expects: ID tokens for each configured audience (web, iOS and Android client IDs) are accepted (IdTokenVerifier.java: IdTokenVerifier) -> Second sign-in
+# expects: ID tokens for each configured audience (web, iOS and Android client IDs) are accepted (IdTokenVerifier.java: IdTokenVerifier; GoogleRest.java: GoogleRest) -> Second sign-in
 # expects: a verified email matches the account that confirmed it, an unverified one does not (GoogleRest.java: idToken; IdTokenVerifier.java: isTrue) -> Email match
 # expects: in native mode the sign-in returns the refresh token in the body and sets no cookie (AuthenticationService.java: generateJWTResponse) -> Native mode
 # expects: a token for another client ID, from another issuer, expired, or with a forged signature answers 404 social.google.user.not.found and registers nobody (IdTokenVerifier.java: verify) -> Refuse bad tokens

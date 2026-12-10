@@ -1,10 +1,10 @@
 # An iPhone user who declined tracking signs in with the OpenID token of Facebook Limited Login.
-# touches: src/main/java/com/skippit/security/rest/FacebookRest.java src/main/java/com/skippit/security/service/IdTokenVerifier.java
+# touches: src/main/java/com/skippit/security/rest/FacebookRest.java src/main/java/com/skippit/security/service/IdTokenVerifier.java local-stack/stubs/facebook/server.py
 # covers: POST /authentication/facebook/id-token
 # expects: a Limited Login token for the app ID registers an active user with the token's Facebook id, email and names (FacebookRest.java: idToken; IdTokenVerifier.java: verify) -> First sign-in registers
 # expects: a second sign-in with the same Facebook id reaches the same user (SocialAuthService.java: login) -> Second sign-in
 # expects: a token's email counts as verified and matches the confirmed account; a token without email registers a user without email (FacebookRest.java: idToken) -> Email match
-# expects: a token for another app ID or from another issuer answers 404 social.facebook.user.not.found (IdTokenVerifier.java: verify) -> Refuse bad tokens
+# expects: a token for another app ID or from another issuer answers 404 social.facebook.user.not.found (IdTokenVerifier.java: verify; FacebookRest.java: FacebookRest) -> Refuse bad tokens
 
 p=verify-social-fbl
 sub="3${$}${RANDOM}" email="$p-$$@example.test" match=$p-match

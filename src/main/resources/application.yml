@@ -129,9 +129,6 @@ skippit:
         app-secret:
         callback: ${skippit.web.protocol}://${skippit.web.domain}
         graph-url: https://graph.facebook.com
-        # Limited Login: iOS returns an OpenID token instead of an access token when the user declines tracking.
-        jwks-uri: https://limited.facebook.com/.well-known/oauth/openid/jwks/
-        issuer: https://www.facebook.com
       twitter:
         consumer-key: Yxve5K45Gttl2Vgan5Ht5l9xU
         consumer-secret:
@@ -147,13 +144,9 @@ skippit:
         authorization-url: https://accounts.google.com/o/oauth2/v2/auth
         token-url: https://oauth2.googleapis.com/token
         userinfo-url: https://www.googleapis.com/oauth2/v2/userinfo?alt=json
-        jwks-uri: https://www.googleapis.com/oauth2/v3/certs
-        issuers: https://accounts.google.com,accounts.google.com
         # Client IDs whose ID tokens are accepted: the web client, plus the iOS and Android clients of the app.
         audiences: ${skippit.security.provider.google.consumer-id}
       apple:
-        jwks-uri: https://appleid.apple.com/auth/keys
-        issuer: https://appleid.apple.com
         # Bundle IDs of the app, comma separated. Empty refuses every Apple token.
         audiences:
   email:

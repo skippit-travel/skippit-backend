@@ -1,12 +1,12 @@
 # A mobile app user signs in with Apple, sending Apple's identity token and, on the first sign-in, the name Apple gave the app.
-# touches: src/main/java/com/skippit/security/rest/AppleRest.java src/main/java/com/skippit/security/service/IdTokenVerifier.java src/main/java/com/skippit/security/model/AppleDto.java src/main/java/com/skippit/user/Credentials.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/user/UserRepository.java src/main/resources/db/migration/V12__apple_login.sql
+# touches: src/main/java/com/skippit/security/rest/AppleRest.java src/main/java/com/skippit/security/service/IdTokenVerifier.java src/main/java/com/skippit/security/model/AppleDto.java src/main/java/com/skippit/user/Credentials.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/user/UserRepository.java src/main/resources/db/migration/V12__apple_login.sql src/main/java/com/skippit/user/AuthProvider.java local-stack/stubs/apple/server.py
 # covers: POST /authentication/apple/id-token
 # expects: the first sign-in registers an active user with the Apple id, the private relay email and the name the app sends (AppleRest.java: idToken; Credentials.java: setSocialId, setSocialEmail; SocialAuthService.java: login) -> First sign-in registers
 # expects: a later sign-in finds the user by Apple id and keeps the stored name, even when the app sends another one (UserService.java: findBySocial; AuthenticationService.java: findOrCreateSocialUser) -> Second sign-in
 # expects: email_verified as the string "true" lets the email match the confirmed account, and "false" does not (IdTokenVerifier.java: isTrue) -> Email match
 # expects: email_verified as a boolean is read the same way (IdTokenVerifier.java: isTrue) -> Email match
 # expects: an Apple user's username is the Apple email when the account has no main email (Credentials.java: getUsername) -> First sign-in registers
-# expects: a token for another bundle ID, from another issuer or expired answers 404 social.apple.user.not.found; no idToken answers 400 (IdTokenVerifier.java: verify; AppleDto.java: AppleDto) -> Refuse bad tokens
+# expects: a token for another bundle ID, from another issuer or expired answers 404 social.apple.user.not.found; no idToken answers 400 (IdTokenVerifier.java: verify; AppleRest.java: AppleRest; AppleDto.java: AppleDto) -> Refuse bad tokens
 
 p=verify-social-apple
 sub="000001.$p.$$$RANDOM" relay="$p-$$@privaterelay.appleid.com" match=$p-match
