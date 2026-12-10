@@ -5,6 +5,7 @@ import com.skippit.booking.BookingPredicates;
 import com.skippit.common.AbstractService;
 import com.skippit.common.ActiveTimezones;
 import com.skippit.common.DateUtils;
+import com.skippit.common.ListUtils;
 import com.skippit.common.PageFilters;
 import com.skippit.common.Status;
 import com.skippit.product.BookingManagerSource;
@@ -71,6 +72,10 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         QYacht yacht = QYacht.yacht;
         BooleanBuilder predicates = new BooleanBuilder();
         predicates.and(yacht.status.eq(Status.ACTIVE));
+
+        if (!ListUtils.isEmpty(searchFilters.getLocations())) {
+            predicates.and(yacht.location.code.in(searchFilters.getLocations()));
+        }
 
         if ( !days.isEmpty() ) {
             predicates.and(SearchProductPredicates.isAvailableForDates(yacht._super, days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));

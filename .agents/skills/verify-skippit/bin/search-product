@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # search-product skipper <account> [--types A,B] [--licence A,B] [--lang code,code] [--region code] [--location code]
 #                [--status S] [--days YYYY-MM-DD..YYYY-MM-DD:amount] [--min n] [--max n]   -> prints the product id
-# search-product yacht <name> [--status S] [--days from..to:amount]                         -> prints the product id
+# search-product yacht <name> [--location code] [--status S] [--days from..to:amount]         -> prints the product id
 # search-product booking <product id> <account> <from> <to> <book status> [status] [payment status] -> prints the booking id
 # search-product --delete <product id>...      removes the products with their availability, bookings and links
 # search-product --delete-geo <code prefix>    removes the regions and locations whose code starts with the prefix
@@ -61,7 +61,14 @@ if [[ $kind == skipper ]]; then
     db "insert into skp_crew_region_assoc values ($id, $rid)" > /dev/null
   fi
 else
-  db "insert into skp_yacht (id, name) values ($id, $(q "$name"))" > /dev/null
+  lid=NULL
+  if [[ -n $location ]]; then
+    lid=$(db "select id from skp_location where code = $(q "$location") order by id limit 1")
+    if [[ -z $lid ]]; then
+      lid=$(db "insert into skp_location (id, inserted_at, updated_at, code, status, name) values (nextval('skp_location_seq'), now(), now(), $(q "$location"), 'ACTIVE', '{\"textEN\":\"verify\"}') returning id" | head -1)
+    fi
+  fi
+  db "insert into skp_yacht (id, name, location_fk) values ($id, $(q "$name"), $lid)" > /dev/null
 fi
 if [[ -n $days ]]; then
   range=${days%%:*} amount=${days##*:}
