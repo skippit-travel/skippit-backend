@@ -4,7 +4,7 @@
 # covers: POST /authentication/token, POST /authentication/refresh, POST /authentication/revoke, POST /authentication/register, PUT /api/settings/personal/name
 # expects: a native password login without Origin or cookie returns the access, id and refresh tokens in the body and sets no cookie (AuthenticationService.java: generateJWTResponse; AccessTokenUtils.java: isNativeClient; AuthenticationRequestGuard.java: doFilterInternal) -> Native login
 # expects: a native refresh reads the refresh token from the body, returns a new one in the body, deletes the old one and sets no cookie (AuthenticationRest.java: refresh) -> Native refresh
-# expects: a native refresh never reads the refresh cookie: with only a cookie it answers 400 REFRESH_TOKEN_NOT_PRESENT and keeps that token (AuthenticationRest.java: refresh) -> Refresh ignores the cookie
+# expects: a request with an Origin header is a web request even with the native header, so browser script never gets a refresh token in a body: login and a settings change set the cookie and put no refresh token in the body, and revoke ignores the body token (AccessTokenUtils.java: isNativeClient; AuthenticationRest.java: nativeLogout) -> Origin means web mode
 # expects: a native refresh with an unknown token answers 404 REFRESH_TOKEN_NOT_FOUND (AuthenticationRest.java: refresh) -> Native refresh errors
 # expects: a native sign-out deletes the body's refresh token, answers 200 and sets no cookie; an unknown token also answers 200; a missing one 400 (AuthenticationRest.java: nativeLogout; AuthenticationConstants.java: NATIVE_CLIENT_CONDITION) -> Native revoke
 # expects: a native-mode request that carries a Cookie header still needs an allowed Origin (AuthenticationRequestGuard.java: doFilterInternal) -> Cookie needs an origin
@@ -50,10 +50,16 @@ test "$(stored "$r1")" = 0
 test "$(stored "$r2")" = 1
 api --token "$(jq -er .access_token "$EVIDENCE/refresh.json")" GET /api/settings/personal | jq -e 'type == "object"' > /dev/null
 
-step "Refresh ignores the cookie" "A native refresh with the token only in a cookie (and an allowed Origin) answers 400 REFRESH_TOKEN_NOT_PRESENT and keeps the token."
-status=$(native refresh-cookie POST /authentication/refresh '{"grant_type":"refresh_token","scope":"token"}' -H 'Origin: http://localhost:3000' -b "refresh_token=$r2")
-test "$status" = 400
-jq -e '.error == "REFRESH_TOKEN_NOT_PRESENT"' "$EVIDENCE/refresh-cookie.json" > /dev/null
+step "Origin means web mode" "With the native header and an allowed Origin, login and a settings change set the refresh cookie and have no refresh_token in the body, and revoke leaves the body's token alone."
+status=$(native origin-login POST /authentication/token "{\"grant_type\":\"password\",\"scope\":\"token\",\"username\":\"$user@example.test\",\"password\":\"Verify-pass-1\"}" -H 'Origin: http://localhost:3000')
+test "$status" = 200
+jq -e 'has("refresh_token") | not' "$EVIDENCE/origin-login.json" > /dev/null
+grep -qi '^set-cookie: refresh_token=' "$EVIDENCE/origin-login.h"
+status=$(native origin-settings PUT /api/settings/personal/name '{"firstName":"Verify","lastName":"Native"}' -H 'Origin: http://localhost:3000' -H "Authorization: Bearer $(jq -er .access_token "$EVIDENCE/origin-login.json")")
+test "$status" = 200
+jq -e 'has("refresh_token") | not' "$EVIDENCE/origin-settings.json" > /dev/null
+grep -qi '^set-cookie: refresh_token=' "$EVIDENCE/origin-settings.h"
+native origin-revoke POST /authentication/revoke "{\"refresh_token\":\"$r2\"}" -H 'Origin: http://localhost:3000' > /dev/null
 test "$(stored "$r2")" = 1
 
 step "Native refresh errors" "A native refresh with an unknown token answers 404 REFRESH_TOKEN_NOT_FOUND, and one without a token 400 REFRESH_TOKEN_NOT_PRESENT."

@@ -144,10 +144,9 @@ skippit:
         authorization-url: https://accounts.google.com/o/oauth2/v2/auth
         token-url: https://oauth2.googleapis.com/token
         userinfo-url: https://www.googleapis.com/oauth2/v2/userinfo?alt=json
-        # Client IDs whose ID tokens are accepted: the web client, plus the iOS and Android clients of the app.
         audiences: ${skippit.security.provider.google.consumer-id}
       apple:
-        # Bundle IDs of the app, comma separated. Empty refuses every Apple token.
+        # empty refuses every Apple token
         audiences:
   email:
     noreply: Skippit <noreply@skippit.gr>

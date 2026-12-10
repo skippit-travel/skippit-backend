@@ -36,8 +36,12 @@ curl -i -X POST http://localhost:3000/authentication/token \
   -d '{"username":"user@example.test","password":"...","grant_type":"password","scope":"token"}'
 ```
 
-**Native clients.** The mobile app sends `X-Skippit-Client: native` and keeps
-the refresh token itself. In that mode:
+**Native clients.** The mobile app sends `X-Skippit-Client: native` without an
+`Origin` header and keeps the refresh token itself. A request with an `Origin`
+header is always handled as a web request, even with the native header:
+browsers always send `Origin` on writes and script cannot remove it, so script
+on an allowed page can never get a refresh token in a response body. In native
+mode:
 
 - Every response that issues tokens (`/authentication/token`, every social
   login, register, confirm, and the personal settings name, email and password
@@ -46,12 +50,11 @@ the refresh token itself. In that mode:
   never the cookie; without it the answer is 400 `REFRESH_TOKEN_NOT_PRESENT`.
 - `POST /authentication/revoke` takes `{"refresh_token": "..."}` (400 without
   it), deletes that token and sets no cookie.
-- The guard skips the Origin check when the request also has no `Cookie`
-  header; `X-Skippit-Request: 1` is still required. A native-mode request that
-  sends a cookie is checked like a browser request. Forgery needs the victim's
-  cookies, so a request that neither sends nor receives cookies gains nothing
-  from a browser session. The header is not in the CORS allowed headers, so a
-  page on another origin cannot send it.
+- The guard lets a native request without a `Cookie` header through without an
+  Origin; `X-Skippit-Request: 1` is still required. A native request that sends
+  a cookie needs an allowed Origin, which makes it a web request, so a native
+  request never uses a cookie. Forgery needs the victim's cookies, so a request
+  that neither sends nor receives cookies gains nothing from a browser session.
 
 ```bash
 curl -i -X POST https://api.example.com/authentication/token \

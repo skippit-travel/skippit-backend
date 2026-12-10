@@ -54,7 +54,9 @@ public class AccessTokenUtils {
     }
 
     public static boolean isNativeClient(HttpServletRequest request) {
-        return AuthenticationConstants.NATIVE_CLIENT.equals(request.getHeader(AuthenticationConstants.CLIENT_HEADER));
+        // browsers always send Origin on writes and cannot remove it, so browser script can never switch to native mode
+        return request.getHeader("Origin") == null
+                && AuthenticationConstants.NATIVE_CLIENT.equals(request.getHeader(AuthenticationConstants.CLIENT_HEADER));
     }
 
     public static Optional<String> getRefreshToken(HttpServletRequest request) {

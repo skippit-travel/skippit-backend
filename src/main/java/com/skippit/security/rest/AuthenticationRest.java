@@ -122,7 +122,7 @@ public class AuthenticationRest {
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping(value = "/revoke", headers = AuthenticationConstants.NATIVE_CLIENT_CONDITION)
+    @PostMapping(value = "/revoke", headers = { AuthenticationConstants.NATIVE_CLIENT_CONDITION, "!Origin" })
     public void nativeLogout(@Valid @RequestBody RevokeRequestDto revokeRequestDto) {
         refreshTokenService.deleteByToken(revokeRequestDto.getRefreshToken());
     }
