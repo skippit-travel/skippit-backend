@@ -108,9 +108,14 @@ public class BraintreeService {
                 if (status != STATUS_ROLLED_BACK) {
                     return;
                 }
-                Result<Transaction> voided = gateway().transaction().voidTransaction(transactionId);
-                if (!voided.isSuccess()) {
-                    logger.error("Could not void Braintree transaction {} of booking {}: {}", transactionId, bookingId, voided.getMessage());
+                try {
+                    Result<Transaction> voided = gateway().transaction().voidTransaction(transactionId);
+                    if (!voided.isSuccess()) {
+                        logger.error("Could not void Braintree transaction {} of booking {}: {}", transactionId, bookingId, voided.getMessage());
+                    }
+                }
+                catch (RuntimeException e) {
+                    logger.error("Could not void Braintree transaction {} of booking {}", transactionId, bookingId, e);
                 }
             }
         });

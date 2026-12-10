@@ -16,7 +16,7 @@
 # expects: settling an authorized booking confirms its payment and answers 200 (BraintreeService.java: settle) -> Settle authorized
 # expects: settling a booking whose payment is already confirmed answers 409 (BraintreeService.java: settle) -> Settle authorized
 # expects: a successful checkout with settle=true charges the offer total, stores the transaction id and confirms the payment (BraintreeService.java: checkout) -> Pay and settle
-# expects: two checkouts of one booking at the same time charge it once: one answers 200, the other 409 (BraintreeService.java: checkout, lockedCustomerBooking; BookingRepository.java: findLockedByIdAndUserId) -> Double submit
+# expects: a checkout sent while another checkout of the same booking waits on Braintree waits for it, then answers 409 and charges nothing (BraintreeService.java: checkout, lockedCustomerBooking; BookingRepository.java: findLockedByIdAndUserId) -> Double submit
 # expects: approving a booking while its checkout waits on Braintree keeps both the approval and the stored transaction (Booking.java: Booking; BookingService.java: changeStatus) -> Approve during checkout
 # expects: a checkout of a rejected booking answers 409 and charges nothing (BraintreeService.java: checkout) -> Refuse an unpayable booking
 # expects: settling a booking with no transaction answers 409 (BraintreeService.java: settle) -> Refuse an unpayable booking
@@ -49,6 +49,8 @@ nonce() { echo "verify-pbc-$$-$RANDOM-$1"; }
 sales() { curl -sf "localhost:$BRAINTREE_STUB_PORT/sales" | jq -c --arg n "$1" '[.[] | select(.nonce == $n) | .amount]'; }
 total_of() { db "select total from skp_booking where id = $1" | awk '{ printf "%.2f", $1 / 100 }'; }
 checkout() { api --as "$1" --expect "$2" POST "/api/payments/braintree/checkout?bookingId=$3&nonce=$4&settle=$5"; }
+sale_received() { test "$(sales "$1")" != "[]"; }
+booking_lock_waits() { test "$(db "select count(*) from pg_stat_activity where wait_event_type = 'Lock' and query like '%skp_booking%'")" -ge 1; }
 
 step "Client token" "A signed-in user asks for a client token and gets the gateway's token."
 token=$(api --as $customer GET /api/payments/braintree/client_token)
@@ -134,11 +136,14 @@ jq -e --argjson total "$total" '.success == true and .target.amount == $total' <
 sales "$n" | jq -e --arg total "$total" '. == [$total]' > /dev/null
 test "$(row_sql "$high_id")" = "APPROVAL_PENDING|PAYMENT_CONFIRMED|$stub_transaction|t|ACTIVE"
 
-step "Double submit" "Two checkouts of one booking sent at the same time charge it once: one answers 200, the other 409."
-a=$(nonce double-a)
-b=$(nonce double-b)
-checkout $customer "200|409" "$double_id" "$a" true > /dev/null & first=$!
-checkout $customer "200|409" "$double_id" "$b" true > /dev/null & second=$!
+step "Double submit" "A second checkout sent while the first is held at Braintree waits for it, then answers 409; the booking is charged once."
+a=$(nonce stub-held-double)
+b=$(nonce double-second)
+checkout $customer 200 "$double_id" "$a" true > /dev/null & first=$!
+wait_for 10 sale_received "$a"
+checkout $customer 409 "$double_id" "$b" true > /dev/null & second=$!
+wait_for 10 booking_lock_waits
+curl -sf -X POST "localhost:$BRAINTREE_STUB_PORT/release/$a" > /dev/null
 wait $first
 wait $second
 charges=$(jq -n --argjson a "$(sales "$a")" --argjson b "$(sales "$b")" '$a + $b')
@@ -149,11 +154,9 @@ test "$(row_sql "$double_id")" = "APPROVAL_PENDING|PAYMENT_CONFIRMED|$stub_trans
 step "Approve during checkout" "An admin approves a booking while its checkout is held at Braintree; after the checkout answers, the booking is approved, paid and keeps its transaction id."
 held=$(nonce stub-held-sale)
 checkout $customer 200 "$approved_id" "$held" true > /dev/null & paying=$!
-sale_received() { test "$(sales "$1")" != "[]"; }
-booking_update_waits() { test "$(db "select count(*) from pg_stat_activity where wait_event_type = 'Lock' and query like 'update skp_booking%'")" -ge 1; }
 wait_for 10 sale_received "$held"
 api --as $admin PUT "/api/bookings/$approved_id/approve" > /dev/null & approving=$!
-wait_for 10 booking_update_waits
+wait_for 10 booking_lock_waits
 curl -sf -X POST "localhost:$BRAINTREE_STUB_PORT/release/$held" > /dev/null
 wait $paying
 wait $approving
