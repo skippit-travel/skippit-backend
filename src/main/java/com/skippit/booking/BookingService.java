@@ -158,7 +158,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .putPOJO("product", productDto)
                 .putPOJO("offer", OfferResponse.from(offer))
                 .putPOJO("cancellation", CancellationResponse.from(cancellation))
-                .putPOJO("requestParams", new OverviewParams(from, to, guests, location))
+                .putPOJO("requestParams", new OverviewParams(from, Collections.max(dates).plusDays(1), guests, location))
                 .put("isHighSeason", isHighSeason(from, settings))
                 .put("requireApproval", product.getAvailability().getRequireApproval());
     }

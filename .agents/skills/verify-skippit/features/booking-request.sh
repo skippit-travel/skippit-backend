@@ -7,6 +7,7 @@
 # expects: the overview carries the product's require-approval option (BookingService.java: overview) -> Preview offer
 # expects: a departure location code is resolved into the request parameters (BookingService.java: overview) -> Preview offer
 # expects: an unknown departure code is left out of the request parameters (BookingService.java: overview) -> Preview unknown departure
+# expects: a same-day request prices one day and answers the next day as its check-out (BookingService.java: overview) -> Preview one day
 # expects: dates that start in the high season are flagged as high season (BookingService.java: overview) -> Preview high season
 # expects: the overview of dates outside the availability answers 404 (BookingService.java: overview) -> Refuse preview
 # expects: the overview of a stay shorter than the minimum days answers 404 (BookingService.java: overview) -> Refuse preview
@@ -66,6 +67,11 @@ step "Preview high season" "Dates starting inside the high season are flagged as
 hs=$(api --as $cust GET "/api/bookings/overview?product=$sid&from=2027-07-12&to=2027-07-14")
 echo "$hs" > "$EVIDENCE/overview-high-season.json"
 jq -e '.isHighSeason == true' <<< "$hs" > /dev/null
+
+step "Preview one day" "A same-day request for the yacht prices one day and answers the next day as check-out."
+one=$(api --as $cust GET "/api/bookings/overview?product=$yid&from=2027-07-05&to=2027-07-05")
+echo "$one" > "$EVIDENCE/overview-one-day.json"
+jq -e '.offer.amount == 50 and .requestParams.from == "2027-07-05" and .requestParams.to == "2027-07-06"' <<< "$one" > /dev/null
 
 step "Book skipper" "The customer submits the skipper request with every field; the booking is stored pending, the message is saved, and both emails arrive."
 cr=$(api --as $cust --expect 201 --json "$(jq -nc --argjson p "$sid" --argjson d "$loc" '{product: $p, from: "2027-06-20", to: "2027-06-22", guests: 3, departure: $d, message: "verify-booking-request hello skipper"}')" POST /api/bookings)
