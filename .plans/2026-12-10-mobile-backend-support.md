@@ -1,6 +1,6 @@
 # Mobile app, Phase 1: backend support
 
-Status: in progress.
+Status: implemented and verified; awaiting review.
 
 Phase 1 of the mobile app plan (React Native + Expo, in a separate repository). The app
 keeps Skippit's own authentication, so the backend needs four things: a token flow that works
