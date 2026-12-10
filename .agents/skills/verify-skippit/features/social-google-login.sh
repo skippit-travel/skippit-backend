@@ -1,10 +1,14 @@
 # A visitor starts a Google sign-in from the consent URL and signs in, or is registered, with the Google profile.
 # touches: src/main/java/com/skippit/security/model/AuthUser.java src/main/java/com/skippit/user/RegisterService.java src/main/java/com/skippit/user/UserService.java src/main/resources/db/migration/V7__unique_social_ids.sql src/main/java/com/skippit/security/rest/GoogleRest.java src/main/java/com/skippit/security/service/SocialAuthService.java src/main/java/com/skippit/security/service/AuthenticationService.java
-# covers: POST /authentication/google/url, POST /authentication/google/login
+# touches: src/main/java/com/skippit/security/service/CurrentUserService.java src/main/java/com/skippit/security/service/CustomUserDetailsService.java
+# covers: POST /authentication/google/url, POST /authentication/google/login, GET /api/settings/personal, POST /authentication/google/link
 # expects: the Google consent URL carries the browser state, for the login and the link context (src/test/java/com/skippit/security/rest/SocialCallbackTest.java: googleUrlCarriesTheBrowserState; GoogleRest.java: url) -> Consent URL
 # expects: a state that is missing or not 43 URL-safe characters, a missing or unknown context are refused with 400 (GoogleRest.java: url) -> Refuse bad url requests
 # expects: the first Google login registers an active user from the Google profile, keeps only self-assignable roles, and returns a token whose subject is the profile email (GoogleRest.java: google, callGoogle; SocialAuthService.java: Profile, login; AuthUser.java: getUsername) -> First login registers
 # expects: a second Google login signs in the same user and registers no second one (SocialAuthService.java: login; AuthenticationService.java: findOrCreateSocialUser) -> Second login
+# expects: a Google user's token acts on that user's own account, found by the token's user id, also when another account has the Google email as its main email (CurrentUserService.java: getAuthUser; CustomUserDetailsService.java: loadUserById) -> Use the app
+# expects: a Google user who links Google again updates their own account, found by id, and never the account whose main email is the Google email (SocialAuthService.java: link; UserService.java: updateUserSocialDetails) -> Use the app
+# expects: the token of a disabled user is refused with 403 (CustomUserDetailsService.java: createAuthUser) -> Refuse a disabled user
 # expects: a Google login whose verified email belongs to a native account signs in that account and stores the Google id on it (AuthenticationService.java: findOrCreateSocialUser) -> Login by verified email
 # expects: simultaneous first Google logins of one profile all sign in the same single user, each with one refresh cookie for that user, and later logins keep working (SocialAuthService.java: login, findOrCreateUser; AuthenticationService.java: findOrCreateSocialUser; RegisterService.java: createSocialUser) -> Simultaneous first logins
 # expects: a Google login whose profile Google refuses answers 404 social.google.user.not.found (SocialAuthService.java: login) -> Refuse a refused profile
@@ -61,6 +65,26 @@ echo "$second" > "$EVIDENCE/second-login.json"
 jq -e '.scope == "token idtoken" and (.access_token | length) > 20' <<< "$second" > /dev/null
 test "$(jq -er .id_token.id <<< "$second")" = "$user_id"
 test "$(db "select count(*) from skp_user where google_id = '$STUB_ID'")" = 1
+
+step "Use the app" "The Google user's token reads the Google user's own settings, also once a native account holds the Google email as its main email, and a second Google link keeps the Google id on the Google user."
+google_token=$(jq -er .access_token <<< "$second")
+settings=$(api --token "$google_token" --expect 200 GET /api/settings/personal)
+echo "$settings" > "$EVIDENCE/google-user-settings.json"
+jq -e '.firstName == "Gina" and .lastName == "Google" and has("email") == false' <<< "$settings" > /dev/null
+api --json "{\"email\":\"$STUB_EMAIL\",\"firstName\":\"Verify\",\"lastName\":\"Native\",\"password\":\"Verify-pass-1\",\"passwordRepeat\":\"Verify-pass-1\",\"acceptTerms\":true,\"roles\":[\"role.user\"]}" POST /authentication/register > /dev/null
+native_id=$(db "select id from skp_user where lower(email) = '$STUB_EMAIL' and status <> 'DELETED'")
+test -n "$native_id"
+settings=$(api --token "$google_token" --expect 200 GET /api/settings/personal)
+echo "$settings" > "$EVIDENCE/google-user-settings-beside-native.json"
+jq -e '.firstName == "Gina" and .lastName == "Google" and has("email") == false' <<< "$settings" > /dev/null
+api --token "$google_token" --expect 200 --json '{"authenticationCode":"verify-social-google-login-code"}' POST /authentication/google/link > /dev/null
+rows=$(db "select id, coalesce(google_id, '-') from skp_user where id in ($user_id, $native_id) order by id = $native_id")
+echo "$rows" > "$EVIDENCE/google-id-after-link.txt"
+test "$rows" = "$(printf '%s|%s\n%s|-' "$user_id" "$STUB_ID" "$native_id")"
+
+step "Refuse a disabled user" "Once the Google user is disabled, their still valid token gets 403."
+db "update skp_user set status = 'DISABLED' where id = $user_id" > /dev/null
+api --token "$google_token" --expect 403 GET /api/settings/personal > /dev/null
 
 step "Login by verified email" "A native account with the Google email is signed in by a Google login, and the Google id is stored on it."
 drop_google_user
