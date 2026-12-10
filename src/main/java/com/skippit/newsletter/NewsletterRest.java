@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.validation.Valid;
-import java.util.List;
 
 @RestController
 @RequestMapping(value = "/api/newsletter")
@@ -21,11 +20,6 @@ public class NewsletterRest {
     public NewsletterRest(EmailFacade emailFacade, NewsletterService newsletterService) {
         this.emailFacade = emailFacade;
         this.newsletterService = newsletterService;
-    }
-
-    @GetMapping
-    public List<NewsletterResponse> get() {
-        return newsletterService.findAllResponses();
     }
 
     @PostMapping
