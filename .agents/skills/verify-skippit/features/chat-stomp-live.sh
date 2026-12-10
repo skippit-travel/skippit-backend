@@ -7,7 +7,7 @@
 # expects: a destination that is not one of the conversation's two topics is refused with "Subscription not allowed" (WebSocketConfig.java: preSend) -> Refuse subscriptions
 # expects: a message sent to /app/chat/{id} is stored and delivered with its uuid to every subscriber of the conversation's messages topic (MessageController.java: sendMessage; WebSocketConfig.java: configureMessageBroker, preSend) -> Send and deliver
 # expects: a message with blank content, or one from a caller outside the conversation, is neither stored nor delivered (MessageController.java: sendMessage; WebSocketConfig.java: preSend) -> Ignore blank and foreign
-# expects: a client SEND straight to a conversation's messages or updates topic is refused with "Send not allowed" and reaches no subscriber (WebSocketConfig.java: preSend) -> Refuse forged sends
+# expects: a client SEND or MESSAGE frame straight to a conversation's messages or updates topic is refused with "Send not allowed" and reaches no subscriber (WebSocketConfig.java: preSend) -> Refuse forged sends
 
 watchers=()
 cleanup() {
@@ -67,19 +67,23 @@ wait_for 30 send_noise_then_marker
 jq -e '.body.content == "verify-chat-stomp-live-marker"' "$heard_marker" > /dev/null
 test "$(db "select count(*) from msg_message where conversation_fk = $conv and (trim(content) = '' or sender_fk = $cid or content = 'verify-chat-stomp-live-foreign')")" = 0
 
-step "Refuse forged sends" "While b listens, a sends a forged message straight to the messages topic and to the updates topic; each is refused with Send not allowed, and the next real message is the first b hears."
+step "Refuse forged sends" "While b listens, a sends a forged message as a SEND and as a MESSAGE frame straight to the messages topic and to the updates topic; each is refused with Send not allowed, and the next real message is the first b hears."
 heard_real="$EVIDENCE/heard-after-forged.jsonl"
 stomp --as verify-chat-stomp-live-b --subscribe "$topic" --subscribe "$topic/updates" --receive 1 --timeout 40 > "$heard_real" 2> "$EVIDENCE/heard-after-forged.err" &
 watchers+=($!)
 forged="{\"id\":1,\"uuid\":\"verify-chat-stomp-live-forged\",\"conversationId\":$conv,\"content\":\"verify-chat-stomp-live-forged\",\"sender\":{\"id\":$cid},\"status\":\"SENT\"}"
 send_forged_then_real() {
-  stomp --as verify-chat-stomp-live-a --send "$topic" "$forged" --receive 0 > "$EVIDENCE/forged-messages.txt" 2>&1 || true
-  stomp --as verify-chat-stomp-live-a --send "$topic/updates" "$forged" --receive 0 > "$EVIDENCE/forged-updates.txt" 2>&1 || true
+  for command in SEND MESSAGE; do
+    stomp --as verify-chat-stomp-live-a --frame "$command" "$topic" "$forged" --receive 0 > "$EVIDENCE/forged-$command-messages.txt" 2>&1 || true
+    stomp --as verify-chat-stomp-live-a --frame "$command" "$topic/updates" "$forged" --receive 0 > "$EVIDENCE/forged-$command-updates.txt" 2>&1 || true
+  done
   stomp --as verify-chat-stomp-live-a --send "/app/chat/$conv" '{"content":"verify-chat-stomp-live-real","uuid":"verify-chat-stomp-live-real"}' --receive 0 > /dev/null
   test -s "$heard_real"
 }
 wait_for 30 send_forged_then_real
 cat "$heard_real"
 jq -e '.body.content == "verify-chat-stomp-live-real"' "$heard_real" > /dev/null
-grep -q 'Send not allowed' "$EVIDENCE/forged-messages.txt"
-grep -q 'Send not allowed' "$EVIDENCE/forged-updates.txt"
+for command in SEND MESSAGE; do
+  grep -q 'Send not allowed' "$EVIDENCE/forged-$command-messages.txt"
+  grep -q 'Send not allowed' "$EVIDENCE/forged-$command-updates.txt"
+done
