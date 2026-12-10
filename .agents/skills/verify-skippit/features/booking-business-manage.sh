@@ -14,7 +14,7 @@
 # expects: the owner approves a booking and the customer is told by email (BookingsRest.java: approve; BookingService.java: approve) -> Approve
 # expects: the owner rejects a booking and the customer is told by email (BookingsRest.java: reject; BookingService.java: reject) -> Reject
 # expects: the owner cancels a booking and the customer is told by email (BookingsRest.java: cancel; BookingService.java: cancel) -> Cancel
-# expects: an admin may approve and cancel the booking of any product, under the same status rules as the owner (BookingService.java: changeStatus) -> Admin changes
+# expects: an admin may approve, reject or cancel the booking of any product, under the same status rules as the owner (BookingService.java: changeStatus) -> Admin changes
 # expects: another business, the customer and an unknown id get 404 on approve, reject and cancel, and the booking stays unchanged (BookingService.java: changeStatus) -> Refuse others
 # expects: an anonymous caller is refused approve, reject and cancel (403) (BookingsRest.java: approve, BookingsRest.java: reject, BookingsRest.java: cancel) -> Refuse others
 
@@ -113,9 +113,12 @@ jq -e --argjson id "$b2" '.id == $id and .bookStatus == "CANCELED"' <<< "$r" > /
 test "$(db "select book_status from skp_booking where id = $b2")" = CANCELED
 mail $cust@example.test "Booking canceled" > "$EVIDENCE/mail-canceled.json"
 
-step "Admin changes" "An admin approves the fourth booking, which belongs to another owner's product, is refused rejecting it once approved, and cancels it."
+step "Admin changes" "An admin approves the fourth booking, which belongs to another owner's product, is refused rejecting it once approved, and cancels it; the admin rejects a fifth pending booking."
 jq -e '.bookStatus == "APPROVED"' <<< "$(api --as $adm PUT /api/bookings/$b4/approve)" > /dev/null
 test "$(db "select book_status from skp_booking where id = $b4")" = APPROVED
 api --as $adm --expect 409 PUT /api/bookings/$b4/reject > /dev/null
 jq -e '.bookStatus == "CANCELED"' <<< "$(api --as $adm PUT /api/bookings/$b4/cancel)" > /dev/null
 test "$(db "select book_status from skp_booking where id = $b4")" = CANCELED
+b5=$(book 2027-06-18 2027-06-20)
+jq -e '.bookStatus == "REJECTED"' <<< "$(api --as $adm PUT /api/bookings/$b5/reject)" > /dev/null
+test "$(db "select book_status from skp_booking where id = $b5")" = REJECTED
