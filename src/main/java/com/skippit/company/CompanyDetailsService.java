@@ -4,6 +4,7 @@ import com.skippit.common.AbstractService;
 import com.skippit.common.Status;
 import com.skippit.security.model.AuthUser;
 import com.skippit.storage.MediaUrls;
+import com.skippit.storage.SkippitFile;
 import com.skippit.user.TransformUser;
 import com.skippit.user.User;
 
@@ -43,11 +44,16 @@ public class CompanyDetailsService extends AbstractService<CompanyDetails, Compa
     }
 
     public Optional<CompanyDetailsResponse> createUpdate(AuthUser authUser, CompanyDetailsDto dto) {
-        if (dto.getId() != null && findOneByIdAndUserId(dto.getId(), authUser.getId()).isEmpty()) {
-            return Optional.empty();
+        SkippitFile logo = null;
+        if (dto.getId() != null) {
+            Optional<CompanyDetails> existing = findOneByIdAndUserId(dto.getId(), authUser.getId());
+            if (existing.isEmpty()) {
+                return Optional.empty();
+            }
+            logo = existing.get().getLogo();
         }
         User user = TransformUser.authToUser(authUser);
-        CompanyDetails company = TransformCompanyDetails.fromDto(dto, user);
+        CompanyDetails company = TransformCompanyDetails.fromDto(dto, user, logo);
         company.setStatus(Status.ACTIVE);
         company = repo.save(company);
         return Optional.of(CompanyDetailsResponse.from(company, mediaUrls));

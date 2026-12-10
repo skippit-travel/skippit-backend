@@ -189,7 +189,8 @@ public class SkippersListingFacade {
             }
 
             if (companyFromDB == null || Status.DRAFT.equals(companyFromDB.getStatus())) {
-                company = TransformCompanyDetails.fromDto(dto.getCompany(), skipperOld.getUser());
+                SkippitFile logo = companyFromDB == null ? null : companyFromDB.getLogo();
+                company = TransformCompanyDetails.fromDto(dto.getCompany(), skipperOld.getUser(), logo);
                 company = companyDetailsService.save(company);
             }
             else if (Status.ACTIVE.equals(companyFromDB.getStatus())) {
