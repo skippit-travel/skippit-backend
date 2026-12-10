@@ -38,9 +38,8 @@ public class NausysFacade {
         boolean allYachtsLoaded = !companies.isEmpty();
         Set<String> syncedNausysIds = new HashSet<>();
         for (NAUSYS_RestCharterCompany company : companies) {
-            List<NAUSYS_RestYacht> yachts = Optional.ofNullable(nausysClient.post("/yachts/{charterCompanyId}", NAUSYS_RestYachtList.class, company.getId()))
-                    .map(NAUSYS_RestYachtList::getYachts)
-                    .orElse(null);
+            NAUSYS_RestYachtList yachtList = nausysClient.post("/yachts/{charterCompanyId}", NAUSYS_RestYachtList.class, company.getId());
+            List<NAUSYS_RestYacht> yachts = yachtList == null || !"OK".equals(yachtList.getStatus()) ? null : yachtList.getYachts();
             if (yachts == null) {
                 logger.warn("Nausys returned no yacht list for charter company {}", company.getId());
                 allYachtsLoaded = false;

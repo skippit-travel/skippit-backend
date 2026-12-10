@@ -85,7 +85,7 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
 
 - **nausys**: the ten catalogue calls with one company `Stub Charter`, one location, one model, one yacht priced 5–25 June
   2027. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`. `POST /stub/fail/<catalogue path>` (such as `yachts/1001` or `charterCompanies`) makes that call answer
-  `{"status":"ERROR"}` with no list until `POST /stub/reset`. The switch lives in the stub for the whole run, so only
+  `{"status":"ERROR"}` with an empty list until `POST /stub/reset`. The switch lives in the stub for the whole run, so only
   recipes marked `# shares: nausys-data` use it, and reset it in their cleanup.
 - **braintree**: client token, sale and submit for settlement succeed; the nonce `stub-declined-nonce` makes the sale
   fail (`Result.isSuccess` false), and the transaction id `stubfail` makes submit for settlement fail. No webhooks.

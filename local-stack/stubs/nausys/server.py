@@ -62,7 +62,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"failing": []})
         path = self.path.removeprefix(PREFIX) if self.path.startswith(PREFIX) else None
         if path in failing_paths:
-            return self.reply(200, {"status": "ERROR", "errorCode": 500})
+            empty_lists = {key: [] for key in (YACHTS if path.startswith("yachts/") else CATALOGUE.get(path, {}))}
+            return self.reply(200, {"status": "ERROR", "errorCode": 500, **empty_lists})
         if path == f"yachts/{COMPANY_ID}":
             return self.reply(200, {"status": "OK", **YACHTS})
         if path in CATALOGUE:

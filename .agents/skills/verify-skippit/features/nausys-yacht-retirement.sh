@@ -25,10 +25,12 @@ account $a admin > /dev/null
 breeze=$(db "select id from skp_product where external_source = 'NAUSYS' and external_source_id = '4001'")
 test -n "$breeze"
 
+new_yacht() { search-product yacht "$p$1" --days 2027-06-05..2027-06-25:20000; }
+make_nausys() { db "update skp_product set external_source = 'NAUSYS', external_source_id = '$((9000000 + $$ % 100000))$2' where id = $1" > /dev/null; }
 stale_yacht() {
   local id
-  id=$(search-product yacht "$p$1" --days 2027-06-05..2027-06-25:20000)
-  db "update skp_product set external_source = 'NAUSYS', external_source_id = '$((9000000 + $$ % 100000))$2' where id = $id" > /dev/null
+  id=$(new_yacht "$1")
+  make_nausys "$id" "$2"
   echo "$id"
 }
 status_of() { db "select status from skp_product where id = $1"; }
@@ -43,8 +45,9 @@ wait_for_failing_scheduled_run() {
 }
 
 step "Retire missing yacht" "A Nausys yacht the stub no longer returns is listed for 12-19 June 2027; after a yachts sync it is DELETED and gone from the search, while Stub Breeze stays ACTIVE and listed."
-gone=$(stale_yacht gone 1)
+gone=$(new_yacht gone)
 listed "$gone"
+make_nausys "$gone" 1
 api --as $a POST /api/admin/nausys/sync/yachts > "$EVIDENCE/sync-retire.json"
 db "select id, status, external_source_id from skp_product where id in ($gone, $breeze) order by id" > "$EVIDENCE/retire-statuses.txt"
 test "$(status_of "$gone")" = "DELETED"
