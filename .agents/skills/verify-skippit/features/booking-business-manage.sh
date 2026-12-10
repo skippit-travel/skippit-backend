@@ -115,11 +115,15 @@ test "$(db "select book_status from skp_booking where id = $b2")" = CANCELED
 mail $cust@example.test "Booking canceled" > "$EVIDENCE/mail-canceled.json"
 
 step "Admin changes" "An admin approves the fourth booking, which belongs to another owner's product, is refused rejecting it once approved, and cancels it; the admin rejects a fifth pending booking."
-jq -e '.bookStatus == "APPROVED"' <<< "$(api --as $adm PUT /api/bookings/$b4/approve)" > /dev/null
+api --as $adm PUT /api/bookings/$b4/approve > "$EVIDENCE/admin-approve.json"
+jq -e '.bookStatus == "APPROVED"' "$EVIDENCE/admin-approve.json" > /dev/null
 test "$(db "select book_status from skp_booking where id = $b4")" = APPROVED
-api --as $adm --expect 409 PUT /api/bookings/$b4/reject > /dev/null
-jq -e '.bookStatus == "CANCELED"' <<< "$(api --as $adm PUT /api/bookings/$b4/cancel)" > /dev/null
+api --as $adm --expect 409 PUT /api/bookings/$b4/reject > "$EVIDENCE/admin-reject-approved-409.json"
+api --as $adm PUT /api/bookings/$b4/cancel > "$EVIDENCE/admin-cancel.json"
+jq -e '.bookStatus == "CANCELED"' "$EVIDENCE/admin-cancel.json" > /dev/null
 test "$(db "select book_status from skp_booking where id = $b4")" = CANCELED
 b5=$(book 2027-06-18 2027-06-20)
-jq -e '.bookStatus == "REJECTED"' <<< "$(api --as $adm PUT /api/bookings/$b5/reject)" > /dev/null
+api --as $adm PUT /api/bookings/$b5/reject > "$EVIDENCE/admin-reject.json"
+jq -e '.bookStatus == "REJECTED"' "$EVIDENCE/admin-reject.json" > /dev/null
 test "$(db "select book_status from skp_booking where id = $b5")" = REJECTED
+db "select id, book_status from skp_booking where id in ($b4, $b5) order by id" > "$EVIDENCE/admin-rows.txt"

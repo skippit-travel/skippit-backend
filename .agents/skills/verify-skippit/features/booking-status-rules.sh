@@ -34,24 +34,25 @@ step "Canceled stays canceled" "The owner cancels A's booking, B books the reope
 a=$(book $ca 2027-06-02 2027-06-04)
 api --as $own PUT /api/bookings/$a/cancel > /dev/null
 b=$(book $cb 2027-06-02 2027-06-04)
-api --as $own --expect 409 PUT /api/bookings/$a/approve > "$EVIDENCE/reapprove-canceled.json"
-api --as $own --expect 409 PUT /api/bookings/$a/reject > /dev/null
-api --as $own --expect 409 PUT /api/bookings/$a/cancel > /dev/null
-db "select id, book_status from skp_booking where id in ($a, $b) order by id" > "$EVIDENCE/reopened-dates.txt"
+api --as $own --expect 409 PUT /api/bookings/$a/approve > "$EVIDENCE/a-approve-409.json"
+api --as $own --expect 409 PUT /api/bookings/$a/reject > "$EVIDENCE/a-reject-409.json"
+api --as $own --expect 409 PUT /api/bookings/$a/cancel > "$EVIDENCE/a-cancel-409.json"
+db "select id, book_status, date_from::date, date_to::date from skp_booking where id in ($a, $b) order by id" > "$EVIDENCE/reopened-dates.txt"
 test "$(status_of $a)|$(status_of $b)" = "CANCELED|APPROVAL_PENDING"
 
 step "Approved booking" "The owner approves B; rejecting or approving it again answers 409 and it stays approved, then canceling it works."
 api --as $own PUT /api/bookings/$b/approve > /dev/null
-api --as $own --expect 409 PUT /api/bookings/$b/reject > "$EVIDENCE/reject-approved.json"
-api --as $own --expect 409 PUT /api/bookings/$b/approve > /dev/null
+api --as $own --expect 409 PUT /api/bookings/$b/reject > "$EVIDENCE/b-reject-409.json"
+api --as $own --expect 409 PUT /api/bookings/$b/approve > "$EVIDENCE/b-approve-409.json"
 test "$(status_of $b)" = APPROVED
-jq -e '.bookStatus == "CANCELED"' <<< "$(api --as $own PUT /api/bookings/$b/cancel)" > /dev/null
+api --as $own PUT /api/bookings/$b/cancel > "$EVIDENCE/b-cancel.json"
+jq -e '.bookStatus == "CANCELED"' "$EVIDENCE/b-cancel.json" > /dev/null
 
 step "Rejected stays rejected" "The owner rejects a pending booking; approving or canceling it answers 409 and it stays rejected."
 c=$(book $ca 2027-06-10 2027-06-12)
 api --as $own PUT /api/bookings/$c/reject > /dev/null
-api --as $own --expect 409 PUT /api/bookings/$c/approve > /dev/null
-api --as $own --expect 409 PUT /api/bookings/$c/cancel > /dev/null
+api --as $own --expect 409 PUT /api/bookings/$c/approve > "$EVIDENCE/c-approve-409.json"
+api --as $own --expect 409 PUT /api/bookings/$c/cancel > "$EVIDENCE/c-cancel-409.json"
 test "$(status_of $c)" = REJECTED
 
 step "Parallel requests" "Eight requests for the same dates sent at once store exactly one booking; the others answer 404."
