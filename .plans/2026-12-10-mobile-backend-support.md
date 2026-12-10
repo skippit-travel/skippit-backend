@@ -98,7 +98,10 @@ accepted audiences, expiry). Each provider builds its own.
   account during the mobile sign-in phase that both logins give the same id.
 - **Sign in with Apple:** `POST /authentication/apple/id-token` with
   `{"idToken", "firstName", "lastName", "roles"}`. Apple sends the name only on the first
-  authorization, so the app forwards it; it is used only when the account is created. Issuer
+  authorization, so the app forwards it; it is used only when the account is created. If that first
+  name never arrives (for example the first attempt failed after Apple returned it), the account has
+  no name, so after every sign-in the app reads `GET /api/settings/personal` and asks the user for a
+  missing first name. Issuer
   `https://appleid.apple.com`, audiences `skippit.security.provider.apple.audiences` (bundle IDs;
   empty by default, which refuses every token). `email_verified` (string or boolean) decides
   matching. Private relay addresses (`@privaterelay.appleid.com`) are treated like any verified
@@ -139,8 +142,12 @@ cookie. The edge already forwards `/chat/...`.
   polled; follow-up if stale tokens pile up.
 - Env names follow the repository's rule (Spring's own names): `SKIPPIT_PUSH_EXPO_ACCESSTOKEN`
   rather than `EXPO_ACCESS_TOKEN`.
-- No nonce check on ID tokens: they are audience-bound and expire within minutes. Add one if the
-  app starts sending nonces.
+- No nonce check on ID tokens: they are audience-bound, signed and short-lived (Apple about 10
+  minutes, Google and Facebook about an hour), and they come straight from the provider's SDK over
+  TLS. A leaked token could be replayed until it expires; add a nonce if the app starts sending one.
+- All app variants use one Expo project, so a user's tokens never mix projects in one Expo call.
+- A booking request with a message gives the owner two pushes: the booking one opens the booking,
+  the message one opens the conversation.
 - Apple token revocation on account deletion (Apple asks for it) needs the Sign in with Apple
   private key; it belongs to the account deletion work in mobile Phase 5.
 
