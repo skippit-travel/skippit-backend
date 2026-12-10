@@ -1,9 +1,9 @@
 package com.skippit.booking;
 
 import com.skippit.common.AbstractRepository;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -24,6 +24,9 @@ public interface BookingRepository extends AbstractRepository<Booking> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Booking> findForUpdateByIdAndProductUserId(Long id, Long userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Booking> findLockedByIdAndUserId(Long id, Long userId);
 
     @Query(
         "SELECT b.product.id, COUNT(b) " +

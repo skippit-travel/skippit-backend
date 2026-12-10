@@ -1,0 +1,101 @@
+package com.skippit.payment;
+
+import com.braintreegateway.BraintreeGateway;
+import com.braintreegateway.Result;
+import com.braintreegateway.Transaction;
+import com.braintreegateway.TransactionRequest;
+import com.skippit.booking.BookStatus;
+import com.skippit.booking.Booking;
+import com.skippit.booking.BookingService;
+import com.skippit.booking.PaymentStatus;
+import com.skippit.common.Status;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.math.BigDecimal;
+
+@Service
+@Transactional
+public class BraintreeService {
+    private final BraintreeGateway gateway;
+    private final BookingService bookingService;
+
+    public BraintreeService(BraintreeProperties properties, BookingService bookingService) {
+        this.gateway = new BraintreeGateway(
+                properties.gatewayEnvironment(),
+                properties.merchantId(),
+                properties.publicKey(),
+                properties.privateKey()
+        );
+        this.bookingService = bookingService;
+    }
+
+    public String clientToken() {
+        return gateway.clientToken().generate();
+    }
+
+    public Result<Transaction> checkout(Long userId, Long bookingId, String nonce, boolean settle) {
+        Booking booking = lockedCustomerBooking(bookingId, userId);
+        if (!isPayable(booking) || booking.getBraintreeId() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+
+        TransactionRequest request = new TransactionRequest()
+                .amount(BigDecimal.valueOf(booking.getOffer().getTotal(), 2))
+                .paymentMethodNonce(nonce)
+                .options()
+                .submitForSettlement(settle)
+                .done();
+        Result<Transaction> result = gateway.transaction().sale(request);
+        if (!result.isSuccess()) {
+            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, result.getMessage());
+        }
+
+        String transactionId = result.getTarget().getId();
+        voidIfRolledBack(transactionId);
+        booking.setBraintreeId(transactionId);
+        if (settle) {
+            booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
+        }
+        return result;
+    }
+
+    public void settle(Long userId, Long bookingId) {
+        Booking booking = lockedCustomerBooking(bookingId, userId);
+        if (!isPayable(booking) || booking.getBraintreeId() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+
+        Result<Transaction> result = gateway.transaction().submitForSettlement(booking.getBraintreeId());
+        if (!result.isSuccess()) {
+            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, result.getMessage());
+        }
+        booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
+    }
+
+    private Booking lockedCustomerBooking(Long bookingId, Long userId) {
+        return bookingService.findLockedForCustomer(bookingId, userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private boolean isPayable(Booking booking) {
+        return booking.getStatus() == Status.ACTIVE
+                && booking.getPaymentStatus() == PaymentStatus.PAYMENT_PENDING
+                && (booking.getBookStatus() == BookStatus.APPROVAL_PENDING || booking.getBookStatus() == BookStatus.APPROVED);
+    }
+
+    private void voidIfRolledBack(String transactionId) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_ROLLED_BACK) {
+                    gateway.transaction().voidTransaction(transactionId);
+                }
+            }
+        });
+    }
+}

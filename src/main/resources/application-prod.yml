@@ -20,3 +20,9 @@ skippit:
         app-id: 2610008309296258
       google:
         consumer-id: 917568365304-lsl48p07l8hn6pkdv2apmmfcke42uv4l.apps.googleusercontent.com
+
+braintree:
+  environment: production
+  url: https://api.braintreegateway.com:443
+  merchant-id: ${BRAINTREE_MERCHANTID:}
+  public-key: ${BRAINTREE_PUBLICKEY:}

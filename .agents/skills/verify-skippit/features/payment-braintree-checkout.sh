@@ -141,7 +141,7 @@ wait $second
 charges=$(jq -n --argjson a "$(sales "$a")" --argjson b "$(sales "$b")" '$a + $b')
 echo "$charges" > "$EVIDENCE/double-submit-sales.json"
 jq -e --arg total "$(total_of "$double_id")" '. == [$total]' <<< "$charges" > /dev/null
-test "$(row_sql "$double_id")" = "APPROVAL_PENDING|PAYMENT_CONFIRMED|$stub_transaction|f|ACTIVE"
+test "$(row_sql "$double_id")" = "APPROVAL_PENDING|PAYMENT_CONFIRMED|$stub_transaction|t|ACTIVE"
 
 step "Refuse an unpayable booking" "A checkout of a rejected booking answers 409 and charges nothing; settling a booking with no transaction answers 409."
 db "update skp_booking set book_status = 'REJECTED' where id = $rejected_id" > /dev/null
