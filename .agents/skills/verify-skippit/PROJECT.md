@@ -117,7 +117,8 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
 - `stomp --as verify-x-owner --subscribe /topic/conversations/7/messages --send /app/chat/7 '{"content":"hi","uuid":"u1"}' --receive 1`
   prints each MESSAGE as `{"destination","body"}`. The app sends no receipts, so it waits 500 ms after each SUBSCRIBE and
   1.5 s after a SEND with `--receive 0`; 20 s limit (`--timeout`). `--expect-error 'not allowed'` passes when the
-  server's ERROR frame says so.
+  server's ERROR frame says so. `--frame <command> <destination> <json>` sends a frame with another command, such as
+  `MESSAGE`, in place of `SEND`.
 - `stomp-raw --as verify-x-a "STOMP|accept-version:1.2|host:localhost|Authorization:Bearer @token"` sends raw frames
   (`COMMAND|header:value|...`, `@token` is the account's token) and prints the frame answering each as
   `{"command","headers"}`.

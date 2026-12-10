@@ -7,7 +7,7 @@
 # expects: a participant reads one message of the conversation (ConversationsRest.java: getMessage; MessagingService.java: getMessage) -> Read one message
 # expects: a message asked for under another conversation, or one that does not exist, is 404 (ConversationsRest.java: getMessage; MessagingService.java: getMessage) -> Read one message
 # expects: a caller who is not a participant gets 404 for the history, for one message and for a delete, and a conversation that does not exist is 404 (ConversationsRest.java: getMessagesForConversation, getMessage, deleteMessage; MessagingService.java: deleteMessage) -> Refuse others
-# expects: REST offers no way to send or overwrite a message: a POST to a conversation's messages, even one naming an existing message's id and another sender, is 405 and leaves that message as it was (ConversationsRest.java: getMessagesForConversation) -> Refuse REST writes
+# expects: REST offers no way to send or overwrite a message: a POST to a conversation's messages, even one naming an existing message's id and another sender, is 405 and leaves that message as it was (ConversationsRest.java) -> Refuse REST writes
 # expects: either participant deletes a message of the conversation, and it is gone from the history and the table (ConversationsRest.java: deleteMessage; MessagingService.java: deleteMessage) -> Delete message
 # expects: deleting a message that is gone, or under another conversation, is 404 and leaves the row alone (ConversationsRest.java: deleteMessage; MessagingService.java: deleteMessage) -> Delete message
 # expects: deleting the conversation's latest message succeeds (ConversationsRest.java: deleteMessage; MessagingService.java: deleteMessage) -> Known defects
