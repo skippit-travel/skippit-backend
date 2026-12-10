@@ -1,5 +1,5 @@
 # A visitor searches the skippers and crew that are active, free and priced on every day of a trip, narrowed by type, licence, language, place, price and trip length.
-# touches: src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/skipper/SkipperService.java
+# touches: src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/search/SearchProductPredicates.java
 # covers: GET /api/search/crew
 # expects: an anonymous visitor gets the active skippers that have a price on every day of the trip, each with the offer summed over those days (SearchRest.java: searchProfiles; SkipperService.java: search) -> Search by dates
 # expects: a skipper that is not active (a draft) is not listed (SkipperService.java: search) -> Search by dates
@@ -15,6 +15,7 @@
 # expects: the locations filter matches the code of a location inside a region (SkipperService.java: search) -> Filter by location
 # expects: several filters narrow the result together (SkipperService.java: search) -> Combine filters
 # expects: priceFrom and priceTo keep the skippers whose price on every day is inside the range (SkipperService.java: search) -> Filter by price
+# expects: the offer, the price filter and the price sort use each day's discounted price, the final amount the owner's calendar shows (SkipperService.java: search; SearchProductPredicates.java: isAvailableForDates, SearchProductPredicates.java: orderBy; Offer.java: forDates) -> Discounted prices
 # expects: a skipper whose minimum stay is longer than the trip is not listed (SkipperService.java: search) -> Trip length
 # expects: a skipper whose maximum stay is shorter than the trip is not listed (SkipperService.java: search) -> Trip length
 # expects: a skipper with an approved booking, or one waiting for approval, on a day of the trip is not listed (SkipperService.java: search) -> Booked skippers
@@ -53,6 +54,9 @@ max2=$(mk --types HOSTESS --days "$d:150" --max 2)
 approved=$(mk --types OTHER --days "$d:100")
 pending=$(mk --types OTHER --days "$d:100")
 today=$(mk --types CLIENT --days "$today_from..$today_to:111")
+half=$(mk --types CLIENT --days "2028-05-01..2028-05-02:400")
+db "update skp_availability_date set discount = 50 where availability_fk = (select id from skp_availability where product_fk = $half)" > /dev/null
+full=$(mk --types CLIENT --days "2028-05-01..2028-05-02:250")
 search-product booking "$approved" verify-search-crew-owner 2028-04-02 2028-04-02 APPROVED > /dev/null
 search-product booking "$pending" verify-search-crew-owner 2028-04-03 2028-04-03 APPROVAL_PENDING > /dev/null
 search-product booking "$s3" verify-search-crew-owner 2028-04-02 2028-04-02 REJECTED > /dev/null
@@ -60,7 +64,7 @@ search-product booking "$s2" verify-search-crew-owner 2028-04-04 2028-04-06 APPR
 search-product booking "$s1" verify-search-crew-owner 2026-01-01 2026-01-03 APPROVED ACTIVE PAYMENT_CONFIRMED > /dev/null
 search-product booking "$s1" verify-search-crew-owner 2026-02-01 2026-02-03 APPROVED ACTIVE PAYMENT_PENDING > /dev/null
 search-product booking "$s1" verify-search-crew-owner 2026-03-01 2026-03-03 REJECTED ACTIVE PAYMENT_CONFIRMED > /dev/null
-mine=$(jq -nc '[$ARGS.positional[]|tonumber]' --args "$s1" "$s2" "$s3" "$draft" "$gap" "$min5" "$max2" "$approved" "$pending" "$today")
+mine=$(jq -nc '[$ARGS.positional[]|tonumber]' --args "$s1" "$s2" "$s3" "$draft" "$gap" "$min5" "$max2" "$approved" "$pending" "$today" "$half" "$full")
 window="from=2028-04-01&to=2028-04-04"
 
 step "Search by dates" "A visitor searches three days; the active skippers priced on every day come back with the summed offer, a draft and a skipper with a missing day do not, and completed trips count one finished paid booking."
@@ -109,6 +113,16 @@ step "Filter by price" "priceFrom and priceTo keep the skippers whose price on e
 check "$window&priceFrom=150" "$s2" "$s3"
 check "$window&priceTo=250" "$s1" "$s3"
 check "$window&priceFrom=150&priceTo=250" "$s3"
+
+step "Discounted prices" "In May one skipper costs 400 a day with 50% off (final 200) and one 250 with none; the offer charges 200 a day, the price filter and the price sort use 200."
+may="from=2028-05-01&to=2028-05-03"
+check "$may" "$half" "$full"
+jq -e --argjson h "$half" '.content[] | select(.id == $h) | .offer.amount == 400' "$EVIDENCE/last.json" > /dev/null
+cp "$EVIDENCE/last.json" "$EVIDENCE/discount-search.json"
+check "$may&priceTo=220" "$half"
+check "$may&priceFrom=220" "$full"
+api GET "/api/search/crew?size=50&$may&sort=price:ASC" > "$EVIDENCE/discount-sort.json"
+test "$(jq -c --argjson mine "$mine" '[.content[].id | select(. as $i | $mine | any(. == $i))]' "$EVIDENCE/discount-sort.json")" = "[$half,$full]"
 
 step "Trip length" "A three day trip hides the skippers with a five day minimum or a two day maximum; a six day trip shows the first, a seven day trip hides the one allowing six days at most."
 check "$window" "$s1" "$s2" "$s3"
