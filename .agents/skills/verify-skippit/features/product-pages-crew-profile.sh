@@ -1,7 +1,8 @@
 # Anyone opens a skipper's public profile, and a skipper's owner sees whether the profile is theirs.
-# touches: src/main/java/com/skippit/security/model/AuthUser.java src/main/java/com/skippit/security/utils/CurrentUser.java src/main/java/com/skippit/skipper/SkipperRest.java src/main/java/com/skippit/skipper/SkipperService.java
+# touches: src/main/java/com/skippit/security/model/AuthUser.java src/main/java/com/skippit/security/utils/CurrentUser.java src/main/java/com/skippit/skipper/SkipperRest.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/skipper/SkipperProfileResponse.java src/main/java/com/skippit/skipper/SkipperProfileQualificationResponse.java
 # covers: GET /api/product/crew/{id}, GET /api/product/crew/{id}/me-info
 # expects: an active skipper's profile is shown to an anonymous caller, with its type, name and bio (SkipperRest.java: get; SkipperService.java: findProfileVisibleTo) -> Active profile
+# expects: the profile lists each qualification with its type but never its certificate photo, to an anonymous caller and to the owner (SkipperProfileResponse.java: from, SkipperProfileQualificationResponse.java: from) -> Qualifications without scans
 # expects: a PENDING, DRAFT or HIDDEN skipper's profile is shown to its owner (SkipperService.java: findProfileVisibleTo, isOwner) -> Owner sees unlisted
 # expects: a PENDING, DRAFT or HIDDEN skipper's profile is refused (404) to an anonymous caller, to another account and to an admin (SkipperService.java: findProfileVisibleTo, isOwner) -> Others refused unlisted
 # expects: a DISABLED, DELETED or REJECTED skipper's profile is refused (404) even to its owner (SkipperService.java: findProfileVisibleTo) -> Closed profile refused
@@ -35,6 +36,14 @@ set_status ACTIVE
 body=$(api GET /api/product/crew/$id)
 echo "$body" > "$EVIDENCE/profile-active.json"
 jq -e --argjson id "$id" '.id == $id and .status == "ACTIVE" and .type == "SKIPPER" and (.name | length) > 0 and .bio == "verify-product-pages-crew-profile bio"' <<< "$body" > /dev/null
+
+step "Qualifications without scans" "An anonymous caller and the owner open an ACTIVE skipper with an uploaded certificate; its qualification is listed with no photo."
+cert=$(skipper $p-cert)
+for who in "" cert; do
+  body=$(api ${who:+--as $p-$who} GET /api/product/crew/$cert)
+  echo "$body" > "$EVIDENCE/profile-qualifications-${who:-anonymous}.json"
+  jq -e '(.qualifications | length) == 1 and .qualifications[0].qualification.id == 1 and all(.qualifications[]; has("photo") | not)' <<< "$body" > /dev/null
+done
 
 step "Owner sees unlisted" "The owner opens the profile while it is PENDING, DRAFT or HIDDEN and gets it with that status."
 for s in PENDING DRAFT HIDDEN; do

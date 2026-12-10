@@ -33,7 +33,7 @@ public record SkipperProfileResponse(
         List<RegionResponse> regions,
         List<AreaGroupResponse> areaGroups,
         List<LicenceType> licenceTypes,
-        List<SkipperQualificationResponse> qualifications,
+        List<SkipperProfileQualificationResponse> qualifications,
         List<TagResponse> tags,
         FileResponse cv,
         List<ImageResponse> galleryPhotos,
@@ -56,8 +56,8 @@ public record SkipperProfileResponse(
                 List.copyOf(skipper.getLicenceTypes()),
                 skipper.getQualifications()
                         .stream()
-                        .map(qualification -> SkipperQualificationResponse.from(qualification, mediaUrls))
-                        .sorted(Comparator.comparing(SkipperQualificationResponse::id))
+                        .map(SkipperProfileQualificationResponse::from)
+                        .sorted(Comparator.comparing(SkipperProfileQualificationResponse::id))
                         .toList(),
                 skipper.getTags().stream().map(TagResponse::from).toList(),
                 skipper.getFiles()
