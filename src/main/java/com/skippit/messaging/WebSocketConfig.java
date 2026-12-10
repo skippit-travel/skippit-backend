@@ -31,6 +31,7 @@ import java.util.regex.Pattern;
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private static final String BEARER_PREFIX = "Bearer ";
+    private static final String APP_PREFIX = "/app";
     private static final Pattern CONVERSATION_TOPIC = Pattern.compile("/topic/conversations/(\\d+)/messages(/updates)?");
     private final JwtDecoder jwtDecoder;
     private final JwtAuthenticationConverter jwtAuthenticationConverter;
@@ -52,7 +53,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
         config.enableSimpleBroker("/topic");
-        config.setApplicationDestinationPrefixes("/app");
+        config.setApplicationDestinationPrefixes(APP_PREFIX);
     }
 
     @Override
@@ -81,6 +82,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 }
                 else if (StompCommand.SEND.equals(command)) {
                     userId(message, accessor);
+                    if (!String.valueOf(accessor.getDestination()).startsWith(APP_PREFIX + "/")) {
+                        throw new MessageDeliveryException(message, "Send not allowed");
+                    }
                 }
                 else if (StompCommand.SUBSCRIBE.equals(command)) {
                     Long userId = userId(message, accessor);

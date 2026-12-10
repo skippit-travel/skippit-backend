@@ -83,12 +83,6 @@ public class ConversationsRest {
         return messagingService.getMessagesForConversation(conversationId, pagePageable, cursor);
     }
 
-    @PostMapping("/{conversationId}/messages")
-    public MessageResponse sendMessage(@CurrentUser AuthUser user, @PathVariable Long conversationId, @RequestBody Message message) {
-        return messagingService.addMessage(conversationId, user.getId(), message)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-    }
-
     @GetMapping("/{conversationId}/messages/{messageId}")
     public MessageResponse getMessage(@CurrentUser AuthUser user, @PathVariable Long conversationId, @PathVariable Long messageId) {
         return messagingService.getMessage(conversationId, messageId, user.getId())

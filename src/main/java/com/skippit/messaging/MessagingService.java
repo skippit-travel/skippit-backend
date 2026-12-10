@@ -64,14 +64,6 @@ public class MessagingService {
                 .map(message -> MessageResponse.from(message, mediaUrls));
     }
 
-    public Optional<MessageResponse> addMessage(Long conversationId, Long userId, Message message) {
-        return getConversation(conversationId, userId)
-                .map(conversation -> {
-                    message.setConversation(conversation);
-                    return MessageResponse.from(save(message), mediaUrls);
-                });
-    }
-
     public Conversation save(Conversation conversation) {
         return conversationRepository.save(conversation);
     }
