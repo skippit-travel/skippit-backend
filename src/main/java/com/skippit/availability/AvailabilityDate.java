@@ -40,10 +40,11 @@ public class AvailabilityDate {
 
     public int finalAmount() {
         if (discount == null) return amount;
-        return amount - amount * discount / 100;
+        return amount - (int) ((long) amount * discount / 100);
     }
 
-    public static NumberExpression<Integer> finalAmount(QAvailabilityDate date) {
-        return date.amount.subtract(date.amount.multiply(date.discount.coalesce(0)).divide(100));
+    public static NumberExpression<Long> finalAmount(QAvailabilityDate date) {
+        NumberExpression<Long> amount = date.amount.castToNum(Long.class);
+        return amount.subtract(amount.multiply(date.discount.coalesce(0)).divide(100));
     }
 }

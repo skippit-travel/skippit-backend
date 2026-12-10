@@ -79,14 +79,14 @@ public class SearchProductPredicates {
                         .reduce(new BooleanBuilder(), BooleanBuilder::or, BooleanBuilder::or)
                 );
 
-                SubQueryExpression<Integer> totalPriceSubquery = JPAExpressions
+                SubQueryExpression<Long> totalPriceSubquery = JPAExpressions
                         .select(AvailabilityDate.finalAmount(qAvailabilityDate).sum())
                         .from(qAvailabilityDate)
                         .where(wherePredicates);
 
                 orderSpecifiers.add(new OrderSpecifier<>(
                         direction,
-                        Expressions.numberTemplate(Integer.class, "({0})", totalPriceSubquery),
+                        Expressions.numberTemplate(Long.class, "({0})", totalPriceSubquery),
                         OrderSpecifier.NullHandling.NullsLast
                 ));
             }

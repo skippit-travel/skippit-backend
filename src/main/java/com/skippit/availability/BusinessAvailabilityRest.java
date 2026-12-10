@@ -40,7 +40,7 @@ public class BusinessAvailabilityRest {
             @RequestParam Integer amount,
             @RequestParam(required = false) Integer discount
     ) {
-        if (amount <= 0) {
+        if (amount <= 0 || (discount != null && (discount < 0 || discount > 100))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
