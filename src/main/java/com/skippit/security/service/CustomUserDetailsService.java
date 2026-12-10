@@ -44,12 +44,12 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     private AuthUser createAuthUser(User user) {
         if (user.isNotActive()) {
-            throw new UserNotActivatedException("User " + user.getCredentials().getEmail() + " was not activated");
+            throw new UserNotActivatedException("User " + user.getId() + " was not activated");
         }
 
         return AuthUser.builder()
                 .id(user.getId())
-                .username(user.getCredentials().getUsername())
+                .username(user.getCredentials().getEmail())
                 .password(user.getCredentials().getPassword())
                 .authorities(user.getAuthorities())
                 .build();
