@@ -57,18 +57,17 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/stub/fail/"):
             failing_paths.add(self.path.removeprefix("/stub/fail/"))
             return self.reply(200, {"failing": sorted(failing_paths)})
+        if self.path.startswith("/stub/pass/"):
+            failing_paths.discard(self.path.removeprefix("/stub/pass/"))
+            return self.reply(200, {"failing": sorted(failing_paths)})
         if self.path == "/stub/reset":
             failing_paths.clear()
             return self.reply(200, {"failing": []})
         path = self.path.removeprefix(PREFIX) if self.path.startswith(PREFIX) else None
-        if path in failing_paths:
-            empty_lists = {key: [] for key in (YACHTS if path.startswith("yachts/") else CATALOGUE.get(path, {}))}
-            return self.reply(200, {"status": "ERROR", "errorCode": 500, **empty_lists})
-        if path == f"yachts/{COMPANY_ID}":
-            return self.reply(200, {"status": "OK", **YACHTS})
-        if path in CATALOGUE:
-            return self.reply(200, {"status": "OK", **CATALOGUE[path]})
-        self.reply(404, {"status": "ERROR", "errorCode": 404})
+        body = YACHTS if path == f"yachts/{COMPANY_ID}" else CATALOGUE.get(path)
+        if body is None:
+            return self.reply(404, {"status": "ERROR", "errorCode": 404})
+        self.reply(200, {"status": "ERROR" if path in failing_paths else "OK", **body})
 
     def reply(self, status, body):
         data = json.dumps(body).encode()

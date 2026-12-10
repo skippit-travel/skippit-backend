@@ -24,7 +24,8 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
 - `--stubs` replaces every shared outside API with the stack's fake: Nausys, Braintree, Google, Facebook and X. No run
   ever calls a real one.
 - Out of reach: a real Braintree charge, decline or webhook; real social-provider consent screens, bad codes or token
-  checks; real Nausys data volume and errors. The stubs below always succeed.
+  checks; real Nausys data volume and the exact shape of its errors. The stubs below succeed unless a recipe asks
+  them to fail.
 
 ## Environment
 
@@ -84,8 +85,9 @@ Each answers on `localhost:<NAME>_STUB_PORT` (env.sh exports it) and `GET /healt
 Google, Facebook, X and Nausys can fail on demand. A stub change takes effect after the next `bin/verify up`, which rebuilds it.
 
 - **nausys**: the ten catalogue calls with one company `Stub Charter`, one location, one model, one yacht priced 5–25 June
-  2027. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`. `POST /stub/fail/<catalogue path>` (such as `yachts/1001` or `charterCompanies`) makes that call answer
-  `{"status":"ERROR"}` with an empty list until `POST /stub/reset`. The switch lives in the stub for the whole run, so only
+  2027. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`. `POST /stub/fail/<catalogue path>`
+  (such as `yachts/1001` or `charterCompanies`) makes that call answer `"status":"ERROR"`, with its usual list still in
+  the body, until `POST /stub/pass/<path>` or `POST /stub/reset`. The switch lives in the stub for the whole run, so only
   recipes marked `# shares: nausys-data` use it, and reset it in their cleanup.
 - **braintree**: client token, sale and submit for settlement succeed; the nonce `stub-declined-nonce` makes the sale
   fail (`Result.isSuccess` false), and the transaction id `stubfail` makes submit for settlement fail. No webhooks.

@@ -61,7 +61,7 @@ db "update skp_product set status = 'DELETED' where id = $breeze" > /dev/null
 api --as $a POST /api/admin/nausys/sync/yachts > /dev/null
 test "$(status_of "$breeze")" = "ACTIVE"
 
-step "Keep yachts when a company fails" "With the Stub Charter yacht list failing, a stale Nausys yacht stays ACTIVE after a yachts sync."
+step "Keep yachts when a company fails" "With the Stub Charter yacht list answering status ERROR (its yacht still in the body), a stale Nausys yacht stays ACTIVE after a yachts sync."
 curl -fsS -X POST "$stub/stub/fail/yachts/1001" > /dev/null
 wait_for_failing_scheduled_run
 kept=$(stale_yacht kept-company 2)
@@ -69,8 +69,9 @@ api --as $a POST /api/admin/nausys/sync/yachts > /dev/null
 db "select id, status, external_source_id from skp_product where id = $kept" > "$EVIDENCE/company-failure-status.txt"
 test "$(status_of "$kept")" = "ACTIVE"
 
-step "Keep yachts when companies fail" "With the charter company list failing as well, so no company is loaded, a second stale Nausys yacht stays ACTIVE after a yachts sync."
+step "Keep yachts when companies fail" "With the charter company list answering status ERROR (Stub Charter still listed) and the yacht list answering OK again, a second stale Nausys yacht stays ACTIVE after a yachts sync."
 curl -fsS -X POST "$stub/stub/fail/charterCompanies" > /dev/null
+curl -fsS -X POST "$stub/stub/pass/yachts/1001" > /dev/null
 kept2=$(stale_yacht kept-companies 3)
 api --as $a POST /api/admin/nausys/sync/yachts > /dev/null
 db "select id, status, external_source_id from skp_product where id in ($kept, $kept2) order by id" > "$EVIDENCE/companies-failure-status.txt"

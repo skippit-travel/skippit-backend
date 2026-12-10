@@ -33,9 +33,10 @@ public class NausysFacade {
         this.catalogueSyncService = catalogueSyncService;
     }
 
-    public NausysSync syncYachts() {
-        List<NAUSYS_RestCharterCompany> companies = fetch("charterCompanies", NAUSYS_RestCharterCompanyList.class, NAUSYS_RestCharterCompanyList::getCompanies);
-        boolean allYachtsLoaded = !companies.isEmpty();
+    public synchronized NausysSync syncYachts() {
+        NAUSYS_RestCharterCompanyList companyList = nausysClient.post("/charterCompanies", NAUSYS_RestCharterCompanyList.class);
+        List<NAUSYS_RestCharterCompany> companies = Optional.ofNullable(companyList).map(NAUSYS_RestCharterCompanyList::getCompanies).orElse(List.of());
+        boolean allYachtsLoaded = companyList != null && "OK".equals(companyList.getStatus()) && !companies.isEmpty();
         Set<String> syncedNausysIds = new HashSet<>();
         for (NAUSYS_RestCharterCompany company : companies) {
             NAUSYS_RestYachtList yachtList = nausysClient.post("/yachts/{charterCompanyId}", NAUSYS_RestYachtList.class, company.getId());
