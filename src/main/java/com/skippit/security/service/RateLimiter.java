@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
 @Component
@@ -36,9 +37,9 @@ public class RateLimiter {
         Instant now = Instant.now();
         Window window = windows.compute(key(limit, subject), (key, current) ->
                 current == null || current.isOver(now)
-                        ? new Window(now.plus(limit.getPeriod()), 1)
-                        : new Window(current.endsAt, Math.min(current.attempts, limit.getAttempts()) + 1));
-        return window.attempts <= limit.getAttempts();
+                        ? new Window(now.plus(limit.getPeriod()), new Semaphore(limit.getAttempts()))
+                        : current);
+        return window.permits.tryAcquire();
     }
 
     public void releaseAddress(RateLimit limit, HttpServletRequest request) {
@@ -46,8 +47,12 @@ public class RateLimiter {
     }
 
     public void release(RateLimit limit, String subject) {
-        windows.computeIfPresent(key(limit, subject), (key, current) ->
-                current.attempts == 1 ? null : new Window(current.endsAt, current.attempts - 1));
+        windows.computeIfPresent(key(limit, subject), (key, window) -> {
+            if (window.permits.availablePermits() < limit.getAttempts()) {
+                window.permits.release();
+            }
+            return window;
+        });
     }
 
     public void reset(RateLimit limit, String subject) {
@@ -67,7 +72,7 @@ public class RateLimiter {
 
     private record Key(RateLimit limit, String subject) {}
 
-    private record Window(Instant endsAt, int attempts) {
+    private record Window(Instant endsAt, Semaphore permits) {
         boolean isOver(Instant now) {
             return !now.isBefore(endsAt);
         }

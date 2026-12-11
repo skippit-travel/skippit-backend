@@ -104,13 +104,14 @@ links and callbacks always come from configuration.
 | `POST /authentication/forgot` | 20 an hour per address; 5 emails an hour per user, and more requests still answer 200 |
 | `POST /api/newsletter` | 20 an hour per address |
 
-An IPv6 address counts by its /56, the network a home usually gets. A password reset clears the
-failed logins of its email. Behind a proxy every connection comes from the proxy, so
-`skippit.security.client-address-header` names the header with the visitor's address
-(`X-Forwarded-For` in `yeet/compose.yml`). Only its last entry counts, which the proxy wrote: a
-visitor cannot forge it. Set it only where the proxy always writes it. The limits per address skip
-loopback and private addresses, such as a proxy's own: without the header a deployment behind a
-proxy has no limits per address, and local and verification runs never reach one.
+An IPv6 address counts by its /56, the network a home usually gets. Someone with many addresses
+can still use up the limit of another person's email; a password reset clears it. Behind a proxy
+every connection comes from the proxy, so `skippit.security.client-address-header` names the
+header with the visitor's address (`X-Forwarded-For` in `yeet/compose.yml`). Only its last entry
+counts, which the proxy wrote: a visitor cannot forge it. Set it only where the proxy always
+writes it. The limits per address skip loopback and private addresses, such as a proxy's own:
+without the header a deployment behind a proxy has no limits per address, and local and
+verification runs never reach one.
 
 **Provider registrations.** Callbacks stay on the canonical frontend origin in
 both arrangements; nothing is registered on the API address.

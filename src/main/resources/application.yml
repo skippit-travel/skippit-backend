@@ -100,8 +100,6 @@ skippit:
       forgot-password-change: /auth/forgot/change
       newsletter-unsubscribe: /newsletter/unsubscribe
   security:
-    # The header in which the edge proxy passes on the visitor's address, for the rate limits. Its
-    # last entry counts. Empty: the address of the connection.
     client-address-header:
     cors:
       # Exact origins only, comma separated. Patterns are rejected at startup because the
