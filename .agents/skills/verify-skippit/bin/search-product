@@ -3,7 +3,7 @@
 #                [--status S] [--days YYYY-MM-DD..YYYY-MM-DD:amount] [--min n] [--max n]   -> prints the product id
 # search-product yacht <name> [--region code --location code] [--status S] [--days from..to:amount] -> prints the product id
 # search-product booking <product id> <account> <from> <to> <book status> [status] [payment status] -> prints the booking id
-# search-product --delete <product id>...      removes the products with their availability, bookings and links
+# search-product --delete <product id>...      removes the products with their availability, bookings, reviews and links
 # search-product --delete-geo <code prefix>    removes the regions and locations whose code starts with the prefix
 # Rows go straight into the database, with ids from the entity sequences (one id per sequence block, so the app never collides).
 set -euo pipefail
@@ -15,7 +15,7 @@ case ${1:?search-product skipper|yacht|booking|--delete|--delete-geo} in
   --delete)
     shift
     for id in "$@"; do
-      db "delete from skp_booking where product_fk = $id; delete from skp_availability_date where availability_fk in (select id from skp_availability where product_fk = $id); delete from skp_availability where product_fk = $id; delete from skp_crew_type_assoc where crew_fk = $id; delete from skp_crew_licence_type_assoc where crew_fk = $id; delete from skp_crew_language_assoc where crew_fk = $id; delete from skp_crew_region_assoc where crew_fk = $id; delete from skp_crew where id = $id; delete from skp_yacht where id = $id; delete from skp_product where id = $id" > /dev/null
+      db "delete from skp_crew_review_assoc where crew_fk = $id; delete from skp_review where booking_fk in (select id from skp_booking where product_fk = $id); delete from skp_booking where product_fk = $id; delete from skp_availability_date where availability_fk in (select id from skp_availability where product_fk = $id); delete from skp_availability where product_fk = $id; delete from skp_crew_type_assoc where crew_fk = $id; delete from skp_crew_licence_type_assoc where crew_fk = $id; delete from skp_crew_language_assoc where crew_fk = $id; delete from skp_crew_region_assoc where crew_fk = $id; delete from skp_crew where id = $id; delete from skp_yacht where id = $id; delete from skp_product where id = $id" > /dev/null
     done
     exit 0 ;;
   --delete-geo)

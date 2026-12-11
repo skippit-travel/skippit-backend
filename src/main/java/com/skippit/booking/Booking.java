@@ -100,6 +100,13 @@ public class Booking extends BaseModel {
         return bookStatus.canChangeTo(BookStatus.CANCELED) && paymentStatus == PaymentStatus.PAYMENT_PENDING && from.isAfter(today);
     }
 
+    public boolean isCompletedSkipperTrip(LocalDate today) {
+        return productType == ProductType.SKIPPER
+                && bookStatus == BookStatus.APPROVED
+                && paymentStatus == PaymentStatus.PAYMENT_CONFIRMED
+                && !to.isAfter(today);
+    }
+
     public boolean awaitsApproval() {
         return bookStatus == BookStatus.APPROVAL_PENDING && !Boolean.FALSE.equals(requireApproval);
     }

@@ -4930,6 +4930,9 @@
           "customerCanCancel" : {
             "type" : "boolean"
           },
+          "customerCanReview" : {
+            "type" : "boolean"
+          },
           "from" : {
             "type" : "string",
             "format" : "date"
@@ -4961,6 +4964,9 @@
           "productType" : {
             "$ref" : "#/components/schemas/ProductType"
           },
+          "review" : {
+            "$ref" : "#/components/schemas/ReviewResponse"
+          },
           "to" : {
             "type" : "string",
             "format" : "date"
@@ -4969,7 +4975,7 @@
             "$ref" : "#/components/schemas/UserTeaserResponse"
           }
         },
-        "required" : [ "bookStatus", "customerCanCancel", "from", "guests", "id", "insertedAt", "offer", "paymentStatus", "product", "productType", "to", "user" ]
+        "required" : [ "bookStatus", "customerCanCancel", "customerCanReview", "from", "guests", "id", "insertedAt", "offer", "paymentStatus", "product", "productType", "to", "user" ]
       },
       "BookingManagerSource" : {
         "type" : "string",
@@ -4998,6 +5004,16 @@
           }
         },
         "required" : [ "cancellation", "isHighSeason", "product", "requestParams" ]
+      },
+      "BookingRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id" ]
       },
       "BookingResponse" : {
         "type" : "object",
@@ -6679,12 +6695,16 @@
       "ReviewDto" : {
         "type" : "object",
         "properties" : {
+          "booking" : {
+            "$ref" : "#/components/schemas/BookingRef"
+          },
           "crew" : {
             "$ref" : "#/components/schemas/SkipperRef"
           },
           "description" : {
             "type" : "string",
-            "minLength" : 1
+            "maxLength" : 1000,
+            "minLength" : 0
           },
           "rating" : {
             "type" : "integer",
@@ -6693,7 +6713,7 @@
             "minimum" : 1
           }
         },
-        "required" : [ "description", "rating" ]
+        "required" : [ "booking", "description", "rating" ]
       },
       "ReviewResponse" : {
         "type" : "object",
@@ -6705,6 +6725,10 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
           "rating" : {
             "type" : "integer",
             "format" : "int32"
@@ -6713,7 +6737,7 @@
             "$ref" : "#/components/schemas/ReviewerResponse"
           }
         },
-        "required" : [ "id", "rating", "user" ]
+        "required" : [ "id", "insertedAt", "rating", "user" ]
       },
       "ReviewerResponse" : {
         "type" : "object",

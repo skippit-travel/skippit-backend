@@ -2,8 +2,6 @@ package com.skippit.review;
 
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
-import com.skippit.user.TransformUser;
-import com.skippit.user.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -37,11 +35,6 @@ public class ReviewRest {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
-        User user = TransformUser.authToUser(authUser);
-        return reviewService.createReview(user, dto)
-                .orElseThrow(() -> {
-                    logger.info("Could not find skipper with id: {}", dto.getCrew().id());
-                    return new ResponseStatusException(HttpStatus.NOT_FOUND);
-                });
+        return reviewService.createReview(authUser.getId(), dto);
     }
 }
