@@ -286,7 +286,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 
     public void confirmInstant(Booking booking) {
         booking.setBookStatus(BookStatus.APPROVED);
-        pushNotifier.bookingChanged(booking, booking.getUser().getId());
+        pushNotifier.bookingChanged(booking, null);
         emailAfterCommit(booking.getUser(), email -> emailFacade.sendInstantBookingUser(email, booking.getFrom(), booking.getTo()));
         emailAfterCommit(booking.getProduct().getUser(), email -> emailFacade.sendInstantBookingBusiness(email, booking.getFrom(), booking.getTo()));
     }
@@ -382,7 +382,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     private void changeStatus(Booking booking, BookStatus status, Consumer<Booking> settlePayment) {
-        if (!booking.getBookStatus().canChangeTo(status)) {
+        boolean mustBePaidFirst = booking.isUnpaidInstant() && status != BookStatus.CANCELED;
+        if (mustBePaidFirst || !booking.getBookStatus().canChangeTo(status)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
         if (status == BookStatus.APPROVED) {

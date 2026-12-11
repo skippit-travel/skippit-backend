@@ -3,8 +3,9 @@
 # covers: job BookingRequestExpirer.expireUnpaidInstantBookings
 # expects: an unpaid instant booking asks nobody for approval: it sends no email or push, and the owner's pending list leaves it out (BookingService.java: create; BookingsSpecs.java: pendingApproval) -> Book
 # expects: the booking's details, the lists of the customer, the owner and the admin, and the conversation carry requireApproval (BookingDetailsResponse.java: from; BookingResponse.java: from; AdminBookingResponse.java: from; ConversationBookingResponse.java: from) -> Book
+# expects: an unpaid instant booking can be neither approved nor rejected (409) (BookingService.java: changeStatus) -> Book
 # expects: the owner hears nothing of an instant booking its customer cancels before paying (BookingService.java: cancel) -> Cancel before paying
-# expects: paying approves the booking, the customer and the owner each get an email that it is confirmed, the owner gets a push, and the owner sees it as upcoming (BraintreeService.java: record; BookingService.java: confirmInstant; PushNotifier.java: bookingChanged; EmailFacade.java: sendInstantBookingUser, sendInstantBookingBusiness) -> Pay
+# expects: paying approves the booking, the customer and the owner each get an email and a push that it is confirmed, and the owner sees it as upcoming (BraintreeService.java: record; BookingService.java: confirmInstant; PushNotifier.java: bookingChanged; EmailFacade.java: sendInstantBookingUser, sendInstantBookingBusiness) -> Pay
 # expects: an instant booking unpaid for 30 minutes is canceled, its dates can be booked again, its customer gets an email and a push, and its owner neither (BookingRequestExpirer.java: expireUnpaidInstantBookings; BookingService.java: expireUnpaidInstant; EmailFacade.java: sendInstantBookingExpired) -> Expire
 # expects: an instant booking unpaid for less, a paid one and a request that waits for approval stay (BookingRepository.java: findUnpaidInstantIds; Booking.java: isUnpaidInstant) -> Expire
 # expects: an instant booking that should have expired more than a day ago is canceled without an email (BookingService.java: expiredLongAgo) -> Expire
@@ -45,7 +46,7 @@ stub() { curl -sf "localhost:$BRAINTREE_STUB_PORT/$1" "${@:2}"; }
 sold() { stub sales | jq -e --arg n "$1" 'any(.[]; .nonce == $n)' > /dev/null; }
 owner_list() { api --as $own GET "/api/business/bookings?quickFilter=$1&size=50" | jq -c '[.content[].id]'; }
 
-step "Book" "The customer books the instant listing: the booking waits for its payment, every answer about it says no approval is required, and the owner's pending list leaves it out."
+step "Book" "The customer books the instant listing: the booking waits for its payment, every answer about it says no approval is required, the owner's pending list leaves it out, and neither the owner nor the admin can approve or reject it."
 bid=$(book $ca 2027-06-01 2027-06-03)
 test "$(row "$bid")" = "APPROVAL_PENDING|PAYMENT_PENDING|"
 conv=$(db "select conversation_fk from skp_booking where id = $bid")
@@ -58,13 +59,18 @@ conv=$(db "select conversation_fk from skp_booking where id = $bid")
 } | jq -s . > "$EVIDENCE/unpaid.json"
 jq -e 'map(.requireApproval) == [false, false, false, false, false]' "$EVIDENCE/unpaid.json" > /dev/null
 test "$(owner_list pending)" = "[]"
+for decision in approve reject; do
+  api --as $own --expect 409 PUT /api/bookings/$bid/$decision > /dev/null
+  api --as $adm --expect 409 PUT /api/bookings/$bid/$decision > /dev/null
+done
+test "$(row "$bid")" = "APPROVAL_PENDING|PAYMENT_PENDING|"
 
 step "Cancel before paying" "The customer books other dates and cancels before paying; the customer gets the canceled email."
 dropped=$(book $ca 2027-06-04 2027-06-06)
 api --as $ca PUT /api/bookings/$dropped/cancel | jq -e '.bookStatus == "CANCELED"' > /dev/null
 mail $ca@example.test "Booking canceled" > /dev/null
 
-step "Pay" "The customer pays: the booking is approved and paid, the customer and the owner get the confirmed emails, and the owner's one email and one push of this recipe are about it."
+step "Pay" "The customer pays: the booking is approved and paid, the customer and the owner get the confirmed emails and pushes, and the owner's one email and one push of this recipe are about it."
 pay 200 "$bid" "stub-tx-$p-paid" > /dev/null
 is_confirmed "$bid" "$p-paid"
 api --as $ca GET /api/bookings/$bid > "$EVIDENCE/paid.json"
@@ -73,6 +79,8 @@ mail $ca@example.test "Your booking is confirmed" | tee "$EVIDENCE/mail-customer
 mail $own@example.test "You have a new booking" | tee "$EVIDENCE/mail-owner.json" | jq -e '.HTML | contains("A customer booked you for 2027-06-01 to 2027-06-03.")' > /dev/null
 pushed() { pushes_to "$push_owner" | tee "$EVIDENCE/push-owner.json" | jq -e --argjson b "$bid" '. == [{title: "Booking confirmed", status: "APPROVED", bookingId: $b}]' > /dev/null; }
 wait_for 20 pushed
+push_confirmed() { pushes_to "$push_customer" | jq -e --argjson b "$bid" '. == [{title: "Booking confirmed", status: "APPROVED", bookingId: $b}]' > /dev/null; }
+wait_for 20 push_confirmed
 test "$(mails_to $own)" = '["You have a new booking"]'
 test "$(mails_to $ca)" = '["Booking canceled","Your booking is confirmed"]'
 test "$(owner_list upcoming)" = "[$bid]"
@@ -90,7 +98,7 @@ age $late '31 minutes'
 wait_for 20 is_canceled "$late"
 wait_for 20 is_canceled "$dead"
 mail $ca@example.test "Your booking was not paid in time" | tee "$EVIDENCE/mail-expired.json" | jq -e '.HTML | contains("Your booking for 2027-06-04 to 2027-06-06 was not paid within 30 minutes")' > /dev/null
-push_expired() { pushes_to "$push_customer" | tee "$EVIDENCE/push-customer.json" | jq -e --argjson b "$late" '. == [{title: "Booking canceled", status: "CANCELED", bookingId: $b}]' > /dev/null; }
+push_expired() { pushes_to "$push_customer" | tee "$EVIDENCE/push-customer.json" | jq -e --argjson b "$late" '.[1:] == [{title: "Booking canceled", status: "CANCELED", bookingId: $b}]' > /dev/null; }
 wait_for 20 push_expired
 book $cb 2027-06-04 2027-06-06 > /dev/null
 db "select id, book_status, payment_status, require_approval from skp_booking where id in ($late, $young, $dead, $asked, $bid) order by id" > "$EVIDENCE/rows.txt"
