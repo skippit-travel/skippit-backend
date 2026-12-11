@@ -60,6 +60,7 @@ skippit:
     protocol: http
     domain: ${WEB_ADDR:localhost:3000}
   security:
+    client-address-header: X-Forwarded-For
     cors:
       allowed-origins: 'http://localhost:3000'
       allow-any-localhost-port: true

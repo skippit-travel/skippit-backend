@@ -41,6 +41,7 @@ public class SkippitProperties {
     @NoArgsConstructor
     public static class Security {
         private String contentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+        private String clientAddressHeader;
         private final Cors cors = new Cors();
         private final Authentication authentication = new Authentication();
         private final Provider provider = new Provider();

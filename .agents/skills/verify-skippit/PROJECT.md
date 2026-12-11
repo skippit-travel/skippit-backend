@@ -77,6 +77,7 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
 | `NausysSyncScheduler.sync` | off (`skippit.nausys.scheduler.enabled=false`), every 10 min when on | on, every 15 s | `SKIPPIT_NAUSYS_SCHEDULER_{ENABLED,INTERVAL}` |
 | Access token lifetime | 600 s | 600 s | never waited out: `signin` signs in again after 480 s; an expired token is a JWT the recipe signs itself with the dev profile's `base64-secret` |
 | Refresh token lifetime | 604800 s | same | set `skp_refresh_token.expiration` in the past with `bin/db` |
+| Rate limit periods (`RateLimit`) and the cleanup of ended ones (`RateLimiter.removeEndedWindows`) | 15 min and 1 h, cleanup every 10 min | same | left undriven: a recipe takes a fresh address instead of waiting |
 | Password-reset token lifetime (`ForgotPasswordRest.RESET_TOKEN_LIFETIME`, 1 h) | 1 h | same | set `skp_user.forgot_password_token_expires_at` in the past with `bin/db` |
 
 All four overrides come from `bin/launch.sh`. Recipes about Nausys data or deletion retries rely on them.
@@ -207,6 +208,9 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
   answers 2xx.
 - Every one of the 10 email events has a seeded active template; a recipe that creates one soft-deletes the seeded one
   and restores it, marked `# shares:`. Mailpit keeps mail across drives: count mail only to a fresh recipient per drive.
+- Rate limits (429) never reach a recipe's own calls: the run's calls come from a private address, which has no limits
+  per address. A recipe gets limited only by sending a public `X-Forwarded-For` (the `dev` profile trusts it), a fresh
+  one per drive, or by failing 120 logins for one email in an hour.
 - Passwords are stored as `{bcrypt}...`. In dev the guard allows any `http://localhost:<port>` origin; use
   `http://127.0.0.1:<port>` as a refused one. The guard's 403 has an empty body, CORS answers "Invalid CORS request".
 - Login's `id_token` is an object `{id, name, accountComplete}`. Register also issues a refresh token.

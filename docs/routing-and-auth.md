@@ -87,12 +87,31 @@ token>`, subscribes to `/topic/conversations/<id>/messages` and sends to
 deny everything else, including `/actuator`, `/management`, `/v3/api-docs`,
 `/swagger-ui` and `/error`. Keep Spring's own port private. Preserve paths,
 queries, bodies, Origin, Referer, Cookie, Set-Cookie, Authorization, Timezone,
-X-Skippit-Request and X-Skippit-Client. Support WebSocket upgrade on `/chat` and `/chat/native`
+X-Skippit-Request and X-Skippit-Client. Set X-Forwarded-For to the visitor's address, or append it
+as the last entry (see Rate limits). Support WebSocket upgrade on `/chat` and `/chat/native`
 and unbuffered SockJS polling on `/chat`. Keep the total request body limit at 10 MiB (`client_max_body_size
 10M`). Aliases should redirect with 301 to the canonical origin, preserving
 path and query; social login started on an alias cannot return to it.
 Spring ignores `Host`/`Forwarded` headers (`server.request.header.forwarded.strategy=none`);
 links and callbacks always come from configuration.
+
+**Rate limits.** Over a limit the answer is 429. Counts live in memory, so a restart clears them.
+
+| Request | Limit |
+| --- | --- |
+| `POST /authentication/token` that fails | 20 in 15 minutes per address, 120 an hour per email |
+| `POST /authentication/register` | 20 an hour per address |
+| `POST /authentication/forgot` | 20 an hour per address; 5 emails an hour per user, and more requests still answer 200 |
+| `POST /api/newsletter` | 20 an hour per address |
+
+An IPv6 address counts by its /56, the network a home usually gets. Someone with many addresses
+can still use up the limit of another person's email; a password reset clears it. Behind a proxy
+every connection comes from the proxy, so `skippit.security.client-address-header` names the
+header with the visitor's address (`X-Forwarded-For` in `yeet/compose.yml`). Only its last entry
+counts, which the proxy wrote: a visitor cannot forge it. Set it only where the proxy always
+writes it. The limits per address skip loopback and private addresses, such as a proxy's own:
+without the header a deployment behind a proxy has no limits per address, and local and
+verification runs never reach one.
 
 **Provider registrations.** Callbacks stay on the canonical frontend origin in
 both arrangements; nothing is registered on the API address.

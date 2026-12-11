@@ -2,11 +2,14 @@ package com.skippit.security.rest;
 
 import com.skippit.email.EmailFacade;
 import com.skippit.push.PushDeviceService;
+import com.skippit.security.model.RateLimit;
+import com.skippit.security.service.RateLimiter;
 import com.skippit.user.ChangePasswordDto;
 import com.skippit.user.PasswordForgotValidationGroup;
 import com.skippit.user.RefreshTokenService;
 import com.skippit.user.User;
 import com.skippit.user.UserService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.util.StringUtils;
@@ -28,24 +31,32 @@ public class ForgotPasswordRest {
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
     private final PushDeviceService pushDeviceService;
+    private final RateLimiter rateLimiter;
 
     public ForgotPasswordRest(
             EmailFacade emailFacade,
             UserService userService,
             PasswordEncoder passwordEncoder,
             RefreshTokenService refreshTokenService,
-            PushDeviceService pushDeviceService
+            PushDeviceService pushDeviceService,
+            RateLimiter rateLimiter
     ) {
         this.emailFacade = emailFacade;
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.refreshTokenService = refreshTokenService;
         this.pushDeviceService = pushDeviceService;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping
-    public void forgotPassword(@RequestBody String email) {
+    public void forgotPassword(@RequestBody String email, HttpServletRequest request) {
+        rateLimiter.checkAddress(RateLimit.PASSWORD_RESETS_PER_ADDRESS, request);
         userService.findByEmail(email).ifPresent(u -> {
+            // Over the limit answers 200 without an email: a 429 would reveal that the email has an account.
+            if (!rateLimiter.tryAcquire(RateLimit.PASSWORD_RESET_EMAILS_PER_USER, u.getId().toString())) {
+                return;
+            }
             u.setForgotPasswordToken(UUID.randomUUID().toString());
             u.setForgotPasswordTokenExpiresAt(ZonedDateTime.now().plus(RESET_TOKEN_LIFETIME));
             userService.save(u);
@@ -81,6 +92,7 @@ public class ForgotPasswordRest {
         userService.save(user);
         refreshTokenService.deleteByUserId(user.getId());
         pushDeviceService.removeAllOf(user.getId());
+        rateLimiter.reset(RateLimit.FAILED_LOGINS_PER_EMAIL, user.getCredentials().getEmail());
         emailFacade.sendPasswordChanged(
                 user.getCredentials().getEmail(),
                 user.getUserDetails().getFirstName()
