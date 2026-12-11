@@ -2,7 +2,7 @@
 # touches: src/main/java/com/skippit/company/CompanyDetailsRest.java src/main/java/com/skippit/company/CompanyDetailsService.java src/main/java/com/skippit/listing/SkippersListingFacade.java
 # covers: POST /api/companies, PUT /api/companies, DELETE /api/companies/{id}
 # expects: a company is created ACTIVE with every field stored, text fields trimmed, and answered with 201 (CompanyDetailsRest.java: post; CompanyDetailsService.java: createUpdate) -> Create company
-# expects: creating a company with an id in the body is refused with 400 (CompanyDetailsRest.java: post) -> Refuse create with id
+# expects: creating a company ignores an id in the body: a new company is stored and the one with that id keeps its values (CompanyDetailsRest.java: post; CompanyDetailsService.java: createUpdate) -> Ignore id on create
 # expects: a company whose phone has no value is refused with 400 (CompanyDetailsRest.java: post) -> Refuse invalid phone
 # expects: a company with a country id that does not exist is refused with a client error, not a server error (CompanyDetailsService.java: createUpdate) -> Refuse unknown country
 # expects: an own company is updated with every field replaced, a field left out is cleared, and the status is always ACTIVE (CompanyDetailsRest.java: put; CompanyDetailsService.java: createUpdate) -> Update company
@@ -10,7 +10,7 @@
 # expects: updating another user's or a missing company is refused with 404 and changes nothing (CompanyDetailsRest.java: put; CompanyDetailsService.java: createUpdate) -> Refuse foreign update
 # expects: deleting an own company answers OK and marks it DELETED (CompanyDetailsRest.java: delete; CompanyDetailsService.java: deleteForUser) -> Delete company
 # expects: deleting another user's or a missing company is refused with 404 and leaves it ACTIVE (CompanyDetailsRest.java: delete; CompanyDetailsService.java: deleteForUser) -> Refuse foreign delete
-# expects: saving a skipper draft stores the user's first and last name and links a new DRAFT company built from the body when it has no id (SkippersListingFacade.java: saveDraft) -> Draft with new company
+# expects: saving a skipper draft stores the user's first and last name and links a new company built from the body when it has no id, DRAFT whatever status the body asks for (SkippersListingFacade.java: saveDraft) -> Draft with new company
 # expects: saving a skipper draft with the id of an own DRAFT company updates that company in place (SkippersListingFacade.java: saveDraft) -> Draft with draft company
 # expects: saving a skipper draft with the id of an own ACTIVE company only links it and leaves it unchanged (SkippersListingFacade.java: saveDraft) -> Draft with active company
 # expects: saving a skipper draft with another user's or a missing company id is refused with 404 (SkippersListingFacade.java: saveDraft) -> Refuse draft with foreign company
@@ -43,10 +43,12 @@ jq -e --argjson c "$country" '.status == "ACTIVE" and .registeredName == "verify
   and .website == "https://one.example.test"' <<< "$resp" > /dev/null
 test "$(db "select status, registered_name, brand_name, country_fk, state, city, zip, address, address2, phone_dial_code, phone_raw_value, phone_value, email, vat_code, vat_number, director_name, website, user_fk = $(account $owner) from skp_company_details where id = $company")" = "ACTIVE|verify-company-manage-reg|Brand One|$country|Attica|Athens|10431|1 Main St|Floor 2|+30|2101234567|+302101234567|one@example.test|EL|123456789|Pat Director|https://one.example.test|t"
 
-step "Refuse create with id" "A POST with an id in the body gets 400 and creates nothing."
+step "Ignore id on create" "A POST with the id of an existing company in the body creates another company, and the existing one keeps its name."
+second=$(api --as $owner --expect 201 --json "$(jq -c --argjson i "$company" '.id = $i | .registeredName = "verify-company-manage-second"' <<< "$body")" POST /api/companies | jq -er .id)
+test "$second" != "$company"
+test "$(db "select registered_name from skp_company_details where id = $company")" = verify-company-manage-reg
+test "$(db "select registered_name from skp_company_details where id = $second")" = verify-company-manage-second
 before=$(db "select count(*) from skp_company_details where user_fk = $(account $owner)")
-api --as $owner --expect 400 --json "$(jq -c --argjson i "$company" '.id = $i' <<< "$body")" POST /api/companies > /dev/null
-test "$(db "select count(*) from skp_company_details where user_fk = $(account $owner)")" = "$before"
 
 step "Refuse invalid phone" "A company whose phone has no value gets 400 and creates nothing."
 api --as $owner --expect 400 --json "$(jq -c '.phone = {dialCode: "+30", rawValue: "2101234567"}' <<< "$body")" POST /api/companies > /dev/null
@@ -89,8 +91,8 @@ test "$(db "select status from skp_company_details where id = $company")" = ACTI
 skipper=$(api --as $owner POST /api/business/listings/skippers | jq -er .id)
 draft() { api --as "$1" --expect "${3:-2..}" --json "$2" PUT /api/business/listings/skippers/$skipper; }
 
-step "Draft with new company" "The owner saves the skipper draft with names and a company without an id; the names are stored and a new DRAFT company is linked."
-resp=$(draft $owner '{"firstName":"Verifyfirst","lastName":"Verifylast","company":{"registeredName":"verify-company-manage-draft-new","city":"Corfu"}}')
+step "Draft with new company" "The owner saves the skipper draft with names and a company that has no id and asks to be ACTIVE; the names are stored and a new DRAFT company is linked."
+resp=$(draft $owner '{"firstName":"Verifyfirst","lastName":"Verifylast","company":{"status":"ACTIVE","registeredName":"verify-company-manage-draft-new","city":"Corfu"}}')
 echo "$resp" > "$EVIDENCE/draft-new.json"
 new_company=$(jq -er .values.company.id <<< "$resp")
 jq -e '.values.firstName == "Verifyfirst" and .values.lastName == "Verifylast" and .values.company.status == "DRAFT" and .values.company.city == "Corfu"' <<< "$resp" > /dev/null

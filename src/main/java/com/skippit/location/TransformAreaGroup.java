@@ -2,8 +2,6 @@ package com.skippit.location;
 
 import com.skippit.common.Status;
 
-import java.util.stream.Collectors;
-
 public class TransformAreaGroup {
     private TransformAreaGroup() {}
 
@@ -22,30 +20,15 @@ public class TransformAreaGroup {
         return dto;
     }
 
-    public static AreaGroup fromDto(AreaGroupDto dto) {
-        return fromDto(dto, false);
+    public static AreaGroup get(Long id) {
+        return AreaGroup.builder().id(id).build();
     }
 
-    public static AreaGroup fromDto(AreaGroupDto dto, boolean ignoreAreas) {
-        return AreaGroup.builder()
-                .id(dto.getId())
-                .status(dto.getStatus())
-                .code(dto.getCode())
-                .areas(!ignoreAreas
-                    ? dto.getAreas()
-                        .stream()
-                        .map(area -> TransformArea.fromDto(area, true))
-                        .collect(Collectors.toSet())
-                    : null
-                )
-                .build();
-    }
-
-    public static AreaGroup fromDtoAdmin(AreaGroupDto dto) {
+    public static AreaGroup fromDtoAdmin(Long id, AdminAreaGroupDto dto) {
         AreaGroup ent = new AreaGroup();
-        ent.setId(dto.getId());
-        ent.setStatus(dto.getStatus());
-        ent.setCode(dto.getCode());
+        ent.setId(id);
+        ent.setStatus(dto.status());
+        ent.setCode(dto.code());
         return ent;
     }
 }

@@ -1,14 +1,17 @@
 # An admin reads and changes the site-wide booking settings: VAT, commission, payment skipping, high season and refund windows.
-# touches: src/main/java/com/skippit/settings/SkippitSettingsRest.java src/main/java/com/skippit/settings/SkippitSettingsService.java src/main/java/com/skippit/settings/SkippitSettings.java src/main/java/com/skippit/config/rest/RestControllerValidationHandler.java
+# touches: src/main/java/com/skippit/settings/SkippitSettingsRest.java src/main/java/com/skippit/settings/SkippitSettingsService.java src/main/java/com/skippit/settings/SkippitSettings.java src/main/java/com/skippit/settings/SkippitSettingsDto.java src/main/java/com/skippit/settings/TransformSkippitSettings.java
 # covers: GET /api/admin/settings, PUT /api/admin/settings
 # expects: an admin reads the current settings, with the built-in defaults before anyone saved them (SkippitSettingsRest.java: get; SkippitSettingsService.java: settings) -> Read settings
 # expects: a non-admin account is refused the settings (403), and so is an anonymous caller (403, the app's Http403ForbiddenEntryPoint) -> Refuse others
-# expects: an admin saves every field and reads each one back, and the row is stored (SkippitSettingsRest.java: update; SkippitSettingsService.java: save) -> Save settings
-# expects: a save that names a settings id with no row answers 404 and changes nothing (RestControllerValidationHandler.java: processStaleRow) -> Refuse unknown id
+# expects: an admin saves every field and reads each one back, and the row is stored (SkippitSettingsRest.java: update; SkippitSettingsService.java: update; TransformSkippitSettings.java: copyFromDto) -> Save settings
+# expects: an id in the body is ignored, and so is a missing one: the save changes the one stored row and never adds another (SkippitSettingsService.java: update) -> Ignore body id
+# expects: a save without VAT, commission, its type, payment skipping or a refund window is refused with 400 and changes nothing (SkippitSettingsDto.java: SkippitSettingsDto) -> Refuse missing fields
+# expects: when the table holds several rows, the one saved last is the one in use, and saves keep changing it (SkippitSettingsService.java: findStored) -> Keep to the last saved row
 # alone: changes the one skp_settings row, which every price in search, product pages and bookings reads
 
 before=""
 cleanup() {
+  db "delete from skp_settings where id = -1" > /dev/null
   [[ -n "$before" ]] || return 0
   id=$(db "select id from skp_settings order by id limit 1")
   api --as verify-site-settings-edit-admin --json "$(jq -c --argjson id "${id:-null}" '. + {id: $id}' <<< "$before")" PUT /api/admin/settings > /dev/null
@@ -47,6 +50,28 @@ row=$(db "select count(*), max(vat), max(commission), max(commission_type), bool
 echo "$row" > "$EVIDENCE/settings-row.txt"
 test "$row" = "1|13|7|0|t|2027-06-15|71"
 
-step "Refuse unknown id" "An admin saves settings under an id that has no row; the answer is 404 and the stored row keeps its values."
-api --as verify-site-settings-edit-admin --expect 404 --json "$(jq -c '.id = 99999999 | .vat = 3' <<< "$changed")" PUT /api/admin/settings > /dev/null
-test "$(db "select count(*), max(vat) from skp_settings")" = "1|13"
+step "Ignore body id" "An admin saves once with an id that has no row and once without an id; both change the one stored row and no row is added."
+row_id=$(db "select id from skp_settings")
+api --as verify-site-settings-edit-admin --json "$(jq -c '.id = 99999999 | .vat = 14' <<< "$changed")" PUT /api/admin/settings > /dev/null
+test "$(db "select id, vat from skp_settings")" = "$row_id|14"
+api --as verify-site-settings-edit-admin --json "$(jq -c 'del(.id) | .vat = 15' <<< "$changed")" PUT /api/admin/settings > /dev/null
+db "select id, vat from skp_settings" > "$EVIDENCE/settings-row-without-id.txt"
+test "$(cat "$EVIDENCE/settings-row-without-id.txt")" = "$row_id|15"
+api --as verify-site-settings-edit-admin GET /api/admin/settings | jq -e '.vat == 15' > /dev/null
+
+step "Refuse missing fields" "Leaving out any of the eight required fields, or sending it as null, answers 400; the stored row keeps its values."
+for field in vat commission commissionType skipPayment lowSeasonFullRefundDays lowSeasonPartialRefundDays highSeasonFullRefundDays highSeasonPartialRefundDays; do
+  api --as verify-site-settings-edit-admin --expect 400 --json "$(jq -c --arg f "$field" 'del(.[$f])' <<< "$changed")" PUT /api/admin/settings > /dev/null
+  api --as verify-site-settings-edit-admin --expect 400 --json "$(jq -c --arg f "$field" '.[$f] = null' <<< "$changed")" PUT /api/admin/settings > /dev/null
+done
+test "$(db "select id, vat, commission, skip_payment from skp_settings")" = "$row_id|15|7|t"
+
+step "Keep to the last saved row" "With an older second row in the table, two saves in a row both change the row saved last, and the older one keeps its values."
+db "insert into skp_settings (id, vat, commission, commission_type, skip_payment, low_season_full_refund_days, low_season_partial_refund_days, high_season_full_refund_days, high_season_partial_refund_days, updated_at)
+  values (-1, 99, 99, 1, false, 1, 1, 1, 1, '2020-01-01')" > /dev/null
+for vat in 16 17; do
+  api --as verify-site-settings-edit-admin --json "$(jq -c --argjson vat "$vat" '.vat = $vat' <<< "$changed")" PUT /api/admin/settings > /dev/null
+done
+db "select id, vat from skp_settings order by id" > "$EVIDENCE/settings-two-rows.txt"
+test "$(cat "$EVIDENCE/settings-two-rows.txt")" = "-1|99
+$row_id|17"

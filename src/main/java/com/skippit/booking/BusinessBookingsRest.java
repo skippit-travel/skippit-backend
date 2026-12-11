@@ -3,6 +3,7 @@ package com.skippit.booking;
 import com.skippit.common.PageFilters;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -20,7 +21,7 @@ public class BusinessBookingsRest {
     @GetMapping
     public Page<BookingResponse> get(
             @CurrentUser AuthUser user,
-            PageFilters pageFilters,
+            @Valid PageFilters pageFilters,
             String quickFilter,
             @RequestParam(defaultValue = "insertedAt:DESC") String[] sort
     ) {

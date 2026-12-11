@@ -32,14 +32,13 @@ public class TransformQualification {
                 .build();
     }
 
-    public static Qualification fromDtoAdmin(QualificationDto dto) {
-        if (dto == null) return null;
+    public static Qualification fromDtoAdmin(Long id, AdminQualificationDto dto) {
         Qualification ent = new Qualification();
-        ent.setId(dto.getId());
-        ent.setStatus(dto.getStatus());
-        ent.setTitle(dto.getTitle());
-        ent.setCountry(dto.getCountry());
-        ent.setType(dto.getType());
+        ent.setId(id);
+        ent.setStatus(dto.status());
+        ent.setTitle(dto.title());
+        ent.setCountry(dto.country());
+        ent.setType(dto.type());
         return ent;
     }
 }

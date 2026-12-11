@@ -8,12 +8,12 @@ public class TransformPayoutOption {
 
     public static PayoutOption fromDto(PayoutOptionDto dto, User user) {
         return PayoutOption.builder()
-                .type(dto.getType())
+                .type(dto.type())
                 .status(Status.ACTIVE)
-                .holderName(dto.getHolderName().strip())
-                .bankName(dto.getBankName().strip())
-                .swift(dto.getSwift().strip())
-                .iban(dto.getIban().strip())
+                .holderName(dto.holderName().strip())
+                .bankName(dto.bankName().strip())
+                .swift(dto.swift().strip())
+                .iban(dto.iban().strip())
                 .user(user)
                 .build();
     }

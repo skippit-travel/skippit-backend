@@ -10,6 +10,7 @@ import com.skippit.common.Status;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.skipper.SkipperQualificationResponse;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -42,10 +43,10 @@ public class SkippersListingRest {
     @GetMapping
     public Page<SkipperListingTeaserResponse> getListings(
             @CurrentUser AuthUser user,
-            PageFilters pageFilters,
+            @Valid PageFilters pageFilters,
             @RequestParam(defaultValue = "insertedAt:ASC") String[] sort
     ) {
-        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
+        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort, "insertedAt"));
         return skippersListingFacade.getListings(user.getId(), pageable);
     }
 
@@ -71,7 +72,7 @@ public class SkippersListingRest {
     public ObjectNode saveDraft(
             @CurrentUser AuthUser authUser,
             @PathVariable Long skipperId,
-            @RequestBody SkipperListingDto dto
+            @RequestBody SkipperDraftDto dto
     ) {
         logger.info("Save profile, user id: {}", authUser.getId());
         return skippersListingFacade.saveDraft(authUser.getId(), skipperId, dto)

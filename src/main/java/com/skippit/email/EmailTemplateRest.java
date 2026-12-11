@@ -7,6 +7,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -36,20 +37,17 @@ public class EmailTemplateRest {
 
     @PostMapping
     public EmailTemplateResponse post(@RequestBody @Valid EmailTemplateDto dto) {
-        if ( emailTemplateService.findOneByEvent(dto.getEvent()) != null ) {
+        if ( emailTemplateService.findOneByEvent(dto.event()) != null ) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
-        dto.setId(null);
 
-        EmailTemplate template = emailTemplateService.save(TransformEmailTemplate.fromDto(dto));
+        EmailTemplate template = emailTemplateService.save(TransformEmailTemplate.fromDto(null, dto, Map.of()));
         return EmailTemplateResponse.from(template);
     }
 
     @PutMapping("/{id}")
     public EmailTemplateResponse put(@PathVariable Long id, @RequestBody @Valid EmailTemplateDto dto) {
-        dto.setId(id);
-
-        EmailTemplate template = emailTemplateService.update(TransformEmailTemplate.fromDto(dto));
+        EmailTemplate template = emailTemplateService.update(id, dto);
         return EmailTemplateResponse.from(template);
     }
 

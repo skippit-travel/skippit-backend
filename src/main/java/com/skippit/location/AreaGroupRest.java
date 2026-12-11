@@ -28,19 +28,17 @@ public class AreaGroupRest {
     }
 
     @PostMapping
-    public AdminAreaGroupResponse post(@RequestBody AreaGroupDto dto) {
+    public AdminAreaGroupResponse post(@RequestBody AdminAreaGroupDto dto) {
         logger.info("Admin: Creating AreaGroup");
-        dto.setId(null);
 
-        return AdminAreaGroupResponse.from(areaGroupService.save(TransformAreaGroup.fromDtoAdmin(dto)));
+        return AdminAreaGroupResponse.from(areaGroupService.save(TransformAreaGroup.fromDtoAdmin(null, dto)));
     }
 
     @PutMapping("/{id}")
-    public AdminAreaGroupResponse put(@PathVariable Long id, @RequestBody AreaGroupDto dto) {
+    public AdminAreaGroupResponse put(@PathVariable Long id, @RequestBody AdminAreaGroupDto dto) {
         logger.info("Admin: Updating AreaGroup {}", id);
-        dto.setId(id);
 
-        return AdminAreaGroupResponse.from(areaGroupService.update(TransformAreaGroup.fromDtoAdmin(dto)));
+        return AdminAreaGroupResponse.from(areaGroupService.update(TransformAreaGroup.fromDtoAdmin(id, dto)));
     }
 
     @DeleteMapping("/{id}")

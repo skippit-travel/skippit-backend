@@ -21,18 +21,17 @@ public class TransformTag {
                 .build();
     }
 
-    public static Tag fromDto(TagDto dto) {
+    public static Tag get(Long id) {
         Tag entity = new Tag();
-        entity.setId(dto.getId());
-        entity.setTitle(dto.getTitle());
+        entity.setId(id);
         return entity;
     }
 
-    public static Tag fromDtoAdmin(TagDto dto) {
+    public static Tag fromDtoAdmin(Long id, AdminTagDto dto) {
         Tag entity = new Tag();
-        entity.setId(dto.getId());
-        entity.setStatus(dto.getStatus());
-        entity.setTitle(StringUtils.trimWhitespace(dto.getTitle()));
+        entity.setId(id);
+        entity.setStatus(dto.status());
+        entity.setTitle(StringUtils.trimWhitespace(dto.title()));
         return entity;
     }
 }

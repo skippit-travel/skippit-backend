@@ -7,7 +7,7 @@
 # expects: a booking that is canceled or not active does not hide a date (GenericAvailabilityService.java: fetchAvailability) -> Skip booked dates
 # expects: the offer of a date range adds each day's amount, then a percentage commission, then VAT on both, with no sign-in (AvailabilityRest.java: get; BookingService.java: createOffer; Offer.java: of, forDates, commission) -> Quote percentage
 # expects: a fixed commission is added whole to the offer (Offer.java: commission) -> Quote fixed commission
-# expects: with no commission type the offer carries no commission (Offer.java: commission) -> Quote without commission
+# expects: with a commission of zero the offer carries no commission (Offer.java: commission) -> Quote without commission
 # expects: a range shorter than the skipper's minimum days gets no offer (GenericAvailabilityService.java: check; BookingService.java: createOffer) -> Quote limits
 # expects: a range longer than the skipper's maximum days gets no offer (GenericAvailabilityService.java: check; BookingService.java: createOffer) -> Quote limits
 # expects: a range at the minimum and at the maximum days still gets an offer (GenericAvailabilityService.java: check) -> Quote limits
@@ -62,8 +62,8 @@ quote=$(api GET "/api/availability/check/$skipper?from=2027-03-02&to=2027-03-05"
 echo "$quote" > "$EVIDENCE/quote-fixed.json"
 jq -e '.offer == {amount: 350, commission: 5, vat: 74, total: 429}' <<< "$quote" > /dev/null
 
-step "Quote without commission" "With no commission type stored the offer has commission 0: 350, 0, 73 and 423."
-set_commission null 0
+step "Quote without commission" "With a commission of zero the offer has commission 0: 350, 0, 73 and 423."
+set_commission '"PERCENTAGE"' 0
 quote=$(api GET "/api/availability/check/$skipper?from=2027-03-02&to=2027-03-05")
 echo "$quote" > "$EVIDENCE/quote-none.json"
 jq -e '.offer == {amount: 350, commission: 0, vat: 73, total: 423}' <<< "$quote" > /dev/null

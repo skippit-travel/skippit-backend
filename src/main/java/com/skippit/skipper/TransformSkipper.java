@@ -1,14 +1,17 @@
 package com.skippit.skipper;
 
+import com.skippit.common.EntityRef;
 import com.skippit.common.ListUtils;
 import com.skippit.common.Status;
 import com.skippit.common.TransformPhone;
 import com.skippit.company.CompanyDetails;
 import com.skippit.company.TransformCompanyDetails;
+import com.skippit.listing.SkipperDraftDto;
 import com.skippit.listing.SkipperListingDto;
 import com.skippit.location.RegionDto;
 import com.skippit.location.TransformAreaGroup;
 import com.skippit.location.TransformLocation;
+import com.skippit.reference.TransformLanguage;
 import com.skippit.reference.TransformTag;
 import com.skippit.storage.MediaUrls;
 import com.skippit.storage.TransformFile;
@@ -134,22 +137,30 @@ public class TransformSkipper {
         return dto;
     }
 
-    public static Skipper copyFromDto(SkipperListingDto dto, Skipper ent, CompanyDetails company) {
+    public static Skipper copyFromDto(SkipperDraftDto dto, Skipper ent, CompanyDetails company) {
         var skipper = ent.copy();
         // Only allow step change if the new step is after to the current one
-        if (dto.getStep() != null && dto.getStep().getOrder() > ent.getStep().getOrder()) skipper.setStep(dto.getStep());
-        if (StringUtils.hasText(dto.getBio())) skipper.setBio(dto.getBio());
-        if (dto.getBirthday() != null) skipper.setBirthday(dto.getBirthday());
-        if (dto.getPhone() != null) skipper.setPhone(TransformPhone.update(dto.getPhone(), ent.getPhone()));
-        if (!ListUtils.isEmpty(dto.getLicenceTypes())) skipper.setLicenceTypes(new HashSet<>(dto.getLicenceTypes()));
-        if (!ListUtils.isEmpty(dto.getTypes())) skipper.setTypes(new HashSet<>(dto.getTypes()));
-        if (!ListUtils.isEmpty(dto.getLanguages())) skipper.setLanguages(new HashSet<>(dto.getLanguages()));
+        if (dto.step() != null && dto.step().getOrder() > ent.getStep().getOrder()) skipper.setStep(dto.step());
+        if (StringUtils.hasText(dto.bio())) skipper.setBio(dto.bio());
+        if (dto.birthday() != null) skipper.setBirthday(dto.birthday());
+        if (dto.phone() != null) skipper.setPhone(TransformPhone.update(dto.phone(), ent.getPhone()));
+        if (!ListUtils.isEmpty(dto.licenceTypes())) skipper.setLicenceTypes(new HashSet<>(dto.licenceTypes()));
+        if (!ListUtils.isEmpty(dto.types())) skipper.setTypes(new HashSet<>(dto.types()));
+        if (!ListUtils.isEmpty(dto.languages())) {
+            skipper.setLanguages(
+                dto.languages()
+                    .stream()
+                    .map(EntityRef::id)
+                    .map(TransformLanguage::get)
+                    .collect(Collectors.toSet())
+            );
+        }
 
         // Only deletes here: SkippersListingRest.addQualification adds qualifications
-        if ( !ListUtils.isEmpty(dto.getQualifications()) ) {
-            List<Long> qualificationIds = dto.getQualifications()
+        if ( !ListUtils.isEmpty(dto.qualifications()) ) {
+            List<Long> qualificationIds = dto.qualifications()
                 .stream()
-                .map(SkipperQualificationDto::getId)
+                .map(EntityRef::id)
                 .toList();
 
             skipper.setQualifications(
@@ -163,29 +174,32 @@ public class TransformSkipper {
             skipper.setQualifications(Collections.emptySet());
         }
 
-        if ( !ListUtils.isEmpty(dto.getRegions()) ) {
+        if ( !ListUtils.isEmpty(dto.regions()) ) {
             skipper.setRegions(
-                dto.getRegions()
+                dto.regions()
                     .stream()
-                    .map(TransformLocation::fromDto)
+                    .map(EntityRef::id)
+                    .map(TransformLocation::getRegion)
                     .collect(Collectors.toSet())
             );
         }
 
-        if ( !ListUtils.isEmpty(dto.getAreaGroups()) ) {
+        if ( !ListUtils.isEmpty(dto.areaGroups()) ) {
             skipper.setAreaGroups(
-                dto.getAreaGroups()
+                dto.areaGroups()
                     .stream()
-                    .map(ag -> TransformAreaGroup.fromDto(ag, true))
+                    .map(EntityRef::id)
+                    .map(TransformAreaGroup::get)
                     .collect(Collectors.toSet())
             );
         }
 
-        if ( !ListUtils.isEmpty(dto.getTags()) ) {
+        if ( !ListUtils.isEmpty(dto.tags()) ) {
             skipper.setTags(
-                dto.getTags()
+                dto.tags()
                     .stream()
-                    .map(TransformTag::fromDto)
+                    .map(EntityRef::id)
+                    .map(TransformTag::get)
                     .collect(Collectors.toSet())
             );
         }

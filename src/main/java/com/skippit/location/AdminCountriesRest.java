@@ -23,8 +23,7 @@ public class AdminCountriesRest {
 
     @PostMapping
     public AdminCountryResponse postCountry(@RequestBody @Valid AdminCountryDto adminCountry) {
-        adminCountry.setId(null);
-        var country = TransformLocation.fromDto(adminCountry);
+        var country = TransformLocation.fromDto(null, adminCountry);
         country = locationService.saveCountry(country);
 
         return AdminCountryResponse.from(country);
@@ -32,8 +31,7 @@ public class AdminCountriesRest {
 
     @PutMapping("/{countryId}")
     public AdminCountryResponse putCountry(@PathVariable Long countryId, @RequestBody @Valid AdminCountryDto adminCountry) {
-        adminCountry.setId(countryId);
-        var country = locationService.updateCountry(TransformLocation.fromDto(adminCountry));
+        var country = locationService.updateCountry(TransformLocation.fromDto(countryId, adminCountry));
 
         return AdminCountryResponse.from(country);
     }

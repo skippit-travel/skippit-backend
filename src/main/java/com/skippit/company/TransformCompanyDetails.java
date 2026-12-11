@@ -1,8 +1,8 @@
 package com.skippit.company;
 
+import com.skippit.common.EntityRef;
 import com.skippit.common.Status;
 import com.skippit.common.TransformPhone;
-import com.skippit.location.CountryDto;
 import com.skippit.location.TransformCountry;
 import com.skippit.storage.MediaUrls;
 import com.skippit.storage.SkippitFile;
@@ -53,13 +53,13 @@ public class TransformCompanyDetails {
                 .build();
     }
 
-    public static CompanyDetails fromDto(CompanyDetailsDto dto, User user, SkippitFile logo) {
+    public static CompanyDetails fromDto(Long id, CompanyCreateDto dto, User user, SkippitFile logo) {
         return CompanyDetails.builder()
-                .id(dto.getId())
-                .status(Optional.ofNullable(dto.getStatus()).orElse(Status.DRAFT))
+                .id(id)
+                .status(Status.DRAFT)
                 .registeredName(Optional.ofNullable(dto.getRegisteredName()).map(String::trim).orElse(null))
                 .brandName(Optional.ofNullable(dto.getBrandName()).map(String::trim).orElse(null))
-                .country(Optional.ofNullable(dto.getCountry()).map(CountryDto::getId).map(TransformCountry::getCountry).orElse(null))
+                .country(Optional.ofNullable(dto.getCountry()).map(EntityRef::id).map(TransformCountry::getCountry).orElse(null))
                 .state(Optional.ofNullable(dto.getState()).map(String::trim).orElse(null))
                 .city(Optional.ofNullable(dto.getCity()).map(String::trim).orElse(null))
                 .zip(Optional.ofNullable(dto.getZip()).map(String::trim).orElse(null))

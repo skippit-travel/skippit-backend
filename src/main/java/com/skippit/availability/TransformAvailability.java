@@ -29,8 +29,8 @@ public class TransformAvailability {
     }
 
     public static void copyOptionsFromDto(Availability availability, AvailabilityDto dto) {
-        availability.setMinDays(dto.getMinDays());
-        availability.setMaxDays(dto.getMaxDays());
-        availability.setRequireApproval(dto.getRequireApproval());
+        availability.setMinDays(dto.minDays());
+        availability.setMaxDays(dto.maxDays());
+        availability.setRequireApproval(dto.requireApproval());
     }
 }

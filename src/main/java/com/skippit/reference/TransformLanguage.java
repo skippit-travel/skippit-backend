@@ -15,13 +15,19 @@ public class TransformLanguage {
         return language;
     }
 
-    public static Language fromDtoAdmin(LanguageDto dto) {
+    public static Language get(Long id) {
+        Language language = new Language();
+        language.setId(id);
+        return language;
+    }
+
+    public static Language fromDtoAdmin(Long id, LanguageDto dto) {
         Language ent = new Language();
-        ent.setId(dto.getId());
-        ent.setStatus(dto.getStatus());
-        ent.setIso(dto.getIso());
-        ent.setCode(dto.getCode());
-        ent.setDescription(dto.getDescription());
+        ent.setId(id);
+        ent.setStatus(dto.status());
+        ent.setIso(dto.iso());
+        ent.setCode(dto.code());
+        ent.setDescription(dto.description());
         return ent;
     }
 }

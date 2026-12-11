@@ -3,9 +3,9 @@ package com.skippit.common;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
-class HasIdImpl implements ConstraintValidator<HasId, BaseModelDto> {
+class HasIdImpl implements ConstraintValidator<HasId, EntityRef> {
     @Override
-    public boolean isValid(BaseModelDto dto, ConstraintValidatorContext context) {
-        return dto != null && dto.getId() != null;
+    public boolean isValid(EntityRef ref, ConstraintValidatorContext context) {
+        return ref != null && ref.id() != null;
     }
 }

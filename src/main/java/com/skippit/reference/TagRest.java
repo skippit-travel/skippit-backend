@@ -28,19 +28,17 @@ public class TagRest {
     }
 
     @PostMapping
-    public AdminTagResponse post(@RequestBody TagDto dto) {
+    public AdminTagResponse post(@RequestBody AdminTagDto dto) {
         logger.info("Admin: Creating Tag");
-        dto.setId(null);
 
-        return AdminTagResponse.from(tagService.save(TransformTag.fromDtoAdmin(dto)));
+        return AdminTagResponse.from(tagService.save(TransformTag.fromDtoAdmin(null, dto)));
     }
 
     @PutMapping("/{id}")
-    public AdminTagResponse put(@PathVariable Long id, @RequestBody TagDto dto) {
+    public AdminTagResponse put(@PathVariable Long id, @RequestBody AdminTagDto dto) {
         logger.info("Admin: Updating Tag {}", id);
-        dto.setId(id);
 
-        return AdminTagResponse.from(tagService.update(TransformTag.fromDtoAdmin(dto)));
+        return AdminTagResponse.from(tagService.update(TransformTag.fromDtoAdmin(id, dto)));
     }
 
     @DeleteMapping("/{id}")

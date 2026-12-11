@@ -29,19 +29,17 @@ public class QualificationRest {
     }
 
     @PostMapping
-    public AdminQualificationResponse post(@RequestBody QualificationDto dto) {
+    public AdminQualificationResponse post(@RequestBody AdminQualificationDto dto) {
         logger.info("Admin: Creating licence");
-        dto.setId(null);
 
-        return AdminQualificationResponse.from(qualificationService.save(TransformQualification.fromDtoAdmin(dto)));
+        return AdminQualificationResponse.from(qualificationService.save(TransformQualification.fromDtoAdmin(null, dto)));
     }
 
     @PutMapping("/{id}")
-    public AdminQualificationResponse put(@PathVariable Long id, @RequestBody QualificationDto dto) {
+    public AdminQualificationResponse put(@PathVariable Long id, @RequestBody AdminQualificationDto dto) {
         logger.info("Admin: Updating licence {}", id);
-        dto.setId(id);
 
-        return AdminQualificationResponse.from(qualificationService.update(TransformQualification.fromDtoAdmin(dto)));
+        return AdminQualificationResponse.from(qualificationService.update(TransformQualification.fromDtoAdmin(id, dto)));
     }
 
     @DeleteMapping("/{id}")

@@ -1,6 +1,7 @@
 package com.skippit.settings;
 
 import com.skippit.common.AbstractService;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -13,13 +14,23 @@ public class SkippitSettingsService extends AbstractService<SkippitSettings, Ski
 
     public SkippitSettings settings() {
         if (skippitSettings == null) {
-            skippitSettings = repo
-                .findAll()
-                .stream()
-                .findFirst()
-                .orElse(new SkippitSettings());
+            skippitSettings = findStored();
         }
         return skippitSettings;
+    }
+
+    public void update(SkippitSettingsDto dto) {
+        SkippitSettings settings = findStored();
+        TransformSkippitSettings.copyFromDto(settings, dto);
+        save(settings);
+    }
+
+    private SkippitSettings findStored() {
+        return repo
+            .findAll(Sort.by(Sort.Order.desc("updatedAt").nullsLast()))
+            .stream()
+            .findFirst()
+            .orElseGet(SkippitSettings::new);
     }
 
     @Override

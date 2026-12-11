@@ -10,6 +10,7 @@
 # expects: an admin creates a template with every field, ignoring a given id, and the response, a read back and the stored rows show each one (EmailTemplateRest.java: post, TransformEmailTemplate.java: fromDto) -> Create template
 # expects: with every event holding an active template, the nonset filter lists none (EmailEventRest.java: get) -> Events after create
 # expects: an admin updates a template's test settings and translations, and a read back shows each new value (EmailTemplateRest.java: put, TransformEmailTemplate.java: fromDto) -> Update template
+# expects: an update changes only the named template: the id of another template's translation in the body is ignored, and so is a missing id (EmailTemplateService.java: update, TransformEmailTemplate.java: fromDto) -> Ignore translation ids
 # expects: updating an unknown template answers 404 (EmailTemplateRest.java: put) -> Update unknown template
 # expects: an admin deletes the created template; it is marked deleted and leaves the list (EmailTemplateRest.java: delete) -> Delete created template
 # known failure: Events after delete
@@ -111,6 +112,17 @@ read_back=$(api --as $admin GET "/api/admin/email/templates/$created")
 echo "$read_back" > "$EVIDENCE/updated-read-back.json"
 jq -e --argjson id "$created" "$check" <<< "$read_back" > /dev/null
 test "$(db "select count(*) from skp_email_translation where email_template_fk = $created")" = 2
+
+step "Ignore translation ids" "An admin updates the created template with the id of the register template's English translation on one locale and no id on the other; the register translation keeps its text, and both updates land on the created template's own rows."
+foreign_id=$(db "select t.id from skp_email_translation t join skp_email_template e on e.id = t.email_template_fk where e.event = 'REGISTER' and e.status = 'ACTIVE' and t.locale = 'en'")
+foreign_before=$(db "select email_template_fk, locale, subject, md5(body) from skp_email_translation where id = $foreign_id")
+own_rows() { db "select string_agg(locale || ':' || id, ',' order by locale) from skp_email_translation where email_template_fk = $created"; }
+rows_before=$(own_rows)
+taken=$(jq -c --argjson id "$foreign_id" '.translations.en.id = $id | .translations.en.subject = "verify-email-templates-manage-taken" | del(.translations.el.id)' <<< "$update")
+api --as $admin --json "$taken" PUT "/api/admin/email/templates/$created" > "$EVIDENCE/ignored-ids.json"
+test "$(db "select email_template_fk, locale, subject, md5(body) from skp_email_translation where id = $foreign_id")" = "$foreign_before"
+test "$(own_rows)" = "$rows_before"
+jq -e '.translations.en.subject == "verify-email-templates-manage-taken"' "$EVIDENCE/ignored-ids.json" > /dev/null
 
 step "Update unknown template" "Updating an id no template has answers 404."
 api --as $admin --expect 404 --json "$valid" PUT /api/admin/email/templates/99999999 > /dev/null

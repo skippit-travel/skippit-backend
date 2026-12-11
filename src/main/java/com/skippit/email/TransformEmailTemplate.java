@@ -5,17 +5,17 @@ import java.util.*;
 public class TransformEmailTemplate {
     private TransformEmailTemplate() {}
 
-    public static EmailTemplate fromDto(EmailTemplateDto dto) {
+    public static EmailTemplate fromDto(Long id, EmailTemplateDto dto, Map<Locale, Long> translationIds) {
         Set<EmailTranslation> translations = new HashSet<>();
-        dto.getTranslations()
-                .forEach((locale, translation) -> translations.add(TransformEmailTranslation.fromDto(locale, translation)));
+        dto.translations()
+                .forEach((locale, translation) -> translations.add(TransformEmailTranslation.fromDto(translationIds.get(locale), locale, translation)));
 
         EmailTemplate entity = new EmailTemplate();
-        entity.setId(dto.getId());
-        entity.setStatus(dto.getStatus());
-        entity.setEvent(dto.getEvent());
+        entity.setId(id);
+        entity.setStatus(dto.status());
+        entity.setEvent(dto.event());
         entity.setTranslations(translations);
-        entity.setTest(TransformEmailTemplateTest.fromDto(dto.getTest()));
+        entity.setTest(TransformEmailTemplateTest.fromDto(dto.test()));
 
         return entity;
     }
