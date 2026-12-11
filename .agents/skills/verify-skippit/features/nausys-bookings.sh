@@ -12,6 +12,7 @@
 # expects: a booking whose answer was lost is not booked twice (NausysBookingService.java: findHeld) -> Book again
 # expects: an option whose answer was lost is found again: booked on the next approval, or released (NausysBookingService.java: hold, findHeld, release) -> Lost option
 # expects: when the option lapsed, a customer who pays gets a new one first, and is not charged when Nausys refuses it (BraintreeService.java: checkout; NausysBookingService.java: holdAgain, findHeld) -> Lapsed option
+# expects: a payment whose answer was lost is recorded on the next try, even when Nausys no longer holds the yacht (BraintreeService.java: checkout, sell) -> Lost payment
 # expects: only an admin books at Nausys, and only an approved and paid booking of a Nausys yacht (AdminBookingsRest.java: bookAtNausys; BookingService.java: bookAtNausys) -> Refuse others
 # expects: with the setting off nothing is sent to Nausys (NausysBookingService.java: books) -> not driven: the setting is read once at startup, and the run has it on for its other steps
 # shares: nausys-data: the stub's reservations and switches, and the days of its yachts
@@ -160,3 +161,14 @@ i=$(search-product booking "$other" $cust 2027-06-02 2027-06-03 APPROVED)
 api --as $adm --expect 409 POST /api/admin/bookings/$i/nausys-booking > /dev/null
 api --as $adm --expect 404 POST /api/admin/bookings/999999999/nausys-booking > /dev/null
 row "$i" | jq -e '.booksAtNausys == false' > /dev/null
+
+step "Lost payment" "The customer pays the last booking and the answer is lost, then its option lapses and Nausys refuses a new one. Paying again still records the payment, with no second sale, and the admin books the yacht once it is free."
+api --as $cust --expect 500 POST "/api/payments/braintree/checkout?bookingId=$h&nonce=stub-lost-stub-tx-nb-$$-$h" > /dev/null
+post_stub "lapse/$(row "$h" | jq .nausysReservation.id)"
+post_stub fail/booking/v6/createOption
+pay "$h" "nb-$$-again"
+test "$(stored "$h")" = "APPROVED|PAYMENT_CONFIRMED"
+curl -sf "localhost:$BRAINTREE_STUB_PORT/sales" | jq -e --arg n "stub-tx-nb-$$-again" 'any(.[]; .nonce == $n) | not' > /dev/null
+post_stub pass/booking/v6/createOption
+api --as $adm POST /api/admin/bookings/$h/nausys-booking > /dev/null
+row "$h" | jq -e '.nausysReservation.status == "RESERVATION"' > /dev/null

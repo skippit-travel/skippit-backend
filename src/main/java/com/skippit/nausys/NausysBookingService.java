@@ -62,7 +62,7 @@ public class NausysBookingService {
     }
 
     public void holdAgain(Booking booking) {
-        if (reservationService.findById(booking.getId()).isPresent()) {
+        if (books(booking) && reservationService.findById(booking.getId()).isPresent()) {
             hold(booking);
         }
     }
