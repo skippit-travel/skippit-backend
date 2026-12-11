@@ -109,7 +109,7 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
     public Optional<SkipperListingSummaryResponse> changeStatus(Long skipperId, Status status) {
         return findById(skipperId).map(skipper -> {
             skipper.setStatus(status);
-            skipper.setRejectionReason(null);
+            if (status != Status.REJECTED) skipper.setRejectionReason(null);
             return SkipperListingSummaryResponse.from(skipper);
         });
     }

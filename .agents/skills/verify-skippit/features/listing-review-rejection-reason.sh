@@ -1,5 +1,5 @@
 # An admin rejects a skipper listing with a reason; its owner reads the reason, fixes the listing and submits it again.
-# touches: src/main/java/com/skippit/listing/AdminListingsSkippersRest.java src/main/java/com/skippit/listing/SkipperRejectDto.java src/main/java/com/skippit/listing/SkippersListingFacade.java src/main/java/com/skippit/listing/SkippersListingRest.java src/main/java/com/skippit/skipper/Skipper.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/skipper/TransformSkipper.java src/main/resources/db/migration/V18__listing_rejection_reason.sql
+# touches: src/main/java/com/skippit/storage/SkippitFileService.java src/main/java/com/skippit/storage/SkippitFileRepository.java src/main/java/com/skippit/listing/AdminListingsSkippersRest.java src/main/java/com/skippit/listing/SkipperRejectDto.java src/main/java/com/skippit/listing/SkippersListingFacade.java src/main/java/com/skippit/listing/SkippersListingRest.java src/main/java/com/skippit/skipper/Skipper.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/skipper/TransformSkipper.java src/main/resources/db/migration/V18__listing_rejection_reason.sql
 # covers: PUT /api/admin/listings/skippers/{skipperId}/reject
 # expects: a rejection without a reason, with a blank one or with one over 1000 characters is refused (400) and the listing stays PENDING (AdminListingsSkippersRest.java: reject) -> Refuse bad reason
 # expects: a non-admin account and a caller without a token cannot reject a listing (403) (AdminListingsSkippersRest.java: reject) -> Refuse others
@@ -10,7 +10,8 @@
 # expects: the owner edits a rejected listing, which stays REJECTED and keeps its reason (SkippersListingFacade.java: saveDraft, findEditable) -> Edit rejected listing
 # expects: the owner adds and removes a qualification of a rejected listing (SkippersListingFacade.java: addQualification, deleteQualification) -> Edit rejected listing
 # expects: submitting a rejected listing again makes it PENDING and clears the reason (SkippersListingFacade.java: submitForReview) -> Submit again
-# expects: an admin who sets another status clears the reason (SkipperService.java: changeStatus) -> Set another status
+# expects: after a second submit the admin sees only the new ID photos, front first (SkippitFileService.java: findLatestIdPhotos) -> Submit again
+# expects: an admin who sets another status clears the reason, and one who sets REJECTED again keeps it (SkipperService.java: changeStatus) -> Set another status
 
 owner=verify-lrrr-$$-own
 admin=verify-lrrr-$$-adm
@@ -67,14 +68,20 @@ dto=$(jq -c '.values | {step, bio: "A better bio", qualifications: [.qualificati
 api --as "$owner" --json "$dto" PUT $mine/$id > "$EVIDENCE/owner-saves.json"
 jq -e --arg reason "$reason" '.errors == {} and .values.status == "REJECTED" and .values.bio == "A better bio" and .values.rejectionReason == $reason' "$EVIDENCE/owner-saves.json" > /dev/null
 
-step "Submit again" "The owner submits the rejected listing with new ID photos; it is PENDING and neither the owner nor the admin reads a reason."
+old_photos=$(api --as "$admin" GET $base/$id | jq -c '[.idPhotos[].id]')
+step "Submit again" "The owner submits the rejected listing with new ID photos; it is PENDING, neither the owner nor the admin reads a reason, and the admin sees the two new photos only."
 api --as "$owner" POST $mine/$id -F "frontFile=@$img;type=image/jpeg" -F 'frontMeta={"orientation":1}' -F "backFile=@$img;type=image/jpeg" -F 'backMeta={"orientation":1}' > /dev/null
 row | tee "$EVIDENCE/resubmitted.txt" | grep -qx 'PENDING|'
 test "$(owner_reason)" = null
 test "$(admin_reason)" = null
+new_photos=$(db "select id from skp_file where product_fk = $id and upload_type = 'IDENTITY_CARD' and id > $(jq max <<< "$old_photos") order by id" | jq -sc .)
+test "$(jq length <<< "$new_photos")" = 2
+test "$(api --as "$admin" GET $base/$id | jq -c '[.idPhotos[].id]')" = "$new_photos"
 
-step "Set another status" "The admin rejects the listing once more and then sets it to DRAFT; the reason is gone."
+step "Set another status" "The admin rejects the listing once more and then sets it to REJECTED, which keeps the reason, and to DRAFT, which removes it."
 api --as "$admin" --json '{"reason":"Still blurred"}' PUT $base/$id/reject > /dev/null
+test "$(row)" = "REJECTED|Still blurred"
+api --as "$admin" PUT "$base/$id/status?status=REJECTED" > /dev/null
 test "$(row)" = "REJECTED|Still blurred"
 api --as "$admin" PUT "$base/$id/status?status=DRAFT" > /dev/null
 test "$(row)" = "DRAFT|"

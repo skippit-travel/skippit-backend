@@ -12,8 +12,8 @@ public class SkippitFileService extends AbstractService<SkippitFile, SkippitFile
         super(repo);
     }
 
-    public List<SkippitFile> findIdPhotos(Long productId) {
-        return repo.findAllByProductIdAndUploadType(productId, UploadType.IDENTITY_CARD);
+    public List<SkippitFile> findLatestIdPhotos(Long productId) {
+        return repo.findTop2ByProductIdAndUploadTypeOrderByIdDesc(productId, UploadType.IDENTITY_CARD).reversed();
     }
 
     public List<String> deleteUserPhotos(Long userDetailsId) {

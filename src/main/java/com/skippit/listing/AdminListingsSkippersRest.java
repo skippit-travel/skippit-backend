@@ -45,7 +45,7 @@ public class AdminListingsSkippersRest {
     public SkipperListingDto get(@PathVariable Long skipperId) {
         SkipperListingDto dto = skipperService.findAdminListing(skipperId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        List<SkippitFile> idPhotos = fileService.findIdPhotos(skipperId);
+        List<SkippitFile> idPhotos = fileService.findLatestIdPhotos(skipperId);
 
         if (!ListUtils.isEmpty(idPhotos)) {
             dto.setIdPhotos(idPhotos

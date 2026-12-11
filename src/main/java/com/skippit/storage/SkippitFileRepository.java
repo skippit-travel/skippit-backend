@@ -11,7 +11,7 @@ import java.util.List;
 @Repository
 public interface SkippitFileRepository extends AbstractRepository<SkippitFile> {
     SkippitFile findOneByFilename(String filename);
-    List<SkippitFile> findAllByProductIdAndUploadType(Long skipperId, UploadType uploadType);
+    List<SkippitFile> findTop2ByProductIdAndUploadTypeOrderByIdDesc(Long skipperId, UploadType uploadType);
     @Query("SELECT f.filename FROM SkippitFile f WHERE f.userDetails.id = :userDetailsId")
     List<String> findFilenamesByUserDetailsId(@Param("userDetailsId") Long userDetailsId);
 
