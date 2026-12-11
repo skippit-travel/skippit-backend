@@ -6,10 +6,12 @@
 # expects: an admin saves every field and reads each one back, and the row is stored (SkippitSettingsRest.java: update; SkippitSettingsService.java: update; TransformSkippitSettings.java: copyFromDto) -> Save settings
 # expects: an id in the body is ignored, and so is a missing one: the save changes the one stored row and never adds another (SkippitSettingsService.java: update) -> Ignore body id
 # expects: a save without VAT, commission, its type, payment skipping or a refund window is refused with 400 and changes nothing (SkippitSettingsDto.java: SkippitSettingsDto) -> Refuse missing fields
+# expects: when the table holds several rows, the one saved last is the one in use, and saves keep changing it (SkippitSettingsService.java: findStored) -> Keep to the last saved row
 # alone: changes the one skp_settings row, which every price in search, product pages and bookings reads
 
 before=""
 cleanup() {
+  db "delete from skp_settings where id = -1" > /dev/null
   [[ -n "$before" ]] || return 0
   id=$(db "select id from skp_settings order by id limit 1")
   api --as verify-site-settings-edit-admin --json "$(jq -c --argjson id "${id:-null}" '. + {id: $id}' <<< "$before")" PUT /api/admin/settings > /dev/null
@@ -63,3 +65,13 @@ for field in vat commission commissionType skipPayment lowSeasonFullRefundDays l
   api --as verify-site-settings-edit-admin --expect 400 --json "$(jq -c --arg f "$field" '.[$f] = null' <<< "$changed")" PUT /api/admin/settings > /dev/null
 done
 test "$(db "select id, vat, commission, skip_payment from skp_settings")" = "$row_id|15|7|t"
+
+step "Keep to the last saved row" "With an older second row in the table, two saves in a row both change the row saved last, and the older one keeps its values."
+db "insert into skp_settings (id, vat, commission, commission_type, skip_payment, low_season_full_refund_days, low_season_partial_refund_days, high_season_full_refund_days, high_season_partial_refund_days, updated_at)
+  values (-1, 99, 99, 1, false, 1, 1, 1, 1, '2020-01-01')" > /dev/null
+for vat in 16 17; do
+  api --as verify-site-settings-edit-admin --json "$(jq -c --argjson vat "$vat" '.vat = $vat' <<< "$changed")" PUT /api/admin/settings > /dev/null
+done
+db "select id, vat from skp_settings order by id" > "$EVIDENCE/settings-two-rows.txt"
+test "$(cat "$EVIDENCE/settings-two-rows.txt")" = "-1|99
+$row_id|17"
