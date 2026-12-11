@@ -88,6 +88,10 @@ public class Booking extends BaseModel {
         return bookStatus == BookStatus.APPROVED || paymentStatus == PaymentStatus.PAYMENT_CONFIRMED || braintreeId != null;
     }
 
+    public boolean holdsAuthorizedPayment() {
+        return braintreeId != null && paymentStatus == PaymentStatus.PAYMENT_PENDING;
+    }
+
     public boolean awaitsApproval() {
         return bookStatus == BookStatus.APPROVAL_PENDING && !Boolean.FALSE.equals(requireApproval);
     }
