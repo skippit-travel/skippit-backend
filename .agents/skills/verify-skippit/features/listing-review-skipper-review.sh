@@ -3,7 +3,7 @@
 # covers: GET /api/admin/listings/skippers, GET /api/admin/listings/skippers/{skipperId}, PUT /api/admin/listings/skippers/{skipperId}/status
 # expects: an admin lists every skipper listing as a summary with id, status, step, types, owner email and name, bio, phone and birthday (AdminListingsSkippersRest.java: get; SkipperService.java: findAllSummaries) -> List listings
 # expects: an admin opens a listing and gets its values with the owner's media (AdminListingsSkippersRest.java: get; SkipperService.java: findAdminListing) -> Open listing
-# expects: the opened listing carries its ID photos as image entries with the original, thumbnail, small, medium and large URLs, and each URL serves the stored image (AdminListingsSkippersRest.java: get; SkippitFileService.java: findLatestIdPhotos; TransformFile.java: toImage, getImageUrl; SkippitFile.java: getImagesTypes) -> Open listing
+# expects: the opened listing carries its ID photos as image entries with the original, thumbnail, small, medium and large URLs, and each URL serves the stored image (AdminListingsSkippersRest.java: get; SkippitFileService.java: findIdPhotos; TransformFile.java: toImage, getImageUrl; SkippitFile.java: getImagesTypes) -> Open listing
 # expects: a listing without ID photos opens with no ID photos (AdminListingsSkippersRest.java: get) -> Open draft listing
 # expects: opening a missing skipper id gives 404 (AdminListingsSkippersRest.java: get; SkipperService.java: findAdminListing) -> Refuse missing id
 # expects: an admin changes a listing's status and gets the updated summary, and the status is stored (AdminListingsSkippersRest.java: status; SkipperService.java: changeStatus) -> Change status

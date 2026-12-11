@@ -1,6 +1,7 @@
 package com.skippit.storage;
 
 import com.skippit.common.AbstractRepository;
+import com.skippit.common.Status;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,7 +12,7 @@ import java.util.List;
 @Repository
 public interface SkippitFileRepository extends AbstractRepository<SkippitFile> {
     SkippitFile findOneByFilename(String filename);
-    List<SkippitFile> findTop2ByProductIdAndUploadTypeOrderByIdDesc(Long skipperId, UploadType uploadType);
+    List<SkippitFile> findAllByProductIdAndUploadTypeAndStatusNotOrderById(Long skipperId, UploadType uploadType, Status status);
     @Query("SELECT f.filename FROM SkippitFile f WHERE f.userDetails.id = :userDetailsId")
     List<String> findFilenamesByUserDetailsId(@Param("userDetailsId") Long userDetailsId);
 

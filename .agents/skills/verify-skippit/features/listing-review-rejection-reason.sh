@@ -10,7 +10,7 @@
 # expects: the owner edits a rejected listing, which stays REJECTED and keeps its reason (SkippersListingFacade.java: saveDraft, findEditable) -> Edit rejected listing
 # expects: the owner adds and removes a qualification of a rejected listing (SkippersListingFacade.java: addQualification, deleteQualification) -> Edit rejected listing
 # expects: submitting a rejected listing again makes it PENDING and clears the reason (SkippersListingFacade.java: submitForReview) -> Submit again
-# expects: after a second submit the admin sees only the new ID photos, front first (SkippitFileService.java: findLatestIdPhotos) -> Submit again
+# expects: after a second submit the admin sees only the new ID photos, front first (SkippersListingFacade.java: submitForReview; SkippitFileService.java: retireIdPhotosExcept) -> Submit again
 # expects: an admin who sets another status clears the reason, and one who sets REJECTED again keeps it (SkipperService.java: changeStatus) -> Set another status
 
 owner=verify-lrrr-$$-own

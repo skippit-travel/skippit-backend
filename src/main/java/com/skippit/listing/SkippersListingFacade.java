@@ -29,6 +29,7 @@ import com.skippit.skipper.TransformSkipper;
 import com.skippit.storage.MediaMetadata;
 import com.skippit.storage.MediaUrls;
 import com.skippit.storage.SkippitFile;
+import com.skippit.storage.SkippitFileService;
 import com.skippit.storage.UploadFacade;
 import com.skippit.storage.UploadType;
 import com.skippit.user.UserFacade;
@@ -69,6 +70,7 @@ public class SkippersListingFacade {
     private final UserFacade userFacade;
     private final SkipperService skipperService;
     private final UploadFacade uploadFacade;
+    private final SkippitFileService skippitFileService;
     private final AvailabilityService availabilityService;
     private final CompanyDetailsService companyDetailsService;
     private final JsonMapper jsonMapper;
@@ -79,6 +81,7 @@ public class SkippersListingFacade {
             UserFacade userFacade,
             SkipperService skipperService,
             UploadFacade uploadFacade,
+            SkippitFileService skippitFileService,
             AvailabilityService availabilityService,
             CompanyDetailsService companyDetailsService,
             MediaUrls mediaUrls,
@@ -92,6 +95,7 @@ public class SkippersListingFacade {
         this.userFacade = userFacade;
         this.skipperService = skipperService;
         this.uploadFacade = uploadFacade;
+        this.skippitFileService = skippitFileService;
         this.availabilityService = availabilityService;
         this.companyDetailsService = companyDetailsService;
     }
@@ -240,6 +244,7 @@ public class SkippersListingFacade {
 
             skipper.setStatus(Status.PENDING);
             skipper.setRejectionReason(null);
+            skippitFileService.retireIdPhotosExcept(skipperId, Set.of(frontSkippitFile.getId(), backSkippitFile.getId()));
             skipper.getFiles().add(frontSkippitFile);
             skipper.getFiles().add(backSkippitFile);
             skipperService.save(skipper);
