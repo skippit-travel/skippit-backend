@@ -44,7 +44,7 @@ step "Skip a changed email" "A confirmed account changes its email to the Google
 drop_google_user
 renamed=verify-sgem-renamed-$$
 renamed_id=$(account $renamed user)
-api --as $renamed --json "{\"email\":\"$STUB_EMAIL\"}" PUT /api/settings/personal/email > /dev/null
+api --as $renamed --json "{\"email\":\"$STUB_EMAIL\",\"password\":\"Verify-pass-1\"}" PUT /api/settings/personal/email > /dev/null
 test "$(db "select email from skp_user where id = $renamed_id")" = "$STUB_EMAIL"
 google_id=$(google_login_id login-beside-changed-email)
 echo "changed-email account: $renamed_id, Google login signed in user: $google_id" > "$EVIDENCE/changed-email.txt"
@@ -58,7 +58,7 @@ registered=$(api --json "{\"email\":\"$early\",\"firstName\":\"Verify\",\"lastNa
 early_id=$(db "select id from skp_user where email = '$early'")
 old_token=$(db "select confirmation_token from skp_user where id = $early_id")
 test -n "$old_token"
-api --token "$(jq -er .access_token <<< "$registered")" --json "{\"email\":\"$STUB_EMAIL\"}" PUT /api/settings/personal/email > /dev/null
+api --token "$(jq -er .access_token <<< "$registered")" --json "{\"email\":\"$STUB_EMAIL\",\"password\":\"Verify-pass-1\"}" PUT /api/settings/personal/email > /dev/null
 api --expect 404 PUT "/authentication/confirm?token=$old_token" > "$EVIDENCE/confirm-after-change.json"
 test "$(db "select status || '|' || coalesce(confirmed_email, '-') from skp_user where id = $early_id")" = "PENDING|-"
 google_id=$(google_login_id login-beside-early-change)
