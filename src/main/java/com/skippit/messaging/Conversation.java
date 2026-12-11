@@ -71,6 +71,10 @@ public class Conversation implements Serializable {
         return participant1.getId().equals(userId) || participant2.getId().equals(userId);
     }
 
+    public User otherParticipant(User user) {
+        return participant1.getId().equals(user.getId()) ? participant2 : participant1;
+    }
+
     public static Conversation create(User participant1, User participant2) {
         return Conversation.builder()
                 .participant1(participant1)

@@ -51,9 +51,7 @@ public class PushNotifier {
     }
 
     public void messageSent(User sender, Conversation conversation, String content) {
-        User recipient = conversation.getParticipant1().getId().equals(sender.getId())
-                ? conversation.getParticipant2()
-                : conversation.getParticipant1();
+        User recipient = conversation.otherParticipant(sender);
         String senderName = sender.getUserDetails() == null ? null : sender.getUserDetails().getFirstName();
         ObjectNode data = JsonNodeFactory.instance.objectNode()
                 .put("type", "message")

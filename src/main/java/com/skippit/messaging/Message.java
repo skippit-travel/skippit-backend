@@ -49,6 +49,10 @@ public class Message implements Serializable {
     @Column(name = "inserted_at", updatable = false)
     protected ZonedDateTime insertedAt;
 
+    @JsonIgnore
+    @Column(name = "emailed_at")
+    private ZonedDateTime emailedAt;
+
     public static Message create(User sender, Conversation conversation, String content) {
         return Message.builder()
                 .insertedAt(ZonedDateTime.now())

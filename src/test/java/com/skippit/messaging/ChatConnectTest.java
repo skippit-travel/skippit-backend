@@ -13,6 +13,7 @@ import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageBuilder;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -29,7 +30,7 @@ class ChatConnectTest {
     private final JwtDecoder jwts = mock(JwtDecoder.class);
     private final MessagingService messaging = mock(MessagingService.class);
     private final SecurityConfig security = new SecurityConfig(new SkippitProperties());
-    private final ChannelInterceptor interceptor = new WebSocketConfig(jwts, security.jwtAuthenticationConverter(), messaging, new SkippitProperties()).authInterceptor();
+    private final ChannelInterceptor interceptor = new WebSocketConfig(jwts, security.jwtAuthenticationConverter(), messaging, new SkippitProperties(), mock(TaskScheduler.class)).authInterceptor();
     private final Jwt jwt = Jwt.withTokenValue("valid").header("alg", "HS512")
             .claim("jti", "7").claim("sub", "user").claim("authorities", "USER_AUTHORITY").build();
     private final JwtAuthenticationToken user = new JwtAuthenticationToken(jwt);

@@ -6,6 +6,7 @@ import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.web.cors.CorsConfiguration;
 
+import java.time.Duration;
 import java.util.List;
 
 @Getter
@@ -34,6 +35,7 @@ public class SkippitProperties {
             private String forgotPasswordChange;
             private String newsletterConfirm;
             private String newsletterUnsubscribe;
+            private String messages;
         }
     }
 
@@ -143,11 +145,18 @@ public class SkippitProperties {
     @Getter
     public static class Messaging {
         private final Websocket websocket = new Websocket();
+        private final UnreadEmail unreadEmail = new UnreadEmail();
 
         @Getter
         @Setter
         public static class Websocket {
             private String[] allowedOrigins;
+        }
+
+        @Getter
+        @Setter
+        public static class UnreadEmail {
+            private Duration delay;
         }
     }
 }
