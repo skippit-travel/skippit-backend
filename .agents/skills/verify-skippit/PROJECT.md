@@ -102,7 +102,10 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
   `[{"nonce","amount","orderId"}]`, the amount as sent (`"452.07"`). Send a fresh nonce per check and filter by it.
   A nonce containing `stub-held-` holds its sale unanswered until `POST /release/<nonce>` (at most 20 s), to drive what
   happens while a checkout waits on Braintree. A nonce containing `stub-commitfail-` gets the transaction id
-  `stubcommitfail`. Settlements and voids are kept too, refused ones included: `curl -s localhost:$BRAINTREE_STUB_PORT/settles`
+  `stubcommitfail`. A nonce containing `stub-lost-` makes the sale go through but answers 504, as when the reply is lost;
+  `stub-lost-processing-` also leaves the sale `authorizing`. `curl -s localhost:$BRAINTREE_STUB_PORT/transactions` lists
+  every sale that went through with its `id`, `orderId`, `status` and `amount`, the search by order id answers from that
+  list, and `POST /refund/<transaction id>` marks one refunded. Settlements and voids are kept too, refused ones included: `curl -s localhost:$BRAINTREE_STUB_PORT/settles`
   and `/voids` → `["<transaction id>"]`.
   The client token is a real one for the browser Drop-in: its configuration and card tokenization answer over TLS on
   `https://stub.braintreegateway.com:$BRAINTREE_STUB_CLIENT_API_PORT` (the Drop-in accepts only Braintree's domains

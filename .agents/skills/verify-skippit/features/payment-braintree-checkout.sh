@@ -10,7 +10,7 @@
 # expects: the overview with an unknown departure code answers without a departure location (BookingService.java: overview) -> Overview
 # expects: creating a booking stores it as active, approval pending and payment pending with its offer, season flag and refund dates, and answers bookingId, skipPayment and requireApproval (BookingService.java: create, isHighSeason, cancellation) -> Create bookings
 # expects: checkout of another user's booking answers 404, charges nothing and leaves the booking untouched (BraintreeService.java: checkout, lockedCustomerBooking) -> Refuse another user's booking
-# expects: checkout of a booking that waits for approval only authorizes the card, even when the client sends settle=true, for the booking's offer total under the booking id as order id, stores the transaction id and leaves the payment pending (BraintreeService.java: checkout; Booking.java: awaitsApproval) -> Authorize payment
+# expects: checkout of a booking that waits for approval only authorizes the card, even when the client sends settle=true, for the booking's offer total under the booking id as order id, stores the transaction id, leaves the payment pending and answers nothing about the transaction (BraintreeService.java: checkout, sell; BrainTreeRest.java: checkOut; Booking.java: awaitsApproval) -> Authorize payment
 # expects: a checkout of a booking that already has a transaction answers 409 and charges nothing (BraintreeService.java: checkout) -> Refuse a second payment
 # expects: approving a booking with an authorized payment submits it for settlement and confirms the payment (BookingService.java: approve, capturePayment) -> Approve captures
 # expects: when Braintree refuses the capture, the approval answers 502 and the booking stays approval pending with payment pending (BookingService.java: capturePayment, succeeds) -> Capture refused
@@ -18,13 +18,13 @@
 # expects: rejecting a booking with an authorized payment voids the transaction and captures nothing (BookingService.java: reject, voidPayment) -> Reject voids
 # expects: canceling a booking with an authorized payment voids the transaction and captures nothing (BookingService.java: cancel, voidPayment) -> Cancel voids
 # expects: canceling a booking whose payment is captured leaves the transaction alone (BookingService.java: cancel, voidPayment) -> Cancel captured
-# expects: checkout of a booking that skips approval settles at once for its total and confirms the payment (BraintreeService.java: checkout; Booking.java: awaitsApproval) -> Pay and settle
+# expects: checkout of a booking that skips approval settles at once for its total and confirms the payment (BraintreeService.java: checkout, sell; Booking.java: awaitsApproval) -> Pay and settle
 # expects: approving a booking without a payment captures nothing, and its later checkout settles at once (BookingService.java: approve, capturePayment; BraintreeService.java: checkout) -> Pay and settle
 # expects: a checkout sent while another checkout of the same booking waits on Braintree answers 409 at once and charges nothing (BraintreeService.java: checkout, lockedCustomerBooking; BookingRepository.java: findLockedByIdAndUserId) -> Double submit
 # expects: approving a booking while its checkout waits on Braintree waits for the checkout, then captures its payment (BookingService.java: changeStatus, capturePayment; BookingRepository.java: findForUpdateById) -> Status change during checkout
 # expects: rejecting a booking while its checkout waits on Braintree waits for the checkout, then voids its payment (BookingService.java: changeStatus, voidPayment; BookingRepository.java: findForUpdateById) -> Status change during checkout
 # expects: a sale whose booking update then fails to commit is voided at Braintree and the booking stays unpaid (BraintreeService.java: voidIfRolledBack, afterCompletion) -> Void when the save fails
-# expects: a declined sale answers 402 and leaves the booking untouched (BraintreeService.java: checkout) -> Declined payment
+# expects: a declined sale answers 402 and leaves the booking untouched (BraintreeService.java: sell) -> Declined payment
 # expects: checkout of an unknown booking answers 404 and charges nothing (BraintreeService.java: checkout) -> Refuse bad calls
 # expects: checkout of a rejected or canceled booking answers 409 and charges nothing (BraintreeService.java: checkout, isPayable) -> Refuse bad calls
 # expects: checkout without a nonce answers 400 (BrainTreeRest.java: checkOut) -> Refuse bad calls
@@ -58,6 +58,7 @@ stub() { curl -sf "localhost:$BRAINTREE_STUB_PORT/$1" "${@:2}"; }
 sales() { stub sales | jq -c --arg n "$1" '[.[] | select(.nonce == $n) | .amount]'; }
 settled() { stub settles | jq -e --arg id "$1" 'index($id) != null' > /dev/null; }
 voided() { stub voids | jq -e --arg id "$1" 'index($id) != null' > /dev/null; }
+at_braintree() { stub transactions | jq -e --arg id "$1" --arg s "$2" 'any(.[]; .id == $id and .status == $s)' > /dev/null; }
 total_of() { db "select total from skp_booking where id = $1" | awk '{ printf "%.2f", $1 / 100 }'; }
 checkout() { api --as "$1" --expect "$2" POST "/api/payments/braintree/checkout?bookingId=$3&nonce=$4&settle=true"; }
 sale_received() { test "$(sales "$1")" != "[]"; }
@@ -120,9 +121,9 @@ test "$(row_sql "$low_id")" = "APPROVAL_PENDING|PAYMENT_PENDING||f|ACTIVE"
 step "Authorize payment" "Checkout of a booking that waits for approval, sent with settle=true as the payment page did, only authorizes the booking's total; the booking keeps payment pending and stores the transaction id."
 n=$(nonce approve)
 total=$(total_of "$low_id")
-result=$(checkout $customer 200 "$low_id" "$n")
-echo "$result" > "$EVIDENCE/checkout-authorize.json"
-jq -e --arg id "$(tx approve)" --argjson total "$total" '.success == true and .target.id == $id and .target.amount == $total and .target.status == "AUTHORIZED"' <<< "$result" > /dev/null
+checkout $customer 200 "$low_id" "$n" > "$EVIDENCE/checkout-authorize.txt"
+test ! -s "$EVIDENCE/checkout-authorize.txt"
+at_braintree "$(tx approve)" authorized
 stub sales | jq -c --arg n "$n" '[.[] | select(.nonce == $n)]' | tee "$EVIDENCE/sale-authorize.json" | jq -e --arg total "$total" --arg order "$low_id" '. == [{nonce: .[0].nonce, amount: $total, orderId: $order}]' > /dev/null
 row_sql "$low_id" > "$EVIDENCE/authorized-row.txt"
 test "$(row_sql "$low_id")" = "APPROVAL_PENDING|PAYMENT_PENDING|$(tx approve)|f|ACTIVE"
@@ -141,7 +142,8 @@ test "$(row_sql "$low_id")" = "APPROVED|PAYMENT_CONFIRMED|$(tx approve)|f|ACTIVE
 settled "$(tx approve)"
 
 step "Capture refused" "When Braintree refuses the capture the approval answers 502 and the booking stays approval pending; when it refuses the void the rejection still goes through."
-checkout $customer 200 "$refused_id" stub-tx-stubfail | jq -e '.success == true and .target.status == "AUTHORIZED"' > /dev/null
+checkout $customer 200 "$refused_id" stub-tx-stubfail > /dev/null
+at_braintree stubfail authorized
 api --as $admin --expect 502 PUT "/api/bookings/$refused_id/approve" > "$EVIDENCE/approve-refused.txt"
 test "$(row_sql "$refused_id")" = "APPROVAL_PENDING|PAYMENT_PENDING|stubfail|f|ACTIVE"
 api --as $admin PUT "/api/bookings/$refused_id/reject" > "$EVIDENCE/reject-void-refused.json"
@@ -149,7 +151,8 @@ test "$(row_sql "$refused_id")" = "REJECTED|PAYMENT_PENDING|stubfail|f|ACTIVE"
 voided stubfail
 
 step "Reject voids" "Rejecting an authorized booking voids its transaction; the booking is rejected and nothing is captured."
-checkout $customer 200 "$reject_id" "$(nonce reject)" | jq -e '.target.status == "AUTHORIZED"' > /dev/null
+checkout $customer 200 "$reject_id" "$(nonce reject)" > /dev/null
+at_braintree "$(tx reject)" authorized
 api --as $admin PUT "/api/bookings/$reject_id/reject" > /dev/null
 row_sql "$reject_id" > "$EVIDENCE/rejected-row.txt"
 test "$(row_sql "$reject_id")" = "REJECTED|PAYMENT_PENDING|$(tx reject)|f|ACTIVE"
@@ -157,7 +160,8 @@ voided "$(tx reject)"
 if settled "$(tx reject)"; then echo "the rejected payment was captured" >&2; exit 1; fi
 
 step "Cancel voids" "Canceling an authorized booking voids its transaction; the booking is canceled and nothing is captured."
-checkout $customer 200 "$cancel_id" "$(nonce cancel)" | jq -e '.target.status == "AUTHORIZED"' > /dev/null
+checkout $customer 200 "$cancel_id" "$(nonce cancel)" > /dev/null
+at_braintree "$(tx cancel)" authorized
 api --as $admin PUT "/api/bookings/$cancel_id/cancel" > /dev/null
 test "$(row_sql "$cancel_id")" = "CANCELED|PAYMENT_PENDING|$(tx cancel)|t|ACTIVE"
 voided "$(tx cancel)"
@@ -173,14 +177,14 @@ own_yacht=$(search-product yacht $prefix-own --days 2027-06-01..2027-06-30:100)
 direct_id=$(api --as $customer --expect 201 --json "{\"product\":$own_yacht,\"from\":\"2027-06-07\",\"to\":\"2027-06-09\",\"guests\":2}" POST /api/bookings | jq -r .bookingId)
 test "$(db "select require_approval from skp_booking where id = $direct_id")" = "f"
 n=$(nonce direct)
-result=$(checkout $customer 200 "$direct_id" "$n")
-echo "$result" > "$EVIDENCE/checkout-settle.json"
-jq -e '.success == true and .target.status == "SUBMITTED_FOR_SETTLEMENT"' <<< "$result" > /dev/null
+checkout $customer 200 "$direct_id" "$n" > /dev/null
+at_braintree "$(tx direct)" submitted_for_settlement
 sales "$n" | jq -e --arg total "$(total_of "$direct_id")" '. == [$total]' > /dev/null
 test "$(row_sql "$direct_id")" = "APPROVAL_PENDING|PAYMENT_CONFIRMED|$(tx direct)|f|ACTIVE"
 api --as $admin PUT "/api/bookings/$high_id/approve" > /dev/null
 test "$(row_sql "$high_id")" = "APPROVED|PAYMENT_PENDING||t|ACTIVE"
-checkout $customer 200 "$high_id" "$(nonce late)" | jq -e '.success == true and .target.status == "SUBMITTED_FOR_SETTLEMENT"' > /dev/null
+checkout $customer 200 "$high_id" "$(nonce late)" > /dev/null
+at_braintree "$(tx late)" submitted_for_settlement
 test "$(row_sql "$high_id")" = "APPROVED|PAYMENT_CONFIRMED|$(tx late)|t|ACTIVE"
 
 step "Double submit" "A second checkout sent while the first is held at Braintree answers 409 at once; the booking is authorized once."

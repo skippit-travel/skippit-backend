@@ -4,6 +4,7 @@ import os
 import re
 import ssl
 import threading
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
@@ -11,6 +12,10 @@ TRANSACTION_ID = "stubtx01"
 SALE = re.compile(r"/merchants/[^/]+/transactions")
 SETTLE = re.compile(r"/merchants/[^/]+/transactions/([^/]+)/submit_for_settlement")
 VOID = re.compile(r"/merchants/[^/]+/transactions/([^/]+)/void")
+SEARCH_IDS = re.compile(r"/merchants/[^/]+/transactions/advanced_search_ids")
+SEARCH = re.compile(r"/merchants/[^/]+/transactions/advanced_search")
+REFUND = re.compile(r"/refund/([^/]+)")
+SEARCHED_ORDER_ID = re.compile(rb"<order_id><is>([^<]*)</is></order_id>")
 CHOSEN_ID = re.compile(rb"stub-tx-([A-Za-z0-9-]+)")
 SUBMIT_FOR_SETTLEMENT = re.compile(rb"<submitForSettlement>true</submitForSettlement>")
 CLIENT_TOKEN = re.compile(r"/merchants/([^/]+)/client_token")
@@ -22,6 +27,8 @@ ORDER_ID = re.compile(rb"<orderId>([^<]*)</orderId>")
 HELD_NONCE = "stub-held-"
 COMMIT_FAIL_NONCE = "stub-commitfail-"
 COMMIT_FAIL_TRANSACTION_ID = "stubcommitfail"
+LOST_NONCE = "stub-lost-"
+PROCESSING_NONCE = "stub-lost-processing-"
 RELEASE = re.compile(r"/release/([^/]+)")
 CONFIGURATION = re.compile(r"/merchants/([^/]+)/client_api/v1/configuration")
 TOKENIZE_CARD = re.compile(r"/merchants/[^/]+/client_api/v1/payment_methods/credit_cards")
@@ -32,6 +39,7 @@ sales = []
 cards = []
 settles = []
 voids = []
+transactions = []
 sales_lock = threading.Lock()
 holds = {}
 
@@ -39,8 +47,8 @@ holds = {}
 def hold(nonce):
     with sales_lock:
         return holds.setdefault(nonce, threading.Event())
-DECLINED = """<?xml version="1.0" encoding="UTF-8"?>
-<api-error-response>
+XML = '<?xml version="1.0" encoding="UTF-8"?>\n'
+DECLINED = XML + """<api-error-response>
   <errors><errors type="array"/></errors>
   <params/>
   <message>Declined</message>
@@ -94,18 +102,51 @@ def field(pattern, request):
     return match.group(1).decode() if match else ""
 
 
-def transaction(transaction_id, status, amount="10.00"):
-    return f"""<?xml version="1.0" encoding="UTF-8"?>
-<transaction>
-  <id>{transaction_id}</id>
-  <status>{status}</status>
+def record(transaction_id, order_id, status, amount):
+    sale = {"id": transaction_id, "orderId": order_id, "status": status, "amount": amount, "refunded": False,
+            "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    with sales_lock:
+        transactions.append(sale)
+    return sale
+
+
+def update(transaction_id, **changes):
+    with sales_lock:
+        for sale in transactions:
+            if sale["id"] == transaction_id:
+                sale.update(changes)
+
+
+def searched(request):
+    order_id = field(SEARCHED_ORDER_ID, request)
+    with sales_lock:
+        return [dict(sale) for sale in transactions if sale["orderId"] == order_id]
+
+
+def search_ids(request):
+    ids = "".join(f"<item>{sale['id']}</item>" for sale in searched(request))
+    return XML + f'<search-results><page-size type="integer">50</page-size><ids type="array">{ids}</ids></search-results>'
+
+
+def search(request):
+    return XML + f"<credit-card-transactions>{''.join(map(transaction, searched(request)))}</credit-card-transactions>"
+
+
+def transaction(sale):
+    refund_ids = f"<item>{sale['id']}r</item>" if sale.get("refunded") else ""
+    created_at = sale.get("createdAt", "2027-01-01T12:00:00Z")
+    return f"""<transaction>
+  <id>{sale["id"]}</id>
+  <status>{sale["status"]}</status>
   <type>sale</type>
-  <amount>{amount}</amount>
+  <amount>{sale.get("amount", "10.00")}</amount>
   <currency-iso-code>EUR</currency-iso-code>
+  <order-id>{sale.get("orderId", "")}</order-id>
+  <refund-ids type="array">{refund_ids}</refund-ids>
   <processor-response-code>1000</processor-response-code>
   <processor-response-text>Approved</processor-response-text>
-  <created-at type="datetime">2027-01-01T12:00:00Z</created-at>
-  <updated-at type="datetime">2027-01-01T12:00:00Z</updated-at>
+  <created-at type="datetime">{created_at}</created-at>
+  <updated-at type="datetime">{created_at}</updated-at>
   <disbursement-details>
     <funds-held type="boolean">false</funds-held>
     <success type="boolean" nil="true"/>
@@ -140,6 +181,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/settles":
             with sales_lock:
                 return self.reply(200, json.dumps(settles), "application/json")
+        if self.path == "/transactions":
+            with sales_lock:
+                return self.reply(200, json.dumps(transactions), "application/json")
         if self.path == "/voids":
             with sales_lock:
                 return self.reply(200, json.dumps(voids), "application/json")
@@ -151,6 +195,14 @@ class Handler(BaseHTTPRequestHandler):
         if release:
             hold(release.group(1)).set()
             return self.reply(200, "<released/>")
+        refund = REFUND.fullmatch(self.path)
+        if refund:
+            update(refund.group(1), refunded=True)
+            return self.reply(200, "<refunded/>")
+        if SEARCH_IDS.fullmatch(self.path):
+            return self.reply(200, search_ids(request))
+        if SEARCH.fullmatch(self.path):
+            return self.reply(200, search(request))
         client_token_path = CLIENT_TOKEN.fullmatch(self.path)
         if client_token_path:
             value = client_token(client_token_path.group(1))
@@ -171,7 +223,12 @@ class Handler(BaseHTTPRequestHandler):
             chosen = CHOSEN_ID.search(request)
             transaction_id = COMMIT_FAIL_TRANSACTION_ID if COMMIT_FAIL_NONCE in nonce else chosen.group(1).decode() if chosen else TRANSACTION_ID
             status = "submitted_for_settlement" if SUBMIT_FOR_SETTLEMENT.search(request) else "authorized"
-            return self.reply(201, transaction(transaction_id, status, amount))
+            if PROCESSING_NONCE in nonce:
+                status = "authorizing"
+            sale = record(transaction_id, field(ORDER_ID, request), status, amount)
+            if LOST_NONCE in nonce:
+                return self.reply(504, "")
+            return self.reply(201, XML + transaction(sale))
         self.reply(404, "<not-found/>")
 
     def do_PUT(self):
@@ -186,7 +243,9 @@ class Handler(BaseHTTPRequestHandler):
             (settles if settle else voids).append(transaction_id)
         if transaction_id == FAILING_TRANSACTION_ID:
             return self.reply(422, DECLINED)
-        self.reply(200, transaction(transaction_id, "submitted_for_settlement" if settle else "voided"))
+        status = "submitted_for_settlement" if settle else "voided"
+        update(transaction_id, status=status)
+        self.reply(200, XML + transaction({"id": transaction_id, "status": status}))
 
     def reply(self, status, body, content_type="application/xml"):
         data = body.encode()

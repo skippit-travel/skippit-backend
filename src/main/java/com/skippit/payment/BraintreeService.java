@@ -4,6 +4,7 @@ import com.braintreegateway.BraintreeGateway;
 import com.braintreegateway.Result;
 import com.braintreegateway.Transaction;
 import com.braintreegateway.TransactionRequest;
+import com.braintreegateway.TransactionSearchRequest;
 import com.skippit.booking.BookStatus;
 import com.skippit.booking.Booking;
 import com.skippit.booking.BookingService;
@@ -21,9 +22,23 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.EnumSet;
+import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class BraintreeService {
+    private static final Set<Transaction.Status> UNPAID_STATUSES = EnumSet.of(
+            Transaction.Status.AUTHORIZATION_EXPIRED,
+            Transaction.Status.FAILED,
+            Transaction.Status.GATEWAY_REJECTED,
+            Transaction.Status.PROCESSOR_DECLINED,
+            Transaction.Status.SETTLEMENT_DECLINED,
+            Transaction.Status.VOIDED
+    );
+
     private final Logger logger = LoggerFactory.getLogger(BraintreeService.class);
     private final BraintreeGateway gateway;
     private final BookingService bookingService;
@@ -38,34 +53,67 @@ public class BraintreeService {
     }
 
     @Transactional
-    public Result<Transaction> checkout(Long userId, Long bookingId, String nonce) {
+    public void checkout(Long userId, Long bookingId, String nonce) {
         Booking booking = lockedCustomerBooking(bookingId, userId);
         if (!isPayable(booking) || booking.getBraintreeId() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
         bookingService.refuseIfDatesTaken(booking);
 
-        boolean settle = !booking.awaitsApproval();
+        Transaction sale = findLostSale(booking).orElseGet(() -> sell(booking, nonce));
+        voidIfRolledBack(sale.getId(), bookingId);
+        booking.setBraintreeId(sale.getId());
+        if (booking.awaitsApproval()) {
+            return;
+        }
+        if (sale.getStatus() == Transaction.Status.AUTHORIZED) {
+            bookingService.capturePayment(booking);
+        }
+        booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
+    }
+
+    private Optional<Transaction> findLostSale(Booking booking) {
+        TransactionSearchRequest request = new TransactionSearchRequest().orderId().is(booking.getId().toString());
+        for (Transaction sale : gateway.transaction().search(request)) {
+            if (!paysFor(sale, booking)) {
+                continue;
+            }
+            if (sale.getStatus() == Transaction.Status.AUTHORIZING || sale.getStatus() == Transaction.Status.UNRECOGNIZED) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The earlier payment is still being processed, try again");
+            }
+            return Optional.of(sale);
+        }
+        return Optional.empty();
+    }
+
+    private boolean paysFor(Transaction sale, Booking booking) {
+        // databases that share a Braintree account repeat booking ids; the extra day absorbs clock and time zone differences
+        Instant earliest = booking.getInsertedAt().minusDays(1).atZone(ZoneId.systemDefault()).toInstant();
+        return sale.getType() == Transaction.Type.SALE
+                && !UNPAID_STATUSES.contains(sale.getStatus())
+                && sale.getRefundIds().isEmpty()
+                && sale.getAmount().compareTo(total(booking)) == 0
+                && sale.getCreatedAt().toInstant().isAfter(earliest);
+    }
+
+    private Transaction sell(Booking booking, String nonce) {
         TransactionRequest request = new TransactionRequest()
-                .amount(BigDecimal.valueOf(booking.getOffer().getTotal(), 2))
+                .amount(total(booking))
                 .orderId(booking.getId().toString())
                 .paymentMethodNonce(nonce)
                 .options()
-                .submitForSettlement(settle)
+                .submitForSettlement(!booking.awaitsApproval())
                 .done();
         Result<Transaction> result = gateway.transaction().sale(request);
         if (!result.isSuccess()) {
-            logger.info("Braintree declined the sale for booking {}: {}", bookingId, result.getMessage());
+            logger.info("Braintree declined the sale for booking {}: {}", booking.getId(), result.getMessage());
             throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, result.getMessage());
         }
+        return result.getTarget();
+    }
 
-        String transactionId = result.getTarget().getId();
-        voidIfRolledBack(transactionId, bookingId);
-        booking.setBraintreeId(transactionId);
-        if (settle) {
-            booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
-        }
-        return result;
+    private BigDecimal total(Booking booking) {
+        return BigDecimal.valueOf(booking.getOffer().getTotal(), 2);
     }
 
     private Booking lockedCustomerBooking(Long bookingId, Long userId) {
