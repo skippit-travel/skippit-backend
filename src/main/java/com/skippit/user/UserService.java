@@ -54,7 +54,8 @@ public class UserService extends AbstractService<User, UserRepository> {
     }
 
     public Optional<Locale> findLocaleByContactEmail(String email) {
-        return repo.findLocalesByContactEmail(email.toLowerCase()).stream().findFirst();
+        List<Locale> locales = repo.findLocalesByContactEmail(email.toLowerCase());
+        return locales.isEmpty() ? Optional.empty() : Optional.ofNullable(locales.getFirst());
     }
 
     public void updateLocale(Long id, Locale locale) {

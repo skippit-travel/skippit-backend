@@ -38,13 +38,13 @@ public class NewsletterRest {
         if (newsletter == null) {
             newsletter = TransformNewsletter.fromDto(dto);
             newsletter.setType(NewsletterType.LAUNCH);
+            newsletter = newsletterService.save(newsletter);
         } else if (newsletter.getConfirmedAt() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
-        }
-        if (dto.getLocale() != null) {
+        } else if (dto.getLocale() != null) {
             newsletter.setLocale(Locale.of(dto.getLocale()));
+            newsletterService.updateLocale(newsletter.getId(), newsletter.getLocale());
         }
-        newsletter = newsletterService.save(newsletter);
 
         if (newsletterService.markConfirmationSent(newsletter.getId())) {
             emailFacade.sendNewsletterConfirm(newsletter.getEmail(), newsletter.getUnsubscribeToken(), newsletter.getLocale());

@@ -36,7 +36,7 @@ public interface UserRepository extends AbstractRepository<User> {
 
     @Query("""
             SELECT u.locale FROM User u
-            WHERE u.locale IS NOT NULL AND :email IN (
+            WHERE :email IN (
                 lower(u.credentials.email), lower(u.credentials.facebookEmail), lower(u.credentials.twitterEmail),
                 lower(u.credentials.googleEmail), lower(u.credentials.appleEmail)
             )

@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -40,6 +41,10 @@ public class NewsletterService extends AbstractService<Newsletter, NewsletterRep
     public boolean markConfirmationSent(Long id) {
         LocalDateTime now = LocalDateTime.now();
         return repo.markConfirmationSent(id, now, now.minus(CONFIRMATION_RESEND_INTERVAL)) > 0;
+    }
+
+    public void updateLocale(Long id, Locale locale) {
+        repo.updateLocale(id, locale);
     }
 
     public boolean markConfirmed(Long id) {
