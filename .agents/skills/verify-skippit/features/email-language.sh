@@ -1,5 +1,5 @@
 # Skippit's emails reach each person in their own language, English or Greek.
-# touches: src/main/java/com/skippit/email/EmailService.java src/main/java/com/skippit/email/EmailFacade.java src/main/java/com/skippit/email/EmailTemplate.java src/main/java/com/skippit/user/PersonalSettingsRest.java src/main/java/com/skippit/user/LocaleDto.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/user/UserRepository.java src/main/java/com/skippit/user/RegisterService.java src/main/java/com/skippit/newsletter/NewsletterRest.java src/main/resources/db/migration/V19__greek_language.sql
+# touches: src/main/java/com/skippit/email/EmailService.java src/main/java/com/skippit/email/EmailFacade.java src/main/java/com/skippit/email/EmailTemplate.java src/main/java/com/skippit/user/PersonalSettingsRest.java src/main/java/com/skippit/user/LocaleDto.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/user/UserRepository.java src/main/java/com/skippit/user/RegisterService.java src/main/java/com/skippit/newsletter/NewsletterRest.java src/main/resources/db/migration/V20__greek_language.sql
 # covers: PUT /api/settings/personal/locale
 # expects: registering with locale el stores it and sends the verification email in Greek, with a link to the Greek page (RegisterService.java: createNativeUser; EmailFacade.java: sendRegister) -> Register in Greek
 # expects: registering without a locale stores none and sends English (EmailService.java: findLocale) -> Register without a language
@@ -9,7 +9,7 @@
 # expects: a newsletter sign-up with locale el gets the confirmation, welcome and goodbye emails in Greek, with links to the Greek pages (NewsletterRest.java: launchNewsletter, confirm, unsubscribe) -> Newsletter in Greek
 # expects: signing up for the newsletter again in another language sends the confirmation in that language (NewsletterRest.java: launchNewsletter) -> Newsletter in Greek
 # expects: an email with no translation for the person's language goes out in English (EmailTemplate.java: findTranslation) -> Missing translation
-# expects: every seeded email has a Greek translation (V19__greek_language.sql) -> Seeded translations
+# expects: every seeded email has a Greek translation (V20__greek_language.sql) -> Seeded translations
 
 p=verify-email-language-$$
 greek=$p-el@example.test
@@ -32,7 +32,7 @@ subscribe() { api --json "{\"email\":\"$reader\",\"crewTypes\":[\"SKIPPER\"],\"l
 
 step "Seeded translations" "Every active email template has a Greek subject and body."
 db "select t.event, e.subject from skp_email_template t left join skp_email_translation e on e.email_template_fk = t.id and e.locale = 'el' where t.status = 'ACTIVE' order by t.event" > "$EVIDENCE/greek-subjects.txt"
-test "$(wc -l < "$EVIDENCE/greek-subjects.txt")" -ge 14
+test "$(wc -l < "$EVIDENCE/greek-subjects.txt")" -ge 17
 ! grep -q '|$' "$EVIDENCE/greek-subjects.txt"
 
 step "Register in Greek" "A visitor registers with locale el; the account stores el and the verification email is Greek, with a link to /el/auth/verify."
