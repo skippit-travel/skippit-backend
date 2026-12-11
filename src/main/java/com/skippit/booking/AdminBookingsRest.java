@@ -1,8 +1,6 @@
 package com.skippit.booking;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -18,5 +16,10 @@ public class AdminBookingsRest {
     @GetMapping
     public List<AdminBookingResponse> get() {
         return bookingService.findAllForAdmin();
+    }
+
+    @PostMapping("/{bookingId}/nausys-booking")
+    public void bookAtNausys(@PathVariable Long bookingId) {
+        bookingService.bookAtNausys(bookingId);
     }
 }

@@ -157,6 +157,13 @@ skippit:
     scheduler:
       enabled: false
       interval: PT10M
+    reservations:
+      # Reads which yachts are taken at Nausys.
+      enabled: false
+      interval: PT1H
+    bookings:
+      # Books at Nausys every yacht an admin approves. Only the charter company can cancel such a booking.
+      enabled: false
   storage:
     deletion-drain:
       initial-delay: PT1M

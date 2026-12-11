@@ -17,6 +17,9 @@ import com.skippit.location.LocationService;
 import com.skippit.location.TransformLocation;
 import com.skippit.messaging.Conversation;
 import com.skippit.messaging.MessagingFacade;
+import com.skippit.nausys.NausysBookingService;
+import com.skippit.nausys.NausysReservation;
+import com.skippit.nausys.NausysReservationService;
 import com.skippit.nausys.NssCharterCompany;
 import com.skippit.nausys.NssCharterCompanyService;
 import com.skippit.payment.PaymentGateway;
@@ -82,6 +85,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private final UserService userService;
     private final ReviewRepository reviewRepository;
     private final NssCharterCompanyService nssCharterCompanyService;
+    private final NausysReservationService nausysReservationService;
+    private final NausysBookingService nausysBookingService;
 
     public BookingService(
             BookingRepository repo,
@@ -98,7 +103,9 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             PushNotifier pushNotifier,
             UserService userService,
             ReviewRepository reviewRepository,
-            NssCharterCompanyService nssCharterCompanyService
+            NssCharterCompanyService nssCharterCompanyService,
+            NausysReservationService nausysReservationService,
+            NausysBookingService nausysBookingService
     ) {
         super(repo);
         this.validator = validator;
@@ -115,6 +122,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         this.userService = userService;
         this.reviewRepository = reviewRepository;
         this.nssCharterCompanyService = nssCharterCompanyService;
+        this.nausysReservationService = nausysReservationService;
+        this.nausysBookingService = nausysBookingService;
     }
 
     @Transactional(readOnly = true)
@@ -148,9 +157,17 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         Map<String, NssCharterCompany> charterCompanies = nssCharterCompanyService.findAll()
                 .stream()
                 .collect(Collectors.toMap(company -> company.getId().toString(), Function.identity()));
+        Map<Long, NausysReservation> nausysReservations = nausysReservationService.findAll()
+                .stream()
+                .collect(Collectors.toMap(NausysReservation::getBookingId, Function.identity()));
         return repo.findAll()
                 .stream()
-                .map(booking -> AdminBookingResponse.from(booking, charterCompanies))
+                .map(booking -> AdminBookingResponse.from(
+                        booking,
+                        charterCompanies,
+                        nausysBookingService.books(booking),
+                        nausysReservations.get(booking.getId())
+                ))
                 .toList();
     }
 
@@ -303,10 +320,50 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     public BookingResponse approve(AuthUser actor, Long bookingId) {
         Booking booking = findForHostUpdate(actor, bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        changeStatus(booking, BookStatus.APPROVED, this::capturePayment);
+        changeStatus(booking, BookStatus.APPROVED, this::holdYachtAndCapturePayment);
         pushNotifier.bookingChanged(booking, actor.getId());
         emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestApprove);
+        if (booking.getPaymentStatus() == PaymentStatus.PAYMENT_CONFIRMED) {
+            afterCommit(() -> {
+                try {
+                    nausysBookingService.confirm(bookingId);
+                }
+                catch (RuntimeException e) {
+                    logger.error("Could not turn the Nausys option of booking {} into a reservation", bookingId, e);
+                }
+            });
+        }
         return BookingResponse.from(booking, mediaUrls);
+    }
+
+    public void bookAtNausys(Long bookingId) {
+        Booking booking = repo.findForUpdateById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (booking.getBookStatus() != BookStatus.APPROVED || !nausysBookingService.books(booking)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+        nausysBookingService.hold(booking);
+        nausysBookingService.confirm(bookingId);
+    }
+
+    private void holdYachtAndCapturePayment(Booking booking) {
+        nausysBookingService.hold(booking);
+        try {
+            capturePayment(booking);
+        }
+        catch (ResponseStatusException e) {
+            releaseYacht(booking.getId());
+            throw e;
+        }
+    }
+
+    private void releaseYacht(Long bookingId) {
+        try {
+            nausysBookingService.release(bookingId);
+        }
+        catch (RuntimeException e) {
+            logger.error("Could not release the Nausys option of booking {}", bookingId, e);
+        }
     }
 
     public BookingResponse reject(AuthUser actor, Long bookingId) {
@@ -418,6 +475,9 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
         settlePayment.accept(booking);
         booking.setBookStatus(status);
+        if (status != BookStatus.APPROVED) {
+            afterCommit(() -> releaseYacht(booking.getId()));
+        }
     }
 
     private void emailHostsAfterCommit(Booking booking, Consumer<String> send) {

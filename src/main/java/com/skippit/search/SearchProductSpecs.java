@@ -113,6 +113,7 @@ public class SearchProductSpecs {
             for ( LocalDate date : days) {
                 Subquery<Integer> bookingSubquery = AvailabilityDateSpecification.getBookingSubqueryForDate(productIdPath, query, builder, date);
                 predicates.add(builder.not(builder.exists(bookingSubquery)));
+                predicates.add(AvailabilityDateSpecification.isNotReserved(productIdPath, query, builder, builder.literal(date)));
             }
             return builder.and(predicates.toArray(Predicate[]::new));
         };

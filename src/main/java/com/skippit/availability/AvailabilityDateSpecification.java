@@ -33,7 +33,8 @@ public class AvailabilityDateSpecification {
             );
             return builder.and(
                 builder.equal(root.get("availability").get("product").get("id"), product),
-                builder.not(builder.exists(bookingSubquery))
+                builder.not(builder.exists(bookingSubquery)),
+                isNotReserved(root.get("availability").get("product").get("id"), query, builder, root.get("date"))
             );
         };
     }
@@ -49,6 +50,7 @@ public class AvailabilityDateSpecification {
             for ( LocalDate date : days) {
                 Subquery<Integer> bookingSubquery = AvailabilityDateSpecification.getBookingSubqueryForDate(productIdPath, query, builder, date);
                 predicates.add(builder.not(builder.exists(bookingSubquery)));
+                predicates.add(isNotReserved(productIdPath, query, builder, builder.literal(date)));
             }
             return builder.and(predicates.toArray(Predicate[]::new));
         };
@@ -64,5 +66,17 @@ public class AvailabilityDateSpecification {
                 .toPredicate(bookingRoot, query, builder)
         );
         return bookingSubquery;
+    }
+
+    public static Predicate isNotReserved(Path<Long> productIdPath, CriteriaQuery<?> query, CriteriaBuilder builder, Expression<LocalDate> date) {
+        Subquery<Integer> subquery = query.subquery(Integer.class);
+        Root<ExternalReservation> reservation = subquery.from(ExternalReservation.class);
+        subquery.select(builder.literal(1));
+        subquery.where(
+            builder.equal(reservation.get("product").get("id"), productIdPath),
+            builder.lessThanOrEqualTo(reservation.get("from"), date),
+            builder.greaterThan(reservation.get("to"), date)
+        );
+        return builder.not(builder.exists(subquery));
     }
 }
