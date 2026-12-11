@@ -3,7 +3,9 @@ package com.skippit.security.rest;
 import com.skippit.email.EmailFacade;
 import com.skippit.security.model.AuthenticationError;
 import com.skippit.security.model.AuthenticationResponse;
+import com.skippit.security.model.RateLimit;
 import com.skippit.security.service.AuthenticationService;
+import com.skippit.security.service.RateLimiter;
 import com.skippit.user.RegisterDto;
 import com.skippit.user.RegisterService;
 import com.skippit.user.User;
@@ -31,21 +33,25 @@ public class RegisterRest {
     private final EmailFacade emailFacade;
     private final RegisterService registerService;
     private final AuthenticationService authenticationService;
+    private final RateLimiter rateLimiter;
 
     public RegisterRest(
             UserService userService,
             EmailFacade emailFacade,
             RegisterService registerService,
-            AuthenticationService authenticationService
+            AuthenticationService authenticationService,
+            RateLimiter rateLimiter
     ) {
         this.userService = userService;
         this.emailFacade = emailFacade;
         this.registerService = registerService;
         this.authenticationService = authenticationService;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping
     public ResponseEntity<AuthenticationResponse> register(@Valid @RequestBody RegisterDto dto, HttpServletRequest request, HttpServletResponse response) {
+        rateLimiter.checkAddress(RateLimit.REGISTRATIONS_PER_ADDRESS, request);
         logger.info("Register request from: {}", dto.getEmail());
 
         Optional<User> userExists = userService.findByEmail(dto.getEmail());

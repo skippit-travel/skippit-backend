@@ -4,6 +4,7 @@ import com.skippit.common.ErrorService;
 import com.skippit.config.SkippitProperties;
 import com.skippit.security.rest.AuthenticationRest;
 import com.skippit.security.service.AuthenticationService;
+import com.skippit.security.service.RateLimiter;
 import com.skippit.security.utils.AccessTokenUtils;
 import com.skippit.user.RefreshToken;
 import com.skippit.user.RefreshTokenService;
@@ -45,6 +46,7 @@ class AuthenticationRoutingTest {
     @MockitoBean RefreshTokenService refreshTokens;
     @MockitoBean AuthenticationService authenticationService;
     @MockitoBean ErrorService errorService;
+    @MockitoBean RateLimiter rateLimiter;
 
     @BeforeEach
     void cookieSettings() {

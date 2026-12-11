@@ -3,10 +3,12 @@ package com.skippit.security.rest;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.model.AuthenticationError;
 import com.skippit.security.model.AuthenticationResponse;
+import com.skippit.security.model.RateLimit;
 import com.skippit.security.model.jwt.JwtRequestDto;
 import com.skippit.security.model.jwt.RefreshRequestDto;
 import com.skippit.security.model.jwt.RevokeRequestDto;
 import com.skippit.security.service.AuthenticationService;
+import com.skippit.security.service.RateLimiter;
 import com.skippit.security.utils.AccessTokenUtils;
 import com.skippit.security.utils.AuthenticationConstants;
 import com.skippit.user.RefreshToken;
@@ -30,6 +32,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @RestController
@@ -38,15 +41,18 @@ public class AuthenticationRest {
     private final RefreshTokenService refreshTokenService;
     private final AuthenticationService authenticationService;
     private final AuthenticationManagerBuilder authenticationManagerBuilder;
+    private final RateLimiter rateLimiter;
 
     public AuthenticationRest(
             RefreshTokenService refreshTokenService,
             AuthenticationService authenticationService,
-            AuthenticationManagerBuilder authenticationManagerBuilder
+            AuthenticationManagerBuilder authenticationManagerBuilder,
+            RateLimiter rateLimiter
     ) {
         this.refreshTokenService = refreshTokenService;
         this.authenticationService = authenticationService;
         this.authenticationManagerBuilder = authenticationManagerBuilder;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping("/token")
@@ -55,8 +61,14 @@ public class AuthenticationRest {
             HttpServletRequest request,
             HttpServletResponse response
     ) {
+        String email = jwtRequestDto.getUsername().toLowerCase(Locale.ROOT);
+        // Counted before the password check and taken back when it passes, so parallel guesses cannot slip past the limit.
+        rateLimiter.checkAddress(RateLimit.FAILED_LOGINS_PER_ADDRESS, request);
+        rateLimiter.check(RateLimit.FAILED_LOGINS_PER_EMAIL, email);
         UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(jwtRequestDto.getUsername(), jwtRequestDto.getPassword());
         Authentication authentication = authenticationManagerBuilder.getObject().authenticate(authenticationToken);
+        rateLimiter.releaseAddress(RateLimit.FAILED_LOGINS_PER_ADDRESS, request);
+        rateLimiter.release(RateLimit.FAILED_LOGINS_PER_EMAIL, email);
         SecurityContextHolder.getContext().setAuthentication(authentication);
         List<String> scopes = Arrays.asList(jwtRequestDto.getScope().split(" "));
         return authenticationService.generateJWTResponse(request, response, authentication, scopes);
