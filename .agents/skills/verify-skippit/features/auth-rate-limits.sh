@@ -1,5 +1,6 @@
 # A visitor who fails too many logins, or signs up or asks for a reset too often, is refused for a while, and nobody else is.
 # touches: src/main/java/com/skippit/security/service/RateLimiter.java src/main/java/com/skippit/security/utils/ClientAddresses.java src/main/java/com/skippit/security/model/RateLimit.java src/main/java/com/skippit/security/rest/AuthenticationRest.java src/main/java/com/skippit/security/rest/RegisterRest.java src/main/java/com/skippit/security/rest/ForgotPasswordRest.java src/main/java/com/skippit/newsletter/NewsletterRest.java
+# covers: job RateLimiter.removeEndedWindows
 # expects: after 20 failed logins from one address every login from it is refused with 429, also one with the right password (AuthenticationRest.java: authorize; RateLimiter.java: tryAcquire, checkAddress) -> Limit failed logins
 # expects: the 429 carries the CORS headers the web app needs to read it (RateLimiter.java: check) -> Limit failed logins
 # expects: another address still logs in to the same account (RateLimiter.java: checkAddress) -> Limit failed logins
@@ -12,7 +13,7 @@
 # expects: the 21st password reset request in an hour from one address is refused with 429 (ForgotPasswordRest.java: forgotPassword) -> Limit password resets
 # expects: one user gets at most 5 reset emails an hour, the answer stays 200 and the last emailed token stays valid (ForgotPasswordRest.java: forgotPassword) -> Limit reset emails
 # expects: the 21st newsletter sign-up in an hour from one address is refused with 429 and stores nothing (NewsletterRest.java: launchNewsletter) -> Limit newsletter sign-ups
-# expects: a limit ends with its period (RateLimiter.java: tryAcquire, removeEndedWindows) -> not driven: the periods are 15 minutes and an hour on the app's own clock, which nothing in the run can move
+# expects: a limit ends with its period (RateLimiter.java: tryAcquire, removeEndedWindows) -> not driven: the rate limit periods timer, which PROJECT.md lists as left undriven
 
 R=verify-auth-rate-limits-$RANDOM
 cleanup() { db "delete from skp_newsletter where email like 'verify-auth-rate-limits-%'" > /dev/null || true; }
