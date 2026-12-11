@@ -1,4 +1,6 @@
 package com.skippit.common;
 
-public record ErrorDto(String code, String message) {}
+import jakarta.validation.constraints.NotNull;
+
+public record ErrorDto(@NotNull String code, String message) {}
 

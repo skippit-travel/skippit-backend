@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.location.LocationResponse;
 import com.skippit.product.ProductType;
 import com.skippit.storage.ImageResponse;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
@@ -13,10 +14,10 @@ import java.util.Locale;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record YachtDetailsResponse(
-        Long id,
-        LocalDateTime insertedAt,
-        ProductType type,
-        String name,
+        @NotNull Long id,
+        @NotNull LocalDateTime insertedAt,
+        @NotNull ProductType type,
+        @NotNull String name,
         Float draught,
         Float enginePower,
         Integer fuelTank,

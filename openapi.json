@@ -4248,7 +4248,8 @@
           "status" : {
             "$ref" : "#/components/schemas/Status"
           }
-        }
+        },
+        "required" : [ "code", "id", "status" ]
       },
       "AdminAreaResponse" : {
         "type" : "object",
@@ -4276,7 +4277,8 @@
           "status" : {
             "$ref" : "#/components/schemas/Status"
           }
-        }
+        },
+        "required" : [ "id", "status" ]
       },
       "AdminCountryDto" : {
         "type" : "object",
@@ -4330,7 +4332,8 @@
           "status" : {
             "$ref" : "#/components/schemas/Status"
           }
-        }
+        },
+        "required" : [ "id", "status" ]
       },
       "AdminLanguageResponse" : {
         "type" : "object",
@@ -4351,7 +4354,8 @@
           "status" : {
             "$ref" : "#/components/schemas/Status"
           }
-        }
+        },
+        "required" : [ "id", "status" ]
       },
       "AdminLocationDto" : {
         "type" : "object",
@@ -4425,7 +4429,8 @@
           "status" : {
             "$ref" : "#/components/schemas/Status"
           }
-        }
+        },
+        "required" : [ "id", "status" ]
       },
       "AdminNausysLocationDto" : {
         "type" : "object",
@@ -4437,7 +4442,8 @@
             "type" : "integer",
             "format" : "int64"
           }
-        }
+        },
+        "required" : [ "name", "nausysId" ]
       },
       "AdminQualificationResponse" : {
         "type" : "object",
@@ -4458,7 +4464,8 @@
           "type" : {
             "$ref" : "#/components/schemas/QualificationType"
           }
-        }
+        },
+        "required" : [ "id", "status", "title", "type" ]
       },
       "AdminRegionDto" : {
         "type" : "object",
@@ -4510,7 +4517,8 @@
           "status" : {
             "$ref" : "#/components/schemas/Status"
           }
-        }
+        },
+        "required" : [ "id", "status" ]
       },
       "AdminTagResponse" : {
         "type" : "object",
@@ -4525,7 +4533,8 @@
           "title" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id", "status", "title" ]
       },
       "AppleDto" : {
         "type" : "object",
@@ -4620,7 +4629,8 @@
             "type" : "integer",
             "format" : "int64"
           }
-        }
+        },
+        "required" : [ "code", "id" ]
       },
       "AreaResponse" : {
         "type" : "object",
@@ -4726,7 +4736,8 @@
             "type" : "integer",
             "format" : "int64"
           }
-        }
+        },
+        "required" : [ "amount", "amountFinal", "date", "id" ]
       },
       "AvailabilityDto" : {
         "type" : "object",
@@ -4861,7 +4872,8 @@
           "user" : {
             "$ref" : "#/components/schemas/UserTeaserResponse"
           }
-        }
+        },
+        "required" : [ "bookStatus", "from", "guests", "id", "insertedAt", "offer", "paymentStatus", "product", "productType", "to", "user" ]
       },
       "BookingManagerSource" : {
         "type" : "string",
@@ -4941,7 +4953,8 @@
           "user" : {
             "$ref" : "#/components/schemas/UserNameResponse"
           }
-        }
+        },
+        "required" : [ "bookStatus", "from", "guests", "id", "insertedAt", "offer", "paymentStatus", "product", "productType", "to", "user" ]
       },
       "CancellationResponse" : {
         "type" : "object",
@@ -4954,7 +4967,8 @@
             "type" : "string",
             "format" : "date"
           }
-        }
+        },
+        "required" : [ "fullRefundDate", "partialRefundDate" ]
       },
       "ChangePasswordDto" : {
         "type" : "object",
@@ -5029,7 +5043,8 @@
               "$ref" : "#/components/schemas/TagResponse"
             }
           }
-        }
+        },
+        "required" : [ "areaGroups", "countries", "crewTypes", "languages", "locations", "qualifications", "regions", "tags" ]
       },
       "CompanyDetailsDto" : {
         "type" : "object",
@@ -5147,7 +5162,8 @@
           "zip" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id", "status" ]
       },
       "ConversationBookingResponse" : {
         "type" : "object",
@@ -5196,7 +5212,8 @@
           "user" : {
             "$ref" : "#/components/schemas/UserNameResponse"
           }
-        }
+        },
+        "required" : [ "bookStatus", "from", "guests", "id", "insertedAt", "offer", "paymentStatus", "product", "productType", "to", "user" ]
       },
       "ConversationRefResponse" : {
         "type" : "object",
@@ -5205,7 +5222,8 @@
             "type" : "integer",
             "format" : "int64"
           }
-        }
+        },
+        "required" : [ "id" ]
       },
       "ConversationResponse" : {
         "type" : "object",
@@ -5230,7 +5248,8 @@
             "type" : "string",
             "format" : "date-time"
           }
-        }
+        },
+        "required" : [ "id", "participant1", "participant2", "updatedAt" ]
       },
       "CountryDto" : {
         "type" : "object",
@@ -5275,7 +5294,8 @@
           "name" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id" ]
       },
       "CountryTeaserResponse" : {
         "type" : "object",
@@ -5290,7 +5310,8 @@
           "name" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id" ]
       },
       "CreateBookingDto" : {
         "type" : "object",
@@ -5367,7 +5388,8 @@
               "type" : "string"
             }
           }
-        } ]
+        } ],
+        "required" : [ "filename", "id", "uploadType", "url" ]
       },
       "EmailEvent" : {
         "type" : "string",
@@ -5424,7 +5446,8 @@
               "$ref" : "#/components/schemas/EmailTranslationResponse"
             }
           }
-        }
+        },
+        "required" : [ "event", "id", "translations" ]
       },
       "EmailTemplateTestDto" : {
         "type" : "object",
@@ -5492,7 +5515,8 @@
           "subject" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "body", "id", "subject" ]
       },
       "EquipmentCategoryResponse" : {
         "type" : "object",
@@ -5519,7 +5543,20 @@
           "name" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id" ]
+      },
+      "ErrorDto" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ]
       },
       "FacebookDto" : {
         "type" : "object",
@@ -5567,7 +5604,8 @@
           "username" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id" ]
       },
       "IdTokenDto" : {
         "type" : "object",
@@ -5674,7 +5712,8 @@
           "token_type" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "access_token", "token_type" ]
       },
       "JwtRequestDto" : {
         "type" : "object",
@@ -5757,7 +5796,8 @@
           "iso" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id" ]
       },
       "LastNausysSyncDto" : {
         "type" : "object",
@@ -5830,7 +5870,8 @@
           "region" : {
             "$ref" : "#/components/schemas/RegionResponse"
           }
-        }
+        },
+        "required" : [ "id" ]
       },
       "LocationTeaserResponse" : {
         "type" : "object",
@@ -5845,7 +5886,8 @@
           "name" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id" ]
       },
       "MessageResponse" : {
         "type" : "object",
@@ -5874,7 +5916,8 @@
           "uuid" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "content", "conversationId", "id", "insertedAt", "sender", "status" ]
       },
       "MessageStatus" : {
         "type" : "string",
@@ -5897,7 +5940,8 @@
           "status" : {
             "$ref" : "#/components/schemas/MessageStatus"
           }
-        }
+        },
+        "required" : [ "content", "insertedAt", "senderId", "status" ]
       },
       "NausysSyncResponse" : {
         "type" : "object",
@@ -5910,7 +5954,8 @@
             "type" : "string",
             "format" : "date-time"
           }
-        }
+        },
+        "required" : [ "id", "insertedAt" ]
       },
       "NewsletterResponse" : {
         "type" : "object",
@@ -5938,7 +5983,8 @@
           "unsubscribeToken" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "email", "id", "insertedAt", "type" ]
       },
       "NewsletterType" : {
         "type" : "string",
@@ -5963,7 +6009,8 @@
             "type" : "integer",
             "format" : "int32"
           }
-        }
+        },
+        "required" : [ "amount", "commission", "total", "vat" ]
       },
       "OverviewParams" : {
         "type" : "object",
@@ -6171,7 +6218,8 @@
           "type" : {
             "$ref" : "#/components/schemas/PayoutType"
           }
-        }
+        },
+        "required" : [ "id", "type" ]
       },
       "PayoutType" : {
         "type" : "string",
@@ -6227,7 +6275,8 @@
               "$ref" : "#/components/schemas/UploadType"
             }
           }
-        } ]
+        } ],
+        "required" : [ "filename", "id", "uploadType" ]
       },
       "ProductTeaserResponse" : {
         "oneOf" : [ {
@@ -6291,7 +6340,8 @@
           "type" : {
             "$ref" : "#/components/schemas/QualificationType"
           }
-        }
+        },
+        "required" : [ "id", "title", "type" ]
       },
       "QualificationType" : {
         "type" : "string",
@@ -6353,7 +6403,8 @@
           "name" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id" ]
       },
       "RegisterDto" : {
         "type" : "object",
@@ -6427,7 +6478,8 @@
           "user" : {
             "$ref" : "#/components/schemas/ReviewerResponse"
           }
-        }
+        },
+        "required" : [ "id", "rating", "user" ]
       },
       "ReviewerResponse" : {
         "type" : "object",
@@ -6471,7 +6523,8 @@
           "name" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id" ]
       },
       "SettingsDto" : {
         "type" : "object",
@@ -6540,7 +6593,8 @@
               "format" : "int64"
             }
           }
-        }
+        },
+        "required" : [ "skippers", "yachts" ]
       },
       "SkipperBioEditDto" : {
         "type" : "object",
@@ -6740,7 +6794,8 @@
               "$ref" : "#/components/schemas/CrewType"
             }
           }
-        }
+        },
+        "required" : [ "id", "status" ]
       },
       "SkipperListingTeaserResponse" : {
         "type" : "object",
@@ -6758,7 +6813,8 @@
           "userPhoto" : {
             "$ref" : "#/components/schemas/ImageResponse"
           }
-        }
+        },
+        "required" : [ "id", "status" ]
       },
       "SkipperPhoneEditDto" : {
         "type" : "object",
@@ -6781,7 +6837,8 @@
           "qualification" : {
             "$ref" : "#/components/schemas/QualificationResponse"
           }
-        }
+        },
+        "required" : [ "id", "qualification" ]
       },
       "SkipperProfileResponse" : {
         "type" : "object",
@@ -6873,7 +6930,8 @@
           "user" : {
             "$ref" : "#/components/schemas/UserPhotoResponse"
           }
-        }
+        },
+        "required" : [ "completedTrips", "id", "insertedAt", "status", "type", "user" ]
       },
       "SkipperQualificationDto" : {
         "type" : "object",
@@ -6909,7 +6967,8 @@
           "qualification" : {
             "$ref" : "#/components/schemas/QualificationResponse"
           }
-        }
+        },
+        "required" : [ "id", "photo", "qualification" ]
       },
       "SkipperRef" : {
         "type" : "object",
@@ -6966,7 +7025,8 @@
           "user" : {
             "$ref" : "#/components/schemas/UserPhotoResponse"
           }
-        }
+        },
+        "required" : [ "completedTrips", "id", "insertedAt", "type", "user" ]
       },
       "SkipperStep" : {
         "type" : "string",
@@ -7012,7 +7072,8 @@
           "user" : {
             "$ref" : "#/components/schemas/UserIdPhotoResponse"
           }
-        }
+        },
+        "required" : [ "id", "insertedAt", "type", "user" ]
       },
       "SkippitSettings" : {
         "type" : "object",
@@ -7127,7 +7188,8 @@
           "name" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id" ]
       },
       "TagDto" : {
         "type" : "object",
@@ -7158,7 +7220,8 @@
           "title" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id", "title" ]
       },
       "Translation" : {
         "type" : "object",
@@ -7243,7 +7306,8 @@
           "photo" : {
             "$ref" : "#/components/schemas/ImageResponse"
           }
-        }
+        },
+        "required" : [ "id" ]
       },
       "UserInfoDto" : {
         "type" : "object",
@@ -7266,7 +7330,8 @@
           "name" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id" ]
       },
       "UserPhotoResponse" : {
         "type" : "object",
@@ -7298,7 +7363,8 @@
               "$ref" : "#/components/schemas/RoleResponse"
             }
           }
-        }
+        },
+        "required" : [ "id" ]
       },
       "UserTeaserResponse" : {
         "type" : "object",
@@ -7313,7 +7379,20 @@
           "photo" : {
             "$ref" : "#/components/schemas/ImageResponse"
           }
-        }
+        },
+        "required" : [ "id" ]
+      },
+      "ValidationsDto" : {
+        "type" : "object",
+        "properties" : {
+          "errors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ErrorDto"
+            }
+          }
+        },
+        "required" : [ "errors" ]
       },
       "YachtBuilderResponse" : {
         "type" : "object",
@@ -7432,7 +7511,8 @@
             "type" : "integer",
             "format" : "int32"
           }
-        }
+        },
+        "required" : [ "id", "insertedAt", "name", "type" ]
       },
       "YachtModelResponse" : {
         "type" : "object",
@@ -7482,7 +7562,8 @@
             "type" : "integer",
             "format" : "int32"
           }
-        }
+        },
+        "required" : [ "id" ]
       },
       "YachtSearchResultResponse" : {
         "type" : "object",
@@ -7504,7 +7585,8 @@
           "offer" : {
             "$ref" : "#/components/schemas/OfferResponse"
           }
-        }
+        },
+        "required" : [ "id", "image", "insertedAt", "name" ]
       },
       "YachtTeaserResponse" : {
         "type" : "object",
@@ -7527,7 +7609,8 @@
             "type" : "string",
             "const" : "YACHT"
           }
-        }
+        },
+        "required" : [ "id", "image", "insertedAt", "name", "type" ]
       }
     }
   }

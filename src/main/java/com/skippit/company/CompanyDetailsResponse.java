@@ -6,11 +6,12 @@ import com.skippit.common.Status;
 import com.skippit.location.CountryTeaserResponse;
 import com.skippit.storage.ImageResponse;
 import com.skippit.storage.MediaUrls;
+import jakarta.validation.constraints.NotNull;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record CompanyDetailsResponse(
-        Long id,
-        Status status,
+        @NotNull Long id,
+        @NotNull Status status,
         String registeredName,
         String brandName,
         CountryTeaserResponse country,

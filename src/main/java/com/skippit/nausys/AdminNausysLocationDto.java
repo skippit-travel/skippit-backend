@@ -1,4 +1,6 @@
 package com.skippit.nausys;
 
-public record AdminNausysLocationDto(Long nausysId, String name) {
+import jakarta.validation.constraints.NotNull;
+
+public record AdminNausysLocationDto(@NotNull Long nausysId, @NotNull String name) {
 }

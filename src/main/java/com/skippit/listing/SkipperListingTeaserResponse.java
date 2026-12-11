@@ -5,9 +5,10 @@ import com.skippit.common.Status;
 import com.skippit.skipper.Skipper;
 import com.skippit.storage.ImageResponse;
 import com.skippit.storage.MediaUrls;
+import jakarta.validation.constraints.NotNull;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public record SkipperListingTeaserResponse(Long id, Status status, String name, ImageResponse userPhoto) {
+public record SkipperListingTeaserResponse(@NotNull Long id, @NotNull Status status, String name, ImageResponse userPhoto) {
     public static SkipperListingTeaserResponse from(Skipper skipper, MediaUrls mediaUrls) {
         return new SkipperListingTeaserResponse(
                 skipper.getId(),

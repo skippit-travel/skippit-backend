@@ -6,24 +6,25 @@ import com.skippit.product.ProductTeaserResponse;
 import com.skippit.product.ProductType;
 import com.skippit.storage.MediaUrls;
 import com.skippit.user.UserNameResponse;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record BookingResponse(
-        Long id,
-        LocalDateTime insertedAt,
-        UserNameResponse user,
-        ProductType productType,
-        BookStatus bookStatus,
-        PaymentStatus paymentStatus,
+        @NotNull Long id,
+        @NotNull LocalDateTime insertedAt,
+        @NotNull UserNameResponse user,
+        @NotNull ProductType productType,
+        @NotNull BookStatus bookStatus,
+        @NotNull PaymentStatus paymentStatus,
         Boolean isHighSeason,
-        ProductTeaserResponse product,
-        LocalDate from,
-        LocalDate to,
-        Integer guests,
-        OfferResponse offer,
+        @NotNull ProductTeaserResponse product,
+        @NotNull LocalDate from,
+        @NotNull LocalDate to,
+        @NotNull Integer guests,
+        @NotNull OfferResponse offer,
         ConversationResponse conversation,
         CancellationResponse cancellation
 ) {

@@ -1,12 +1,13 @@
 package com.skippit.location;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.constraints.NotNull;
 
 import java.util.Locale;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record LocationResponse(
-        Long id,
+        @NotNull Long id,
         String code,
         String name,
         Float latitude,

@@ -13,6 +13,7 @@ import com.skippit.storage.ImageResponse;
 import com.skippit.storage.MediaUrls;
 import com.skippit.storage.UploadType;
 import com.skippit.user.UserPhotoResponse;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -21,11 +22,11 @@ import java.util.Locale;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record SkipperProfileResponse(
-        Long id,
-        Status status,
-        LocalDateTime insertedAt,
-        ProductType type,
-        UserPhotoResponse user,
+        @NotNull Long id,
+        @NotNull Status status,
+        @NotNull LocalDateTime insertedAt,
+        @NotNull ProductType type,
+        @NotNull UserPhotoResponse user,
         String name,
         String bio,
         List<CrewType> types,
@@ -37,7 +38,7 @@ public record SkipperProfileResponse(
         List<TagResponse> tags,
         FileResponse cv,
         List<ImageResponse> galleryPhotos,
-        Integer completedTrips,
+        @NotNull Integer completedTrips,
         Boolean requireApproval
 ) {
     public static SkipperProfileResponse from(Skipper skipper, Integer completedTrips, MediaUrls mediaUrls) {

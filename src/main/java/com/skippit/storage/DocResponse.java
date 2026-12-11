@@ -1,9 +1,10 @@
 package com.skippit.storage;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.constraints.NotNull;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public record DocResponse(Long id, String filename, String alt, UploadType uploadType, String url) implements FileResponse {
+public record DocResponse(@NotNull Long id, @NotNull String filename, String alt, @NotNull UploadType uploadType, @NotNull String url) implements FileResponse {
     public static DocResponse from(SkippitFile file, MediaUrls mediaUrls) {
         return new DocResponse(
                 file.getId(),

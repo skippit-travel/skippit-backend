@@ -1,6 +1,7 @@
 package com.skippit;
 
 import com.braintreegateway.Result;
+import com.skippit.common.ValidationsDto;
 import com.skippit.product.ProductTeaserResponse;
 import com.skippit.product.ProductType;
 import com.skippit.security.model.AuthUser;
@@ -73,6 +74,7 @@ class GenerateOpenApiContract {
                 openApi.info(new Info().title("Skippit API").version("1")).setServers(null);
                 openApi.getPaths().values().forEach(path -> path.readOperations().forEach(operation -> operation.setOperationId(null)));
 
+                addSchemas(openApi, ValidationsDto.class);
                 addOneOf(openApi, AuthenticationResponse.class, JWTToken.class, AuthenticationError.class);
                 addOneOf(openApi, ProductTeaserResponse.class, SkipperTeaserResponse.class, YachtTeaserResponse.class);
                 setProductType(openApi, SkipperTeaserResponse.class, ProductType.SKIPPER);
@@ -80,13 +82,17 @@ class GenerateOpenApiContract {
             };
         }
 
-        private void addOneOf(OpenAPI openApi, Class<?> parent, Class<?>... children) {
+        private void addSchemas(OpenAPI openApi, Class<?>... types) {
             var schemas = openApi.getComponents().getSchemas();
-            Stream.of(children).forEach(child -> ModelConverters.getInstance(true).readAll(child).forEach(schemas::putIfAbsent));
+            Stream.of(types).forEach(type -> ModelConverters.getInstance(true).readAll(type).forEach(schemas::putIfAbsent));
+        }
+
+        private void addOneOf(OpenAPI openApi, Class<?> parent, Class<?>... children) {
+            addSchemas(openApi, children);
             List<Schema> references = Stream.of(children)
                     .<Schema>map(child -> new Schema<>().$ref(child.getSimpleName()))
                     .toList();
-            schemas.put(parent.getSimpleName(), new Schema<>().oneOf(references));
+            openApi.getComponents().getSchemas().put(parent.getSimpleName(), new Schema<>().oneOf(references));
         }
 
         private void setProductType(OpenAPI openApi, Class<?> product, ProductType type) {

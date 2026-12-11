@@ -1,9 +1,10 @@
 package com.skippit.payment;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.constraints.NotNull;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public record PayoutOptionResponse(Long id, PayoutType type, String holderName, String bankName, String swift, String iban) {
+public record PayoutOptionResponse(@NotNull Long id, @NotNull PayoutType type, String holderName, String bankName, String swift, String iban) {
     public static PayoutOptionResponse from(PayoutOption payout) {
         return new PayoutOptionResponse(
                 payout.getId(),

@@ -4,16 +4,17 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.booking.ConversationBookingResponse;
 import com.skippit.storage.MediaUrls;
 import com.skippit.user.UserTeaserResponse;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDateTime;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record ConversationResponse(
-        Long id,
-        UserTeaserResponse participant1,
-        UserTeaserResponse participant2,
+        @NotNull Long id,
+        @NotNull UserTeaserResponse participant1,
+        @NotNull UserTeaserResponse participant2,
         MessageTeaserResponse lastMessage,
-        LocalDateTime updatedAt,
+        @NotNull LocalDateTime updatedAt,
         ConversationBookingResponse booking
 ) {
     public static ConversationResponse from(Conversation conversation, MediaUrls mediaUrls) {

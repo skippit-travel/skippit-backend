@@ -9,6 +9,7 @@ import com.skippit.product.ProductType;
 import com.skippit.settings.SkippitSettings;
 import com.skippit.storage.MediaUrls;
 import com.skippit.user.UserPhotoResponse;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -17,13 +18,13 @@ import java.util.Optional;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record SkipperSearchResultResponse(
-        Long id,
-        LocalDateTime insertedAt,
-        ProductType type,
-        UserPhotoResponse user,
+        @NotNull Long id,
+        @NotNull LocalDateTime insertedAt,
+        @NotNull ProductType type,
+        @NotNull UserPhotoResponse user,
         String name,
         List<CrewType> types,
-        Integer completedTrips,
+        @NotNull Integer completedTrips,
         OfferResponse offer
 ) {
     public static SkipperSearchResultResponse from(

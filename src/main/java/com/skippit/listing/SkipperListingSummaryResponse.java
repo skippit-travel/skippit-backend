@@ -6,14 +6,15 @@ import com.skippit.common.Status;
 import com.skippit.skipper.CrewType;
 import com.skippit.skipper.Skipper;
 import com.skippit.skipper.SkipperStep;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 import java.util.List;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record SkipperListingSummaryResponse(
-        Long id,
-        Status status,
+        @NotNull Long id,
+        @NotNull Status status,
         SkipperStep step,
         List<CrewType> types,
         String email,
