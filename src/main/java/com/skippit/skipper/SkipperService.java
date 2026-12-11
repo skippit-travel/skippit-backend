@@ -119,6 +119,7 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
     }
 
     public SkipperListingSummaryResponse reject(Long skipperId, String reason) {
+        lock(skipperId);
         Skipper skipper = findById(skipperId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (!skipper.anyStatus(Status.PENDING)) {
