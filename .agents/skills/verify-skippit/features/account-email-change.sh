@@ -1,12 +1,12 @@
 # A signed-in user changes the email they sign in with, and is signed in again under the new address.
-# touches: src/main/java/com/skippit/user/PersonalSettingsRest.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/security/service/AuthenticationService.java src/main/java/com/skippit/security/model/AuthUser.java
+# touches: src/main/java/com/skippit/user/PersonalSettingsRest.java src/main/java/com/skippit/user/Credentials.java src/main/java/com/skippit/user/SettingsResponse.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/security/service/AuthenticationService.java src/main/java/com/skippit/security/model/AuthUser.java
 # covers: PUT /api/settings/personal/email
 # expects: a caller without a token is refused (403, the app's Http403ForbiddenEntryPoint) -> Refuse anonymous
 # expects: an empty email is refused with error.email.empty (PersonalSettingsRest.java: email) -> Refuse bad emails
 # expects: a malformed email is refused (PersonalSettingsRest.java: email) -> Refuse bad emails
 # expects: a missing, empty or wrong password is refused with 400 error.email.change.password.not.match and nothing changes (PersonalSettingsRest.java: email, passwordMatches) -> Refuse without the password
-# expects: an account that has an email but no password, such as a Google account that added one, cannot change it (PersonalSettingsRest.java: email, passwordMatches) -> Social account
-# expects: a social account with no email yet adds its first one without a password, and changes it once it has set a password through Forgot password (PersonalSettingsRest.java: email, passwordMatches) -> Social account
+# expects: an account with no password, such as one made with Google, adds and changes its email without one, and needs the password once it has set one through Forgot password (PersonalSettingsRest.java: email, passwordMatches; Credentials.java: hasPassword) -> Social account
+# expects: the settings say whether the account has a password (SettingsResponse.java: from; Credentials.java: hasPassword) -> Change email, Social account
 # expects: an email another user already owns, in any letter case, is refused with 409 and nothing changes (PersonalSettingsRest.java: email; UserService.java: findByEmail) -> Refuse taken email
 # expects: a user may save their own current email again (PersonalSettingsRest.java: email) -> Keep own email
 # expects: a new email is stored in lower case and the answer is a fresh token for the new address, which works (PersonalSettingsRest.java: email; AuthenticationService.java: nativeWebLogin; AuthUser.java: getPassword, isAccountNonExpired, isAccountNonLocked) -> Change email
@@ -57,7 +57,7 @@ token=$(jq -er .access_token <<< "$changed")
 test "$(cut -d. -f2 <<< "$token" | tr '_-' '/+' | base64 -d 2> /dev/null | jq -r .sub)" = "$new"
 settings=$(api --token "$token" GET /api/settings/personal)
 echo "$settings" > "$EVIDENCE/settings-after.json"
-jq -e --arg new "$new" '.email == $new' <<< "$settings" > /dev/null
+jq -e --arg new "$new" '.email == $new and .hasPassword' <<< "$settings" > /dev/null
 test "$(db "select email from skp_user where id = $(account $user)")" = "$new"
 
 step "Sign in with new email" "Signing in with the new email and the same password works; signing in with the old email is refused."
@@ -65,24 +65,24 @@ login=$(api --json "{\"grant_type\":\"password\",\"scope\":\"token\",\"username\
 jq -e '(.access_token | length) > 20' <<< "$login" > /dev/null
 api --expect '4..' --json "{\"grant_type\":\"password\",\"scope\":\"token\",\"username\":\"$old\",\"password\":\"$password\"}" POST /authentication/token > "$EVIDENCE/old-login.txt" 2>&1 || test -s "$EVIDENCE/old-login.txt"
 
-step "Social account" "An account with no email and no password, as a Google login makes it, adds an email without a password; it cannot change that email until Forgot password has set a password, and then that password works."
+step "Social account" "An account with no email and no password, as a Google login makes it, adds an email and then corrects it without a password; after Forgot password sets one, a change without it is refused and one with it works."
 social=verify-email-social-$$
 social_id=$(account $social user)
 signin $social > /dev/null
-first=$social-first@example.test
-second=$social-second@example.test
+typo=$social-typo@example.test
+fixed=$social-fixed@example.test
+last=$social-last@example.test
+stored_email() { db "select email from skp_user where id = $social_id"; }
 db "update skp_user set email = null, confirmed_email = null, password = 'SOCIAL_PASSWORD_SSO', google_id = 'verify-google-$social_id' where id = $social_id" > /dev/null
-added=$(api --as $social --json "{\"email\":\"$first\"}" PUT /api/settings/personal/email)
-token=$(jq -er .access_token <<< "$added")
-test "$(db "select email from skp_user where id = $social_id")" = "$first"
-for body in "{\"email\":\"$second\"}" "{\"email\":\"$second\",\"password\":\"SOCIAL_PASSWORD_SSO\"}"; do
-  refused=$(api --token "$token" --expect 400 --json "$body" PUT /api/settings/personal/email)
-  printf 'social account: %s -> 400 %s\n' "$body" "$refused" >> "$EVIDENCE/refused-password.txt"
-  jq -e '.error == "error.email.change.password.not.match"' <<< "$refused" > /dev/null
+api --as $social GET /api/settings/personal | tee "$EVIDENCE/social-settings.json" | jq -e '.hasPassword == false' > /dev/null
+for email in "$typo" "$fixed"; do
+  api --as $social --json "{\"email\":\"$email\"}" PUT /api/settings/personal/email > /dev/null
+  test "$(stored_email)" = "$email"
 done
-test "$(db "select email from skp_user where id = $social_id")" = "$first"
-api --json "$first" POST /authentication/forgot > /dev/null
+api --json "$fixed" POST /authentication/forgot > /dev/null
 reset=$(db "select forgot_password_token from skp_user where id = $social_id")
 api --json "{\"token\":\"$reset\",\"passwordNew\":\"$password\",\"passwordRepeat\":\"$password\"}" PUT /authentication/forgot > /dev/null
-api --token "$token" --json "$(put_email "$second")" PUT /api/settings/personal/email > /dev/null
-test "$(db "select email from skp_user where id = $social_id")" = "$second"
+api --as $social --expect 400 --json "{\"email\":\"$last\"}" PUT /api/settings/personal/email | jq -e '.error == "error.email.change.password.not.match"' > /dev/null
+test "$(stored_email)" = "$fixed"
+api --as $social --json "$(put_email "$last")" PUT /api/settings/personal/email > /dev/null
+test "$(stored_email)" = "$last"

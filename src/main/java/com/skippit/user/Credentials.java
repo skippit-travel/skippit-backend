@@ -43,6 +43,10 @@ public class Credentials implements Serializable {
     @Column(name = "apple_email")
     private String appleEmail;
 
+    public boolean hasPassword() {
+        return StringUtils.hasText(password) && !AuthUtils.SOCIAL_PASSWORD_SSO.equals(password);
+    }
+
     public void setSocialId(String id, AuthProvider provider) {
         if (AuthProvider.FACEBOOK.equals(provider)) {
             this.facebookId = id;
