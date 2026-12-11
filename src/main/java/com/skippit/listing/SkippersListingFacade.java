@@ -8,16 +8,15 @@ import com.skippit.availability.AvailabilityResponse;
 import com.skippit.availability.AvailabilityService;
 import com.skippit.availability.TransformAvailability;
 import com.skippit.common.ActiveTimezones;
+import com.skippit.common.EntityRef;
 import com.skippit.common.PhoneDto;
 import com.skippit.common.Status;
 import com.skippit.common.TransformPhone;
 import com.skippit.company.CompanyDetails;
 import com.skippit.company.CompanyDetailsService;
 import com.skippit.company.TransformCompanyDetails;
-import com.skippit.location.RegionDto;
 import com.skippit.location.TransformLocation;
-import com.skippit.reference.Language;
-import com.skippit.reference.TagDto;
+import com.skippit.reference.TransformLanguage;
 import com.skippit.reference.TransformQualification;
 import com.skippit.reference.TransformTag;
 import com.skippit.security.model.AuthUser;
@@ -168,7 +167,7 @@ public class SkippersListingFacade {
     }
 
     @Transactional
-    public Optional<SkipperListingDto> saveDraft(Long userId, Long skipperId, SkipperListingDto dto) {
+    public Optional<SkipperListingDto> saveDraft(Long userId, Long skipperId, SkipperDraftDto dto) {
         var skipperOld = skipperService.findByUserAndSkipper(userId, skipperId)
                 .orElse(null);
 
@@ -176,13 +175,13 @@ public class SkippersListingFacade {
             return Optional.empty();
         }
 
-        userFacade.updateName(userId, dto.getFirstName(), dto.getLastName());
+        userFacade.updateName(userId, dto.firstName(), dto.lastName());
 
         CompanyDetails company = null;
-        if (dto.getCompany() != null) {
+        if (dto.company() != null) {
             CompanyDetails companyFromDB = null;
-            if (dto.getCompany().getId() != null) {
-                companyFromDB = companyDetailsService.findOneByIdAndUserId(dto.getCompany().getId(), userId).orElse(null);
+            if (dto.company().getId() != null) {
+                companyFromDB = companyDetailsService.findOneByIdAndUserId(dto.company().getId(), userId).orElse(null);
                 if (companyFromDB == null) {
                     return Optional.empty();
                 }
@@ -190,11 +189,11 @@ public class SkippersListingFacade {
 
             if (companyFromDB == null || Status.DRAFT.equals(companyFromDB.getStatus())) {
                 SkippitFile logo = companyFromDB == null ? null : companyFromDB.getLogo();
-                company = TransformCompanyDetails.fromDto(dto.getCompany(), skipperOld.getUser(), logo);
+                company = TransformCompanyDetails.fromDto(dto.company().getId(), dto.company(), skipperOld.getUser(), logo);
                 company = companyDetailsService.save(company);
             }
             else if (Status.ACTIVE.equals(companyFromDB.getStatus())) {
-                company = TransformCompanyDetails.get(dto.getCompany().getId());
+                company = TransformCompanyDetails.get(dto.company().getId());
             }
         }
 
@@ -365,22 +364,14 @@ public class SkippersListingFacade {
                 .isPresent();
     }
 
-    public boolean editLanguages(Long skipperId, Long userId, List<Language> languages) {
+    public boolean editLanguages(Long skipperId, Long userId, List<EntityRef> languages) {
         return skipperService.findByUserAndSkipper(userId, skipperId)
                 .map(skipper -> {
-                    skipper.setLanguages(new HashSet<>(languages));
-                    return skipperService.save(skipper);
-                })
-                .isPresent();
-    }
-
-    public boolean editRegions(Long skipperId, Long userId, List<RegionDto> regions) {
-        return skipperService.findByUserAndSkipper(userId, skipperId)
-                .map(skipper -> {
-                    skipper.setRegions(
-                        regions
+                    skipper.setLanguages(
+                        languages
                             .stream()
-                            .map(TransformLocation::fromDto)
+                            .map(EntityRef::id)
+                            .map(TransformLanguage::get)
                             .collect(Collectors.toSet())
                     );
                     return skipperService.save(skipper);
@@ -388,13 +379,29 @@ public class SkippersListingFacade {
                 .isPresent();
     }
 
-    public boolean editTags(Long skipperId, Long userId, List<TagDto> tags) {
+    public boolean editRegions(Long skipperId, Long userId, List<EntityRef> regions) {
+        return skipperService.findByUserAndSkipper(userId, skipperId)
+                .map(skipper -> {
+                    skipper.setRegions(
+                        regions
+                            .stream()
+                            .map(EntityRef::id)
+                            .map(TransformLocation::getRegion)
+                            .collect(Collectors.toSet())
+                    );
+                    return skipperService.save(skipper);
+                })
+                .isPresent();
+    }
+
+    public boolean editTags(Long skipperId, Long userId, List<EntityRef> tags) {
         return skipperService.findByUserAndSkipper(userId, skipperId)
                 .map(skipper -> {
                     skipper.setTags(
                         tags
                             .stream()
-                            .map(TransformTag::fromDto)
+                            .map(EntityRef::id)
+                            .map(TransformTag::get)
                             .collect(Collectors.toSet())
                     );
                     return skipperService.save(skipper);

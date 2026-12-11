@@ -4,6 +4,7 @@ import com.skippit.common.PageFilters;
 import com.skippit.common.RepositoryUtils;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -24,10 +25,10 @@ public class UserBookingsRest {
     @GetMapping
     public Page<BookingResponse> get(
             @CurrentUser AuthUser user,
-            PageFilters pageFilters,
+            @Valid PageFilters pageFilters,
             @RequestParam(defaultValue = "insertedAt:DESC") String[] sort
     ) {
-        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
+        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort, "insertedAt"));
         return bookingService.findForUser(user.getId(), pageable);
     }
 }

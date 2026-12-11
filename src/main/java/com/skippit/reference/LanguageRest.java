@@ -30,17 +30,15 @@ public class LanguageRest {
     @PostMapping
     public AdminLanguageResponse post(@RequestBody LanguageDto dto) {
         logger.info("Admin: Creating language");
-        dto.setId(null);
 
-        return AdminLanguageResponse.from(languageService.save(TransformLanguage.fromDtoAdmin(dto)));
+        return AdminLanguageResponse.from(languageService.save(TransformLanguage.fromDtoAdmin(null, dto)));
     }
 
     @PutMapping("/{id}")
     public AdminLanguageResponse put(@PathVariable Long id, @RequestBody LanguageDto dto) {
         logger.info("Admin: Updating language {}", id);
-        dto.setId(id);
 
-        return AdminLanguageResponse.from(languageService.update(TransformLanguage.fromDtoAdmin(dto)));
+        return AdminLanguageResponse.from(languageService.update(TransformLanguage.fromDtoAdmin(id, dto)));
     }
 
     @DeleteMapping("/{id}")

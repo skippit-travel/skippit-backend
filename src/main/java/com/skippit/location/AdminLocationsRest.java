@@ -21,13 +21,11 @@ public class AdminLocationsRest {
 
     @PostMapping
     public AdminLocationResponse postLocation(@RequestBody @Valid AdminLocationDto adminLocation) {
-        adminLocation.setId(null);
         return locationService.createLocation(adminLocation);
     }
 
     @PutMapping("/{locationId}")
     public AdminLocationResponse putLocation(@PathVariable Long locationId, @RequestBody @Valid AdminLocationDto adminLocation) {
-        adminLocation.setId(locationId);
         return locationService.updateLocation(locationId, adminLocation);
     }
 

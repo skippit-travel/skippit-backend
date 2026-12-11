@@ -30,17 +30,15 @@ public class AreaRest {
     @PostMapping
     public AdminAreaResponse post(@RequestBody AreaDto dto) {
         logger.info("Admin: Creating Area");
-        dto.setId(null);
 
-        return AdminAreaResponse.from(areaService.create(TransformArea.fromDtoAdmin(dto)));
+        return AdminAreaResponse.from(areaService.create(TransformArea.fromDtoAdmin(null, dto)));
     }
 
     @PutMapping("/{id}")
     public AdminAreaResponse put(@PathVariable Long id, @RequestBody AreaDto dto) {
         logger.info("Admin: Updating Area {}", id);
-        dto.setId(id);
 
-        return AdminAreaResponse.from(areaService.update(TransformArea.fromDtoAdmin(dto)));
+        return AdminAreaResponse.from(areaService.update(TransformArea.fromDtoAdmin(id, dto)));
     }
 
     @DeleteMapping("/{id}")

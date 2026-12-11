@@ -10,13 +10,13 @@ public class TransformLocation {
         return Country.builder().id(id).build();
     }
 
-    public static Country fromDto(AdminCountryDto dto) {
+    public static Country fromDto(Long id, AdminCountryDto dto) {
         return Country.builder()
-                .id(dto.getId())
-                .status(dto.getStatus())
-                .code(dto.getCode())
-                .name(dto.getNameTranslations())
-                .iso(dto.getIso())
+                .id(id)
+                .status(dto.status())
+                .code(dto.code())
+                .name(dto.nameTranslations())
+                .iso(dto.iso())
                 .build();
     }
 
@@ -25,21 +25,13 @@ public class TransformLocation {
         return Region.builder().id(id).build();
     }
 
-    public static Region fromDto(AdminRegionDto dto) {
+    public static Region fromDto(Long id, AdminRegionDto dto) {
         return Region.builder()
-                .id(dto.getId())
-                .status(dto.getStatus())
-                .code(dto.getCode())
-                .name(dto.getNameTranslations())
-                .country(dto.getCountry() != null ? TransformLocation.getCountry(dto.getCountry().getId()) : null)
-                .build();
-    }
-
-    public static Region fromDto(RegionDto dto) {
-        return Region.builder()
-                .id(dto.getId())
-                .status(dto.getStatus())
-                .code(dto.getCode())
+                .id(id)
+                .status(dto.status())
+                .code(dto.code())
+                .name(dto.nameTranslations())
+                .country(dto.country() != null ? TransformLocation.getCountry(dto.country().id()) : null)
                 .build();
     }
 
@@ -64,15 +56,15 @@ public class TransformLocation {
                 .build();
     }
 
-    public static Location fromDto(AdminLocationDto dto) {
+    public static Location fromDto(Long id, AdminLocationDto dto) {
         return Location.builder()
-                .id(dto.getId())
-                .status(dto.getStatus())
-                .code(dto.getCode())
-                .name(dto.getNameTranslations())
-                .latitude(dto.getLatitude())
-                .longitude(dto.getLongitude())
-                .region(dto.getRegion() != null ? TransformLocation.getRegion(dto.getRegion().getId()) : null)
+                .id(id)
+                .status(dto.status())
+                .code(dto.code())
+                .name(dto.nameTranslations())
+                .latitude(dto.latitude())
+                .longitude(dto.longitude())
+                .region(dto.region() != null ? TransformLocation.getRegion(dto.region().id()) : null)
                 .build();
     }
 }

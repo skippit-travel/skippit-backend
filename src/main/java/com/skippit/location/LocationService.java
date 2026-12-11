@@ -67,18 +67,18 @@ public class LocationService extends AbstractService<Location, LocationRepositor
     }
 
     public AdminRegionResponse createRegion(AdminRegionDto dto) {
-        var country = getCountry(dto.getCountry().getId())
+        var country = getCountry(dto.country().id())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
-        var region = TransformLocation.fromDto(dto);
+        var region = TransformLocation.fromDto(null, dto);
         region.setCountry(country);
         return AdminRegionResponse.from(regionRepository.save(region));
     }
 
-    public AdminRegionResponse updateRegion(AdminRegionDto dto) {
-        if (!regionRepository.existsById(dto.getId())) {
+    public AdminRegionResponse updateRegion(Long regionId, AdminRegionDto dto) {
+        if (!regionRepository.existsById(regionId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        return AdminRegionResponse.from(regionRepository.save(TransformLocation.fromDto(dto)));
+        return AdminRegionResponse.from(regionRepository.save(TransformLocation.fromDto(regionId, dto)));
     }
 
     public Optional<Region> getRegion(Long id) {
@@ -144,18 +144,18 @@ public class LocationService extends AbstractService<Location, LocationRepositor
     }
 
     public AdminLocationResponse createLocation(AdminLocationDto dto) {
-        var region = getRegion(dto.getRegion().getId())
+        var region = getRegion(dto.region().id())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
 
-        var location = TransformLocation.fromDto(dto);
+        var location = TransformLocation.fromDto(null, dto);
         location.setRegion(region);
         location = save(location);
 
-        if (dto.getNausysLocationMapping() != null) {
+        if (dto.nausysLocationMapping() != null) {
             var mapping = TransformLocation.newLocationMapping(
                     location,
-                    dto.getNausysLocationMapping().externalLocationId(),
-                    dto.getNausysLocationMapping().source()
+                    dto.nausysLocationMapping().externalLocationId(),
+                    dto.nausysLocationMapping().source()
             );
             location.setNausysMapping(saveMapping(mapping));
         }
@@ -166,9 +166,9 @@ public class LocationService extends AbstractService<Location, LocationRepositor
         if (!repo.existsById(locationId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        var location = save(TransformLocation.fromDto(dto));
+        var location = save(TransformLocation.fromDto(locationId, dto));
 
-        var mappingDto = dto.getNausysLocationMapping();
+        var mappingDto = dto.nausysLocationMapping();
         if (mappingDto != null) {
             var mapping = getMapping(mappingDto.source(), locationId)
                     .map(m -> {

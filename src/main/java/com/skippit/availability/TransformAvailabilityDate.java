@@ -41,23 +41,4 @@ public class TransformAvailabilityDate {
         else if (map.get(date) == null) return null;
         else return map.get(date).getId();
     }
-
-    public static AvailabilityDate fromDto(AvailabilityDateDto dto) {
-        return AvailabilityDate.builder()
-                .id(dto.getId())
-                .date(dto.getDate())
-                .amount(dto.getAmount())
-                .discount(dto.getDiscount())
-                .build();
-    }
-
-    public static AvailabilityDate fromDto(Availability availability, AvailabilityDateDto dto) {
-        return AvailabilityDate.builder()
-                .id(dto.getId())
-                .date(dto.getDate())
-                .amount(dto.getAmount())
-                .discount(dto.getDiscount())
-                .availability(availability)
-                .build();
-    }
 }

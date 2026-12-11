@@ -23,14 +23,12 @@ public class AdminRegionsRest {
 
     @PostMapping
     public AdminRegionResponse postRegion(@RequestBody @Valid AdminRegionDto adminRegion) {
-        adminRegion.setId(null);
         return locationService.createRegion(adminRegion);
     }
 
     @PutMapping("/{regionId}")
     public AdminRegionResponse putRegion(@PathVariable Long regionId, @RequestBody @Valid AdminRegionDto adminRegion) {
-        adminRegion.setId(regionId);
-        return locationService.updateRegion(adminRegion);
+        return locationService.updateRegion(regionId, adminRegion);
     }
 
     @DeleteMapping("/{regionId}")

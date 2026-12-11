@@ -43,17 +43,17 @@ public class CompanyDetailsService extends AbstractService<CompanyDetails, Compa
                 .toList();
     }
 
-    public Optional<CompanyDetailsResponse> createUpdate(AuthUser authUser, CompanyDetailsDto dto) {
+    public Optional<CompanyDetailsResponse> createUpdate(AuthUser authUser, Long id, CompanyCreateDto dto) {
         SkippitFile logo = null;
-        if (dto.getId() != null) {
-            Optional<CompanyDetails> existing = findOneByIdAndUserId(dto.getId(), authUser.getId());
+        if (id != null) {
+            Optional<CompanyDetails> existing = findOneByIdAndUserId(id, authUser.getId());
             if (existing.isEmpty()) {
                 return Optional.empty();
             }
             logo = existing.get().getLogo();
         }
         User user = TransformUser.authToUser(authUser);
-        CompanyDetails company = TransformCompanyDetails.fromDto(dto, user, logo);
+        CompanyDetails company = TransformCompanyDetails.fromDto(id, dto, user, logo);
         company.setStatus(Status.ACTIVE);
         company = repo.save(company);
         return Optional.of(CompanyDetailsResponse.from(company, mediaUrls));

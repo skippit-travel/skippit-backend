@@ -4,6 +4,7 @@ import com.skippit.common.PageFilters;
 import com.skippit.common.RepositoryUtils;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -30,13 +31,13 @@ public class ConversationsRest {
     @GetMapping
     public Page<ConversationResponse> getConversations(
             @CurrentUser AuthUser user,
-            PageFilters pageFilters,
+            @Valid PageFilters pageFilters,
             @RequestParam(defaultValue = "updatedAt:DESC") String[] sort
     ) {
         Pageable pageable = PageRequest.of(
                 pageFilters.getPage(),
                 pageFilters.getSize(),
-                RepositoryUtils.getOrderList(sort)
+                RepositoryUtils.getOrderList(sort, "updatedAt")
         );
         return messagingService.getConversations(user.getId(), pageable);
     }
@@ -61,7 +62,7 @@ public class ConversationsRest {
     public Slice<MessageResponse> getMessagesForConversation(
             @CurrentUser AuthUser user,
             @PathVariable Long conversationId,
-            PageFilters pageFilters,
+            @Valid PageFilters pageFilters,
             @RequestParam(value = "cursor", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
             ZonedDateTime cursor
@@ -73,7 +74,7 @@ public class ConversationsRest {
         Pageable pagePageable = PageRequest.of(
         0,
             pageFilters.getSize(),
-            RepositoryUtils.getOrderList(pageFilters.getSort())
+            RepositoryUtils.getOrderList(pageFilters.getSort(), "insertedAt")
         );
 
         if (cursor == null) {

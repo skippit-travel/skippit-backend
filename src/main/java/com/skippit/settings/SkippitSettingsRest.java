@@ -1,5 +1,6 @@
 package com.skippit.settings;
 
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
@@ -23,9 +24,9 @@ public class SkippitSettingsRest {
     }
 
     @PutMapping
-    public void update(@RequestBody SkippitSettings settings) {
+    public void update(@RequestBody @Valid SkippitSettingsDto dto) {
         logger.info("Admin: Update skippit settings");
 
-        skippitSettingsService.save(settings);
+        skippitSettingsService.update(dto);
     }
 }

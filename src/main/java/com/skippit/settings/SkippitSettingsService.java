@@ -13,13 +13,23 @@ public class SkippitSettingsService extends AbstractService<SkippitSettings, Ski
 
     public SkippitSettings settings() {
         if (skippitSettings == null) {
-            skippitSettings = repo
-                .findAll()
-                .stream()
-                .findFirst()
-                .orElse(new SkippitSettings());
+            skippitSettings = findStored();
         }
         return skippitSettings;
+    }
+
+    public void update(SkippitSettingsDto dto) {
+        SkippitSettings settings = findStored();
+        TransformSkippitSettings.copyFromDto(settings, dto);
+        save(settings);
+    }
+
+    private SkippitSettings findStored() {
+        return repo
+            .findAll()
+            .stream()
+            .findFirst()
+            .orElseGet(SkippitSettings::new);
     }
 
     @Override

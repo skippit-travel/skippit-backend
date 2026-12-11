@@ -123,7 +123,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             specs = specs.and(BookingsSpecs.upcoming(now));
         }
 
-        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort));
+        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort, "insertedAt"));
         return repo
                 .findAll(specs, pageable)
                 .map(mediaItem -> BookingResponse.from(mediaItem, mediaUrls));

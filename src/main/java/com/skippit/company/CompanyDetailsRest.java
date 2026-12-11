@@ -56,17 +56,14 @@ public class CompanyDetailsRest {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CompanyDetailsResponse post(@CurrentUser AuthUser user, @RequestBody @Validated CompanyDetailsDto dto) {
-        if (dto.getId() != null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        }
-        return companyDetailsService.createUpdate(user, dto)
+    public CompanyDetailsResponse post(@CurrentUser AuthUser user, @RequestBody @Validated CompanyCreateDto dto) {
+        return companyDetailsService.createUpdate(user, null, dto)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @PutMapping
-    public CompanyDetailsResponse put(@CurrentUser AuthUser user, @RequestBody @Validated CompanyDetailsDto dto) {
-        return companyDetailsService.createUpdate(user, dto)
+    public CompanyDetailsResponse put(@CurrentUser AuthUser user, @RequestBody @Validated CompanyUpdateDto dto) {
+        return companyDetailsService.createUpdate(user, dto.getId(), dto)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
