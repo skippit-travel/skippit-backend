@@ -44,7 +44,7 @@ public record AdminBookingResponse(
         );
     }
 
-    private static String productName(Product product) {
+    public static String productName(Product product) {
         if (product instanceof Yacht yacht) return yacht.getName();
         if (product instanceof Skipper skipper) return skipper.getName(true);
         return null;

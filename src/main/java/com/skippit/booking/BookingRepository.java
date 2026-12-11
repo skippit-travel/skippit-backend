@@ -1,10 +1,12 @@
 package com.skippit.booking;
 
 import com.skippit.common.AbstractRepository;
+import com.skippit.common.Status;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.QueryHint;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
@@ -19,6 +21,9 @@ import java.util.Optional;
 @Repository
 public interface BookingRepository extends AbstractRepository<Booking> {
     Page<Booking> findAllByUserId(Long userId, Pageable pageable);
+
+    @EntityGraph(attributePaths = "product")
+    List<Booking> findAllByStatusAndPaymentStatus(Status status, PaymentStatus paymentStatus);
     Optional<Booking> findOneByIdAndUserId(Long id, Long userId);
     Optional<Booking> findByIdAndProductUserId(Long id, Long userId);
 

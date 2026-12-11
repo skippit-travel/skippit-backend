@@ -441,6 +441,9 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     private void returnPayment(Booking booking, int refund) {
+        if (booking.getPayout() != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
         if (booking.isPaid()) {
             booking.setRefundAmount(refund);
             return;
