@@ -18,7 +18,6 @@ account $own business > /dev/null
 account $cust user > /dev/null
 yid=$(search-product yacht $p-yacht --days 2027-06-01..2027-06-30:20000)
 sid=$(search-product skipper $own)
-db "update skp_availability set require_approval = true where product_fk = $yid" > /dev/null
 book() { api --as $cust --expect 201 --json "$(jq -nc --argjson p "$yid" --arg f "$1" --arg t "$2" '{product: $p, from: $f, to: $t, guests: 4}')" POST /api/bookings | jq -er .bookingId; }
 approved=$(book 2027-06-02 2027-06-04)
 rejected=$(book 2027-06-06 2027-06-08)

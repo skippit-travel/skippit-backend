@@ -22,7 +22,6 @@ account $own business > /dev/null
 account $ca user > /dev/null
 account $cb user > /dev/null
 sid=$(search-product skipper $own --region $p-reg --location $p-loc --days 2027-06-01..2027-06-30:100)
-db "update skp_availability set require_approval = true where product_fk = $sid" > /dev/null
 loc=$(db "select id from skp_location where code = '$p-loc'")
 book() { api --as "$1" --expect 201 --json "$(jq -nc --argjson p "$sid" --arg f "$2" --arg t "$3" --argjson d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId; }
 status_of() { db "select book_status from skp_booking where id = $1"; }

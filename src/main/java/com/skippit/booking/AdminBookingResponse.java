@@ -19,6 +19,7 @@ public record AdminBookingResponse(
         Integer total,
         BookStatus bookStatus,
         PaymentStatus paymentStatus,
+        Boolean requireApproval,
         boolean cardAuthorized
 ) {
     public static AdminBookingResponse from(Booking booking) {
@@ -33,6 +34,7 @@ public record AdminBookingResponse(
                 booking.getOffer() != null ? booking.getOffer().getTotal() : null,
                 booking.getBookStatus(),
                 booking.getPaymentStatus(),
+                booking.getRequireApproval(),
                 booking.getBookStatus() == BookStatus.APPROVAL_PENDING && booking.holdsAuthorizedPayment()
         );
     }

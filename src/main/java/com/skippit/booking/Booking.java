@@ -108,6 +108,14 @@ public class Booking extends BaseModel {
     }
 
     public boolean awaitsApproval() {
-        return bookStatus == BookStatus.APPROVAL_PENDING && !Boolean.FALSE.equals(requireApproval);
+        return bookStatus == BookStatus.APPROVAL_PENDING && !isInstant();
+    }
+
+    public boolean isInstant() {
+        return Boolean.FALSE.equals(requireApproval);
+    }
+
+    public boolean isUnpaidInstant() {
+        return isInstant() && bookStatus == BookStatus.APPROVAL_PENDING && paymentStatus == PaymentStatus.PAYMENT_PENDING && braintreeId == null;
     }
 }

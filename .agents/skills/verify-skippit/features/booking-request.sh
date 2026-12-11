@@ -46,7 +46,6 @@ account $own business > /dev/null
 account $cust user > /dev/null
 sid=$(search-product skipper $own --region $p-reg --location $p-loc --days 2027-06-10..2027-07-20:100 --min 2 --max 10)
 yid=$(search-product yacht $p-yacht --days 2027-07-01..2027-07-31:50)
-db "update skp_availability set require_approval = true where product_fk = $yid"
 loc=$(db "select id from skp_location where code = '$p-loc'")
 
 step "Preview offer" "A customer opens the overview for the skipper on free low-season dates with guests and a departure; it shows the product, the priced offer, refund dates and the request parameters."
@@ -55,7 +54,7 @@ echo "$ov" > "$EVIDENCE/overview.json"
 jq -e --argjson sid "$sid" --arg loc "$p-loc" '.product.id == $sid and .product.type == "SKIPPER" and .offer.amount == 200
   and .offer.total == (.offer.amount + .offer.commission + .offer.vat)
   and .requestParams.from == "2027-06-20" and .requestParams.to == "2027-06-22" and .requestParams.guests == 3
-  and .requestParams.departure.code == $loc and .isHighSeason == false and .requireApproval == false
+  and .requestParams.departure.code == $loc and .isHighSeason == false and .requireApproval == true
   and .cancellation.fullRefundDate < .cancellation.partialRefundDate and .cancellation.partialRefundDate < "2027-06-20"' <<< "$ov" > /dev/null
 
 step "Preview unknown departure" "An unknown departure code gives an overview without a departure in its request parameters."
@@ -78,10 +77,10 @@ cr=$(api --as $cust --expect 201 --json "$(jq -nc --argjson p "$sid" --argjson d
 echo "$cr" > "$EVIDENCE/booking-created.json"
 bid=$(jq -er .bookingId <<< "$cr")
 skip=$(db "select skip_payment from skp_settings order by id limit 1")
-jq -e --arg skip "$skip" '.requireApproval == false and .skipPayment == ($skip == "t")' <<< "$cr" > /dev/null
+jq -e --arg skip "$skip" '.requireApproval == true and .skipPayment == ($skip == "t")' <<< "$cr" > /dev/null
 row=$(db "select product_fk, user_fk, date_from::date, date_to::date, guests, status, book_status, payment_status, product, is_high_season, require_approval, departure_fk, conversation_fk is not null, amount from skp_booking where id = $bid")
 echo "$row" > "$EVIDENCE/booking-row.txt"
-test "$row" = "$sid|$(account $cust)|2027-06-20|2027-06-22|3|ACTIVE|APPROVAL_PENDING|PAYMENT_PENDING|SKIPPER|f|f|$loc|t|200"
+test "$row" = "$sid|$(account $cust)|2027-06-20|2027-06-22|3|ACTIVE|APPROVAL_PENDING|PAYMENT_PENDING|SKIPPER|f|t|$loc|t|200"
 test "$(db "select full_refund_date::date < partial_refund_date::date from skp_booking where id = $bid")" = t
 test "$(db "select full_refund_date::date from skp_booking where id = $bid")" = "$(jq -r .cancellation.fullRefundDate <<< "$ov")"
 test "$(db "select content from msg_message where conversation_fk = (select conversation_fk from skp_booking where id = $bid)")" = "verify-booking-request hello skipper"

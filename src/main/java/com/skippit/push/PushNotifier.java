@@ -72,7 +72,7 @@ public class PushNotifier {
                 .toList();
         String title = switch (booking.getBookStatus()) {
             case APPROVAL_PENDING -> "New booking request";
-            case APPROVED -> "Booking approved";
+            case APPROVED -> booking.isInstant() ? "Booking confirmed" : "Booking approved";
             case REJECTED -> "Booking rejected";
             case CANCELED -> "Booking canceled";
         };

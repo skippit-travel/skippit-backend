@@ -22,6 +22,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.EnumSet;
@@ -60,8 +61,23 @@ public class BraintreeService {
         }
         bookingService.refuseIfDatesTaken(booking);
 
-        Transaction sale = findLostSale(booking).orElseGet(() -> sell(booking, nonce));
-        voidIfRolledBack(sale.getId(), bookingId);
+        record(booking, findLostSale(booking).orElseGet(() -> sell(booking, nonce)));
+    }
+
+    @Transactional
+    public void expireUnpaidInstant(Long bookingId, Duration age) {
+        Booking booking = bookingService.findUnpaidInstantForUpdate(bookingId).orElse(null);
+        if (booking == null) {
+            return;
+        }
+        findLostSale(booking).ifPresentOrElse(
+                sale -> record(booking, sale),
+                () -> bookingService.expireUnpaidInstant(booking, age)
+        );
+    }
+
+    private void record(Booking booking, Transaction sale) {
+        voidIfRolledBack(sale.getId(), booking.getId());
         booking.setBraintreeId(sale.getId());
         if (booking.awaitsApproval()) {
             return;
@@ -70,6 +86,9 @@ public class BraintreeService {
             bookingService.capturePayment(booking);
         }
         booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
+        if (booking.getBookStatus() == BookStatus.APPROVAL_PENDING) {
+            bookingService.confirmInstant(booking);
+        }
     }
 
     private Optional<Transaction> findLostSale(Booking booking) {

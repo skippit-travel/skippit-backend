@@ -115,6 +115,18 @@ public class EmailFacade {
         sendBookingDates(EmailEvent.BOOKING_REQUEST_EXPIRED, email, from, to);
     }
 
+    public void sendInstantBookingUser(String email, LocalDate from, LocalDate to) {
+        sendBookingDates(EmailEvent.INSTANT_BOOKING_USER, email, from, to);
+    }
+
+    public void sendInstantBookingBusiness(String email, LocalDate from, LocalDate to) {
+        sendBookingDates(EmailEvent.INSTANT_BOOKING_BUSINESS, email, from, to);
+    }
+
+    public void sendInstantBookingExpired(String email, LocalDate from, LocalDate to) {
+        sendBookingDates(EmailEvent.INSTANT_BOOKING_EXPIRED, email, from, to);
+    }
+
     public void sendBookingCanceledBusiness(String email, LocalDate from, LocalDate to) {
         sendBookingDates(EmailEvent.BOOKING_CANCELED_BUSINESS, email, from, to);
     }

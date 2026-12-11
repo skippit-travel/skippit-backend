@@ -57,7 +57,7 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
 - `verify-ready` (role user) exists in every run; `verify-fixtures` (admin) once `bin/country` ran. Check:
   `db "select email, status from skp_user where email like 'verify-%'"`.
 - Reference data from Flyway `V2__reference_data.sql`: roles 1 admin, 2 business, 3 user; 9 languages, 22
-  qualifications, 4 tags, 9 area groups, 104 areas, 14 email templates. Check: `db "select count(*) from skp_area"` → 104.
+  qualifications, 4 tags, 9 area groups, 104 areas, 17 email templates. Check: `db "select count(*) from skp_area"` → 104.
 - **No countries, regions or locations are seeded.** `GET /api/commons/countries` is `[]`. Create a country with
   `bin/country` before anything that references one (a company, a region, a listing).
 - `bin/launch.sh` saves one baseline `skp_settings` row when the table is empty: VAT 24, commission 10 PERCENTAGE, high
@@ -77,6 +77,7 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
 | `NausysSyncScheduler.sync` | off (`skippit.nausys.scheduler.enabled=false`), every 10 min when on | on, every 15 s | `SKIPPIT_NAUSYS_SCHEDULER_{ENABLED,INTERVAL}` |
 | `UnreadMessageEmailer.sendEmails` (emails people about unread chat messages) | every 1 min, for messages unread for 5 min | every 1 s, for messages unread for 5 s | `SKIPPIT_MESSAGING_UNREADEMAIL_{CHECKINTERVAL,DELAY}` |
 | `BookingRequestExpirer.expireRequests` (cancels booking requests unanswered for 24 hours) | every 1 min | every 1 s, still after 24 h: a recipe moves `skp_booking.inserted_at` back with `bin/db` | `SKIPPIT_BOOKING_REQUESTEXPIRY_CHECKINTERVAL` |
+| `BookingRequestExpirer.expireUnpaidInstantBookings` (cancels instant bookings unpaid for 30 minutes) | every 1 min | every 1 s, still after 30 min: the same way | the same |
 | Access token lifetime | 600 s | 600 s | never waited out: `signin` signs in again after 480 s; an expired token is a JWT the recipe signs itself with the dev profile's `base64-secret` |
 | Refresh token lifetime | 604800 s | same | set `skp_refresh_token.expiration` in the past with `bin/db` |
 | Rate limit periods (`RateLimit`) and the cleanup of ended ones (`RateLimiter.removeEndedWindows`) | 15 min and 1 h, cleanup every 10 min | same | left undriven: a recipe takes a fresh address instead of waiting |
@@ -164,7 +165,7 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
 - `skipper verify-x-own` → id of a skipper listing filled through every listing step (photos, company, one
   qualification, its own country `verify-x-own-greece` and region `verify-x-own-region`), submitted with ID photos and
   approved ACTIVE by `verify-fixtures`; `--status PENDING` stops after the submit. Cached per owner per run; about 3 s.
-- `search-product skipper verify-x-s --types COOK --licence SAILBOAT --lang lang.greek --region verify-x-r --location verify-x-l --days 2028-05-01..2028-05-05:100 --min 2 --max 6`
+- `search-product skipper verify-x-s --types COOK --licence SAILBOAT --lang lang.greek --region verify-x-r --location verify-x-l --days 2028-05-01..2028-05-05:100 --min 2 --max 6 [--instant]`
   → id of an ACTIVE skipper inserted straight into the database with availability days; `search-product yacht <name>
   --days ...`; `search-product booking <product id> <account> <from> <to> APPROVED` → booking id; `--delete <ids>` and
   `--delete-geo <prefix>` clean up. Create the owner account with its role first, or it is made a plain user.
@@ -211,7 +212,7 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
 - Admin deletes of tags, languages, qualifications, areas and area groups are soft (status `DELETED`), and
   `skp_tag.title` stays unique: give tag titles a per-drive suffix. A delete of a missing country, region or location
   answers 2xx.
-- Every one of the 14 email events has a seeded active template; a recipe that creates one soft-deletes the seeded one
+- Every one of the 17 email events has a seeded active template; a recipe that creates one soft-deletes the seeded one
   and restores it, marked `# shares:`. Mailpit keeps mail across drives: count mail only to a fresh recipient per drive.
 - Rate limits (429) never reach a recipe's own calls: the run's calls come from a private address, which has no limits
   per address. A recipe gets limited only by sending a public `X-Forwarded-For` (the `dev` profile trusts it), a fresh

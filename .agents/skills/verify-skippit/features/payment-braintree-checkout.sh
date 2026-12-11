@@ -18,7 +18,8 @@
 # expects: rejecting a booking with an authorized payment voids the transaction and captures nothing (BookingService.java: reject, voidPayment) -> Reject voids
 # expects: canceling a booking with an authorized payment voids the transaction and captures nothing (BookingService.java: cancel, voidPayment) -> Cancel voids
 # expects: canceling a booking whose payment is captured leaves the transaction alone (BookingService.java: cancel, voidPayment) -> Cancel captured
-# expects: checkout of a booking that skips approval settles at once for its total and confirms the payment (BraintreeService.java: checkout, sell; Booking.java: awaitsApproval) -> Pay and settle
+# expects: checkout of a booking that skips approval settles at once for its total, confirms the payment and approves the booking (BraintreeService.java: checkout, sell; Booking.java: awaitsApproval) -> Pay and settle
+# expects: while the settings skip payment, a booking that needs no approval is approved as soon as it is made (BookingService.java: create, confirmInstant) -> Skip payment
 # expects: approving a booking without a payment captures nothing, and its later checkout settles at once (BookingService.java: approve, capturePayment; BraintreeService.java: checkout) -> Pay and settle
 # expects: a checkout sent while another checkout of the same booking waits on Braintree answers 409 at once and charges nothing (BraintreeService.java: checkout, lockedCustomerBooking; BookingRepository.java: findLockedByIdAndUserId) -> Double submit
 # expects: approving a booking while its checkout waits on Braintree waits for the checkout, then captures its payment (BookingService.java: changeStatus, capturePayment; BookingRepository.java: findForUpdateById) -> Status change during checkout
@@ -172,20 +173,28 @@ api --as $admin PUT "/api/bookings/$low_id/cancel" > /dev/null
 test "$(row_sql "$low_id")" = "CANCELED|PAYMENT_CONFIRMED|$(tx approve)|f|ACTIVE"
 if voided "$(tx approve)"; then echo "the captured payment was voided" >&2; exit 1; fi
 
-step "Pay and settle" "Checkout of a booking that skips approval, and of a booking approved before payment, settles the booking's total at once and confirms the payment."
-own_yacht=$(search-product yacht $prefix-own --days 2027-06-01..2027-06-30:100)
+step "Pay and settle" "Checkout of a booking that skips approval, and of a booking approved before payment, settles the booking's total at once and confirms the payment; both end approved."
+own_yacht=$(search-product yacht $prefix-own --days 2027-06-01..2027-06-30:100 --instant)
 direct_id=$(api --as $customer --expect 201 --json "{\"product\":$own_yacht,\"from\":\"2027-06-07\",\"to\":\"2027-06-09\",\"guests\":2}" POST /api/bookings | jq -r .bookingId)
 test "$(db "select require_approval from skp_booking where id = $direct_id")" = "f"
 n=$(nonce direct)
 checkout $customer 200 "$direct_id" "$n" > /dev/null
 at_braintree "$(tx direct)" submitted_for_settlement
 sales "$n" | jq -e --arg total "$(total_of "$direct_id")" '. == [$total]' > /dev/null
-test "$(row_sql "$direct_id")" = "APPROVAL_PENDING|PAYMENT_CONFIRMED|$(tx direct)|f|ACTIVE"
+test "$(row_sql "$direct_id")" = "APPROVED|PAYMENT_CONFIRMED|$(tx direct)|f|ACTIVE"
 api --as $admin PUT "/api/bookings/$high_id/approve" > /dev/null
 test "$(row_sql "$high_id")" = "APPROVED|PAYMENT_PENDING||t|ACTIVE"
 checkout $customer 200 "$high_id" "$(nonce late)" > /dev/null
 at_braintree "$(tx late)" submitted_for_settlement
 test "$(row_sql "$high_id")" = "APPROVED|PAYMENT_CONFIRMED|$(tx late)|t|ACTIVE"
+
+step "Skip payment" "While the settings skip payment, the customer books the yacht that needs no approval; the booking is approved at once and stays unpaid."
+api --as $admin --json "$(jq -c '.skipPayment = true' <<< "$settings")" PUT /api/admin/settings > /dev/null
+skipped=$(api --as $customer --expect 201 --json "{\"product\":$own_yacht,\"from\":\"2027-06-10\",\"to\":\"2027-06-12\",\"guests\":2}" POST /api/bookings)
+echo "$skipped" > "$EVIDENCE/skip-payment.json"
+jq -e '.skipPayment == true' <<< "$skipped" > /dev/null
+test "$(row_sql "$(jq -r .bookingId <<< "$skipped")")" = "APPROVED|PAYMENT_PENDING||f|ACTIVE"
+api --as $admin --json "$settings" PUT /api/admin/settings > /dev/null
 
 step "Double submit" "A second checkout sent while the first is held at Braintree answers 409 at once; the booking is authorized once."
 a=$(nonce stub-held-double)
