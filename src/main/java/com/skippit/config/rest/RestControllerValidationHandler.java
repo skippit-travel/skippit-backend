@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.hibernate.StaleObjectStateException;
 import org.springframework.http.HttpStatus;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.orm.ObjectRetrievalFailureException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -33,6 +34,11 @@ public class RestControllerValidationHandler {
             throws IOException {
         var status = exception.getRootCause() instanceof StaleObjectStateException ? HttpStatus.NOT_FOUND : HttpStatus.CONFLICT;
         response.sendError(status.value());
+    }
+
+    @ExceptionHandler(ObjectRetrievalFailureException.class)
+    public void processUnknownReference(HttpServletResponse response) throws IOException {
+        response.sendError(HttpStatus.BAD_REQUEST.value());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

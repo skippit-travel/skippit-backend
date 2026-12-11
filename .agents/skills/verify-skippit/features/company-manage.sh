@@ -4,7 +4,7 @@
 # expects: a company is created ACTIVE with every field stored, text fields trimmed, and answered with 201 (CompanyDetailsRest.java: post; CompanyDetailsService.java: createUpdate) -> Create company
 # expects: creating a company with an id in the body is refused with 400 (CompanyDetailsRest.java: post) -> Refuse create with id
 # expects: a company whose phone has no value is refused with 400 (CompanyDetailsRest.java: post) -> Refuse invalid phone
-# expects: a company with a country id that does not exist is refused with a client error, not a server error (CompanyDetailsService.java: createUpdate) -> Refuse unknown country
+# expects: a company with a country id that does not exist is refused with 400 and nothing is stored, when it is created, updated or saved through a skipper draft (CompanyDetailsService.java: createUpdate, save; SkippersListingFacade.java: saveDraft) -> Refuse unknown country
 # expects: an own company is updated with every field replaced, a field left out is cleared, and the status is always ACTIVE (CompanyDetailsRest.java: put; CompanyDetailsService.java: createUpdate) -> Update company
 # expects: a PUT without an id creates a new ACTIVE company (CompanyDetailsRest.java: put; CompanyDetailsService.java: createUpdate) -> Put without id
 # expects: updating another user's or a missing company is refused with 404 and changes nothing (CompanyDetailsRest.java: put; CompanyDetailsService.java: createUpdate) -> Refuse foreign update
@@ -17,7 +17,6 @@
 # expects: saving a draft of another user's skipper is refused with 404 (SkippersListingFacade.java: saveDraft) -> Refuse draft of foreign skipper
 # expects: saving a skipper that is no longer a DRAFT is refused with 404 (SkippersListingFacade.java: saveDraft) -> Refuse draft of submitted skipper
 # expects: an owner deletes their skipper listing, another user is refused with 404 (SkippersListingFacade.java: delete) -> Delete skipper
-# known failure: Refuse unknown country
 
 owner=verify-company-manage-owner-$$
 other=verify-company-manage-other-$$
@@ -125,8 +124,14 @@ db "update skp_product set status = 'PENDING' where id = $skipper" > /dev/null
 draft $owner '{"firstName":"Verifyfirst","lastName":"Verifylast"}' 404 > /dev/null
 db "update skp_product set status = 'DRAFT' where id = $skipper" > /dev/null
 
-step "Refuse unknown country" "A company with a country id that does not exist gets a client error."
-api --as $owner --expect '4..' --json "$(jq -c '.country = {id: 999999999}' <<< "$body")" POST /api/companies > /dev/null
+step "Refuse unknown country" "A company with a country id that does not exist gets 400 when it is created, updated or saved through the skipper draft, and nothing is stored."
+owned="select id, updated_at from skp_company_details where user_fk = $(account $owner) order by id"
+before=$(db "$owned")
+unknown=$(jq -c '.country = {id: 999999999}' <<< "$body")
+api --as $owner --expect 400 --json "$unknown" POST /api/companies > "$EVIDENCE/unknown-country.json"
+api --as $owner --expect 400 --json "$(jq -c --argjson i "$new_company" '.id = $i' <<< "$unknown")" PUT /api/companies > /dev/null
+draft $owner "$(jq -c '{firstName: "Verifyfirst", lastName: "Verifylast", company: .}' <<< "$unknown")" 400 > /dev/null
+test "$(db "$owned")" = "$before"
 
 step "Delete skipper" "The owner deletes the skipper listing and another user gets 404."
 api --as $other --expect 404 DELETE /api/business/listings/skippers/$skipper > /dev/null

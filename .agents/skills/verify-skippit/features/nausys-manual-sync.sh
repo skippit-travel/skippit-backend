@@ -6,8 +6,7 @@
 # expects: a commons sync fetches the catalogue, stores the locations, logs the run and returns its id and time (NausysRest.java: sync; NausysFacade.java: sync, syncCommons; NausysSyncService.java: logCommonsSync; NssLocationService.java: saveLocations) -> Sync commons
 # expects: a yachts sync goes through every charter company's yachts, logs the run and returns its id and time (NausysRest.java: sync; NausysFacade.java: sync, syncYachts; NausysSyncService.java: logYachtsSync) -> Sync yachts
 # expects: after a sync the last sync time of its type is no older than the run just logged (NausysSyncService.java: getLastSync) -> Sync commons, Sync yachts
-# expects: a sync type that is neither commons nor yachts is refused with a client error (NausysRest.java: sync) -> Refuse unknown type
-# known failure: Refuse unknown type
+# expects: a sync type that is neither commons nor yachts is refused with 400 (NausysRest.java: sync, parseType) -> Refuse unknown type
 # shares: nausys-data: the nausys sync log and the catalogue rows every Nausys feature reads
 
 account verify-nausys-manual-sync-admin admin > /dev/null
@@ -46,5 +45,5 @@ last=$(api --as $a GET /api/admin/nausys/sync)
 echo "$last" > "$EVIDENCE/last-sync-yachts.json"
 jq -e --arg t "$(jq -r .insertedAt <<< "$res")" '.yachts >= $t' <<< "$last" > /dev/null
 
-step "Refuse unknown type" "A sync of type bogus is refused with a 4xx client error, not a 500."
-api --as $a --expect '4..' POST /api/admin/nausys/sync/bogus > /dev/null
+step "Refuse unknown type" "A sync of type bogus is refused with 400."
+api --as $a --expect 400 POST /api/admin/nausys/sync/bogus > "$EVIDENCE/unknown-type.json"

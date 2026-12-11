@@ -2,14 +2,17 @@ package com.skippit.company;
 
 import com.skippit.common.AbstractService;
 import com.skippit.common.Status;
+import com.skippit.location.LocationService;
 import com.skippit.security.model.AuthUser;
 import com.skippit.storage.MediaUrls;
 import com.skippit.storage.SkippitFile;
 import com.skippit.user.TransformUser;
 import com.skippit.user.User;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -17,10 +20,20 @@ import java.util.Optional;
 @Service
 public class CompanyDetailsService extends AbstractService<CompanyDetails, CompanyDetailsRepository> {
     private final MediaUrls mediaUrls;
+    private final LocationService locationService;
 
-    public CompanyDetailsService(CompanyDetailsRepository repo, MediaUrls mediaUrls) {
+    public CompanyDetailsService(CompanyDetailsRepository repo, MediaUrls mediaUrls, LocationService locationService) {
         super(repo);
         this.mediaUrls = mediaUrls;
+        this.locationService = locationService;
+    }
+
+    @Override
+    public CompanyDetails save(CompanyDetails company) {
+        if (company.getCountry() != null && locationService.getCountry(company.getCountry().getId()).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        return super.save(company);
     }
 
     public Optional<CompanyDetails> findOneByIdAndUserId(Long companyId, Long userId) {
@@ -55,7 +68,7 @@ public class CompanyDetailsService extends AbstractService<CompanyDetails, Compa
         User user = TransformUser.authToUser(authUser);
         CompanyDetails company = TransformCompanyDetails.fromDto(dto, user, logo);
         company.setStatus(Status.ACTIVE);
-        company = repo.save(company);
+        company = save(company);
         return Optional.of(CompanyDetailsResponse.from(company, mediaUrls));
     }
 

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
@@ -93,6 +94,6 @@ class MediaProcessorTest {
     @Test
     void corruptImageFailsBeforeObjectsAreWritten() {
         var input = new MockMultipartFile("file", "broken.jpg", "image/jpeg", new byte[]{1});
-        assertThatIOException().isThrownBy(() -> processor.prepare(TransformFile.get(input, UploadType.USER), new byte[]{1}, null));
+        assertThatExceptionOfType(ResponseStatusException.class).isThrownBy(() -> processor.prepare(TransformFile.get(input, UploadType.USER), new byte[]{1}, null));
     }
 }

@@ -178,8 +178,8 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
 - Ids come from global sequences and nothing is unique by name: posting the same company or country twice creates two
   rows. Find your rows by your `verify-<feature>-` prefix or by the ids you saved, never by "the only one".
 - A record of another user answers 404 (`GET /api/companies/<other's id>`), and that user's list is empty.
-- An id that does not exist in a foreign key (a country id, for example) gives **500** with a `DataIntegrityViolationException`
-  in `server-errors.txt`, not 400. That is a product defect to report, not a recipe error.
+- An unknown id in a body answers 400. Where it still gives **500**, with a `DataIntegrityViolationException` in
+  `server-errors.txt`, that is a product defect to report, not a recipe error.
 - Enums stored with `@Enumerated` default are ordinals in the database: `skp_settings.commission_type` 0 = FIXED,
   1 = PERCENTAGE.
 - Admin country bodies take `nameTranslations: {textEN, textEL, ...}`; `name` alone is refused with
@@ -197,8 +197,8 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
   `DELETE /api/business/listings/skippers/{id}`, which marks it DELETED.
 - A skipper stores one crew type: two types give 500 (`skp_crew_type_assoc` has `crew_fk` alone as primary key). A
   listing `PUT` without `qualifications` drops them all, so resend them on every save.
-- Uploads declare `meta` (`/api/media`, `/qualifications`, logos) and `frontMeta`/`backMeta` (listing submit) optional,
-  but a missing one gives 500: always send `meta={"orientation":1}`. A USER upload to `/api/media` takes no `owner`.
+- Uploads declare `meta` (`/qualifications`) and `frontMeta`/`backMeta` (listing submit) optional, but a missing one
+  gives 500, and logos refuse a missing `meta` with 400: always send `meta={"orientation":1}`. A USER upload to `/api/media` takes no `owner`.
 - Admin `POST` of countries, regions, locations, areas and tags needs `"status":"ACTIVE"`, or the status is null and no
   public list shows the row. The status enum has no `INACTIVE`: use `HIDDEN` or `DISABLED`. Admin `PUT` replaces every
   field, `status` included: send full bodies, and never change a seeded row.

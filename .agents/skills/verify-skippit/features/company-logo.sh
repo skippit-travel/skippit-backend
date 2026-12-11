@@ -8,8 +8,8 @@
 # expects: a logo uploaded to an own company replaces its logo and returns the new image (CompanyDetailsRest.java: uploadLogo; CompanyDetailsFacade.java: uploadLogo) -> Replace logo
 # expects: the replaced logo's old file is removed from the database and from storage (CompanyDetailsFacade.java: uploadLogo) -> Replace logo
 # expects: uploading a logo to another user's or a missing company is refused with 404 and leaves its logo alone (CompanyDetailsRest.java: uploadLogo; CompanyDetailsFacade.java: uploadLogo) -> Refuse foreign company
-# expects: a logo upload without meta is refused with a client error, not a server error (CompanyDetailsFacade.java: createCompanyAndUploadLogo, CompanyDetailsFacade.java: uploadLogo) -> Refuse missing meta
-# expects: a logo upload whose file is not an image is refused with a client error, not a server error (CompanyDetailsFacade.java: createCompanyAndUploadLogo) -> Refuse non-image
+# expects: a logo upload without meta is refused with 400 (CompanyDetailsRest.java: uploadLogo) -> Refuse missing meta
+# expects: a logo upload whose file is not an image, by its type or by its content, is refused with 400, creates no company and leaves the old logo (CompanyDetailsFacade.java: createCompanyAndUploadLogo, uploadLogo, storeLogo; MediaProcessor.java: decode) -> Refuse non-image
 # expects: deleting a logo clears the company's reference and deletes the file row and its stored objects (src/test/java/com/skippit/storage/StorageIntegrationTest.java: logoDeleteEndpointClearsReferenceAndDeletesObjects; CompanyDetailsRest.java: deleteLogo; CompanyDetailsFacade.java: deleteLogo) -> Delete logo
 # expects: deleting the logo of a company that has none still answers OK (CompanyDetailsFacade.java: deleteLogo) -> Delete logo again
 # expects: deleting the logo of another user's or a missing company is refused with 404 and leaves the logo (CompanyDetailsRest.java: deleteLogo; CompanyDetailsFacade.java: deleteLogo) -> Refuse foreign delete
@@ -19,8 +19,6 @@
 # expects: a skipper draft save ignores the company logo in its body: a new draft company gets no logo and an own draft company keeps its stored logo (SkippersListingFacade.java: saveDraft; TransformCompanyDetails.java: fromDto) -> Ignore logo in draft save
 # expects: the owner reads the name of their skipper listing, and another user is refused with 403 (SkippersListingFacade.java: getName) -> Read skipper name
 # expects: the public image base URL must be an absolute HTTP(S) URL without query, fragment or credentials, or the app refuses to start (MediaUrls.java: MediaUrls) -> not driven: the app starts only with a valid base URL and the run has no way to restart the shared app with a broken one
-# known failure: Refuse missing meta
-# known failure: Refuse non-image
 
 owner=verify-company-logo-owner-$$
 other=verify-company-logo-other-$$
@@ -136,10 +134,18 @@ api --as $owner GET /api/companies/$crew_company | jq -e '.logo.id != null' > /d
 step "Delete logo again" "The owner deletes the logo of the company that has none; the call still succeeds."
 api --as $owner --expect 200 DELETE /api/companies/$company/logo > /dev/null
 
-step "Refuse missing meta" "A logo upload without meta gets a client error."
-api --as $owner --expect '4..' POST /api/companies/logo -F "file=@$logo" > /dev/null
-api --as $owner --expect '4..' POST /api/companies/$company/logo -F "file=@$logo" > /dev/null
+step "Refuse missing meta" "A logo upload without meta gets 400."
+api --as $owner --expect 400 POST /api/companies/logo -F "file=@$logo" > "$EVIDENCE/missing-meta.json"
+api --as $owner --expect 400 POST /api/companies/$company/logo -F "file=@$logo" > /dev/null
 
-step "Refuse non-image" "A text file uploaded as the logo gets a client error."
+step "Refuse non-image" "A text file, a text file that claims to be a JPEG or a PNG, a JPEG cut off in its header and a PDF all get 400, for a new company and for an existing one; no company is created and the old logo stays."
+owned() { db "select id, coalesce(logo_fk::text, 'none') from skp_company_details where user_fk = $owner_id order by id"; }
+before=$(owned)
 echo not an image > "$EVIDENCE/not-an-image.txt"
-api --as $owner --expect '4..' POST /api/companies/logo -F "file=@$EVIDENCE/not-an-image.txt;type=image/jpeg" -F "meta=$meta" > /dev/null
+head -c 100 "$logo" > "$EVIDENCE/cut.jpg"
+for file in "not-an-image.txt;type=image/jpeg" "not-an-image.txt;type=image/png" "not-an-image.txt;type=text/plain" "not-an-image.txt;type=application/pdf" "cut.jpg;type=image/jpeg"; do
+  for path in logo $crew_company/logo; do
+    api --as $owner --expect 400 POST /api/companies/$path -F "file=@$EVIDENCE/$file" -F "meta=$meta" > "$EVIDENCE/non-image.json"
+  done
+done
+test "$(owned)" = "$before"

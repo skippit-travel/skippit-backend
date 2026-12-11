@@ -2,7 +2,9 @@ package com.skippit.nausys;
 
 import com.skippit.availability.AvailabilityService;
 import com.skippit.product.BookingManagerSource;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping(value = "/api/admin/nausys")
@@ -24,7 +26,16 @@ public class NausysRest {
 
     @PostMapping("/sync/{type}")
     public NausysSyncResponse sync(@PathVariable String type) {
-        return NausysSyncResponse.from(nausysFacade.sync(NausysSyncType.valueOf(type.toUpperCase())));
+        return NausysSyncResponse.from(nausysFacade.sync(parseType(type)));
+    }
+
+    private static NausysSyncType parseType(String type) {
+        try {
+            return NausysSyncType.valueOf(type.toUpperCase());
+        }
+        catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
     }
 
     @DeleteMapping("/availabilities")

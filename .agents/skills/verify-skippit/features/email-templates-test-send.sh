@@ -1,5 +1,5 @@
 # An admin saves the test settings of an email template and sends a test email of it to an address.
-# touches: src/main/java/com/skippit/email/EmailService.java src/main/java/com/skippit/email/EmailTemplate.java src/main/java/com/skippit/email/EmailTemplateService.java src/main/java/com/skippit/email/EmailTemplateTestRest.java src/main/java/com/skippit/email/TransformEmailTemplateTest.java
+# touches: src/main/java/com/skippit/email/EmailService.java src/main/java/com/skippit/email/EmailTemplate.java src/main/java/com/skippit/email/EmailTemplateService.java src/main/java/com/skippit/email/EmailTemplateTestDto.java src/main/java/com/skippit/email/EmailTemplateTestRest.java src/main/java/com/skippit/email/TransformEmailTemplateTest.java
 # covers: PUT /api/admin/email/templates/test/{id}, POST /api/admin/email/templates/test/{id}
 # expects: a non-admin account and an anonymous caller are refused saving and sending test settings (403, the app's Http403ForbiddenEntryPoint) -> Refuse others
 # expects: an admin saves a template's test email, locale and params, and the response and the stored row show them (EmailTemplateTestRest.java: put, TransformEmailTemplateTest.java: fromDto, EmailTemplateService.java: updateTest) -> Save test settings
@@ -8,8 +8,7 @@
 # expects: a test send without a locale mails the template's English subject and body to the address, with the params filled in, including a param whose value is a list (EmailTemplateTestRest.java: post, EmailService.java: send, EmailTemplate.java: getSubject, EmailTemplate.java: getBody) -> Send test email
 # expects: a test send in a locale the template has no translation for answers 200 and sends nothing (EmailTemplateTestRest.java: post, EmailService.java: send, EmailTemplate.java: getSubject, EmailTemplate.java: getBody) -> Send in missing locale
 # expects: a test send without an email address is refused with email.template.test.email.null (EmailTemplateTestRest.java: post) -> Refuse missing address
-# expects: a test send without params is refused, not a server error (EmailTemplateTestRest.java: post) -> Refuse missing params
-# known failure: Refuse missing params
+# expects: a test send without params is refused with email.template.test.params.null (EmailTemplateTestRest.java: post; EmailTemplateTestDto.java: EmailTemplateTestDto) -> Refuse missing params
 
 cleanup() { db "update skp_email_template set test_email = null, test_locale = null, test_params = null where id = 3" > /dev/null || true; }
 
@@ -62,5 +61,7 @@ refused=$(api --as verify-email-templates-test-send-a --expect 400 --json '{"par
 echo "$refused" > "$EVIDENCE/missing-address.json"
 jq -e '.errors | any(.[]; .code == "email.template.test.email.null")' <<< "$refused" > /dev/null
 
-step "Refuse missing params" "A send with an address but no params is refused with 400, not a server error."
-api --as verify-email-templates-test-send-a --expect 400 --json "$(jq -nc --arg email "$rcpt2" '{email: $email}')" POST /api/admin/email/templates/test/3 > /dev/null
+step "Refuse missing params" "A send with an address but no params, or null ones, answers 400 with email.template.test.params.null."
+for body in "$(jq -nc --arg email "$rcpt2" '{email: $email}')" "$(jq -nc --arg email "$rcpt2" '{email: $email, params: null}')"; do
+  api --as verify-email-templates-test-send-a --expect 400 --json "$body" POST /api/admin/email/templates/test/3 | tee "$EVIDENCE/missing-params.json" | jq -e '.errors | any(.[]; .code == "email.template.test.params.null")' > /dev/null
+done

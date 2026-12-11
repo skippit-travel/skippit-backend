@@ -69,6 +69,10 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
 
     public Page<YachtSearchResultResponse> search(SearchFilters searchFilters, PageFilters pageFilters, String[] sortArray) {
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
+        if (searchFilters.getFrom() != null && searchFilters.getTo() != null && searchFilters.getFrom().isAfter(searchFilters.getTo())) {
+            return Page.empty(pageable);
+        }
+
         List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)
                 ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
                 : Collections.singletonList(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS));

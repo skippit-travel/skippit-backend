@@ -8,8 +8,7 @@
 # expects: updating an unknown tag id answers 404 and creates nothing (TagRest.java: put) -> Update unknown
 # expects: deleting a tag keeps its row with status DELETED and leaves the other tags alone (TagRest.java: delete) -> Delete tag
 # expects: deleting an unknown tag id answers success and changes nothing (TagRest.java: delete) -> Delete unknown
-# expects: a tag whose title already exists is refused with a client error, as the title column is unique (TagRest.java: post; TagService.java: TagService) -> Refuse duplicate title
-# known failure: Refuse duplicate title
+# expects: a tag whose title another tag already has is refused with 409 when it is created or updated, and a tag keeps its own title on update (TagRest.java: post, put; TagService.java: save, update, refuseTakenTitle) -> Refuse duplicate title
 
 p=verify-reference-admin-tags
 cleanup() { db "delete from skp_tag where title like '$p-%'" > /dev/null || true; }
@@ -73,7 +72,11 @@ before=$(db "select count(*), count(*) filter (where status = 'DELETED') from sk
 api --as verify-radm-t-admin DELETE /api/admin/tags/999998 > /dev/null
 test "$(db "select count(*), count(*) filter (where status = 'DELETED') from skp_tag")" = "$before"
 
-step "Refuse duplicate title" "Posting a tag with the title of an existing tag is refused with a 4xx and adds no row."
+step "Refuse duplicate title" "Posting a tag with the title of another tag, or putting that title on a tag, is refused with 409 and changes nothing; putting a tag's own title is accepted."
 before=$(db "select count(*) from skp_tag")
-api --as verify-radm-t-admin --expect 4.. --json "{\"status\":\"ACTIVE\",\"title\":\"$p-other\"}" POST /api/admin/tags > /dev/null
+duplicate="{\"status\":\"ACTIVE\",\"title\":\"$p-other\"}"
+api --as verify-radm-t-admin --expect 409 --json "$duplicate" POST /api/admin/tags > "$EVIDENCE/duplicate.json"
+api --as verify-radm-t-admin --expect 409 --json "$duplicate" PUT /api/admin/tags/$id > /dev/null
 test "$(db "select count(*) from skp_tag")" = "$before"
+test "$(db "select title from skp_tag where id = $id")" = "$p-a2"
+api --as verify-radm-t-admin --json "$duplicate" PUT /api/admin/tags/$other > /dev/null
