@@ -3,6 +3,8 @@ package com.skippit.booking;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.location.Location;
 import com.skippit.nausys.CharterCompanyResponse;
+import com.skippit.nausys.NausysReservation;
+import com.skippit.nausys.NausysReservationResponse;
 import com.skippit.nausys.NssCharterCompany;
 import com.skippit.product.BookingManagerSource;
 import com.skippit.product.ExternalSource;
@@ -32,9 +34,11 @@ public record AdminBookingResponse(
         LocalDateTime refundedAt,
         String message,
         String marina,
-        CharterCompanyResponse charterCompany
+        CharterCompanyResponse charterCompany,
+        boolean booksAtNausys,
+        NausysReservationResponse nausysReservation
 ) {
-    public static AdminBookingResponse from(Booking booking, Map<String, NssCharterCompany> charterCompanies) {
+    public static AdminBookingResponse from(Booking booking, Map<String, NssCharterCompany> charterCompanies, boolean booksAtNausys, NausysReservation nausysReservation) {
         Yacht yacht = booking.getProduct() instanceof Yacht bookedYacht ? bookedYacht : null;
         return new AdminBookingResponse(
                 booking.getId(),
@@ -53,7 +57,9 @@ public record AdminBookingResponse(
                 booking.getRefundedAt(),
                 booking.getMessage(),
                 yacht != null ? marina(yacht) : null,
-                yacht != null ? charterCompany(yacht, charterCompanies) : null
+                yacht != null ? charterCompany(yacht, charterCompanies) : null,
+                booksAtNausys,
+                NausysReservationResponse.from(nausysReservation)
         );
     }
 

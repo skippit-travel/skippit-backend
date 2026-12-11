@@ -35,6 +35,10 @@ public class AvailabilityService extends AbstractService<Availability, Availabil
         return availabilityDateRepository.findAll(specification);
     }
 
+    public List<CompanySeason> findCompanySeasons(BookingManagerSource source, LocalDate from) {
+        return availabilityDateRepository.findCompanySeasons(source, from);
+    }
+
     public List<AvailabilityDate> saveDates(List<AvailabilityDate> dates) {
         return availabilityDateRepository.saveAll(dates);
     }

@@ -22,6 +22,9 @@ cleanup() {
   convs=$(db "select conversation_fk from skp_booking where product_fk = ${sid:-0} and conversation_fk is not null" || true)
   [[ -z "$sid" ]] || search-product --delete "$sid" || true
   for c in $convs; do conversation --delete "$c" || true; done
+  curl -fsS -X POST "http://localhost:$NAUSYS_STUB_PORT/stub/reset" > /dev/null || true
+  api --as $adm POST /api/admin/nausys/sync/reservations > /dev/null || true
+  db "delete from skp_nausys_reservation where booking_id in ($yacht_bookings)" > /dev/null || true
   db "delete from skp_booking where id in ($yacht_bookings)" > /dev/null || true
   db "update skp_yacht set location_fk = null where location_fk in (select id from skp_location where code like '$p-%')" > /dev/null || true
   db "delete from skp_location_mapping where location_fk in (select id from skp_location where code like '$p-%')" > /dev/null || true

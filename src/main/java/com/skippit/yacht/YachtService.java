@@ -1,6 +1,7 @@
 package com.skippit.yacht;
 
 import com.querydsl.core.BooleanBuilder;
+import com.skippit.availability.ExternalReservationPredicates;
 import com.skippit.booking.BookingPredicates;
 import com.skippit.common.AbstractService;
 import com.skippit.common.ActiveTimezones;
@@ -91,6 +92,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         else {
             predicates.and(SearchProductPredicates.isAvailableForDates(yacht._super, days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
             predicates.and(BookingPredicates.hasNotBookingForDates(yacht._super, days));
+            days.forEach(day -> predicates.and(ExternalReservationPredicates.isNotReservedOn(yacht._super, day)));
         }
 
         Page<Yacht> page = SearchProductPredicates.fetchPage(

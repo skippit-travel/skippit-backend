@@ -1,7 +1,11 @@
+import itertools
 import json
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-PREFIX = "/CBMS-external/rest/catalogue/v6/"
+REST = "/CBMS-external/rest/"
+CATALOGUE_PATH = "catalogue/v6/"
+OCCUPANCY_PATH = "yachtReservation/v6/occupancy/"
 COMPANIES = {1001: ("Stub Charter", 4001, "Stub Breeze"), 1002: ("Stub Fleet", 4002, "Stub Gale")}
 
 
@@ -52,6 +56,90 @@ YACHT_LISTS = {
 
 
 path_modes = {}
+reservations = {}
+reservation_ids = itertools.count(70001)
+settings = {"price": None}
+
+
+def day(text):
+    return datetime.strptime(text, "%d.%m.%Y")
+
+
+def company_of(yacht_id):
+    return next((company_id for company_id, (_, yacht, _) in COMPANIES.items() if yacht == yacht_id), None)
+
+
+def is_taken(yacht_id, first, last, own_id=None):
+    return any(
+        r["yachtId"] == yacht_id and r["reservationStatus"] in ("OPTION", "RESERVATION", "SERVICE") and r["id"] != own_id
+        and day(r["from"]) < day(last) and day(r["to"]) > day(first)
+        for r in reservations.values())
+
+
+def add_reservation(yacht_id, first, last, status):
+    reservation = {"id": next(reservation_ids), "yachtId": yacht_id, "from": first, "to": last, "reservationStatus": status, "version": 1}
+    reservations[reservation["id"]] = reservation
+    return reservation
+
+
+def shown(r):
+    price = settings["price"] or f"{170 * (day(r['to']) - day(r['from'])).days}.00"
+    return {
+        "id": r["id"], "uuid": f"stub-{r['id']}-{r['version']}", "reservationStatus": r["reservationStatus"], "yachtId": r["yachtId"],
+        "periodFrom": f"{r['from']} 17:00", "periodTo": f"{r['to']} 09:00", "agency": "Stub Agency", "client": r.get("client"),
+        **({"optionTill": "01.06.2027 23:59"} if r["reservationStatus"] == "OPTION" else {}),
+        "priceListPrice": price, "agencyPrice": price, "clientPrice": price, "paymentCurrency": "EUR", "approved": True}
+
+
+def occupancy(path):
+    company_id, _, year = path.removeprefix(OCCUPANCY_PATH).partition("/")
+    return {"companyId": int(company_id), "year": int(year), "reservations": [
+        {"id": r["id"], "yachtId": r["yachtId"], "locationFromId": 2001, "locationToId": 2001, "reservationType": r["reservationStatus"],
+         "periodFrom": r["from"], "checkInTime": "17:00:00", "periodTo": r["to"], "checkOutTime": "09:00:00"}
+        for r in reservations.values()
+        if r["reservationStatus"] in ("OPTION", "RESERVATION", "SERVICE")
+        and company_of(r["yachtId"]) == int(company_id) and year in (r["from"][-4:], r["to"][-4:])]}
+
+
+def refused(status, code):
+    return {"status": status, "errorCode": code}
+
+
+def found(body, *statuses):
+    return {"status": "OK", "reservations": [
+        shown(reservations[i]) for i in body.get("reservations", []) if i in reservations and reservations[i]["reservationStatus"] in statuses]}
+
+
+def change(body, before, after):
+    r = reservations.get(body.get("id"))
+    if r is None or r["reservationStatus"] != before or body.get("uuid") != f"stub-{r['id']}-{r['version']}":
+        return refused("OPERATION_NOT_ALLOWED", 101)
+    if after == "OPTION" and is_taken(r["yachtId"], r["from"], r["to"], r["id"]):
+        return refused("OPERATION_NOT_ALLOWED", 101)
+    r["reservationStatus"] = after
+    r["version"] += 1
+    return shown(r)
+
+
+def create_info(body):
+    client = body.get("client", {})
+    if not all((client.get("name"), client.get("surname"), client.get("email"), body.get("periodFrom"), body.get("periodTo"))):
+        return refused("INSUFFICIENT_DATA", 201)
+    if company_of(body.get("yachtID")) is None:
+        return refused("INVALID_YACHT_ID", 402)
+    r = add_reservation(body["yachtID"], body["periodFrom"], body["periodTo"], "INFO")
+    r["client"] = client
+    return shown(r)
+
+
+BOOKING_CALLS = {
+    "yachtReservation/v6/reservations": lambda body: found(body, "RESERVATION"),
+    "yachtReservation/v6/options": lambda body: found(body, "OPTION"),
+    "booking/v6/createInfo/": create_info,
+    "booking/v6/createOption": lambda body: change(body, "INFO", "OPTION"),
+    "booking/v6/createBooking": lambda body: change(body, "OPTION", "RESERVATION"),
+    "booking/v6/stornoOption": lambda body: change(body, "OPTION", "STORNO"),
+}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -60,29 +148,56 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             return self.reply(200, {"status": "OK"})
+        if self.path == "/stub/reservations":
+            return self.reply(200, list(reservations.values()))
         self.reply(404, {"status": "ERROR"})
 
     def do_POST(self):
-        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")
         if self.path.startswith("/stub/"):
-            mode, _, target = self.path.removeprefix("/stub/").partition("/")
-            if mode == "reset":
-                path_modes.clear()
-            elif mode == "pass":
-                path_modes.pop(target, None)
-            elif mode in ("fail", "empty"):
-                path_modes[target] = mode
-            else:
-                return self.reply(404, {"status": "ERROR", "errorCode": 404})
-            return self.reply(200, path_modes)
-        path = self.path.removeprefix(PREFIX) if self.path.startswith(PREFIX) else None
-        body = YACHT_LISTS.get(path, CATALOGUE.get(path))
-        if body is None:
+            return self.stub(body)
+        path = self.path.removeprefix(REST) if self.path.startswith(REST) else ""
+        if path in BOOKING_CALLS:
+            return self.book(path, body)
+        if path.startswith(OCCUPANCY_PATH):
+            return self.reply(200, refused("ERROR", 999) if path_modes.get(path.rpartition("/")[0]) == "fail" else occupancy(path))
+        path = path.removeprefix(CATALOGUE_PATH) if path.startswith(CATALOGUE_PATH) else None
+        answer = YACHT_LISTS.get(path, CATALOGUE.get(path))
+        if answer is None:
             return self.reply(404, {"status": "ERROR", "errorCode": 404})
         mode = path_modes.get(path)
         if mode == "empty":
-            body = {key: [] for key in body}
-        self.reply(200, {"status": "ERROR" if mode == "fail" else "OK", **body})
+            answer = {key: [] for key in answer}
+        self.reply(200, {"status": "ERROR" if mode == "fail" else "OK", **answer})
+
+    def stub(self, body):
+        mode, _, target = self.path.removeprefix("/stub/").partition("/")
+        if mode == "reset":
+            path_modes.clear()
+            reservations.clear()
+            settings["price"] = None
+        elif mode == "pass":
+            path_modes.pop(target, None)
+        elif mode in ("fail", "empty", "drop"):
+            path_modes[target] = mode
+        elif mode == "reserve":
+            return self.reply(200, add_reservation(body["yachtId"], body["from"], body["to"], body.get("type", "RESERVATION")))
+        elif mode == "price":
+            settings["price"] = target
+        elif mode == "lapse":
+            reservations[int(target)]["reservationStatus"] = "STORNO"
+        else:
+            return self.reply(404, {"status": "ERROR", "errorCode": 404})
+        self.reply(200, path_modes)
+
+    def book(self, path, body):
+        mode = path_modes.get(path)
+        if mode == "fail" or not body.get("credentials", {}).get("password"):
+            return self.reply(200, refused("AUTHENTICATION_ERROR", 100))
+        answer = BOOKING_CALLS[path](body)
+        if mode == "drop":
+            return self.reply(504, {})
+        self.reply(200, answer)
 
     def reply(self, status, body):
         data = json.dumps(body).encode()

@@ -21,6 +21,7 @@ public class SkippitProperties {
     private final Email email = new Email();
     private final Messaging messaging = new Messaging();
     private final Booking booking = new Booking();
+    private final Nausys nausys = new Nausys();
 
     @Getter
     @Setter
@@ -170,6 +171,17 @@ public class SkippitProperties {
         public static class RequestExpiry {
             private Duration age;
             private Duration unpaidInstantAge;
+        }
+    }
+
+    @Getter
+    public static class Nausys {
+        private final Bookings bookings = new Bookings();
+
+        @Getter
+        @Setter
+        public static class Bookings {
+            private boolean enabled;
         }
     }
 }

@@ -75,6 +75,7 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
 | --- | --- | --- | --- |
 | `StorageDeletionDrain.drain` (retries S3 deletions that failed after commit) | first after 1 min, then every 10 min | 5 s, then every 5 s | `SKIPPIT_STORAGE_DELETIONDRAIN_{INITIALDELAY,DELAY}` (settings added for this skill, user's choice) |
 | `NausysSyncScheduler.sync` | off (`skippit.nausys.scheduler.enabled=false`), every 10 min when on | on, every 15 s | `SKIPPIT_NAUSYS_SCHEDULER_{ENABLED,INTERVAL}` |
+| `NausysReservationScheduler.sync` (reads which yachts are taken at Nausys) | off (`skippit.nausys.reservations.enabled=false`), every 1 h when on | on, every 5 s | `SKIPPIT_NAUSYS_RESERVATIONS_{ENABLED,INTERVAL}` |
 | `UnreadMessageEmailer.sendEmails` (emails people about unread chat messages) | every 1 min, for messages unread for 5 min | every 1 s, for messages unread for 5 s | `SKIPPIT_MESSAGING_UNREADEMAIL_{CHECKINTERVAL,DELAY}` |
 | `BookingRequestExpirer.expireRequests` (cancels booking requests unanswered for 24 hours) | every 1 min | every 1 s, still after 24 h: a recipe moves `skp_booking.inserted_at` back with `bin/db` | `SKIPPIT_BOOKING_REQUESTEXPIRY_CHECKINTERVAL` |
 | `BookingRequestExpirer.expireUnpaidInstantBookings` (cancels instant bookings unpaid for 30 minutes) | every 1 min | every 1 s, still after 30 min: the same way | the same |
@@ -95,7 +96,15 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
   (1002, yacht `Stub Gale` 4002), one location and one model; both yachts are priced 5–25 June 2027. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`. `POST /stub/fail/<catalogue path>`
   (such as `yachts/1001` or `charterCompanies`) makes that call answer `"status":"ERROR"`, with its usual list still in
   the body; `POST /stub/empty/<path>` makes it answer `"status":"OK"` with an empty list. Each lasts until
-  `POST /stub/pass/<path>` or `POST /stub/reset`. The switches live in the stub for the whole run, so only
+  `POST /stub/pass/<path>` or `POST /stub/reset`.
+  It also keeps reservations: the occupancy of a company and year, `createInfo/`, `createOption`, `createBooking`, `stornoOption`,
+  `options` and `reservations` work on them. `curl -s localhost:$NAUSYS_STUB_PORT/stub/reservations` lists them,
+  `POST /stub/reserve` with `{"yachtId", "from": "dd.MM.yyyy", "to", "type"}` adds one another agency made (`RESERVATION`,
+  `OPTION` or `SERVICE`), `POST /stub/lapse/<id>` ends one, and `POST /stub/price/<amount>` sets what Nausys asks (170 EUR a day
+  otherwise). `fail/<path>` takes these calls by their full path, such as `booking/v6/createOption` or
+  `yachtReservation/v6/occupancy/1001`, and `drop/<path>` makes the call work but answer 504. The run has booking at Nausys on
+  (`skippit.nausys.bookings.enabled`, off in production), so an admin who approves a request for a stub yacht books it at the
+  stub: reset it and read the reservations again in the cleanup, or its days stay taken. The switches live in the stub for the whole run, so only
   recipes marked `# shares: nausys-data` use it, and reset it in their cleanup.
 - **braintree**: client token, sale, submit for settlement and void succeed; the nonce `stub-declined-nonce` makes the sale
   fail (`Result.isSuccess` false), and a transaction id that starts with `stubfail` makes submit for settlement, void and refund fail. A
