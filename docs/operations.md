@@ -62,6 +62,11 @@ payments, remove the four `BRAINTREE_*` values from `yeet/compose.yml` and set t
 production account's `BRAINTREE_MERCHANTID`, `BRAINTREE_PUBLICKEY` and
 `BRAINTREE_PRIVATEKEY` as yeet secrets: without them every checkout fails.
 
+To use another payment provider, write a class that implements `PaymentGateway`
+for it and delete `BraintreePaymentGateway`: bookings and checkout only know the
+interface. The website and the mobile app also need that provider's card form,
+including the bank's security check (3-D Secure).
+
 yeet accepts secrets only for an app that exists, and a first deploy that does
 not start releases the name. To create the app again, first deploy a
 placeholder service that answers HTTP on port 8080, set the secrets, then

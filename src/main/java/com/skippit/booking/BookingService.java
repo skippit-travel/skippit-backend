@@ -1,9 +1,5 @@
 package com.skippit.booking;
 
-import com.braintreegateway.BraintreeGateway;
-import com.braintreegateway.Result;
-import com.braintreegateway.Transaction;
-import com.braintreegateway.exceptions.BraintreeException;
 import com.skippit.availability.Availability;
 import com.skippit.availability.AvailabilityDate;
 import com.skippit.availability.AvailabilityService;
@@ -21,6 +17,8 @@ import com.skippit.location.LocationService;
 import com.skippit.location.TransformLocation;
 import com.skippit.messaging.Conversation;
 import com.skippit.messaging.MessagingFacade;
+import com.skippit.payment.PaymentGateway;
+import com.skippit.payment.PaymentGatewayException;
 import com.skippit.product.Product;
 import com.skippit.product.ProductService;
 import com.skippit.product.ProductTeaserResponse;
@@ -36,7 +34,6 @@ import com.skippit.user.UserService;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -59,7 +56,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 @Service
 public class BookingService extends AbstractService<Booking, BookingRepository> {
@@ -69,7 +65,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private final Logger logger = LoggerFactory.getLogger(BookingService.class);
 
     private final Validator validator;
-    private final BraintreeGateway braintreeGateway;
+    private final PaymentGateway paymentGateway;
     private final MediaUrls mediaUrls;
     private final EmailFacade emailFacade;
     private final ProductService productService;
@@ -85,7 +81,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     public BookingService(
             BookingRepository repo,
             Validator validator,
-            @Lazy BraintreeGateway braintreeGateway,
+            PaymentGateway paymentGateway,
             MediaUrls mediaUrls,
             EmailFacade emailFacade,
             ProductService productService,
@@ -100,7 +96,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     ) {
         super(repo);
         this.validator = validator;
-        this.braintreeGateway = braintreeGateway;
+        this.paymentGateway = paymentGateway;
         this.mediaUrls = mediaUrls;
         this.emailFacade = emailFacade;
         this.productService = productService;
@@ -414,13 +410,11 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
     }
 
-    public void capturePayment(Booking booking) {
+    private void capturePayment(Booking booking) {
         if (!booking.holdsAuthorizedPayment()) {
             return;
         }
-        if (!succeeds("capture", booking, () -> braintreeGateway.transaction().submitForSettlement(booking.getBraintreeId()))) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY);
-        }
+        paymentGateway.chargeHeld(booking.getBraintreeId());
         booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
     }
 
@@ -428,24 +422,13 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         if (!booking.holdsAuthorizedPayment()) {
             return;
         }
-        // a refused void is not fatal: an authorization that cannot be voided, such as an expired one, holds no money
-        succeeds("void", booking, () -> braintreeGateway.transaction().voidTransaction(booking.getBraintreeId()));
-    }
-
-    private boolean succeeds(String action, Booking booking, Supplier<Result<Transaction>> call) {
-        String reason;
         try {
-            Result<Transaction> result = call.get();
-            if (result.isSuccess()) {
-                return true;
-            }
-            reason = result.getMessage();
+            paymentGateway.release(booking.getBraintreeId());
         }
-        catch (BraintreeException e) {
-            reason = e.toString();
+        catch (PaymentGatewayException e) {
+            // a refused release is not fatal: a hold that cannot be released, such as an expired one, holds no money
+            logger.warn("Booking {} closes although its payment {} could not be released", booking.getId(), booking.getBraintreeId());
         }
-        logger.warn("Could not {} transaction {} of booking {}: {}", action, booking.getBraintreeId(), booking.getId(), reason);
-        return false;
     }
 
     private void afterCommit(Runnable action) {
