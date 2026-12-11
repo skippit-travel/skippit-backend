@@ -234,6 +234,7 @@ public class SkippersListingFacade {
         SkippitFile backSkippitFile = uploadFacade.upload(skipperId, UploadType.IDENTITY_CARD, backFile, backMediaMeta);
 
         transaction.executeWithoutResult(status -> {
+            skipperService.lock(skipperId);
             Skipper skipper = findEditable(userId, skipperId)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT));
             CompanyDetails company = skipper.getCompany();

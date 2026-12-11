@@ -76,6 +76,10 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
         return repo.findByIdAndUserIdAndStatusNot(skipperId, userId, Status.DELETED);
     }
 
+    public void lock(Long skipperId) {
+        repo.lockById(skipperId);
+    }
+
     public boolean isOwner(AuthUser user, Long skipperId) {
         if ( user == null ) {
             return false;

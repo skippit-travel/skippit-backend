@@ -22,6 +22,10 @@ public interface SkipperRepository extends AbstractRepository<Skipper>, Querydsl
     Page<Skipper> findAllByUserIdAndStatusNot(Long userId, Status status, Pageable pageable);
     Optional<Skipper> findByIdAndUserIdAndStatusNot(Long id, Long userId, Status status);
 
+    // Not @Lock: its query joins skp_crew to skp_product, and can return a status older than the lock
+    @Query(value = "SELECT id FROM skp_product WHERE id = :id FOR UPDATE", nativeQuery = true)
+    Long lockById(@Param("id") Long id);
+
     @Query("SELECT e.id FROM #{#entityName} e WHERE e.status = :status ORDER BY e.id")
     List<Long> findIdsByStatus(@Param("status") Status status);
 

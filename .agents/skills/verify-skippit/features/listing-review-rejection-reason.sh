@@ -11,6 +11,7 @@
 # expects: the owner adds and removes a qualification of a rejected listing (SkippersListingFacade.java: addQualification, deleteQualification) -> Edit rejected listing
 # expects: submitting a rejected listing again makes it PENDING and clears the reason (SkippersListingFacade.java: submitForReview) -> Submit again
 # expects: after a second submit the admin sees only the new ID photos, front first (SkippersListingFacade.java: submitForReview; SkippitFileService.java: retireIdPhotosExcept) -> Submit again
+# expects: two submits of one listing at the same moment never leave it without its ID photos (SkippersListingFacade.java: submitForReview; SkipperRepository.java: lockById) -> Submit twice at once
 # expects: an admin who sets another status clears the reason, and one who sets REJECTED again keeps it (SkipperService.java: changeStatus) -> Set another status
 
 owner=verify-lrrr-$$-own
@@ -77,6 +78,18 @@ test "$(admin_reason)" = null
 new_photos=$(db "select id from skp_file where product_fk = $id and upload_type = 'IDENTITY_CARD' and id > $(jq max <<< "$old_photos") order by id" | jq -sc .)
 test "$(jq length <<< "$new_photos")" = 2
 test "$(api --as "$admin" GET $base/$id | jq -c '[.idPhotos[].id]')" = "$new_photos"
+
+step "Submit twice at once" "The admin rejects the listing again and the owner sends two submits at the same moment, five times over; each time the listing is PENDING and the admin still sees a front and a back photo."
+submit() { api --as "$owner" --expect '200|406|409' POST $mine/$id -F "frontFile=@$img;type=image/jpeg" -F 'frontMeta={"orientation":1}' -F "backFile=@$img;type=image/jpeg" -F 'backMeta={"orientation":1}' > /dev/null; }
+for attempt in 1 2 3 4 5; do
+  api --as "$admin" --json '{"reason":"Once more"}' PUT $base/$id/reject > /dev/null
+  submit & first=$!
+  submit & second=$!
+  wait $first
+  wait $second
+  test "$(row)" = "PENDING|"
+  api --as "$admin" GET $base/$id | jq -e '.idPhotos | length >= 2' > /dev/null
+done
 
 step "Set another status" "The admin rejects the listing once more and then sets it to REJECTED, which keeps the reason, and to DRAFT, which removes it."
 api --as "$admin" --json '{"reason":"Still blurred"}' PUT $base/$id/reject > /dev/null
