@@ -1513,6 +1513,33 @@
         "tags" : [ "bookings-rest" ]
       }
     },
+    "/api/bookings/trips" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateTripDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedTripResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "bookings-rest" ]
+      }
+    },
     "/api/bookings/{bookingId}" : {
       "get" : {
         "parameters" : [ {
@@ -4535,6 +4562,13 @@
           "charterCompany" : {
             "$ref" : "#/components/schemas/CharterCompanyResponse"
           },
+          "companionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "companionStatus" : {
+            "$ref" : "#/components/schemas/BookStatus"
+          },
           "customerEmail" : {
             "type" : "string"
           },
@@ -5132,6 +5166,9 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "companion" : {
+            "$ref" : "#/components/schemas/CompanionBookingResponse"
+          },
           "conversation" : {
             "$ref" : "#/components/schemas/ConversationRefResponse"
           },
@@ -5397,6 +5434,25 @@
           }
         },
         "required" : [ "areaGroups", "countries", "crewTypes", "languages", "locations", "qualifications", "regions", "tags" ]
+      },
+      "CompanionBookingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "bookStatus" : {
+            "$ref" : "#/components/schemas/BookStatus"
+          },
+          "endsWithThisBooking" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "product" : {
+            "$ref" : "#/components/schemas/ProductTeaserResponse"
+          }
+        },
+        "required" : [ "bookStatus", "endsWithThisBooking", "id", "product" ]
       },
       "CompanyCreateDto" : {
         "type" : "object",
@@ -5792,6 +5848,36 @@
           }
         }
       },
+      "CreateTripDto" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "guests" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "skipper" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "yacht" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "from", "guests", "skipper", "to", "yacht" ]
+      },
       "CreatedBookingResponse" : {
         "type" : "object",
         "properties" : {
@@ -5807,6 +5893,23 @@
           }
         },
         "required" : [ "bookingId" ]
+      },
+      "CreatedTripResponse" : {
+        "type" : "object",
+        "properties" : {
+          "skipPayment" : {
+            "type" : "boolean"
+          },
+          "skipperBookingId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "yachtBookingId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "skipperBookingId", "yachtBookingId" ]
       },
       "CrewType" : {
         "type" : "string",
