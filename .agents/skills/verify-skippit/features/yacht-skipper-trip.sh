@@ -103,6 +103,8 @@ api --as $own PUT /api/bookings/$s/cancel > /dev/null
 test "$(stored "$y" "$s")" = "$paid CANCELED|PAYMENT_CONFIRMED"
 test "$(at_nausys 05.06.2027)" = '["RESERVATION"]'
 
+ended() { uncharged "$@"; for id in "$@"; do card voids "$id"; done; }
+
 step "Pay in between" "The skipper accepts a second trip first. Only then does the customer give a card for the skipper, and it is not charged. The admin accepts the yacht: the skipper's card is charged, and the yacht, without a card, is approved but unpaid."
 read -r y s <<< "$(trip "$breeze" 2027-06-07 2027-06-09)"
 approve $own "$s"
@@ -150,32 +152,42 @@ test "$(stored "$y" "$s")" = "$waiting APPROVED|PAYMENT_PENDING"
 test "$(at_nausys 16.06.2027)" = '["STORNO"]'
 api --as $cust PUT /api/bookings/$s/cancel > /dev/null
 
-step "One side refuses" "The admin accepts Stub Breeze and the skipper says no: the yacht is canceled too, its card hold is voided, Nausys gets it back, and the admin gets an email. Then the skipper accepts a trip whose yacht the admin refuses: the skipper's side is canceled too and the skipper gets the email."
+step "One side refuses" "The admin accepts Stub Breeze and the skipper says no: the yacht is canceled too, both cards are given back uncharged, Nausys gets it back, and the admin gets an email. Then the skipper accepts a trip whose yacht the admin refuses: the skipper's side is canceled too and the skipper gets the email."
 read -r y s <<< "$(trip "$breeze" 2027-06-13 2027-06-15)"
 pay "$y"
+pay "$s"
 approve $adm "$y"
 api --as $own PUT /api/bookings/$s/reject > /dev/null
 test "$(stored "$y" "$s")" = "$canceled REJECTED|PAYMENT_PENDING"
-card voids "$y"
+ended "$y" "$s"
 test "$(at_nausys 13.06.2027)" = '["STORNO"]'
 mail $adm@example.test "A booking was canceled" > "$EVIDENCE/mail-canceled.json"
 jq -e '.HTML | contains("The booking for 2027-06-13 to 2027-06-15 was canceled.")' "$EVIDENCE/mail-canceled.json" > /dev/null
 read -r y s <<< "$(trip "$yid" 2027-06-13 2027-06-15)"
+pay "$y"
+pay "$s"
 approve $own "$s"
 api --as $adm PUT /api/bookings/$y/reject > /dev/null
 test "$(stored "$y" "$s")" = "REJECTED|PAYMENT_PENDING $canceled"
+ended "$y" "$s"
 mail $own@example.test "A booking was canceled" > /dev/null
 
 step "Customer cancels" "The customer cancels the skipper's side of a trip nobody accepted yet: the yacht's side is canceled too."
 read -r y s <<< "$(trip "$yid" 2027-06-13 2027-06-15)"
+pay "$y"
+pay "$s"
 api --as $cust PUT /api/bookings/$s/cancel > /dev/null
 test "$(stored "$y" "$s")" = "$canceled $canceled"
+ended "$y" "$s"
 
 step "Unanswered" "The admin accepts the yacht of a trip and the skipper does not answer for 25 hours: both sides are canceled."
 read -r y s <<< "$(trip "$yid" 2027-06-16 2027-06-18)"
+pay "$y"
+pay "$s"
 approve $adm "$y"
 db "update skp_booking set inserted_at = inserted_at - interval '25 hours' where id in ($y, $s)" > /dev/null
 wait_for 20 eval 'test "$(stored "$y" "$s")" = "$canceled $canceled"'
+ended "$y" "$s"
 
 step "Refuse" "Trips with the two products swapped, an unknown yacht, a yacht without a marina or a side that is taken answer 404, the skipper's own trip 403, and one without guests 400. None of them books anything."
 count() { db "select count(*) from skp_booking where product_fk in ($breeze, $yid, $sid)"; }
