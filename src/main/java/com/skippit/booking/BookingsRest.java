@@ -1,6 +1,5 @@
 package com.skippit.booking;
 
-import tools.jackson.databind.node.ObjectNode;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.user.UserInfoDto;
@@ -22,7 +21,7 @@ public class BookingsRest {
     }
 
     @GetMapping("/overview")
-    public ObjectNode overview(
+    public BookingOverviewResponse overview(
             @RequestParam("product") Long productId,
             @RequestParam("from")
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -39,7 +38,7 @@ public class BookingsRest {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ObjectNode create(@CurrentUser AuthUser authUser, @RequestBody CreateBookingDto dto) {
+    public CreatedBookingResponse create(@CurrentUser AuthUser authUser, @RequestBody CreateBookingDto dto) {
         return bookingService.create(authUser, dto);
     }
 

@@ -4,8 +4,6 @@ import com.braintreegateway.BraintreeGateway;
 import com.braintreegateway.Result;
 import com.braintreegateway.Transaction;
 import com.braintreegateway.exceptions.BraintreeException;
-import tools.jackson.databind.node.JsonNodeFactory;
-import tools.jackson.databind.node.ObjectNode;
 import com.skippit.availability.Availability;
 import com.skippit.availability.AvailabilityDate;
 import com.skippit.availability.AvailabilityService;
@@ -164,7 +162,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return Offer.forDates(dates, genericAvailabilityService.check(productId, dates), skippitSettingsService.settings());
     }
 
-    public ObjectNode overview(Long productId, LocalDate from, LocalDate to, Integer guests, String departure, Locale locale) {
+    public BookingOverviewResponse overview(Long productId, LocalDate from, LocalDate to, Integer guests, String departure, Locale locale) {
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
         Product product = productService.getAvailableProductForDates(productId, dates);
         if (product == null) {
@@ -182,16 +180,17 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                     .orElse(null);
         }
 
-        return JsonNodeFactory.instance.objectNode()
-                .putPOJO("product", productDto)
-                .putPOJO("offer", OfferResponse.from(offer))
-                .putPOJO("cancellation", CancellationResponse.from(cancellation))
-                .putPOJO("requestParams", new OverviewParams(from, Collections.max(dates).plusDays(1), guests, location))
-                .put("isHighSeason", isHighSeason(from, settings))
-                .put("requireApproval", product.getAvailability().getRequireApproval());
+        return new BookingOverviewResponse(
+                productDto,
+                OfferResponse.from(offer),
+                CancellationResponse.from(cancellation),
+                new OverviewParams(from, Collections.max(dates).plusDays(1), guests, location),
+                isHighSeason(from, settings),
+                product.getAvailability().getRequireApproval()
+        );
     }
 
-    public ObjectNode create(AuthUser authUser, CreateBookingDto dto) {
+    public CreatedBookingResponse create(AuthUser authUser, CreateBookingDto dto) {
         ProductType type = productService.getType(dto.getProduct());
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(dto.getFrom(), dto.getTo());
         // the lock comes before the availability check, so a parallel request for this product waits and then sees this booking
@@ -268,11 +267,11 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             }
         });
 
-        ObjectNode response = JsonNodeFactory.instance.objectNode();
-        response.put("bookingId", saved.getId());
-        response.put("skipPayment", settings.getSkipPayment());
-        response.put("requireApproval", saved.getProduct().getAvailability().getRequireApproval());
-        return response;
+        return new CreatedBookingResponse(
+                saved.getId(),
+                settings.getSkipPayment(),
+                saved.getProduct().getAvailability().getRequireApproval()
+        );
     }
 
     public BookingResponse approve(AuthUser user, Long bookingId) {

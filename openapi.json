@@ -1,0 +1,7534 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "Skippit API",
+    "version" : "1"
+  },
+  "paths" : {
+    "/api/admin/area-groups" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminAreaGroupResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "area-group-rest" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AreaGroupDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminAreaGroupResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "area-group-rest" ]
+      }
+    },
+    "/api/admin/area-groups/{id}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "area-group-rest" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AreaGroupDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminAreaGroupResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "area-group-rest" ]
+      }
+    },
+    "/api/admin/areas" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminAreaResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "area-rest" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AreaDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminAreaResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "area-rest" ]
+      }
+    },
+    "/api/admin/areas/{id}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "area-rest" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AreaDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminAreaResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "area-rest" ]
+      }
+    },
+    "/api/admin/countries" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminCountryResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-countries-rest" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminCountryDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminCountryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-countries-rest" ]
+      }
+    },
+    "/api/admin/countries/{countryId}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "countryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-countries-rest" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "countryId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminCountryDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminCountryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-countries-rest" ]
+      }
+    },
+    "/api/admin/email/events" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "filter",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/EmailEvent"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "email-event-rest" ]
+      }
+    },
+    "/api/admin/email/templates" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/EmailTemplateResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "email-template-rest" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailTemplateDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailTemplateResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "email-template-rest" ]
+      }
+    },
+    "/api/admin/email/templates/test/{id}" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailTemplateTestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "email-template-test-rest" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailTemplateTestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailTemplateResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "email-template-test-rest" ]
+      }
+    },
+    "/api/admin/email/templates/{id}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "email-template-rest" ]
+      },
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailTemplateResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "email-template-rest" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailTemplateDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EmailTemplateResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "email-template-rest" ]
+      }
+    },
+    "/api/admin/languages" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminLanguageResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "language-rest" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LanguageDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminLanguageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "language-rest" ]
+      }
+    },
+    "/api/admin/languages/{id}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "language-rest" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LanguageDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminLanguageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "language-rest" ]
+      }
+    },
+    "/api/admin/listings/skippers" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SkipperListingSummaryResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-listings-skippers-rest" ]
+      }
+    },
+    "/api/admin/listings/skippers/{skipperId}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SkipperListingDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-listings-skippers-rest" ]
+      }
+    },
+    "/api/admin/listings/skippers/{skipperId}/status" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SkipperListingSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-listings-skippers-rest" ]
+      }
+    },
+    "/api/admin/locations" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminLocationResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-locations-rest" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminLocationDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminLocationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-locations-rest" ]
+      }
+    },
+    "/api/admin/locations/{locationId}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-locations-rest" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminLocationDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminLocationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-locations-rest" ]
+      }
+    },
+    "/api/admin/nausys/availabilities" : {
+      "delete" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "nausys-rest" ]
+      }
+    },
+    "/api/admin/nausys/locations" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminNausysLocationDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-nausys-rest" ]
+      }
+    },
+    "/api/admin/nausys/sync" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LastNausysSyncDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "nausys-rest" ]
+      }
+    },
+    "/api/admin/nausys/sync/{type}" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "type",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NausysSyncResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "nausys-rest" ]
+      }
+    },
+    "/api/admin/newsletter" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/NewsletterResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-newsletter-rest" ]
+      }
+    },
+    "/api/admin/qualifications" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminQualificationResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "qualification-rest" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QualificationDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminQualificationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "qualification-rest" ]
+      }
+    },
+    "/api/admin/qualifications/{id}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "qualification-rest" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QualificationDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminQualificationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "qualification-rest" ]
+      }
+    },
+    "/api/admin/regions" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminRegionResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-regions-rest" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminRegionDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminRegionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-regions-rest" ]
+      }
+    },
+    "/api/admin/regions/{regionId}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "regionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-regions-rest" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "regionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminRegionDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminRegionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-regions-rest" ]
+      }
+    },
+    "/api/admin/settings" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SkippitSettings"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippit-settings-rest" ]
+      },
+      "put" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SkippitSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippit-settings-rest" ]
+      }
+    },
+    "/api/admin/tags" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminTagResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "tag-rest" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TagDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminTagResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "tag-rest" ]
+      }
+    },
+    "/api/admin/tags/{id}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "tag-rest" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TagDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminTagResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "tag-rest" ]
+      }
+    },
+    "/api/availability" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "product",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string",
+                    "format" : "date"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "availability-rest" ]
+      }
+    },
+    "/api/availability/check/{id}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvailabilityCheckResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "availability-rest" ]
+      }
+    },
+    "/api/bookings" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateBookingDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedBookingResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "bookings-rest" ]
+      }
+    },
+    "/api/bookings/overview" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "product",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "guests",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "departure",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingOverviewResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bookings-rest" ]
+      }
+    },
+    "/api/bookings/{bookingId}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bookingId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingDetailsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bookings-rest" ]
+      }
+    },
+    "/api/bookings/{bookingId}/approve" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bookingId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bookings-rest" ]
+      }
+    },
+    "/api/bookings/{bookingId}/cancel" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bookingId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bookings-rest" ]
+      }
+    },
+    "/api/bookings/{bookingId}/me-info" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bookingId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserInfoDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bookings-rest" ]
+      }
+    },
+    "/api/bookings/{bookingId}/reject" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bookingId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "bookings-rest" ]
+      }
+    },
+    "/api/business/bookings" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "quickFilter",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelBookingResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "business-bookings-rest" ]
+      }
+    },
+    "/api/business/bookings/{id}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookingDetailsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "business-bookings-rest" ]
+      }
+    },
+    "/api/business/listings/skippers" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelSkipperListingTeaserResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-rest" ]
+      },
+      "post" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SkipperListingRefResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-rest" ]
+      }
+    },
+    "/api/business/listings/skippers/{id}/bio" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SkipperBioEditDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-edit-rest" ]
+      }
+    },
+    "/api/business/listings/skippers/{id}/birth" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SkipperBirthEditDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-edit-rest" ]
+      }
+    },
+    "/api/business/listings/skippers/{id}/languages" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SkipperLanguagesEditDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-edit-rest" ]
+      }
+    },
+    "/api/business/listings/skippers/{id}/phone" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SkipperPhoneEditDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-edit-rest" ]
+      }
+    },
+    "/api/business/listings/skippers/{id}/regions" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SkipperRegionsEditDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-edit-rest" ]
+      }
+    },
+    "/api/business/listings/skippers/{id}/tags" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SkipperTagsEditDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-edit-rest" ]
+      }
+    },
+    "/api/business/listings/skippers/{skipperId}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-rest" ]
+      },
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SkipperListingResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-rest" ]
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "frontMeta",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "backMeta",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-rest" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SkipperListingDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SkipperListingResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-rest" ]
+      }
+    },
+    "/api/business/listings/skippers/{skipperId}/availability" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "business-availability-rest" ]
+      },
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvailabilityResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "business-availability-rest" ]
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AvailabilityDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvailabilityOptionsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "business-availability-rest" ]
+      }
+    },
+    "/api/business/listings/skippers/{skipperId}/availability/dates" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "startDate",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "endDate",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "amount",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "discount",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AvailabilityDateResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "business-availability-rest" ]
+      }
+    },
+    "/api/business/listings/skippers/{skipperId}/name" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-rest" ]
+      }
+    },
+    "/api/business/listings/skippers/{skipperId}/qualifications" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "meta",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "other",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "qualification",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SkipperQualificationResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-rest" ]
+      }
+    },
+    "/api/business/listings/skippers/{skipperId}/qualifications/{id}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-rest" ]
+      }
+    },
+    "/api/business/listings/skippers/{skipperId}/status" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Status"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-rest" ]
+      },
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skippers-listing-rest" ]
+      }
+    },
+    "/api/commons" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommonsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commons-rest" ]
+      }
+    },
+    "/api/commons/area-groups" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AreaGroupResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commons-rest" ]
+      }
+    },
+    "/api/commons/areas" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AreaResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commons-rest" ]
+      }
+    },
+    "/api/commons/countries" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CountryResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commons-rest" ]
+      }
+    },
+    "/api/commons/crew-types" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CrewType"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commons-rest" ]
+      }
+    },
+    "/api/commons/languages" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LanguageResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commons-rest" ]
+      }
+    },
+    "/api/commons/licences" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/QualificationResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commons-rest" ]
+      }
+    },
+    "/api/commons/locales" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commons-locales-rest" ]
+      }
+    },
+    "/api/commons/locations" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LocationTeaserResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commons-rest" ]
+      }
+    },
+    "/api/commons/regions" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RegionResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commons-rest" ]
+      }
+    },
+    "/api/commons/tags" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TagResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "commons-rest" ]
+      }
+    },
+    "/api/companies" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CompanyDetailsResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "company-details-rest" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CompanyDetailsDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompanyDetailsResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "company-details-rest" ]
+      },
+      "put" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CompanyDetailsDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompanyDetailsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "company-details-rest" ]
+      }
+    },
+    "/api/companies/logo" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "crewId",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "meta",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompanyDetailsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "company-details-rest" ]
+      }
+    },
+    "/api/companies/{id}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "company-details-rest" ]
+      },
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompanyDetailsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "company-details-rest" ]
+      }
+    },
+    "/api/companies/{id}/logo" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "company-details-rest" ]
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "meta",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/DocResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/ImageResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/PlainFileResponse"
+                  } ]
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "company-details-rest" ]
+      }
+    },
+    "/api/companies/{id}/name" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "company-details-rest" ]
+      }
+    },
+    "/api/conversations" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelConversationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "conversations-rest" ]
+      }
+    },
+    "/api/conversations/{conversationId}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConversationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "conversations-rest" ]
+      }
+    },
+    "/api/conversations/{conversationId}/messages" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SliceMessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "conversations-rest" ]
+      }
+    },
+    "/api/conversations/{conversationId}/messages/{messageId}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "messageId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "conversations-rest" ]
+      },
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "messageId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "conversations-rest" ]
+      }
+    },
+    "/api/conversations/{conversationId}/read" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "conversations-rest" ]
+      }
+    },
+    "/api/media" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "uploadType",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UploadType"
+          }
+        }, {
+          "in" : "query",
+          "name" : "owner",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "meta",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "oneOf" : [ {
+                    "$ref" : "#/components/schemas/DocResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/ImageResponse"
+                  }, {
+                    "$ref" : "#/components/schemas/PlainFileResponse"
+                  } ]
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "upload-rest" ]
+      }
+    },
+    "/api/media/{id}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "upload-rest" ]
+      }
+    },
+    "/api/newsletter" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "newsletter-rest" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LaunchNewsletterDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "integer",
+                  "format" : "int64"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "newsletter-rest" ]
+      }
+    },
+    "/api/payments/braintree/checkout" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "bookingId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "nonce",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "brain-tree-rest" ]
+      }
+    },
+    "/api/payments/braintree/client_token" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "brain-tree-rest" ]
+      }
+    },
+    "/api/product/crew/{id}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SkipperProfileResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skipper-rest" ]
+      }
+    },
+    "/api/product/crew/{id}/me-info" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserInfoDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "skipper-rest" ]
+      }
+    },
+    "/api/product/yachts/{id}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/YachtDetailsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "yacht-rest" ]
+      }
+    },
+    "/api/push-devices" : {
+      "delete" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushDeviceDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "push-devices-rest" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushDeviceDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "push-devices-rest" ]
+      }
+    },
+    "/api/reviews" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "crew",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ReviewResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "review-rest" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "integer",
+                  "format" : "int64"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "review-rest" ]
+      }
+    },
+    "/api/search/crew" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "licenceTypes",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LicenceType"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "types",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CrewType"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "languages",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "locations",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "priceFrom",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "priceTo",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelSkipperSearchResultResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "search-rest" ]
+      }
+    },
+    "/api/search/sitemap" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SitemapResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "search-rest" ]
+      }
+    },
+    "/api/search/yachts" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "licenceTypes",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LicenceType"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "types",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CrewType"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "languages",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "locations",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "priceFrom",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "priceTo",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelYachtSearchResultResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "search-rest" ]
+      }
+    },
+    "/api/settings/image" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "user-photo-rest" ]
+      }
+    },
+    "/api/settings/payouts" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PayoutOptionResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payout-option-rest" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PayoutOptionDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PayoutOptionResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "payout-option-rest" ]
+      }
+    },
+    "/api/settings/payouts/{id}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "payout-option-rest" ]
+      }
+    },
+    "/api/settings/personal" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SettingsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "personal-settings-rest" ]
+      }
+    },
+    "/api/settings/personal/email" : {
+      "put" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettingsDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthenticationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "personal-settings-rest" ]
+      }
+    },
+    "/api/settings/personal/name" : {
+      "put" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettingsDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthenticationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "personal-settings-rest" ]
+      }
+    },
+    "/api/settings/personal/password" : {
+      "put" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthenticationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "personal-settings-rest" ]
+      }
+    },
+    "/api/user/bookings" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelBookingResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "user-bookings-rest" ]
+      }
+    },
+    "/api/users" : {
+      "delete" : {
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "user-rest" ]
+      },
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/UserResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "user-rest" ]
+      }
+    },
+    "/authentication/apple/id-token" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppleDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthenticationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "apple-rest" ]
+      }
+    },
+    "/authentication/confirm" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthenticationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "confirm-rest" ]
+      }
+    },
+    "/authentication/facebook/id-token" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/IdTokenDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthenticationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "facebook-rest" ]
+      }
+    },
+    "/authentication/facebook/link" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FacebookDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "facebook-rest" ]
+      }
+    },
+    "/authentication/facebook/login" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FacebookDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthenticationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "facebook-rest" ]
+      }
+    },
+    "/authentication/forgot" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "string"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "forgot-password-rest" ]
+      },
+      "put" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "forgot-password-rest" ]
+      }
+    },
+    "/authentication/google/id-token" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/IdTokenDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthenticationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "google-rest" ]
+      }
+    },
+    "/authentication/google/link" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GoogleDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "google-rest" ]
+      }
+    },
+    "/authentication/google/login" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GoogleDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthenticationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "google-rest" ]
+      }
+    },
+    "/authentication/google/url" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "context",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "google-rest" ]
+      }
+    },
+    "/authentication/refresh" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RefreshRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthenticationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "authentication-rest" ]
+      }
+    },
+    "/authentication/register" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegisterDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthenticationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "register-rest" ]
+      }
+    },
+    "/authentication/revoke" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Skippit-Client",
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "native" ]
+          }
+        }, {
+          "in" : "header",
+          "name" : "!Origin",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RevokeRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthenticationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "authentication-rest" ]
+      }
+    },
+    "/authentication/token" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JwtRequestDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthenticationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "authentication-rest" ]
+      }
+    },
+    "/authentication/twitter/link" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TwitterDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "twitter-rest" ]
+      }
+    },
+    "/authentication/twitter/login" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TwitterDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthenticationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "twitter-rest" ]
+      }
+    },
+    "/authentication/twitter/url" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "context",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "twitter-rest" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "AdminAreaGroupResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        }
+      },
+      "AdminAreaResponse" : {
+        "type" : "object",
+        "properties" : {
+          "areaGroup" : {
+            "$ref" : "#/components/schemas/AdminAreaGroupResponse"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "isPort" : {
+            "type" : "boolean"
+          },
+          "keywords" : {
+            "type" : "string"
+          },
+          "order" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        }
+      },
+      "AdminCountryDto" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "iso" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nameTranslations" : {
+            "$ref" : "#/components/schemas/Translation"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        },
+        "required" : [ "iso" ]
+      },
+      "AdminCountryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "iso" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nameTranslations" : {
+            "$ref" : "#/components/schemas/Translation"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        }
+      },
+      "AdminLanguageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "iso" : {
+            "type" : "string"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        }
+      },
+      "AdminLocationDto" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nameTranslations" : {
+            "$ref" : "#/components/schemas/Translation"
+          },
+          "nausysLocationMapping" : {
+            "$ref" : "#/components/schemas/LocationMappingDto"
+          },
+          "region" : {
+            "$ref" : "#/components/schemas/RegionDto"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        }
+      },
+      "AdminLocationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nameTranslations" : {
+            "$ref" : "#/components/schemas/Translation"
+          },
+          "nausysLocationMapping" : {
+            "$ref" : "#/components/schemas/LocationMappingDto"
+          },
+          "region" : {
+            "$ref" : "#/components/schemas/RegionResponse"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        }
+      },
+      "AdminNausysLocationDto" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "nausysId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "AdminQualificationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "country" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/QualificationType"
+          }
+        }
+      },
+      "AdminRegionDto" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "country" : {
+            "$ref" : "#/components/schemas/CountryDto"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nameTranslations" : {
+            "$ref" : "#/components/schemas/Translation"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        }
+      },
+      "AdminRegionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "country" : {
+            "$ref" : "#/components/schemas/CountryResponse"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nameTranslations" : {
+            "$ref" : "#/components/schemas/Translation"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        }
+      },
+      "AdminTagResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AppleDto" : {
+        "type" : "object",
+        "properties" : {
+          "firstName" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "idToken" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "lastName" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "idToken" ]
+      },
+      "AreaDto" : {
+        "type" : "object",
+        "properties" : {
+          "areaGroup" : {
+            "$ref" : "#/components/schemas/AreaGroupDto"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "isPort" : {
+            "type" : "boolean"
+          },
+          "keywords" : {
+            "type" : "string"
+          },
+          "order" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        }
+      },
+      "AreaGroupDto" : {
+        "type" : "object",
+        "properties" : {
+          "areas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AreaDto"
+            }
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        }
+      },
+      "AreaGroupResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "AreaResponse" : {
+        "type" : "object",
+        "properties" : {
+          "areaGroup" : {
+            "$ref" : "#/components/schemas/AdminAreaGroupResponse"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "isPort" : {
+            "type" : "boolean"
+          },
+          "keywords" : {
+            "type" : "string"
+          },
+          "order" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "AuthenticationError" : {
+        "type" : "object",
+        "properties" : {
+          "error" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AuthenticationResponse" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/JWTToken"
+        }, {
+          "$ref" : "#/components/schemas/AuthenticationError"
+        } ]
+      },
+      "AvailabilityCheckResponse" : {
+        "type" : "object",
+        "properties" : {
+          "offer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
+          }
+        }
+      },
+      "AvailabilityDateDto" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "amountFinal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "discount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        },
+        "required" : [ "amount", "date" ]
+      },
+      "AvailabilityDateResponse" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "amountFinal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "discount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "AvailabilityDto" : {
+        "type" : "object",
+        "properties" : {
+          "dates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AvailabilityDateDto"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "maxDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requireApproval" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        }
+      },
+      "AvailabilityOptionsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "maxDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requireApproval" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "AvailabilityResponse" : {
+        "type" : "object",
+        "properties" : {
+          "dates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AvailabilityDateResponse"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "maxDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requireApproval" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "BookStatus" : {
+        "type" : "string",
+        "enum" : [ "APPROVAL_PENDING", "APPROVED", "REJECTED", "CANCELED" ]
+      },
+      "BookingDetailsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "bookStatus" : {
+            "$ref" : "#/components/schemas/BookStatus"
+          },
+          "cancellation" : {
+            "$ref" : "#/components/schemas/CancellationResponse"
+          },
+          "conversation" : {
+            "$ref" : "#/components/schemas/ConversationRefResponse"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "guests" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "isHighSeason" : {
+            "type" : "boolean"
+          },
+          "offer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
+          },
+          "paymentStatus" : {
+            "$ref" : "#/components/schemas/PaymentStatus"
+          },
+          "product" : {
+            "$ref" : "#/components/schemas/ProductTeaserResponse"
+          },
+          "productType" : {
+            "$ref" : "#/components/schemas/ProductType"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/UserTeaserResponse"
+          }
+        }
+      },
+      "BookingManagerSource" : {
+        "type" : "string",
+        "enum" : [ "MMK", "NAUSYS" ]
+      },
+      "BookingOverviewResponse" : {
+        "type" : "object",
+        "properties" : {
+          "cancellation" : {
+            "$ref" : "#/components/schemas/CancellationResponse"
+          },
+          "isHighSeason" : {
+            "type" : "boolean"
+          },
+          "offer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
+          },
+          "product" : {
+            "$ref" : "#/components/schemas/ProductTeaserResponse"
+          },
+          "requestParams" : {
+            "$ref" : "#/components/schemas/OverviewParams"
+          },
+          "requireApproval" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "cancellation", "isHighSeason", "product", "requestParams" ]
+      },
+      "BookingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "bookStatus" : {
+            "$ref" : "#/components/schemas/BookStatus"
+          },
+          "cancellation" : {
+            "$ref" : "#/components/schemas/CancellationResponse"
+          },
+          "conversation" : {
+            "$ref" : "#/components/schemas/ConversationResponse"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "guests" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "isHighSeason" : {
+            "type" : "boolean"
+          },
+          "offer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
+          },
+          "paymentStatus" : {
+            "$ref" : "#/components/schemas/PaymentStatus"
+          },
+          "product" : {
+            "$ref" : "#/components/schemas/ProductTeaserResponse"
+          },
+          "productType" : {
+            "$ref" : "#/components/schemas/ProductType"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/UserNameResponse"
+          }
+        }
+      },
+      "CancellationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "fullRefundDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "partialRefundDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "ChangePasswordDto" : {
+        "type" : "object",
+        "properties" : {
+          "passwordNew" : {
+            "type" : "string"
+          },
+          "passwordOld" : {
+            "type" : "string"
+          },
+          "passwordRepeat" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "passwordNew", "passwordRepeat" ]
+      },
+      "CommissionType" : {
+        "type" : "string",
+        "enum" : [ "FIXED", "PERCENTAGE" ]
+      },
+      "CommonsDto" : {
+        "type" : "object",
+        "properties" : {
+          "areaGroups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AreaGroupResponse"
+            }
+          },
+          "countries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CountryResponse"
+            }
+          },
+          "crewTypes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CrewType"
+            }
+          },
+          "languages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LanguageResponse"
+            }
+          },
+          "locations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LocationResponse"
+            }
+          },
+          "qualifications" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/QualificationResponse"
+            }
+          },
+          "regions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RegionResponse"
+            }
+          },
+          "tags" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TagResponse"
+            }
+          }
+        }
+      },
+      "CompanyDetailsDto" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "address2" : {
+            "type" : "string"
+          },
+          "brandName" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "country" : {
+            "$ref" : "#/components/schemas/CountryDto"
+          },
+          "directorName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "logo" : {
+            "$ref" : "#/components/schemas/ImageDto"
+          },
+          "phone" : {
+            "$ref" : "#/components/schemas/PhoneDto"
+          },
+          "registeredName" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "vatCode" : {
+            "type" : "string"
+          },
+          "vatNumber" : {
+            "type" : "string"
+          },
+          "website" : {
+            "type" : "string"
+          },
+          "zip" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CompanyDetailsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "address2" : {
+            "type" : "string"
+          },
+          "brandName" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "country" : {
+            "$ref" : "#/components/schemas/CountryTeaserResponse"
+          },
+          "directorName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "logo" : {
+            "$ref" : "#/components/schemas/ImageResponse"
+          },
+          "phone" : {
+            "$ref" : "#/components/schemas/PhoneResponse"
+          },
+          "registeredName" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "vatCode" : {
+            "type" : "string"
+          },
+          "vatNumber" : {
+            "type" : "string"
+          },
+          "website" : {
+            "type" : "string"
+          },
+          "zip" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ConversationBookingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "bookStatus" : {
+            "$ref" : "#/components/schemas/BookStatus"
+          },
+          "cancellation" : {
+            "$ref" : "#/components/schemas/CancellationResponse"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "guests" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "isHighSeason" : {
+            "type" : "boolean"
+          },
+          "offer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
+          },
+          "paymentStatus" : {
+            "$ref" : "#/components/schemas/PaymentStatus"
+          },
+          "product" : {
+            "$ref" : "#/components/schemas/ProductTeaserResponse"
+          },
+          "productType" : {
+            "$ref" : "#/components/schemas/ProductType"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/UserNameResponse"
+          }
+        }
+      },
+      "ConversationRefResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "ConversationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "booking" : {
+            "$ref" : "#/components/schemas/ConversationBookingResponse"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastMessage" : {
+            "$ref" : "#/components/schemas/MessageTeaserResponse"
+          },
+          "participant1" : {
+            "$ref" : "#/components/schemas/UserTeaserResponse"
+          },
+          "participant2" : {
+            "$ref" : "#/components/schemas/UserTeaserResponse"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "CountryDto" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "iso" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        },
+        "required" : [ "iso" ]
+      },
+      "CountryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "iso" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CountryTeaserResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "iso" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CreateBookingDto" : {
+        "type" : "object",
+        "properties" : {
+          "departure" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "guests" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "product" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "CreatedBookingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "bookingId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "requireApproval" : {
+            "type" : "boolean"
+          },
+          "skipPayment" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "bookingId" ]
+      },
+      "CrewType" : {
+        "type" : "string",
+        "enum" : [ "SKIPPER", "DECKHAND", "HOSTESS", "COOK", "CLIENT", "OTHER" ]
+      },
+      "DayOfWeek" : {
+        "type" : "string",
+        "enum" : [ "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" ]
+      },
+      "DocResponse" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/FileResponse"
+        }, {
+          "type" : "object",
+          "properties" : {
+            "alt" : {
+              "type" : "string"
+            },
+            "filename" : {
+              "type" : "string"
+            },
+            "id" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "uploadType" : {
+              "$ref" : "#/components/schemas/UploadType"
+            },
+            "url" : {
+              "type" : "string"
+            }
+          }
+        } ]
+      },
+      "EmailEvent" : {
+        "type" : "string",
+        "enum" : [ "REGISTER", "PASSWORD_FORGOT", "PASSWORD_CHANGE", "NEWSLETTER_SUBSCRIBE", "NEWSLETTER_UNSUBSCRIBE", "BOOKING_REQUEST_USER", "BOOKING_REQUEST_BUSINESS", "BOOKING_REQUEST_APPROVE", "BOOKING_REQUEST_REJECT", "BOOKING_CANCELED" ]
+      },
+      "EmailTemplateDto" : {
+        "type" : "object",
+        "properties" : {
+          "event" : {
+            "$ref" : "#/components/schemas/EmailEvent"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "test" : {
+            "$ref" : "#/components/schemas/EmailTemplateTestDto"
+          },
+          "translations" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/EmailTranslationDto"
+            }
+          }
+        },
+        "required" : [ "event" ]
+      },
+      "EmailTemplateResponse" : {
+        "type" : "object",
+        "properties" : {
+          "event" : {
+            "$ref" : "#/components/schemas/EmailEvent"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "test" : {
+            "$ref" : "#/components/schemas/EmailTemplateTestResponse"
+          },
+          "translations" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/EmailTranslationResponse"
+            }
+          }
+        }
+      },
+      "EmailTemplateTestDto" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "locale" : {
+            "type" : "string"
+          },
+          "params" : {
+            "type" : "array",
+            "items" : { }
+          }
+        },
+        "required" : [ "email" ]
+      },
+      "EmailTemplateTestResponse" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "params" : {
+            "type" : "array",
+            "items" : { }
+          }
+        }
+      },
+      "EmailTranslationDto" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "subject" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "body", "subject" ]
+      },
+      "EmailTranslationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "subject" : {
+            "type" : "string"
+          }
+        }
+      },
+      "EquipmentCategoryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "EquipmentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "equipmentCategory" : {
+            "$ref" : "#/components/schemas/EquipmentCategoryResponse"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "FacebookDto" : {
+        "type" : "object",
+        "properties" : {
+          "fbAccessToken" : {
+            "type" : "string"
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "FileResponse" : { },
+      "GoogleDto" : {
+        "type" : "object",
+        "properties" : {
+          "authenticationCode" : {
+            "type" : "string"
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "IFileDto" : { },
+      "IdToken" : {
+        "type" : "object",
+        "properties" : {
+          "accountComplete" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        }
+      },
+      "IdTokenDto" : {
+        "type" : "object",
+        "properties" : {
+          "idToken" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "idToken" ]
+      },
+      "ImageDto" : {
+        "type" : "object",
+        "properties" : {
+          "alt" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "large" : {
+            "type" : "string"
+          },
+          "medium" : {
+            "type" : "string"
+          },
+          "original" : {
+            "type" : "string"
+          },
+          "small" : {
+            "type" : "string"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "thumbnail" : {
+            "type" : "string"
+          },
+          "uploadType" : {
+            "$ref" : "#/components/schemas/UploadType"
+          }
+        }
+      },
+      "ImageResponse" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/FileResponse"
+        }, {
+          "type" : "object",
+          "properties" : {
+            "alt" : {
+              "type" : "string"
+            },
+            "id" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "large" : {
+              "type" : "string"
+            },
+            "medium" : {
+              "type" : "string"
+            },
+            "original" : {
+              "type" : "string"
+            },
+            "small" : {
+              "type" : "string"
+            },
+            "thumbnail" : {
+              "type" : "string"
+            },
+            "uploadType" : {
+              "$ref" : "#/components/schemas/UploadType"
+            }
+          }
+        } ]
+      },
+      "JWTToken" : {
+        "type" : "object",
+        "properties" : {
+          "access_token" : {
+            "type" : "string"
+          },
+          "id_token" : {
+            "$ref" : "#/components/schemas/IdToken"
+          },
+          "refresh_token" : {
+            "type" : "string"
+          },
+          "scope" : {
+            "type" : "string"
+          },
+          "token_type" : {
+            "type" : "string"
+          }
+        }
+      },
+      "JwtRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "grant_type" : {
+            "type" : "string"
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 4
+          },
+          "scope" : {
+            "type" : "string"
+          },
+          "username" : {
+            "type" : "string",
+            "maxLength" : 50,
+            "minLength" : 1
+          }
+        },
+        "required" : [ "grant_type", "password", "scope", "username" ]
+      },
+      "Language" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "iso" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LanguageDto" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "iso" : {
+            "type" : "string"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        }
+      },
+      "LanguageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "iso" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LastNausysSyncDto" : {
+        "type" : "object",
+        "properties" : {
+          "commons" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "yachts" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "LaunchNewsletterDto" : {
+        "type" : "object",
+        "properties" : {
+          "crewTypes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CrewType"
+            },
+            "minItems" : 1
+          },
+          "email" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "crewTypes", "email" ]
+      },
+      "LicenceType" : {
+        "type" : "string",
+        "enum" : [ "SAILBOAT", "POWERBOAT" ]
+      },
+      "LocationMappingDto" : {
+        "type" : "object",
+        "properties" : {
+          "externalLocationId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "source" : {
+            "$ref" : "#/components/schemas/BookingManagerSource"
+          }
+        },
+        "required" : [ "externalLocationId", "source" ]
+      },
+      "LocationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "latitude" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "longitude" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "region" : {
+            "$ref" : "#/components/schemas/RegionResponse"
+          }
+        }
+      },
+      "LocationTeaserResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "MessageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "string"
+          },
+          "conversationId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "sender" : {
+            "$ref" : "#/components/schemas/UserTeaserResponse"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/MessageStatus"
+          },
+          "uuid" : {
+            "type" : "string"
+          }
+        }
+      },
+      "MessageStatus" : {
+        "type" : "string",
+        "enum" : [ "SENT", "DELIVERED", "READ" ]
+      },
+      "MessageTeaserResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "string"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "senderId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/MessageStatus"
+          }
+        }
+      },
+      "NausysSyncResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "NewsletterResponse" : {
+        "type" : "object",
+        "properties" : {
+          "crewTypes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CrewType"
+            }
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/NewsletterType"
+          },
+          "unsubscribeToken" : {
+            "type" : "string"
+          }
+        }
+      },
+      "NewsletterType" : {
+        "type" : "string",
+        "enum" : [ "LAUNCH" ]
+      },
+      "OfferResponse" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "commission" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "vat" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "OverviewParams" : {
+        "type" : "object",
+        "properties" : {
+          "departure" : {
+            "$ref" : "#/components/schemas/LocationResponse"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "guests" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "from", "to" ]
+      },
+      "PageMetadata" : {
+        "type" : "object",
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "number", "size", "totalElements", "totalPages" ]
+      },
+      "PageableObject" : {
+        "type" : "object",
+        "properties" : {
+          "offset" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pageNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageSize" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paged" : {
+            "type" : "boolean"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortObject"
+          },
+          "unpaged" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "PagedModelBookingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BookingResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ]
+      },
+      "PagedModelConversationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ConversationResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ]
+      },
+      "PagedModelSkipperListingTeaserResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SkipperListingTeaserResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ]
+      },
+      "PagedModelSkipperSearchResultResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SkipperSearchResultResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ]
+      },
+      "PagedModelYachtSearchResultResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/YachtSearchResultResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ]
+      },
+      "PaymentStatus" : {
+        "type" : "string",
+        "enum" : [ "PAYMENT_PENDING", "PAYMENT_CONFIRMED" ]
+      },
+      "PayoutOptionDto" : {
+        "type" : "object",
+        "properties" : {
+          "bankName" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "holderName" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "iban" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "swift" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/PayoutType"
+          }
+        },
+        "required" : [ "bankName", "holderName", "iban", "swift", "type" ]
+      },
+      "PayoutOptionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "bankName" : {
+            "type" : "string"
+          },
+          "holderName" : {
+            "type" : "string"
+          },
+          "iban" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "swift" : {
+            "type" : "string"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/PayoutType"
+          }
+        }
+      },
+      "PayoutType" : {
+        "type" : "string",
+        "enum" : [ "BANK_ACCOUNT" ]
+      },
+      "PhoneDto" : {
+        "type" : "object",
+        "properties" : {
+          "dialCode" : {
+            "type" : "string"
+          },
+          "rawValue" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "value" ]
+      },
+      "PhoneResponse" : {
+        "type" : "object",
+        "properties" : {
+          "dialCode" : {
+            "type" : "string"
+          },
+          "rawValue" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PlainFileResponse" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/FileResponse"
+        }, {
+          "type" : "object",
+          "properties" : {
+            "alt" : {
+              "type" : "string"
+            },
+            "filename" : {
+              "type" : "string"
+            },
+            "id" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "uploadType" : {
+              "$ref" : "#/components/schemas/UploadType"
+            }
+          }
+        } ]
+      },
+      "ProductTeaserResponse" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/SkipperTeaserResponse"
+        }, {
+          "$ref" : "#/components/schemas/YachtTeaserResponse"
+        } ]
+      },
+      "ProductType" : {
+        "type" : "string",
+        "enum" : [ "CREW", "YACHT", "SKIPPER" ]
+      },
+      "PushDeviceDto" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "pattern" : "Expo(nent)?PushToken\\[[^\\]]{1,200}]"
+          }
+        },
+        "required" : [ "token" ]
+      },
+      "QualificationDto" : {
+        "type" : "object",
+        "properties" : {
+          "country" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/QualificationType"
+          }
+        }
+      },
+      "QualificationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "country" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/QualificationType"
+          }
+        }
+      },
+      "QualificationType" : {
+        "type" : "string",
+        "enum" : [ "GENERIC", "LICENCE" ]
+      },
+      "RefreshRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "grant_type" : {
+            "type" : "string"
+          },
+          "refresh_token" : {
+            "type" : "string"
+          },
+          "scope" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "grant_type", "scope" ]
+      },
+      "RegionDto" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "country" : {
+            "$ref" : "#/components/schemas/CountryDto"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          }
+        }
+      },
+      "RegionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "country" : {
+            "$ref" : "#/components/schemas/CountryResponse"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RegisterDto" : {
+        "type" : "object",
+        "properties" : {
+          "acceptTerms" : {
+            "type" : "boolean"
+          },
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "minLength" : 1
+          },
+          "firstName" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "lastName" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "password" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "passwordRepeat" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "email", "firstName", "lastName", "password", "passwordRepeat" ]
+      },
+      "ReviewDto" : {
+        "type" : "object",
+        "properties" : {
+          "crew" : {
+            "$ref" : "#/components/schemas/SkipperRef"
+          },
+          "description" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 1
+          }
+        },
+        "required" : [ "description", "rating" ]
+      },
+      "ReviewResponse" : {
+        "type" : "object",
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/ReviewerResponse"
+          }
+        }
+      },
+      "ReviewerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RevokeRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "refresh_token" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "refresh_token" ]
+      },
+      "RoleResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SailTypeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SettingsDto" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string",
+            "maxLength" : 2147483647,
+            "minLength" : 2
+          },
+          "lastName" : {
+            "type" : "string",
+            "maxLength" : 2147483647,
+            "minLength" : 2
+          },
+          "passwordLastChanged" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "passwordNew" : {
+            "type" : "string"
+          },
+          "passwordOld" : {
+            "type" : "string"
+          },
+          "passwordRepeat" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "firstName", "lastName" ]
+      },
+      "SettingsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "passwordLastChanged" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "SitemapResponse" : {
+        "type" : "object",
+        "properties" : {
+          "skippers" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "yachts" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        }
+      },
+      "SkipperBioEditDto" : {
+        "type" : "object",
+        "properties" : {
+          "bio" : {
+            "type" : "string",
+            "maxLength" : 1500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "bio" ]
+      },
+      "SkipperBirthEditDto" : {
+        "type" : "object",
+        "properties" : {
+          "birthday" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "SkipperLanguagesEditDto" : {
+        "type" : "object",
+        "properties" : {
+          "languages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Language"
+            },
+            "minItems" : 1
+          }
+        },
+        "required" : [ "languages" ]
+      },
+      "SkipperListingDto" : {
+        "type" : "object",
+        "properties" : {
+          "areaGroups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AreaGroupDto"
+            }
+          },
+          "bio" : {
+            "type" : "string"
+          },
+          "birthday" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "company" : {
+            "$ref" : "#/components/schemas/CompanyDetailsDto"
+          },
+          "cv" : {
+            "$ref" : "#/components/schemas/IFileDto",
+            "readOnly" : true
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "galleryPhotos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImageDto"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "idPhotos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImageDto"
+            }
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "languages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Language"
+            }
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "licenceTypes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LicenceType"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "$ref" : "#/components/schemas/PhoneDto"
+          },
+          "qualifications" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SkipperQualificationDto"
+            }
+          },
+          "regions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RegionDto"
+            }
+          },
+          "requireApproval" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "step" : {
+            "$ref" : "#/components/schemas/SkipperStep"
+          },
+          "tags" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TagDto"
+            }
+          },
+          "types" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CrewType"
+            }
+          },
+          "userPhoto" : {
+            "$ref" : "#/components/schemas/ImageDto"
+          }
+        }
+      },
+      "SkipperListingRefResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id" ]
+      },
+      "SkipperListingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "errors" : {
+            "type" : "object"
+          },
+          "values" : {
+            "$ref" : "#/components/schemas/SkipperListingDto"
+          }
+        },
+        "required" : [ "errors", "values" ]
+      },
+      "SkipperListingSummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "bio" : {
+            "type" : "string"
+          },
+          "birthday" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "$ref" : "#/components/schemas/PhoneResponse"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "step" : {
+            "$ref" : "#/components/schemas/SkipperStep"
+          },
+          "types" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CrewType"
+            }
+          }
+        }
+      },
+      "SkipperListingTeaserResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "userPhoto" : {
+            "$ref" : "#/components/schemas/ImageResponse"
+          }
+        }
+      },
+      "SkipperPhoneEditDto" : {
+        "type" : "object",
+        "properties" : {
+          "phone" : {
+            "$ref" : "#/components/schemas/PhoneDto"
+          }
+        }
+      },
+      "SkipperProfileQualificationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "other" : {
+            "type" : "string"
+          },
+          "qualification" : {
+            "$ref" : "#/components/schemas/QualificationResponse"
+          }
+        }
+      },
+      "SkipperProfileResponse" : {
+        "type" : "object",
+        "properties" : {
+          "areaGroups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AreaGroupResponse"
+            }
+          },
+          "bio" : {
+            "type" : "string"
+          },
+          "completedTrips" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cv" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/DocResponse"
+            }, {
+              "$ref" : "#/components/schemas/ImageResponse"
+            }, {
+              "$ref" : "#/components/schemas/PlainFileResponse"
+            } ]
+          },
+          "galleryPhotos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImageResponse"
+            }
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "languages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Language"
+            }
+          },
+          "licenceTypes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LicenceType"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "qualifications" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SkipperProfileQualificationResponse"
+            }
+          },
+          "regions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RegionResponse"
+            }
+          },
+          "requireApproval" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "tags" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TagResponse"
+            }
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/ProductType"
+          },
+          "types" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CrewType"
+            }
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/UserPhotoResponse"
+          }
+        }
+      },
+      "SkipperQualificationDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "other" : {
+            "type" : "string"
+          },
+          "photo" : {
+            "$ref" : "#/components/schemas/ImageDto"
+          },
+          "qualification" : {
+            "$ref" : "#/components/schemas/QualificationDto"
+          }
+        }
+      },
+      "SkipperQualificationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "other" : {
+            "type" : "string"
+          },
+          "photo" : {
+            "$ref" : "#/components/schemas/ImageResponse"
+          },
+          "qualification" : {
+            "$ref" : "#/components/schemas/QualificationResponse"
+          }
+        }
+      },
+      "SkipperRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "SkipperRegionsEditDto" : {
+        "type" : "object",
+        "properties" : {
+          "regions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RegionDto"
+            },
+            "minItems" : 1
+          }
+        },
+        "required" : [ "regions" ]
+      },
+      "SkipperSearchResultResponse" : {
+        "type" : "object",
+        "properties" : {
+          "completedTrips" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "offer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/ProductType"
+          },
+          "types" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CrewType"
+            }
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/UserPhotoResponse"
+          }
+        }
+      },
+      "SkipperStep" : {
+        "type" : "string",
+        "enum" : [ "STEP_0", "STEP_1", "STEP_2", "STEP_3", "STEP_4" ]
+      },
+      "SkipperTagsEditDto" : {
+        "type" : "object",
+        "properties" : {
+          "tags" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TagDto"
+            },
+            "minItems" : 1
+          }
+        },
+        "required" : [ "tags" ]
+      },
+      "SkipperTeaserResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "const" : "SKIPPER"
+          },
+          "types" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CrewType"
+            }
+          },
+          "user" : {
+            "$ref" : "#/components/schemas/UserIdPhotoResponse"
+          }
+        }
+      },
+      "SkippitSettings" : {
+        "type" : "object",
+        "properties" : {
+          "commission" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "commissionType" : {
+            "$ref" : "#/components/schemas/CommissionType"
+          },
+          "highSeasonDateFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "highSeasonDateTo" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "highSeasonFullRefundDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "highSeasonPartialRefundDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lowSeasonFullRefundDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lowSeasonPartialRefundDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skipPayment" : {
+            "type" : "boolean"
+          },
+          "vat" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "SliceMessageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MessageResponse"
+            }
+          },
+          "empty" : {
+            "type" : "boolean"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "last" : {
+            "type" : "boolean"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numberOfElements" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pageable" : {
+            "$ref" : "#/components/schemas/PageableObject"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sort" : {
+            "$ref" : "#/components/schemas/SortObject"
+          }
+        }
+      },
+      "SortObject" : {
+        "type" : "object",
+        "properties" : {
+          "empty" : {
+            "type" : "boolean"
+          },
+          "sorted" : {
+            "type" : "boolean"
+          },
+          "unsorted" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "Status" : {
+        "type" : "string",
+        "enum" : [ "ACTIVE", "HIDDEN", "DISABLED", "DELETED", "DRAFT", "PENDING", "CONFIRMED", "COMPLETED", "AVAILABLE", "BOOKED", "REJECTED" ]
+      },
+      "SteeringTypeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "TagDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
+      "TagResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        }
+      },
+      "Translation" : {
+        "type" : "object",
+        "properties" : {
+          "textCZ" : {
+            "type" : "string"
+          },
+          "textDE" : {
+            "type" : "string"
+          },
+          "textEL" : {
+            "type" : "string"
+          },
+          "textEN" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "textES" : {
+            "type" : "string"
+          },
+          "textFR" : {
+            "type" : "string"
+          },
+          "textHR" : {
+            "type" : "string"
+          },
+          "textIT" : {
+            "type" : "string"
+          },
+          "textNL" : {
+            "type" : "string"
+          },
+          "textPL" : {
+            "type" : "string"
+          },
+          "textRU" : {
+            "type" : "string"
+          },
+          "textSI" : {
+            "type" : "string"
+          },
+          "textSK" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "textEN" ]
+      },
+      "TwitterDto" : {
+        "type" : "object",
+        "properties" : {
+          "oauthToken" : {
+            "type" : "string"
+          },
+          "oauthVerifier" : {
+            "type" : "string"
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "token" : {
+            "type" : "string"
+          },
+          "tokenSecret" : {
+            "type" : "string"
+          }
+        }
+      },
+      "UploadType" : {
+        "type" : "string",
+        "enum" : [ "CV", "USER", "GALLERY", "COMPANY_LOGO", "QUALIFICATION", "IDENTITY_CARD" ]
+      },
+      "UserIdPhotoResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "photo" : {
+            "$ref" : "#/components/schemas/ImageResponse"
+          }
+        }
+      },
+      "UserInfoDto" : {
+        "type" : "object",
+        "properties" : {
+          "isBusiness" : {
+            "type" : "boolean"
+          },
+          "isOwner" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "UserNameResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "UserPhotoResponse" : {
+        "type" : "object",
+        "properties" : {
+          "photo" : {
+            "$ref" : "#/components/schemas/ImageResponse"
+          }
+        }
+      },
+      "UserResponse" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastName" : {
+            "type" : "string"
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RoleResponse"
+            }
+          }
+        }
+      },
+      "UserTeaserResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "photo" : {
+            "$ref" : "#/components/schemas/ImageResponse"
+          }
+        }
+      },
+      "YachtBuilderResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "YachtCategoryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "YachtDetailsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "berths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cabins" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "checkInDays" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DayOfWeek"
+            }
+          },
+          "checkInTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "checkOutDays" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DayOfWeek"
+            }
+          },
+          "checkOutTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "draught" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "enginePower" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "equipment" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EquipmentResponse"
+            }
+          },
+          "fuelTank" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "images" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImageResponse"
+            }
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "location" : {
+            "$ref" : "#/components/schemas/LocationResponse"
+          },
+          "maxPersons" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "model" : {
+            "$ref" : "#/components/schemas/YachtModelResponse"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sailType" : {
+            "$ref" : "#/components/schemas/SailTypeResponse"
+          },
+          "steeringType" : {
+            "$ref" : "#/components/schemas/SteeringTypeResponse"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/ProductType"
+          },
+          "waterTank" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "wc" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "YachtModelResponse" : {
+        "type" : "object",
+        "properties" : {
+          "beam" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "builder" : {
+            "$ref" : "#/components/schemas/YachtBuilderResponse"
+          },
+          "cabins" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "category" : {
+            "$ref" : "#/components/schemas/YachtCategoryResponse"
+          },
+          "displacement" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "draught" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "fuelTank" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "length" : {
+            "type" : "number",
+            "format" : "float"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "waterTank" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "wc" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "YachtSearchResultResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "image" : {
+            "$ref" : "#/components/schemas/ImageResponse"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "offer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
+          }
+        }
+      },
+      "YachtTeaserResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "image" : {
+            "$ref" : "#/components/schemas/ImageResponse"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "const" : "YACHT"
+          }
+        }
+      }
+    }
+  }
+}
