@@ -17,6 +17,7 @@ public record SkippitSettingsDto(
         @NotNull Integer lowSeasonPartialRefundDays,
         @NotNull Integer highSeasonFullRefundDays,
         @NotNull Integer highSeasonPartialRefundDays,
-        @Min(0) @Max(100) Integer partialRefundPercent
+        @Min(0) @Max(100) Integer partialRefundPercent,
+        @Min(0) Integer payoutDelayDays
 ) {
 }

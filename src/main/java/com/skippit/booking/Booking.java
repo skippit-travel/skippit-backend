@@ -3,6 +3,7 @@ package com.skippit.booking;
 import com.skippit.common.BaseModel;
 import com.skippit.location.Location;
 import com.skippit.messaging.Conversation;
+import com.skippit.payment.Payout;
 import com.skippit.product.Product;
 import com.skippit.product.ProductType;
 import com.skippit.user.User;
@@ -91,6 +92,9 @@ public class Booking extends BaseModel {
     @Embedded
     private Cancellation cancellation = new Cancellation();
 
+    @Embedded
+    private Payout payout;
+
     public boolean isApprovedOrPaid() {
         return bookStatus == BookStatus.APPROVED || paymentStatus == PaymentStatus.PAYMENT_CONFIRMED || braintreeId != null;
     }
@@ -113,6 +117,17 @@ public class Booking extends BaseModel {
 
     public int customerRefund(LocalDate today) {
         return cancellation == null ? offer.getTotal() : cancellation.refund(offer.getTotal(), today);
+    }
+
+    public int ownerShare() {
+        return isPaid() ? (int) ((long) offer.getAmount() * keptPayment() / offer.getTotal()) : 0;
+    }
+
+    private int keptPayment() {
+        if (bookStatus != BookStatus.REJECTED && bookStatus != BookStatus.CANCELED) {
+            return offer.getTotal();
+        }
+        return refundAmount == null ? 0 : offer.getTotal() - refundAmount;
     }
 
     public boolean isUnansweredRequest() {

@@ -17,5 +17,8 @@ public class TransformSkippitSettings {
         if (dto.partialRefundPercent() != null) {
             settings.setPartialRefundPercent(dto.partialRefundPercent());
         }
+        if (dto.payoutDelayDays() != null) {
+            settings.setPayoutDelayDays(dto.payoutDelayDays());
+        }
     }
 }
