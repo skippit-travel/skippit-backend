@@ -3400,6 +3400,14 @@
             "type" : "string",
             "format" : "date"
           }
+        }, {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -3885,6 +3893,26 @@
                 }
               }
             },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "personal-settings-rest" ]
+      }
+    },
+    "/api/settings/personal/locale" : {
+      "put" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LocaleDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
             "description" : "OK"
           }
         },
@@ -6435,6 +6463,10 @@
           "email" : {
             "type" : "string",
             "minLength" : 1
+          },
+          "locale" : {
+            "type" : "string",
+            "pattern" : "en|el"
           }
         },
         "required" : [ "crewTypes", "email" ]
@@ -6442,6 +6474,16 @@
       "LicenceType" : {
         "type" : "string",
         "enum" : [ "SAILBOAT", "POWERBOAT" ]
+      },
+      "LocaleDto" : {
+        "type" : "object",
+        "properties" : {
+          "locale" : {
+            "type" : "string",
+            "pattern" : "en|el"
+          }
+        },
+        "required" : [ "locale" ]
       },
       "LocationMappingDto" : {
         "type" : "object",
@@ -7052,6 +7094,10 @@
           "lastName" : {
             "type" : "string",
             "minLength" : 1
+          },
+          "locale" : {
+            "type" : "string",
+            "pattern" : "en|el"
           },
           "password" : {
             "type" : "string",

@@ -2,6 +2,7 @@ package com.skippit.user;
 
 import com.skippit.common.BaseModel;
 import com.skippit.common.Status;
+import com.skippit.email.Recipient;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
@@ -12,6 +13,7 @@ import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -52,6 +54,9 @@ public class User extends BaseModel {
     @Column(name = "last_login")
     protected ZonedDateTime lastLogin;
 
+    @Column(name = "locale")
+    private String locale;
+
     @Embedded
     private Credentials credentials = new Credentials();
 
@@ -74,6 +79,10 @@ public class User extends BaseModel {
             Status.DISABLED.equals(this.status) ||
             Status.DELETED.equals(this.status)
         );
+    }
+
+    public Optional<Recipient> findRecipient() {
+        return credentials.findContactEmail().map(email -> Recipient.of(email, locale));
     }
 
     public String getName() {

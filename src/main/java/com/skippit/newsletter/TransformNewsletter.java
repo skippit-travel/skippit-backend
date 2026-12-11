@@ -9,6 +9,7 @@ public class TransformNewsletter {
         Newsletter entity = new Newsletter();
         entity.setEmail(dto.getEmail());
         entity.setCrewTypes(dto.getCrewTypes());
+        entity.setLocale(dto.getLocale());
         entity.setUnsubscribeToken(UUID.randomUUID().toString());
         return entity;
     }

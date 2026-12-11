@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -43,8 +44,8 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
     }
 
     @Transactional(readOnly = true)
-    public Optional<YachtDetailsResponse> findDetails(Long id) {
-        return findById(id).map(YachtDetailsResponse::from);
+    public Optional<YachtDetailsResponse> findDetails(Long id, Locale locale) {
+        return findById(id).map(yacht -> YachtDetailsResponse.from(yacht, locale));
     }
 
     public List<Yacht> findAllByExternalId(List<String> ids) {

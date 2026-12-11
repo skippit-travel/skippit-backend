@@ -6,7 +6,7 @@
 # expects: saving test settings of an unknown template answers 404 (EmailTemplateTestRest.java: put, EmailTemplateService.java: updateTest) -> Unknown template
 # expects: a test send of an unknown template answers 404 (EmailTemplateTestRest.java: post, EmailTemplateService.java: findWithTranslations) -> Unknown template
 # expects: a test send without a locale mails the template's English subject and body to the address, with the params filled in, including a param whose value is a list (EmailTemplateTestRest.java: post, EmailService.java: send, EmailTemplate.java: getSubject, EmailTemplate.java: getBody) -> Send test email
-# expects: a test send in a locale the template has no translation for answers 200 and sends nothing (EmailTemplateTestRest.java: post, EmailService.java: send, EmailTemplate.java: getSubject, EmailTemplate.java: getBody) -> Send in missing locale
+# expects: a test send in Greek mails the Greek translation, and one in a locale the template has no translation for mails the English one (EmailTemplateTestRest.java: post, EmailService.java: send, EmailTemplate.java: getSubject, EmailTemplate.java: getBody) -> Send in missing locale
 # expects: a test send without an email address is refused with email.template.test.email.null (EmailTemplateTestRest.java: post) -> Refuse missing address
 # expects: a test send without params is refused with email.template.test.params.null (EmailTemplateTestRest.java: post; EmailTemplateTestDto.java: EmailTemplateTestDto) -> Refuse missing params
 
@@ -45,16 +45,15 @@ api --as verify-email-templates-test-send-a --json "$send" POST /api/admin/email
 mail "$rcpt" 'Password changed' > "$EVIDENCE/mail.json"
 jq -e --arg email "$rcpt" '.Subject == "Password changed" and (.To | index($email)) != null and (.HTML | contains("Dear Verifier,")) and (.HTML | contains("Your password was successfully changed."))' "$EVIDENCE/mail.json" > /dev/null
 
-step "Send in missing locale" "A send in the Greek locale answers 200 and no email follows; an English send to the same address after it is the only mail there."
-greek=$(jq -nc --arg email "$rcpt2" '{email: $email, locale: "el", params: [{key: "firstName", value: "Verifier"}]}')
-english=$(jq -nc --arg email "$rcpt2" '{email: $email, locale: "en", params: [{key: "firstName", value: "Second"}]}')
+step "Send in missing locale" "A send in the Greek locale mails the Greek template, and a send in French, which has no translation, mails the English one."
+greek=$(jq -nc --arg email "$rcpt2" '{email: $email, locale: "el", params: [{key: "firstName", value: "Second"}]}')
+french=$(jq -nc --arg email "$rcpt2" '{email: $email, locale: "fr", params: [{key: "firstName", value: "Third"}]}')
 api --as verify-email-templates-test-send-a --json "$greek" POST /api/admin/email/templates/test/3 > /dev/null
-api --as verify-email-templates-test-send-a --json "$english" POST /api/admin/email/templates/test/3 > /dev/null
+mail "$rcpt2" 'Ο κωδικός πρόσβασής σας άλλαξε' > "$EVIDENCE/mail-greek.json"
+jq -e '.HTML | contains("Γεια σας Second,")' "$EVIDENCE/mail-greek.json" > /dev/null
+api --as verify-email-templates-test-send-a --json "$french" POST /api/admin/email/templates/test/3 > /dev/null
 mail "$rcpt2" 'Password changed' > "$EVIDENCE/mail-english.json"
-jq -e '.HTML | contains("Dear Second,")' "$EVIDENCE/mail-english.json" > /dev/null
-count=$(curl -sS --max-time 10 -G "$(env-value SKIPPIT_MAIL_UI_URL)/api/v1/search" --data-urlencode "query=to:\"$rcpt2\"" | jq '.messages | length')
-echo "$count" > "$EVIDENCE/mail-count.txt"
-test "$count" = 1
+jq -e '.HTML | contains("Dear Third,")' "$EVIDENCE/mail-english.json" > /dev/null
 
 step "Refuse missing address" "A send without an email address answers 400 with email.template.test.email.null."
 refused=$(api --as verify-email-templates-test-send-a --expect 400 --json '{"params": []}' POST /api/admin/email/templates/test/3)

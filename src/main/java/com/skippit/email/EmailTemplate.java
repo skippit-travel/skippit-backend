@@ -9,7 +9,9 @@ import lombok.Setter;
 
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 @Getter
 @Setter
@@ -36,22 +38,16 @@ public class EmailTemplate extends BaseModel {
     private Set<EmailTranslation> translations = new HashSet<>();
 
     public String getSubject(Locale locale) {
-        Locale localeLocal = locale != null ? locale : Locale.ENGLISH;
-        return translations
-                .stream()
-                .filter(translation -> translation.getLocale().equals(localeLocal))
-                .findFirst()
-                .map(EmailTranslation::getSubject)
-                .orElse(null);
+        return findTranslation(locale).map(EmailTranslation::getSubject).orElse(null);
     }
 
     public String getBody(Locale locale) {
-        Locale localeLocal = locale != null ? locale : Locale.ENGLISH;
-        return translations
-                .stream()
-                .filter(translation -> translation.getLocale().equals(localeLocal))
-                .findFirst()
-                .map(EmailTranslation::getBody)
-                .orElse(null);
+        return findTranslation(locale).map(EmailTranslation::getBody).orElse(null);
+    }
+
+    private Optional<EmailTranslation> findTranslation(Locale locale) {
+        return Stream.of(locale, Locale.ENGLISH)
+                .flatMap(candidate -> translations.stream().filter(translation -> translation.getLocale().equals(candidate)))
+                .findFirst();
     }
 }

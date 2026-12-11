@@ -52,6 +52,7 @@ public class RegisterService {
         user.getCredentials().setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
         user.setConfirmationToken(UUID.randomUUID().toString());
+        user.setLocale(dto.getLocale());
         user = userService.save(user);
 
         return user;

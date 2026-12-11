@@ -37,7 +37,7 @@ public record YachtDetailsResponse(
         LocationResponse location,
         List<EquipmentResponse> equipment
 ) {
-    public static YachtDetailsResponse from(Yacht yacht) {
+    public static YachtDetailsResponse from(Yacht yacht, Locale locale) {
         return new YachtDetailsResponse(
                 yacht.getId(),
                 yacht.getInsertedAt(),
@@ -59,7 +59,7 @@ public record YachtDetailsResponse(
                 YachtModelResponse.from(yacht.getModel()),
                 SailTypeResponse.from(yacht.getSailType()),
                 SteeringTypeResponse.from(yacht.getSteeringType()),
-                LocationResponse.from(yacht.getLocation(), Locale.ENGLISH),
+                LocationResponse.from(yacht.getLocation(), locale),
                 yacht.getEquipment().stream().map(EquipmentResponse::from).toList()
         );
     }

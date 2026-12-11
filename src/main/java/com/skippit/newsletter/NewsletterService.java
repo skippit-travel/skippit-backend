@@ -42,6 +42,10 @@ public class NewsletterService extends AbstractService<Newsletter, NewsletterRep
         return repo.markConfirmationSent(id, now, now.minus(CONFIRMATION_RESEND_INTERVAL)) > 0;
     }
 
+    public void updateLocale(Long id, String locale) {
+        repo.updateLocale(id, locale);
+    }
+
     public boolean markConfirmed(Long id) {
         return repo.markConfirmed(id, LocalDateTime.now()) > 0;
     }

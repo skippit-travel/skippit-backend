@@ -7,6 +7,7 @@ import com.skippit.security.service.AuthenticationService;
 import com.skippit.security.utils.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -52,6 +53,11 @@ public class PersonalSettingsRest {
     ) {
         userFacade.updateName(user.getId(), dto.getFirstName(), dto.getLastName());
         return authenticationService.generateJWTResponse(request, response, user, Arrays.asList("token", "idtoken"));
+    }
+
+    @PutMapping("/locale")
+    public void locale(@CurrentUser AuthUser user, @RequestBody @Valid LocaleDto dto) {
+        userService.updateLocale(user.getId(), dto.locale());
     }
 
     @PutMapping("/email")

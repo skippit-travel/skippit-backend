@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.util.Locale;
 
 @RestController
 @RequestMapping(value = "/api/product/yachts")
@@ -24,9 +25,10 @@ public class YachtRest {
             LocalDate from,
             @RequestParam(value = "to", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate to
+            LocalDate to,
+            @RequestParam(defaultValue = "en") Locale locale
     ) {
-        return yachtService.findDetails(id)
+        return yachtService.findDetails(id, locale)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 }

@@ -1,6 +1,7 @@
 package com.skippit.security.rest;
 
 import com.skippit.email.EmailFacade;
+import com.skippit.email.Recipient;
 import com.skippit.security.model.AuthenticationError;
 import com.skippit.security.model.AuthenticationResponse;
 import com.skippit.security.model.RateLimit;
@@ -66,7 +67,7 @@ public class RegisterRest {
         logger.info("Create native user: {}, with id: {}", user.getCredentials().getEmail(), user.getId());
 
         try {
-            emailFacade.sendRegister(user.getCredentials().getEmail(), user.getUserDetails().getFirstName(), user.getConfirmationToken());
+            emailFacade.sendRegister(Recipient.of(user.getCredentials().getEmail(), user.getLocale()), user.getUserDetails().getFirstName(), user.getConfirmationToken());
             logger.info("Register confirmation email sent to user: {}", user.getCredentials().getEmail());
         }
         catch (Exception e) {

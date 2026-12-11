@@ -1,6 +1,7 @@
 package com.skippit.newsletter;
 
 import com.skippit.common.BaseModel;
+import com.skippit.email.Recipient;
 import com.skippit.skipper.CrewType;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
@@ -50,4 +51,11 @@ public class Newsletter extends BaseModel {
 
     @Column(name = "confirmed_at")
     private LocalDateTime confirmedAt;
+
+    @Column(name = "locale")
+    private String locale;
+
+    public Recipient getRecipient() {
+        return Recipient.of(email, locale);
+    }
 }

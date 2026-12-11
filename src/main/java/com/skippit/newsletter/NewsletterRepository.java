@@ -20,6 +20,10 @@ public interface NewsletterRepository extends AbstractRepository<Newsletter> {
     int markConfirmationSent(@Param("id") Long id, @Param("now") LocalDateTime now, @Param("resendBefore") LocalDateTime resendBefore);
 
     @Modifying
+    @Query("UPDATE Newsletter n SET n.locale = :locale WHERE n.id = :id")
+    void updateLocale(@Param("id") Long id, @Param("locale") String locale);
+
+    @Modifying
     @Query("UPDATE Newsletter n SET n.confirmedAt = :now WHERE n.id = :id AND n.confirmedAt IS NULL")
     int markConfirmed(@Param("id") Long id, @Param("now") LocalDateTime now);
 }

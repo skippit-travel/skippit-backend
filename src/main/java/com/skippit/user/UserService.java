@@ -52,6 +52,10 @@ public class UserService extends AbstractService<User, UserRepository> {
         return repo.findByCredentialsEmailIgnoreCase(email);
     }
 
+    public void updateLocale(Long id, String locale) {
+        findById(id).ifPresent(user -> user.setLocale(locale));
+    }
+
     public Optional<User> findBySocial(AuthProvider provider, String socialId, String verifiedEmail) {
         Optional<User> bySocialId = switch (provider) {
             case GOOGLE -> repo.findByCredentialsGoogleId(socialId);

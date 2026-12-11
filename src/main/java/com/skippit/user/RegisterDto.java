@@ -6,6 +6,7 @@ import org.hibernate.validator.constraints.Length;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Pattern;
 import java.io.Serializable;
 import java.util.List;
 
@@ -32,6 +33,9 @@ public class RegisterDto implements Serializable {
     @NotEmpty(message = "validation.error.passwordRepeat.null")
     @Length(min = 8, max = 256, message = "error.passwd.repeat.length")
     private String passwordRepeat;
+
+    @Pattern(regexp = LocaleDto.SUPPORTED)
+    private String locale;
 
     @AssertTrue(message = "validation.error.terms.not-accepted")
     private boolean acceptTerms = false;

@@ -1,6 +1,7 @@
 package com.skippit.security.rest;
 
 import com.skippit.email.EmailFacade;
+import com.skippit.email.Recipient;
 import com.skippit.push.PushDeviceService;
 import com.skippit.security.model.RateLimit;
 import com.skippit.security.service.RateLimiter;
@@ -61,7 +62,7 @@ public class ForgotPasswordRest {
             u.setForgotPasswordTokenExpiresAt(ZonedDateTime.now().plus(RESET_TOKEN_LIFETIME));
             userService.save(u);
             emailFacade.sendForgotPassword(
-                    u.getCredentials().getEmail(),
+                    Recipient.of(u.getCredentials().getEmail(), u.getLocale()),
                     u.getUserDetails().getFirstName(),
                     u.getForgotPasswordToken()
             );
@@ -94,7 +95,7 @@ public class ForgotPasswordRest {
         pushDeviceService.removeAllOf(user.getId());
         rateLimiter.reset(RateLimit.FAILED_LOGINS_PER_EMAIL, user.getCredentials().getEmail());
         emailFacade.sendPasswordChanged(
-                user.getCredentials().getEmail(),
+                Recipient.of(user.getCredentials().getEmail(), user.getLocale()),
                 user.getUserDetails().getFirstName()
         );
     }

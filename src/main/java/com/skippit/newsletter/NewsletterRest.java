@@ -39,10 +39,13 @@ public class NewsletterRest {
             newsletter = newsletterService.save(newsletter);
         } else if (newsletter.getConfirmedAt() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
+        } else if (dto.getLocale() != null) {
+            newsletter.setLocale(dto.getLocale());
+            newsletterService.updateLocale(newsletter.getId(), newsletter.getLocale());
         }
 
         if (newsletterService.markConfirmationSent(newsletter.getId())) {
-            emailFacade.sendNewsletterConfirm(newsletter.getEmail(), newsletter.getUnsubscribeToken());
+            emailFacade.sendNewsletterConfirm(newsletter.getRecipient(), newsletter.getUnsubscribeToken());
         }
 
         return newsletter.getId();
@@ -55,7 +58,7 @@ public class NewsletterRest {
         logger.info("Confirm newsletter subscription: {}", newsletter.getEmail());
 
         if (newsletterService.markConfirmed(newsletter.getId())) {
-            emailFacade.sendNewsletterSubscribe(newsletter.getEmail(), newsletter.getUnsubscribeToken());
+            emailFacade.sendNewsletterSubscribe(newsletter.getRecipient(), newsletter.getUnsubscribeToken());
         }
     }
 
@@ -66,6 +69,6 @@ public class NewsletterRest {
         logger.info("Unsubscribe from newsletter: {}", newsletter.getEmail());
 
         newsletterService.deleteByUnsubscribeToken(newsletter.getUnsubscribeToken());
-        emailFacade.sendNewsletterUnsubscribe(newsletter.getEmail());
+        emailFacade.sendNewsletterUnsubscribe(newsletter.getRecipient());
     }
 }
