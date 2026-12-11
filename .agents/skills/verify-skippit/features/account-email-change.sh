@@ -77,12 +77,14 @@ db "update skp_user set email = null, confirmed_email = null, password = 'SOCIAL
 api --as $social GET /api/settings/personal | tee "$EVIDENCE/social-settings.json" | jq -e '.hasPassword == false' > /dev/null
 for email in "$typo" "$fixed"; do
   api --as $social --json "{\"email\":\"$email\"}" PUT /api/settings/personal/email > /dev/null
+  echo "saved without a password: $(stored_email)" >> "$EVIDENCE/social-email.txt"
   test "$(stored_email)" = "$email"
 done
 api --json "$fixed" POST /authentication/forgot > /dev/null
 reset=$(db "select forgot_password_token from skp_user where id = $social_id")
 api --json "{\"token\":\"$reset\",\"passwordNew\":\"$password\",\"passwordRepeat\":\"$password\"}" PUT /authentication/forgot > /dev/null
-api --as $social --expect 400 --json "{\"email\":\"$last\"}" PUT /api/settings/personal/email | jq -e '.error == "error.email.change.password.not.match"' > /dev/null
+api --as $social --expect 400 --json "{\"email\":\"$last\"}" PUT /api/settings/personal/email | tee -a "$EVIDENCE/social-email.txt" | jq -e '.error == "error.email.change.password.not.match"' > /dev/null
 test "$(stored_email)" = "$fixed"
 api --as $social --json "$(put_email "$last")" PUT /api/settings/personal/email > /dev/null
 test "$(stored_email)" = "$last"
+echo "saved with the password: $(stored_email)" >> "$EVIDENCE/social-email.txt"
