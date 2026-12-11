@@ -332,6 +332,10 @@ public class SkippersListingFacade {
         return availabilityService.replaceDates(findOwnedSkipper(userId, skipperId), startDate, endDate, amount, discount);
     }
 
+    public void deleteAvailabilityDates(Long userId, Long skipperId, LocalDate startDate, LocalDate endDate) {
+        availabilityService.deleteDates(findOwnedSkipper(userId, skipperId).getId(), startDate, endDate);
+    }
+
     public void deleteFutureAvailabilityDates(Long userId, Long skipperId) {
         availabilityService.deleteFutureDatesByProduct(findOwnedSkipper(userId, skipperId).getId(), ActiveTimezones.EUROPE_ATHENS);
     }
