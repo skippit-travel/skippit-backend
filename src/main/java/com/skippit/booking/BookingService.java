@@ -344,7 +344,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     public void bookAtNausys(Long bookingId) {
         Booking booking = repo.findForUpdateById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (booking.getBookStatus() != BookStatus.APPROVED || !nausysBookingService.books(booking)) {
+        boolean isDue = booking.getBookStatus() == BookStatus.APPROVED && booking.getPaymentStatus() == PaymentStatus.PAYMENT_CONFIRMED;
+        if (!isDue || !nausysBookingService.books(booking)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
         nausysBookingService.hold(booking);

@@ -61,6 +61,12 @@ public class NausysBookingService {
         reservationService.record(booking.getId(), option);
     }
 
+    public void holdAgain(Booking booking) {
+        if (reservationService.findById(booking.getId()).isPresent()) {
+            hold(booking);
+        }
+    }
+
     public void confirm(Long bookingId) {
         findOption(bookingId).ifPresent(option ->
             reservationService.record(bookingId, request("createBooking", idOf(option), NausysReservation.RESERVATION)));

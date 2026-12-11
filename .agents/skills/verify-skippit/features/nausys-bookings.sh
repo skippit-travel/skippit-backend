@@ -11,8 +11,8 @@
 # expects: when the last step fails, the booking stays approved and paid with its option, and an admin books it again by hand (BookingService.java: bookAtNausys) -> Book again
 # expects: a booking whose answer was lost is not booked twice (NausysBookingService.java: findHeld) -> Book again
 # expects: an option whose answer was lost is found again: booked on the next approval, or released (NausysBookingService.java: hold, findHeld, release) -> Lost option
-# expects: an option that lapsed is held and booked anew (NausysBookingService.java: findHeld, hold) -> Lapsed option
-# expects: only an admin books at Nausys, and only an approved booking of a Nausys yacht (AdminBookingsRest.java: bookAtNausys; BookingService.java: bookAtNausys) -> Refuse others
+# expects: when the option lapsed, a customer who pays gets a new one first, and is not charged when Nausys refuses it (BraintreeService.java: checkout; NausysBookingService.java: holdAgain, findHeld) -> Lapsed option
+# expects: only an admin books at Nausys, and only an approved and paid booking of a Nausys yacht (AdminBookingsRest.java: bookAtNausys; BookingService.java: bookAtNausys) -> Refuse others
 # expects: with the setting off nothing is sent to Nausys (NausysBookingService.java: books) -> not driven: the setting is read once at startup, and the run has it on for its other steps
 # shares: nausys-data: the stub's reservations and switches, and the days of its yachts
 
@@ -135,17 +135,25 @@ post_stub pass/booking/v6/createBooking
 api --as $adm POST /api/admin/bookings/$f/nausys-booking > /dev/null
 test "$(at_nausys 15.06.2027)" = '["RESERVATION"]'
 
-step "Lapsed option" "The option of an approved, unpaid booking lapses at Nausys. The admin books it: a new option is held and turned into a reservation."
+step "Lapsed option" "The option of an approved, unpaid booking lapses at Nausys. While another agency has the yacht, paying answers 424 and charges nothing. Once the yacht is free, paying holds it again and books it."
 g=$(book 2027-06-17 2027-06-19)
 approve "$g" > /dev/null
 post_stub "lapse/$(row "$g" | jq .nausysReservation.id)"
-api --as $adm POST /api/admin/bookings/$g/nausys-booking > /dev/null
-test "$(at_nausys 17.06.2027)" = '["STORNO","RESERVATION"]'
+post_stub fail/booking/v6/createOption
+api --as $cust --expect 424 POST "/api/payments/braintree/checkout?bookingId=$g&nonce=stub-tx-nb-$$-$g" > /dev/null
+test "$(stored "$g")" = "APPROVED|PAYMENT_PENDING"
+curl -sf "localhost:$BRAINTREE_STUB_PORT/sales" | jq -e --arg n "stub-tx-nb-$$-$g" 'any(.[]; .nonce == $n) | not' > /dev/null
+post_stub pass/booking/v6/createOption
+pay "$g"
+test "$(stored "$g")" = "APPROVED|PAYMENT_CONFIRMED"
+test "$(at_nausys 17.06.2027)" = '["STORNO","INFO","RESERVATION"]'
 row "$g" | jq -e '.nausysReservation.status == "RESERVATION"' > /dev/null
 
-step "Refuse others" "The customer may not book at Nausys; a pending request and a booking of a yacht that is not from Nausys answer 409, and an unknown one 404."
+step "Refuse others" "The customer may not book at Nausys; a pending request, an unpaid one and a booking of a yacht that is not from Nausys answer 409, and an unknown one 404."
 h=$(book 2027-06-21 2027-06-23)
 api --as $cust --expect 403 POST /api/admin/bookings/$g/nausys-booking > /dev/null
+api --as $adm --expect 409 POST /api/admin/bookings/$h/nausys-booking > /dev/null
+approve "$h" > /dev/null
 api --as $adm --expect 409 POST /api/admin/bookings/$h/nausys-booking > /dev/null
 other=$(search-product yacht $p --days 2027-06-01..2027-06-30:100)
 i=$(search-product booking "$other" $cust 2027-06-02 2027-06-03 APPROVED)
