@@ -281,6 +281,9 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         if (!booking.getBookStatus().canChangeTo(status)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+        if (status == BookStatus.APPROVED) {
+            refuseIfDatesTaken(booking);
+        }
         settlePayment.accept(booking);
         booking.setBookStatus(status);
         pushNotifier.bookingChanged(booking, actor.getId());
@@ -295,6 +298,13 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             }
         });
         return BookingResponse.from(booking, mediaUrls);
+    }
+
+    public void refuseIfDatesTaken(Booking booking) {
+        // the status is checked here, not in the query: the lock must also wait for an overlapping booking that is being approved or paid right now
+        if (repo.findOverlappingForUpdate(booking.getId()).stream().anyMatch(Booking::isApprovedOrPaid)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
     }
 
     private void capturePayment(Booking booking) {

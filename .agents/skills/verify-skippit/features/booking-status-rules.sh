@@ -1,10 +1,12 @@
 # A booking only moves from pending to approved, rejected or canceled, or from approved to canceled, and two requests never hold the same dates.
-# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/BookStatus.java src/main/java/com/skippit/booking/BookingRepository.java src/main/java/com/skippit/product/ProductService.java src/main/java/com/skippit/product/ProductRepository.java
-# covers: POST /api/bookings, PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel
+# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/BookStatus.java src/main/java/com/skippit/booking/BookingRepository.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/product/ProductService.java src/main/java/com/skippit/product/ProductRepository.java src/main/java/com/skippit/payment/BraintreeService.java src/main/resources/db/migration/V14__booking_overlap_constraint.sql
+# covers: POST /api/bookings, PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel, POST /api/payments/braintree/checkout
 # expects: a canceled booking cannot be approved, rejected or canceled again (409), so its reopened dates stay with the next customer (BookingService.java: changeStatus, BookStatus.java: canChangeTo) -> Canceled stays canceled
 # expects: a rejected booking cannot be approved or canceled (409) (BookingService.java: changeStatus, BookStatus.java: canChangeTo) -> Rejected stays rejected
 # expects: an approved booking cannot be rejected or approved again (409), but can still be canceled (BookingService.java: changeStatus, BookStatus.java: canChangeTo) -> Approved booking
 # expects: parallel requests for the same dates store one booking and refuse the rest with 404 (BookingService.java: create, ProductService.java: lockForBooking) -> Parallel requests
+# expects: a booking may start on the day another one ends, and the database refuses a pending or approved booking that shares a night with another one of the same product (V14__booking_overlap_constraint.sql: skp_booking_no_overlap) -> Database refuses overlaps
+# expects: an old booking that overlaps an approved or paid one cannot be approved or paid (409, nothing charged) until the other is canceled (BookingService.java: refuseIfDatesTaken, changeStatus; BookingRepository.java: findOverlappingForUpdate; Booking.java: isApprovedOrPaid; BraintreeService.java: checkout) -> Old double booking
 # expects: a parallel approve and reject of one pending booking let only one through, the other gets 409 (BookingService.java: changeStatus, BookingRepository.java: findForUpdateByIdAndProductUserId) -> Parallel decisions
 
 p=verify-booking-rules
@@ -66,6 +68,36 @@ grep -l bookingId "$EVIDENCE"/parallel/*.json > "$EVIDENCE/parallel-created.txt"
 db "select id, user_fk, book_status from skp_booking where product_fk = $sid and date_from::date = '2027-06-20' order by id" > "$EVIDENCE/parallel-rows.txt"
 test "$(wc -l < "$EVIDENCE/parallel-created.txt")" -eq 1
 test "$(db "select count(*) from skp_booking where product_fk = $sid and date_from::date = '2027-06-20'")" = 1
+
+step "Database refuses overlaps" "With 20 to 22 June booked, a request for 22 to 24 June is stored; rows inserted straight into the database for 21 to 23 June are refused while pending or approved, and a canceled one is stored but cannot become approved."
+api --as $ca --expect 201 --json "$(body 2027-06-22 2027-06-24)" POST /api/bookings > "$EVIDENCE/back-to-back-201.json"
+for status in APPROVAL_PENDING APPROVED; do
+  if search-product booking "$sid" $cb 2027-06-21 2027-06-23 $status > /dev/null 2> "$EVIDENCE/overlap-$status.txt"; then false; fi
+  grep -q 'conflicting key value violates exclusion constraint "skp_booking_no_overlap"' "$EVIDENCE/overlap-$status.txt"
+done
+free=$(search-product booking "$sid" $cb 2027-06-21 2027-06-23 CANCELED)
+if db "update skp_booking set book_status = 'APPROVED' where id = $free" > /dev/null 2> "$EVIDENCE/overlap-reopened.txt"; then false; fi
+grep -q skp_booking_no_overlap "$EVIDENCE/overlap-reopened.txt"
+test "$(status_of $free)" = CANCELED
+
+step "Old double booking" "Three bookings for 20 to 22, 21 to 23 and 22 to 24 June overlap, as before the database refused that. With the first approved, the second answers 409 to approve and to checkout and charges nothing. With the first canceled, the second is approved and paid, and the third answers 409."
+first=$(db "select id from skp_booking where product_fk = $sid and date_from::date = '2027-06-20'")
+old=$free nonce=stub-old-double-$free
+third=$(jq -r .bookingId "$EVIDENCE/back-to-back-201.json")
+db "update skp_booking set book_status = 'APPROVAL_PENDING', payment_status = 'PAYMENT_PENDING', overlaps_other_booking = true where id = $old" > /dev/null
+pay() { api --as $cb --expect "$1" POST "/api/payments/braintree/checkout?bookingId=$old&nonce=$nonce"; }
+sales() { curl -sS "localhost:$BRAINTREE_STUB_PORT/sales" | jq --arg n "$nonce" 'map(select(.nonce == $n)) | length'; }
+api --as $own PUT /api/bookings/$first/approve > /dev/null
+api --as $own --expect 409 PUT /api/bookings/$old/approve > "$EVIDENCE/old-approve-409.json"
+pay 409 > "$EVIDENCE/old-checkout-409.json"
+test "$(sales)" = 0
+test "$(status_of $old)" = APPROVAL_PENDING
+api --as $own PUT /api/bookings/$first/cancel > /dev/null
+api --as $own PUT /api/bookings/$old/approve > "$EVIDENCE/old-approve.json"
+jq -e '.bookStatus == "APPROVED"' "$EVIDENCE/old-approve.json" > /dev/null
+pay 200 > "$EVIDENCE/old-checkout.json"
+test "$(sales)" = 1
+api --as $own --expect 409 PUT /api/bookings/$third/approve > "$EVIDENCE/third-approve-409.json"
 
 step "Parallel decisions" "An approve and a reject of the same pending booking sent at once: one answers 200, the other 409, and the row holds the winner."
 d=$(book $ca 2027-06-25 2027-06-27)

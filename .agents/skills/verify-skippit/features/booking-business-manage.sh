@@ -21,16 +21,16 @@
 
 p=verify-booking-mng
 own=$p-own oth=$p-oth cust=$p-cust adm=$p-adm
-sid=""
+sid="" boat1="" boat2=""
 
 cleanup() {
   convs=$(db "select conversation_fk from skp_booking where product_fk = ${sid:-0} and conversation_fk is not null" || true)
-  [[ -z "$sid" ]] || search-product --delete "$sid" || true
+  search-product --delete $sid $boat1 $boat2 || true
   for c in $convs; do conversation --delete "$c" || true; done
   search-product --delete-geo "$p" || true
 }
 
-account $own business > /dev/null
+owner_id=$(account $own business)
 account $oth business > /dev/null
 account $adm admin > /dev/null
 account $cust user > /dev/null
@@ -44,10 +44,13 @@ b4=$(book 2027-06-14 2027-06-16)
 today=$(TZ=Europe/Athens date +%F)
 yesterday=$(TZ=Europe/Athens date -d yesterday +%F)
 tomorrow=$(TZ=Europe/Athens date -d tomorrow +%F)
+boat1=$(search-product yacht $p-boat1)
+boat2=$(search-product yacht $p-boat2)
+db "update skp_product set user_fk = $owner_id where id in ($boat1, $boat2)" > /dev/null
 bt=$(search-product booking "$sid" $cust "$today" "$tomorrow" APPROVED)
-bm=$(search-product booking "$sid" $cust "$yesterday" "$tomorrow" APPROVED)
+bm=$(search-product booking "$boat1" $cust "$yesterday" "$tomorrow" APPROVED)
 bx=$(search-product booking "$sid" $cust "$yesterday" "$tomorrow" CANCELED)
-bp=$(search-product booking "$sid" $cust "$yesterday" "$tomorrow" APPROVAL_PENDING)
+bp=$(search-product booking "$boat2" $cust "$yesterday" "$tomorrow" APPROVAL_PENDING)
 bo=$(search-product booking "$sid" $cust "$yesterday" "$today" APPROVED)
 db "update skp_booking set inserted_at = (select max(inserted_at) from skp_booking where id in ($b1, $b2, $b3, $b4)) + (id - $bt + 1) * interval '1 second' where id in ($bt, $bm, $bx, $bp, $bo)" > /dev/null
 api --as $own PUT /api/bookings/$b2/approve > /dev/null
@@ -55,7 +58,7 @@ echo "$b1 $b2 $b3 $b4 $bt $bm $bx $bp $bo" > "$EVIDENCE/booking-ids.txt"
 ids() { jq -c '[.content[].id] | sort' <<< "$1"; }
 sorted() { printf '%s\n' "$@" | sort -n | jq -sc .; }
 
-step "List bookings" "The owner lists the nine bookings of their product newest first, pages them, sorts oldest first; the other business sees an empty list."
+step "List bookings" "The owner lists the nine bookings of their products newest first, pages them, sorts oldest first; the other business sees an empty list."
 l=$(api --as $own GET /api/business/bookings)
 echo "$l" > "$EVIDENCE/list.json"
 jq -e '.page.totalElements == 9 and .page.size == 10 and .page.number == 0 and .content[0].id > .content[4].id and (.content | map(.id) | . == sort | not)' <<< "$l" > /dev/null

@@ -84,6 +84,10 @@ public class Booking extends BaseModel {
     @Embedded
     private Cancellation cancellation = new Cancellation();
 
+    public boolean isApprovedOrPaid() {
+        return bookStatus == BookStatus.APPROVED || paymentStatus == PaymentStatus.PAYMENT_CONFIRMED || braintreeId != null;
+    }
+
     public boolean awaitsApproval() {
         return bookStatus == BookStatus.APPROVAL_PENDING && !Boolean.FALSE.equals(requireApproval);
     }
