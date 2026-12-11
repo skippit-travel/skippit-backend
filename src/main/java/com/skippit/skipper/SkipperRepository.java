@@ -10,6 +10,7 @@ import org.springframework.data.querydsl.QuerydslPredicateExecutor;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -20,6 +21,9 @@ public interface SkipperRepository extends AbstractRepository<Skipper>, Querydsl
     Optional<Skipper> findOneByIdAndStatus(Long id, Status status);
     Page<Skipper> findAllByUserIdAndStatusNot(Long userId, Status status, Pageable pageable);
     Optional<Skipper> findByIdAndUserIdAndStatusNot(Long id, Long userId, Status status);
+
+    @Query("SELECT e.id FROM #{#entityName} e WHERE e.status = :status ORDER BY e.id")
+    List<Long> findIdsByStatus(@Param("status") Status status);
 
     @Modifying
     @Query("UPDATE #{#entityName} set status = :status WHERE id = :id")
