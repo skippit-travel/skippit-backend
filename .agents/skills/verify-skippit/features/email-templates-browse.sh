@@ -21,7 +21,7 @@ done
 step "List events" "An admin lists the events; all eleven come back in the enum's order."
 events=$(api --as verify-email-templates-browse-admin GET /api/admin/email/events)
 echo "$events" > "$EVIDENCE/events.json"
-jq -e '. == ["REGISTER","PASSWORD_FORGOT","PASSWORD_CHANGE","NEWSLETTER_CONFIRM","NEWSLETTER_SUBSCRIBE","NEWSLETTER_UNSUBSCRIBE","BOOKING_REQUEST_USER","BOOKING_REQUEST_BUSINESS","BOOKING_REQUEST_APPROVE","BOOKING_REQUEST_REJECT","BOOKING_CANCELED"]' <<< "$events" > /dev/null
+jq -e '. == ["REGISTER","PASSWORD_FORGOT","PASSWORD_CHANGE","NEWSLETTER_CONFIRM","NEWSLETTER_SUBSCRIBE","NEWSLETTER_UNSUBSCRIBE","BOOKING_REQUEST_USER","BOOKING_REQUEST_BUSINESS","BOOKING_REQUEST_APPROVE","BOOKING_REQUEST_REJECT","BOOKING_CANCELED","NEW_MESSAGE"]' <<< "$events" > /dev/null
 
 step "Unknown filter" "A filter other than nonset returns the whole event list."
 filtered=$(api --as verify-email-templates-browse-admin GET '/api/admin/email/events?filter=verify-email-templates-browse-other')
