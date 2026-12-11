@@ -26,7 +26,7 @@ public class EmailTemplateService extends AbstractService<EmailTemplate, EmailTe
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND))
                 .getTranslations()
                 .stream()
-                .collect(Collectors.toMap(EmailTranslation::getLocale, EmailTranslation::getId));
+                .collect(Collectors.toMap(EmailTranslation::getLocale, EmailTranslation::getId, (first, second) -> first));
         return repo.save(TransformEmailTemplate.fromDto(id, dto, translationIds));
     }
 
