@@ -13,7 +13,6 @@
 # expects: an update changes only the named template: the id of another template's translation in the body is ignored, and so is a missing id (EmailTemplateService.java: update, TransformEmailTemplate.java: fromDto) -> Ignore translation ids
 # expects: updating an unknown template answers 404 (EmailTemplateRest.java: put) -> Update unknown template
 # expects: an admin deletes the created template; it is marked deleted and leaves the list (EmailTemplateRest.java: delete) -> Delete created template
-# known failure: Events after delete
 # shares: email-event-booking-canceled: soft-deletes the seeded booking-canceled template and creates its replacement for a moment
 
 admin=verify-email-templates-manage-admin

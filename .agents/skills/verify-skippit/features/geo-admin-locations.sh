@@ -2,7 +2,6 @@
 # touches: src/main/java/com/skippit/location/AdminLocationsRest.java src/main/java/com/skippit/location/LocationService.java src/main/java/com/skippit/location/TransformLocation.java
 # covers: GET /api/admin/locations, POST /api/admin/locations, PUT /api/admin/locations/{locationId}, DELETE /api/admin/locations/{locationId}
 # expects: only an admin may use the location routes: a business account and an anonymous caller get 403 (SecurityConfig: /api/admin/**) -> Refuse others
-# known failure: Change mapping on update
 # expects: an admin creates a location with every field and a Nausys mapping; the response and the stored location and mapping rows hold each one (AdminLocationsRest.java: postLocation; LocationService.java: createLocation; TransformLocation.java: fromDto, newLocationMapping) -> Create location
 # expects: a client-sent id is ignored on create and a new id is assigned (AdminLocationsRest.java: postLocation) -> Create location
 # expects: a location created without a mapping has no mapping row and no mapping in the response (LocationService.java: createLocation) -> Create without mapping
@@ -14,6 +13,7 @@
 # expects: an admin changes every field of a location, including its region, and the path id wins over a body id (AdminLocationsRest.java: putLocation; LocationService.java: updateLocation; TransformLocation.java: fromDto) -> Add mapping on update
 # expects: updating a location with a mapping gives it a mapping when it had none (LocationService.java: updateLocation; TransformLocation.java: newLocationMapping) -> Add mapping on update
 # expects: updating a location with a new externalLocationId changes its existing mapping and creates no second one (LocationService.java: updateLocation) -> Change mapping on update
+# expects: updating a location with the externalLocationId it already has keeps its mapping (LocationService.java: updateLocation) -> Keep mapping on update
 # expects: updating a location that does not exist answers 404 (LocationService.java: updateLocation) -> Update missing location
 # expects: deleting a location removes its mapping and the location, and leaves its neighbor (AdminLocationsRest.java: deleteLocation; LocationService.java: deleteLocation) -> Delete location
 # expects: deleting a location that does not exist answers 2xx and changes nothing (LocationService.java: deleteLocation) -> Delete missing location
@@ -105,6 +105,12 @@ changed=$(api --as $admin --json "{\"code\":\"vlc\",\"status\":\"HIDDEN\",\"lati
 echo "$changed" > "$EVIDENCE/location-mapping-changed.json"
 test "$(db "select count(*) from skp_location_mapping where location_fk = $id")" = 1
 jq -e --argjson ext "$ext3" '.nausysLocationMapping.externalLocationId == $ext' <<< "$changed" > /dev/null
+test "$(db "select external_location_id from skp_location_mapping where location_fk = $id")" = "$ext3"
+
+step "Keep mapping on update" "An admin updates the first location again with the same externalLocationId and a new code; the code changes and its one mapping row stays."
+kept=$(jq -c --argjson region "$region_a" '{code: "vlk", status, latitude, longitude, region: {id: $region}, nameTranslations, nausysLocationMapping}' <<< "$changed")
+api --as $admin --json "$kept" PUT /api/admin/locations/$id > "$EVIDENCE/location-mapping-kept.json"
+jq -e --argjson ext "$ext3" '.code == "vlk" and .nausysLocationMapping.externalLocationId == $ext' "$EVIDENCE/location-mapping-kept.json" > /dev/null
 test "$(db "select external_location_id from skp_location_mapping where location_fk = $id")" = "$ext3"
 
 step "Update missing location" "Updating a location id that does not exist answers 404 and creates nothing."

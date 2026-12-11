@@ -7,7 +7,6 @@
 # expects: deleting a photo commits the row removal first, then removes the objects and leaves nothing queued (src/test/java/com/skippit/storage/StorageIntegrationTest.java: cascadeDeletionIsCommittedBeforeObjectCleanupAndFailuresCanBeRetried; StorageDeletionListener.java: removed; StorageDeletionService.java: deletePending) -> Delete photo
 # expects: a failed object deletion right after the commit leaves the filename queued (src/test/java/com/skippit/storage/StorageIntegrationTest.java: cascadeDeletionIsCommittedBeforeObjectCleanupAndFailuresCanBeRetried; StorageDeletionListener.java: removed) -> not driven: nothing the run owns can make one S3 delete fail without breaking the other features' uploads in the shared bucket
 # expects: a user deletes their own profile photo, and the row and its objects are gone and GET /api/settings/image is empty, even when their account's details id differs from their user id, as it does for accounts registered while others register (SkippitFileService.java: deleteForOwner; UploadFacade.java: delete) -> Delete own user photo
-# known failure: Delete own user photo
 
 work=""
 bad=verify-media-deletion-drain-bad

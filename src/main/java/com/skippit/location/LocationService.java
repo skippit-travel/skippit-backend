@@ -170,13 +170,15 @@ public class LocationService extends AbstractService<Location, LocationRepositor
 
         var mappingDto = dto.nausysLocationMapping();
         if (mappingDto != null) {
-            var mapping = getMapping(mappingDto.source(), locationId)
-                    .map(m -> {
-                        m.setExternalLocationId(mappingDto.externalLocationId());
-                        return m;
-                    })
-                    .orElseGet(() -> TransformLocation.newLocationMapping(location, mappingDto.externalLocationId(), mappingDto.source()));
-            location.setNausysMapping(saveMapping(mapping));
+            var storedMapping = getMapping(mappingDto.source(), locationId);
+            var mapping = storedMapping
+                    .filter(m -> m.getExternalLocationId().equals(mappingDto.externalLocationId()))
+                    .orElseGet(() -> {
+                        // externalLocationId is part of the primary key, which Hibernate cannot update
+                        storedMapping.ifPresent(locationMappingRepository::delete);
+                        return saveMapping(TransformLocation.newLocationMapping(location, mappingDto.externalLocationId(), mappingDto.source()));
+                    });
+            location.setNausysMapping(mapping);
         }
         return AdminLocationResponse.from(location);
     }
