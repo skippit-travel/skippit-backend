@@ -18,6 +18,10 @@ public class UserService extends AbstractService<User, UserRepository> {
         this.mediaUrls = mediaUrls;
     }
 
+    public List<User> findAllAdmins() {
+        return repo.findAllActiveByRole(Role.ADMIN);
+    }
+
     public Optional<User> findLockedById(Long id) {
         return repo.findLockedById(id);
     }

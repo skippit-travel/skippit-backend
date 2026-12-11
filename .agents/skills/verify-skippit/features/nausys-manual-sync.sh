@@ -7,7 +7,11 @@
 # expects: a yachts sync goes through every charter company's yachts, logs the run and returns its id and time (NausysRest.java: sync; NausysFacade.java: sync, syncYachts; NausysSyncService.java: logYachtsSync) -> Sync yachts
 # expects: after a sync the last sync time of its type is no older than the run just logged (NausysSyncService.java: getLastSync) -> Sync commons, Sync yachts
 # expects: a sync type that is neither commons nor yachts is refused with 400 (NausysRest.java: sync, parseType) -> Refuse unknown type
-# shares: nausys-data: the nausys sync log and the catalogue rows every Nausys feature reads
+# expects: a sync that Nausys refuses answers 502 and is not logged, and the next one works (NausysFacade.java: fetch) -> Refused by Nausys
+# shares: nausys-data: the stub's switches, the nausys sync log and the catalogue rows every Nausys feature reads
+
+stub="http://localhost:$NAUSYS_STUB_PORT"
+cleanup() { curl -fsS -X POST "$stub/stub/reset" > /dev/null || true; }
 
 account verify-nausys-manual-sync-admin admin > /dev/null
 account verify-nausys-manual-sync-business business > /dev/null
@@ -47,3 +51,15 @@ jq -e --arg t "$(jq -r .insertedAt <<< "$res")" '.yachts >= $t' <<< "$last" > /d
 
 step "Refuse unknown type" "A sync of type bogus is refused with 400."
 api --as $a --expect 400 POST /api/admin/nausys/sync/bogus > "$EVIDENCE/unknown-type.json"
+
+step "Refused by Nausys" "While Nausys refuses the locations and the charter companies, both syncs answer 502 and log no run; once it accepts them again, a sync works."
+last_run() { db "select max(id) from skp_nausys_sync"; }
+curl -fsS -X POST "$stub/stub/fail/locations" > /dev/null
+curl -fsS -X POST "$stub/stub/fail/charterCompanies" > /dev/null
+api --as $a --expect 502 POST /api/admin/nausys/sync/commons > "$EVIDENCE/refused.json"
+before=$(last_run)
+api --as $a --expect 502 POST /api/admin/nausys/sync/commons > /dev/null
+api --as $a --expect 502 POST /api/admin/nausys/sync/yachts > /dev/null
+test "$(last_run)" = "$before"
+curl -fsS -X POST "$stub/stub/reset" > /dev/null
+api --as $a POST /api/admin/nausys/sync/yachts > /dev/null

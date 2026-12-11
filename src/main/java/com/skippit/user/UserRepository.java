@@ -27,6 +27,9 @@ public interface UserRepository extends AbstractRepository<User> {
     Optional<User> findByCredentialsTwitterId(String twitterId);
     Optional<User> findByCredentialsAppleId(String appleId);
 
+    @Query("SELECT DISTINCT u FROM User u JOIN u.roles role WHERE role.code = :code AND u.status NOT IN (com.skippit.common.Status.DISABLED, com.skippit.common.Status.DELETED)")
+    List<User> findAllActiveByRole(@Param("code") String code);
+
     @Query("SELECT u FROM User u WHERE lower(u.credentials.email) = :email AND u.confirmedEmail = :email ORDER BY u.id")
     List<User> findAllByConfirmedEmail(@Param("email") String email);
 }

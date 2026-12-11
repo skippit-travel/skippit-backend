@@ -19,7 +19,12 @@ public class NausysSyncScheduler {
     @Scheduled(fixedRateString = "${skippit.nausys.scheduler.interval}")
     public void sync() {
         logger.info("Nausys sync starting");
-        nausysFacade.syncCommons();
+        try {
+            nausysFacade.syncCommons();
+        }
+        catch (RuntimeException e) {
+            logger.error("Nausys commons sync failed", e);
+        }
         nausysFacade.syncYachts();
         logger.info("Nausys sync completed");
     }

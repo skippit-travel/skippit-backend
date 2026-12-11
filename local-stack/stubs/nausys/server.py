@@ -11,7 +11,8 @@ def text(english):
 
 CATALOGUE = {
     "charterCompanies": {"companies": [
-        {"id": company_id, "name": name, "companyName": f"{name} Ltd"} for company_id, (name, _, _) in COMPANIES.items()]},
+        {"id": company_id, "name": name, "companyName": f"{name} Ltd", "phone": f"+30 210 000 {company_id}", "email": f"bookings-{company_id}@example.test"}
+        for company_id, (name, _, _) in COMPANIES.items()]},
     "locations": {"locations": [{"id": 2001, "name": text("Stub Marina"), "lat": 37.94, "lon": 23.64, "regionId": 1}]},
     "sailTypes": {"sailTypes": [{"id": 3001, "name": text("Full batten")}]},
     "steeringTypes": {"steeringTypes": [{"id": 3101, "name": text("Wheel")}]},

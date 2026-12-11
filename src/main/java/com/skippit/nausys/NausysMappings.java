@@ -40,10 +40,10 @@ public class NausysMappings {
 
     public <E extends BaseModel> Map<Long, E> find(Mapping<E> mapping) {
         Map<Long, Long> entityIds = jdbc.query(
-                "select %s, %s from %s where source = ?".formatted(mapping.externalColumn(), mapping.entityColumn(), mapping.table()),
+                "select %s, %s from %s where source = ? order by 2".formatted(mapping.externalColumn(), mapping.entityColumn(), mapping.table()),
                 (row, index) -> Map.entry(row.getLong(1), row.getLong(2)),
                 SOURCE
-        ).stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        ).stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (first, duplicate) -> first));
         if (entityIds.isEmpty()) return Map.of();
 
         Map<Long, E> entities = entityManager

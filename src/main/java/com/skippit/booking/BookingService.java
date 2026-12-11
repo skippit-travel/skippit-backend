@@ -17,6 +17,8 @@ import com.skippit.location.LocationService;
 import com.skippit.location.TransformLocation;
 import com.skippit.messaging.Conversation;
 import com.skippit.messaging.MessagingFacade;
+import com.skippit.nausys.NssCharterCompany;
+import com.skippit.nausys.NssCharterCompanyService;
 import com.skippit.payment.PaymentGateway;
 import com.skippit.payment.PaymentGatewayException;
 import com.skippit.product.Product;
@@ -50,12 +52,14 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class BookingService extends AbstractService<Booking, BookingRepository> {
@@ -77,6 +81,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private final PushNotifier pushNotifier;
     private final UserService userService;
     private final ReviewRepository reviewRepository;
+    private final NssCharterCompanyService nssCharterCompanyService;
 
     public BookingService(
             BookingRepository repo,
@@ -92,7 +97,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             GenericAvailabilityService genericAvailabilityService,
             PushNotifier pushNotifier,
             UserService userService,
-            ReviewRepository reviewRepository
+            ReviewRepository reviewRepository,
+            NssCharterCompanyService nssCharterCompanyService
     ) {
         super(repo);
         this.validator = validator;
@@ -108,6 +114,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         this.pushNotifier = pushNotifier;
         this.userService = userService;
         this.reviewRepository = reviewRepository;
+        this.nssCharterCompanyService = nssCharterCompanyService;
     }
 
     @Transactional(readOnly = true)
@@ -138,9 +145,12 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 
     @Transactional(readOnly = true)
     public List<AdminBookingResponse> findAllForAdmin() {
+        Map<String, NssCharterCompany> charterCompanies = nssCharterCompanyService.findAll()
+                .stream()
+                .collect(Collectors.toMap(company -> company.getId().toString(), Function.identity()));
         return repo.findAll()
                 .stream()
-                .map(AdminBookingResponse::from)
+                .map(booking -> AdminBookingResponse.from(booking, charterCompanies))
                 .toList();
     }
 
@@ -255,6 +265,9 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             booking.setDeparture(TransformLocation.getLocation(dto.getDeparture()));
             booking.setConversation(Conversation.create(user, product.getUser()));
         }
+        else {
+            booking.setMessage(dto.getMessage());
+        }
         Booking saved = save(booking);
         if (!saved.isInstant()) {
             announceRequest(saved);
@@ -277,14 +290,14 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private void announceRequest(Booking booking) {
         pushNotifier.bookingChanged(booking, booking.getUser().getId());
         emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestUser);
-        emailAfterCommit(booking.getProduct().getUser(), emailFacade::sendBookingRequestBusiness);
+        emailHostsAfterCommit(booking, emailFacade::sendBookingRequestBusiness);
     }
 
     public void confirmInstant(Booking booking) {
         booking.setBookStatus(BookStatus.APPROVED);
         pushNotifier.bookingChanged(booking, null);
         emailAfterCommit(booking.getUser(), email -> emailFacade.sendInstantBookingUser(email, booking.getFrom(), booking.getTo()));
-        emailAfterCommit(booking.getProduct().getUser(), email -> emailFacade.sendInstantBookingBusiness(email, booking.getFrom(), booking.getTo()));
+        emailHostsAfterCommit(booking, email -> emailFacade.sendInstantBookingBusiness(email, booking.getFrom(), booking.getTo()));
     }
 
     public BookingResponse approve(AuthUser actor, Long bookingId) {
@@ -323,7 +336,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
         emailAfterCommit(booking.getUser(), emailFacade::sendBookingCanceled);
         if (byCustomer && ownerKnows) {
-            emailAfterCommit(booking.getProduct().getUser(), email -> emailFacade.sendBookingCanceledBusiness(email, booking.getFrom(), booking.getTo()));
+            emailHostsAfterCommit(booking, email -> emailFacade.sendBookingCanceledBusiness(email, booking.getFrom(), booking.getTo()));
         }
         return BookingResponse.from(booking, mediaUrls);
     }
@@ -345,9 +358,9 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             return;
         }
         pushNotifier.bookingChanged(booking, null);
-        for (User user : Arrays.asList(booking.getUser(), booking.getProduct().getUser())) {
-            emailAfterCommit(user, email -> emailFacade.sendBookingRequestExpired(email, booking.getFrom(), booking.getTo()));
-        }
+        Consumer<String> sendExpired = email -> emailFacade.sendBookingRequestExpired(email, booking.getFrom(), booking.getTo());
+        emailAfterCommit(booking.getUser(), sendExpired);
+        emailHostsAfterCommit(booking, sendExpired);
     }
 
     @Transactional(readOnly = true)
@@ -407,10 +420,13 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         booking.setBookStatus(status);
     }
 
-    private void emailAfterCommit(@Nullable User user, Consumer<String> send) {
-        if (user == null) {
-            return;
-        }
+    private void emailHostsAfterCommit(Booking booking, Consumer<String> send) {
+        User host = booking.getProduct().getUser();
+        List<User> hosts = host != null ? List.of(host) : userService.findAllAdmins();
+        hosts.forEach(user -> emailAfterCommit(user, send));
+    }
+
+    private void emailAfterCommit(User user, Consumer<String> send) {
         afterCommit(() -> {
             try {
                 user.getCredentials().findContactEmail().ifPresent(send);

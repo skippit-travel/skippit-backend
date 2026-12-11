@@ -29,29 +29,30 @@ public class SearchProductPredicates {
     private SearchProductPredicates() {}
 
     public static BooleanExpression isAvailableForDates(QProduct product, List<LocalDate> days, Integer priceFrom, Integer priceTo) {
-        QAvailabilityDate dateRoot = QAvailabilityDate.availabilityDate;
-
         BooleanExpression overallPredicate = null;
 
         for (LocalDate date : days) {
-            BooleanExpression amountPredicate = AvailabilityDate.finalAmount(dateRoot).goe(Objects.requireNonNullElse(priceFrom, 0));
-            if (priceTo != null) {
-                amountPredicate = amountPredicate.and(AvailabilityDate.finalAmount(dateRoot).loe(priceTo));
-            }
-
-            BooleanExpression dateSubquery = JPAExpressions.selectOne()
-                    .from(dateRoot)
-                    .where(
-                            dateRoot.availability.product.id.eq(product.id),
-                            dateRoot.date.eq(date),
-                            amountPredicate
-                    )
-                    .exists();
-
+            BooleanExpression dateSubquery = hasPricedDate(product, QAvailabilityDate.availabilityDate.date.eq(date), priceFrom, priceTo);
             overallPredicate = (overallPredicate == null) ? dateSubquery : overallPredicate.and(dateSubquery);
         }
 
         return overallPredicate;
+    }
+
+    public static BooleanExpression isAvailableFrom(QProduct product, LocalDate day, Integer priceFrom, Integer priceTo) {
+        return hasPricedDate(product, QAvailabilityDate.availabilityDate.date.goe(day), priceFrom, priceTo);
+    }
+
+    private static BooleanExpression hasPricedDate(QProduct product, BooleanExpression datePredicate, Integer priceFrom, Integer priceTo) {
+        QAvailabilityDate dateRoot = QAvailabilityDate.availabilityDate;
+        BooleanExpression amountPredicate = AvailabilityDate.finalAmount(dateRoot).goe(Objects.requireNonNullElse(priceFrom, 0));
+        if (priceTo != null) {
+            amountPredicate = amountPredicate.and(AvailabilityDate.finalAmount(dateRoot).loe(priceTo));
+        }
+        return JPAExpressions.selectOne()
+                .from(dateRoot)
+                .where(dateRoot.availability.product.id.eq(product.id), datePredicate, amountPredicate)
+                .exists();
     }
 
     public static OrderSpecifier<?>[] orderBy(QProduct product, String[] sortArray, List<LocalDate> days) {
@@ -68,7 +69,7 @@ public class SearchProductPredicates {
             if (property.equals("insertedAt")) {
                 orderSpecifiers.add(new OrderSpecifier<>(direction, product.insertedAt));
             }
-            else if (property.equals("price")) {
+            else if (property.equals("price") && !days.isEmpty()) {
                 QAvailabilityDate qAvailabilityDate = QAvailabilityDate.availabilityDate;
 
                 BooleanBuilder wherePredicates = new BooleanBuilder();
@@ -91,6 +92,7 @@ public class SearchProductPredicates {
                 ));
             }
         }
+        orderSpecifiers.add(product.id.asc());
         return orderSpecifiers.toArray(new OrderSpecifier[0]);
     }
 

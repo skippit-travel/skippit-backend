@@ -89,6 +89,9 @@ public class Booking extends BaseModel {
     @JoinColumn(name = "conversation_fk", referencedColumnName = "id")
     private Conversation conversation;
 
+    @Column(name = "message")
+    private String message;
+
     @Embedded
     private Cancellation cancellation = new Cancellation();
 
