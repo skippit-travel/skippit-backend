@@ -6605,6 +6605,13 @@
       "PayoutDto" : {
         "type" : "object",
         "properties" : {
+          "amount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "iban" : {
+            "type" : "string"
+          },
           "paid" : {
             "type" : "boolean"
           }

@@ -7,7 +7,7 @@
 # expects: an unpaid trip, one refunded in full and a canceled one without a refund decision owe nothing and are not listed (PayoutService.java: findAll; Booking.java: ownerShare, keptPayment) -> List payouts
 # expects: a yacht without an owner account is listed without owner and bank account (PayoutService.java: account; AdminPayoutResponse.java: of) -> List payouts
 # expects: marking a due payout as paid stores the amount, the account and the time, and the row keeps them when the owner changes their account (AdminPayoutsRest.java: update; PayoutService.java: update) -> Mark as paid
-# expects: marking again, before the due day or when nothing is owed answers 409, an unknown booking 404 and a body without paid 400 (PayoutService.java: update; PayoutDto.java: PayoutDto) -> Refuse
+# expects: marking again, before the due day, when nothing is owed, or with another amount or bank account than the current one answers 409, an unknown booking 404 and a body without paid 400 (PayoutService.java: update; PayoutDto.java: PayoutDto) -> Refuse
 # expects: a booking whose owner was paid can no longer be canceled (409) (BookingService.java: returnPayment) -> Cancel after payout
 # expects: undoing the payout makes it due again, and the booking can be canceled (PayoutService.java: update) -> Undo
 
@@ -31,7 +31,8 @@ trip() { search-product booking "$1" $ca "$(day "$2")" "$(day "$3")" "$4" ACTIVE
 bank() { api --as $own --expect 201 --json "$(jq -nc --arg h "$1" --arg i "$2" '{type: "BANK_ACCOUNT", holderName: $h, bankName: "Verify Bank", swift: "VRFYGRAA", iban: $i}')" POST /api/settings/payouts > /dev/null; }
 payouts() { api --as $adm GET /api/admin/payouts; }
 row() { payouts | jq -ce --argjson b "$1" '.[] | select(.bookingId == $b)'; }
-pay() { api --as $adm --expect "${3:-200}" --json "{\"paid\":$2}" PUT "/api/admin/payouts/$1" > /dev/null; }
+pay() { api --as $adm --expect "${2:-200}" --json "$(row "$1" | jq -c '{paid: true, amount, iban}')" PUT "/api/admin/payouts/$1" > /dev/null; }
+pay_as() { api --as $adm --expect "$2" --json "$3" PUT "/api/admin/payouts/$1" > /dev/null; }
 status_of() { db "select book_status from skp_booking where id = $1"; }
 first_iban=GR1601101250000000012300695 second_iban=DE89370400440532013000
 
@@ -64,15 +65,18 @@ row "$half" | jq -e '.amount == 50 and .due and .bookStatus == "CANCELED"' > /de
 row "$ownerless" | jq -e --arg name "$p-yacht" '.productName == $name and .ownerName == null and .ownerEmail == null and .iban == null and .due' > /dev/null
 
 step "Mark as paid" "The admin marks the due payout as paid; it shows when and to which account, also after the owner removes that account."
-pay "$due" true
+pay "$due"
 for id in $(api --as $own GET /api/settings/payouts | jq -r '.[].id'); do api --as $own DELETE "/api/settings/payouts/$id" > /dev/null; done
 row "$due" | tee "$EVIDENCE/paid.json" | jq -e --arg iban "$second_iban" '.paidAt != null and .due == false and .amount == 100 and .holderName == "Second Holder" and .iban == $iban' > /dev/null
 row "$half" | jq -e '.iban == null and .due' > /dev/null
 
-step "Refuse" "Marking it again, a trip that is not due yet and one refunded in full answer 409, an unknown booking 404 and a body without paid 400."
-for id in $due $ends_today $refunded $unpaid; do pay "$id" true 409; done
-pay 999999999 true 404
-api --as $adm --expect 400 --json '{}' PUT "/api/admin/payouts/$half" > /dev/null
+step "Refuse" "Marking it again, a trip that is not due yet and one refunded in full answer 409, as do an amount and a bank account that are not the current ones, an unknown booking 404 and a body without paid 400."
+for id in $due $ends_today; do pay "$id" 409; done
+for id in $refunded $unpaid; do pay_as "$id" 409 '{"paid":true,"amount":0}'; done
+pay_as "$half" 409 '{"paid":true,"amount":100}'
+pay_as "$half" 409 "{\"paid\":true,\"amount\":50,\"iban\":\"$second_iban\"}"
+pay_as 999999999 404 '{"paid":true}'
+pay_as "$half" 400 '{}'
 row "$half" | jq -e '.due' > /dev/null
 
 step "Cancel after payout" "Canceling the booking whose owner was paid answers 409 and the booking stays approved."
@@ -80,7 +84,7 @@ api --as $adm --expect 409 PUT "/api/bookings/$due/cancel" > /dev/null
 test "$(status_of "$due")" = APPROVED
 
 step "Undo" "The admin undoes the payout; it is due again, and canceling the booking now works and takes the payout off the list."
-pay "$due" false
+pay_as "$due" 200 '{"paid":false}'
 row "$due" | jq -e '.due and .paidAt == null and .amount == 100' > /dev/null
 api --as $adm PUT "/api/bookings/$due/cancel" > /dev/null
 test "$(status_of "$due")" = CANCELED
