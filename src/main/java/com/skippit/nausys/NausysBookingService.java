@@ -94,7 +94,10 @@ public class NausysBookingService {
                 Map.of("reservations", List.of(nausysId)),
                 NAUSYS_RestYachtReservationList.class
         ));
-        return response == null || response.getReservations() == null ? List.of() : response.getReservations();
+        if (response == null || !"OK".equals(response.getStatus()) || response.getReservations() == null) {
+            throw refused(list, response == null ? "no answer" : response.getStatus());
+        }
+        return response.getReservations();
     }
 
     private NAUSYS_RestYachtReservation request(String path, Map<String, ?> body, String expectedStatus) {

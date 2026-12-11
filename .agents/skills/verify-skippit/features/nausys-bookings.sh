@@ -1,5 +1,5 @@
 # When an admin approves a request for a Nausys yacht, Skippit holds it at Nausys, charges the customer and books it there.
-# touches: src/main/java/com/skippit/nausys/NausysBookingService.java src/main/java/com/skippit/nausys/NausysReservationService.java src/main/java/com/skippit/nausys/NausysReservation.java src/main/java/com/skippit/nausys/NausysClient.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/AdminBookingsRest.java src/main/java/com/skippit/booking/AdminBookingResponse.java src/main/resources/db/migration/V20__nausys_reservations.sql local-stack/stubs/nausys/server.py
+# touches: src/main/java/com/skippit/payment/BraintreeService.java src/main/java/com/skippit/nausys/NausysBookingService.java src/main/java/com/skippit/nausys/NausysReservationService.java src/main/java/com/skippit/nausys/NausysReservation.java src/main/java/com/skippit/nausys/NausysClient.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/AdminBookingsRest.java src/main/java/com/skippit/booking/AdminBookingResponse.java src/main/resources/db/migration/V21__nausys_reservations.sql local-stack/stubs/nausys/server.py
 # covers: PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel, POST /api/admin/bookings/{bookingId}/nausys-booking, GET /api/admin/bookings
 # expects: approving a paid request holds the yacht, charges the card and books it at Nausys under the customer's name and dates (BookingService.java: approve, holdYachtAndCapturePayment; NausysBookingService.java: hold, confirm) -> Approve a paid request
 # expects: the admin's list says that approving books at Nausys and shows what Nausys holds (AdminBookingResponse.java: from) -> Approve a paid request
@@ -7,6 +7,7 @@
 # expects: a Nausys price above what the customer pays for the yacht is refused (NausysBookingService.java: refuseIfDifferent) -> Refused by Nausys
 # expects: a card that cannot be charged releases the option at Nausys (BookingService.java: holdYachtAndCapturePayment, releaseYacht) -> Card refused
 # expects: approving an unpaid request only holds the yacht, and canceling it releases the option (BookingService.java: approve, changeStatus; NausysBookingService.java: release) -> Unpaid request
+# expects: a customer who pays after the approval turns the option into a reservation (BookingService.java: confirmYachtIfPaid) -> Paid after approval
 # expects: when the last step fails, the booking stays approved and paid with its option, and an admin books it again by hand (BookingService.java: bookAtNausys) -> Book again
 # expects: a booking whose answer was lost is not booked twice (NausysBookingService.java: findHeld) -> Book again
 # expects: an option whose answer was lost is found again: booked on the next approval, or released (NausysBookingService.java: hold, findHeld, release) -> Lost option
@@ -87,6 +88,14 @@ row "$d" | tee "$EVIDENCE/option-row.json" | jq -e '.nausysReservation.status ==
 api --as $cust PUT /api/bookings/$d/cancel > /dev/null
 test "$(at_nausys 11.06.2027)" = '["STORNO"]'
 
+step "Paid after approval" "The admin approves a request without a card, so Nausys holds an option. The customer pays and the option becomes a reservation."
+l=$(book 2027-06-23 2027-06-25)
+approve "$l" > /dev/null
+test "$(at_nausys 23.06.2027)" = '["OPTION"]'
+pay "$l"
+test "$(stored "$l")" = "APPROVED|PAYMENT_CONFIRMED"
+test "$(at_nausys 23.06.2027)" = '["RESERVATION"]'
+
 step "Lost option" "Nausys makes the option but its answer is lost, so the approval answers 424. Approving again finds that option and books it. The option of another such request is released when the admin rejects it."
 post_stub drop/booking/v6/createOption
 j=$(book 2027-06-19 2027-06-21)
@@ -101,7 +110,7 @@ test "$(at_nausys 19.06.2027)" = '["RESERVATION"]'
 api --as $adm PUT /api/bookings/$k/reject > /dev/null
 test "$(at_nausys 21.06.2027)" = '["STORNO"]'
 
-step "Book again" "Nausys books the yacht but its answer is lost: the booking is approved and paid and the list shows the option. The admin books again and the list shows the one reservation."
+step "Book again" "Nausys books the yacht but its answer is lost: the booking is approved and paid and the list shows the option. The admin books again: while Nausys cannot say what it holds, nothing changes; then the list shows the one reservation."
 e=$(book 2027-06-13 2027-06-15)
 pay "$e"
 post_stub drop/booking/v6/createBooking
@@ -109,6 +118,10 @@ approve "$e" > /dev/null
 test "$(stored "$e")" = "APPROVED|PAYMENT_CONFIRMED"
 row "$e" | jq -e '.nausysReservation.status == "OPTION"' > /dev/null
 post_stub pass/booking/v6/createBooking
+post_stub fail/yachtReservation/v6/reservations
+api --as $adm --expect 424 POST /api/admin/bookings/$e/nausys-booking > /dev/null
+post_stub pass/yachtReservation/v6/reservations
+test "$(at_nausys 13.06.2027)" = '["RESERVATION"]'
 api --as $adm POST /api/admin/bookings/$e/nausys-booking > /dev/null
 row "$e" | jq -e '.nausysReservation.status == "RESERVATION"' > /dev/null
 test "$(at_nausys 13.06.2027)" = '["RESERVATION"]'

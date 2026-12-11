@@ -161,7 +161,6 @@ skippit:
       enabled: false
       interval: PT1H
     bookings:
-      # Every yacht an admin approves is booked for real: only the charter company can cancel such a booking.
       enabled: false
   storage:
     deletion-drain:

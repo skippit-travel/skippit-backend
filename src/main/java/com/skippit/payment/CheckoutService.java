@@ -5,6 +5,7 @@ import com.skippit.booking.Booking;
 import com.skippit.booking.BookingService;
 import com.skippit.booking.PaymentStatus;
 import com.skippit.common.Status;
+import com.skippit.nausys.NausysBookingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.PessimisticLockingFailureException;
@@ -22,10 +23,12 @@ public class CheckoutService {
     private final Logger logger = LoggerFactory.getLogger(CheckoutService.class);
     private final PaymentGateway gateway;
     private final BookingService bookingService;
+    private final NausysBookingService nausysBookingService;
 
-    public CheckoutService(PaymentGateway gateway, BookingService bookingService) {
+    public CheckoutService(PaymentGateway gateway, BookingService bookingService, NausysBookingService nausysBookingService) {
         this.gateway = gateway;
         this.bookingService = bookingService;
+        this.nausysBookingService = nausysBookingService;
     }
 
     public String clientToken() {
@@ -42,7 +45,7 @@ public class CheckoutService {
 
         PaymentRequest request = PaymentRequest.of(booking, cardNonce);
         Payment payment = gateway.findEarlier(request)
-                .orElseGet(() -> booking.awaitsApproval() ? gateway.hold(request) : gateway.charge(request));
+                .orElseGet(() -> pay(booking, request));
         record(booking, payment);
     }
 
@@ -58,6 +61,16 @@ public class CheckoutService {
         );
     }
 
+    private Payment pay(Booking booking, PaymentRequest request) {
+        if (booking.awaitsApproval()) {
+            return gateway.hold(request);
+        }
+        if (booking.getBookStatus() == BookStatus.APPROVED) {
+            nausysBookingService.holdAgain(booking);
+        }
+        return gateway.charge(request);
+    }
+
     private void record(Booking booking, Payment payment) {
         releaseIfRolledBack(payment.id(), booking.getId());
         booking.setBraintreeId(payment.id());
@@ -71,6 +84,7 @@ public class CheckoutService {
         if (booking.getBookStatus() == BookStatus.APPROVAL_PENDING) {
             bookingService.confirmInstant(booking);
         }
+        bookingService.confirmYachtIfPaid(booking);
     }
 
     private Booking lockedCustomerBooking(Long bookingId, Long userId) {

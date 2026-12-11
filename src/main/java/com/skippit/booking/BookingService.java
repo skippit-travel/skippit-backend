@@ -323,17 +323,22 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         changeStatus(booking, BookStatus.APPROVED, this::holdYachtAndCapturePayment);
         pushNotifier.bookingChanged(booking, actor.getId());
         emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestApprove);
-        if (booking.getPaymentStatus() == PaymentStatus.PAYMENT_CONFIRMED) {
-            afterCommit(() -> {
-                try {
-                    nausysBookingService.confirm(bookingId);
-                }
-                catch (RuntimeException e) {
-                    logger.error("Could not turn the Nausys option of booking {} into a reservation", bookingId, e);
-                }
-            });
-        }
+        confirmYachtIfPaid(booking);
         return BookingResponse.from(booking, mediaUrls);
+    }
+
+    public void confirmYachtIfPaid(Booking booking) {
+        if (booking.getPaymentStatus() != PaymentStatus.PAYMENT_CONFIRMED) {
+            return;
+        }
+        afterCommit(() -> {
+            try {
+                nausysBookingService.confirm(booking.getId());
+            }
+            catch (RuntimeException e) {
+                logger.error("Could not turn the Nausys option of booking {} into a reservation", booking.getId(), e);
+            }
+        });
     }
 
     public void bookAtNausys(Long bookingId) {
