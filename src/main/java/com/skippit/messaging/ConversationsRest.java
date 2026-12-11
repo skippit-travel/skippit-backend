@@ -42,6 +42,11 @@ public class ConversationsRest {
         return messagingService.getConversations(user.getId(), pageable);
     }
 
+    @GetMapping("/unread-count")
+    public long getUnreadCount(@CurrentUser AuthUser user) {
+        return messagingService.countUnreadConversations(user.getId());
+    }
+
     @GetMapping("/{conversationId}")
     public ConversationResponse getConversation(@CurrentUser AuthUser user, @PathVariable Long conversationId) {
         return messagingService.getConversationResponse(conversationId, user.getId())

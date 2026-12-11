@@ -1,8 +1,9 @@
-# A user lists their conversations, opens one and marks its incoming messages read.
-# touches: src/main/java/com/skippit/messaging/ConversationsRest.java src/main/java/com/skippit/messaging/MessagingService.java src/main/java/com/skippit/messaging/MessageTeaserResponse.java src/main/java/com/skippit/security/model/AuthUser.java src/main/java/com/skippit/security/utils/CurrentUser.java
-# covers: GET /api/conversations, GET /api/conversations/{conversationId}, PUT /api/conversations/{conversationId}/read
+# A user lists their conversations, counts the unread ones, opens one and marks its incoming messages read.
+# touches: src/main/java/com/skippit/messaging/ConversationsRest.java src/main/java/com/skippit/messaging/ConversationRepository.java src/main/java/com/skippit/messaging/MessagingService.java src/main/java/com/skippit/messaging/MessageTeaserResponse.java src/main/java/com/skippit/security/model/AuthUser.java src/main/java/com/skippit/security/utils/CurrentUser.java
+# covers: GET /api/conversations, GET /api/conversations/unread-count, GET /api/conversations/{conversationId}, PUT /api/conversations/{conversationId}/read
 # expects: a user lists only the conversations they take part in, newest update first, with participants and the last message, and the list pages (ConversationsRest.java: getConversations; MessagingService.java: getConversations) -> List conversations
 # expects: the last message names its sender's id and its status, so a client can tell an unread conversation (MessageTeaserResponse.java: from) -> List conversations, Mark read
+# expects: the unread count is the number of the caller's conversations whose last message came from the other participant and is not read, however many messages it holds (ConversationsRest.java: getUnreadCount; MessagingService.java: countUnreadConversations; ConversationRepository.java: countUnread) -> Count unread, Mark read
 # expects: the list takes a sort and a page size and number (ConversationsRest.java: getConversations) -> List conversations
 # expects: the caller is the user of the bearer token (CurrentUser.java: CurrentUser; AuthUser.java: getUsername) -> List conversations
 # expects: a participant opens one conversation with its participants and last message (ConversationsRest.java: getConversation; MessagingService.java: getConversation, getConversationResponse) -> Open one conversation
@@ -47,6 +48,15 @@ api --as verify-chat-conversations-c GET /api/conversations | jq -e --argjson c2
 api --as verify-chat-conversations-d GET /api/conversations | jq -e '.content == [] and .page.totalElements == 0' > /dev/null
 api --expect 403 GET /api/conversations > /dev/null
 
+step "Count unread" "A has one unread conversation (two messages of b, not a's own message to c), c has one, b, who wrote last, and d, who has none, have zero; no token is refused."
+unread() { api --as "verify-chat-conversations-$1" GET /api/conversations/unread-count; }
+for who in a b c d; do echo "$who $(unread "$who")"; done | tee "$EVIDENCE/unread-counts.txt"
+test "$(cat "$EVIDENCE/unread-counts.txt")" = "a 1
+b 0
+c 1
+d 0"
+api --expect 403 GET /api/conversations/unread-count > /dev/null
+
 step "Open one conversation" "A participant opens a conversation with both participants and its last message; a caller outside it, a missing conversation and no token are refused."
 one=$(api --as verify-chat-conversations-b GET "/api/conversations/$conv1")
 echo "$one" > "$EVIDENCE/conversation.json"
@@ -55,7 +65,7 @@ api --as verify-chat-conversations-c --expect 404 GET "/api/conversations/$conv1
 api --as verify-chat-conversations-a --expect 404 GET "/api/conversations/999999999" > /dev/null
 api --expect 403 GET "/api/conversations/$conv1" > /dev/null
 
-step "Mark read" "While a watches the conversation's updates topic, a marks the conversation read: b's messages become READ, the last message is published on the topic, and the list shows that last message READ."
+step "Mark read" "While a watches the conversation's updates topic, a marks the conversation read: b's messages become READ, the last message is published on the topic, the list shows that last message READ, and a has no unread conversation left."
 updates="$EVIDENCE/watch.jsonl"
 stomp --as verify-chat-conversations-a --subscribe "/topic/conversations/$conv1/messages" --subscribe "/topic/conversations/$conv1/messages/updates" --receive 99 --timeout 55 > "$updates" 2> "$EVIDENCE/watch.err" &
 watcher=$!
@@ -70,6 +80,7 @@ test "$(db "select string_agg(status, ',') from msg_message where conversation_f
 test "$(db "select status from msg_message where conversation_fk = $conv2")" = SENT
 api --as verify-chat-conversations-a GET /api/conversations | tee "$EVIDENCE/list-after-read.json" |
   jq -e --argjson c1 "$conv1" --argjson b "$bid" '.content[] | select(.id == $c1) | .lastMessage.senderId == $b and .lastMessage.status == "READ"' > /dev/null
+test "$(unread a)" = 0
 
 step "Mark read again" "Marking read with nothing unread leaves the rows as they are and publishes no further update; a later message from b is announced only when a marks it read."
 updates_before=$(grep -c '/messages/updates' "$updates")

@@ -16,6 +16,7 @@ public class EmailFacade {
     private final String forgotPasswordChange;
     private final String newsletterConfirmPath;
     private final String newsLetterUnsubscribePath;
+    private final String messagesPath;
 
     public EmailFacade(EmailService emailService, EmailTemplateService emailTemplateService,
                        SkippitProperties skippitProperties) {
@@ -28,6 +29,7 @@ public class EmailFacade {
         this.forgotPasswordChange = web.getPaths().getForgotPasswordChange();
         this.newsletterConfirmPath = web.getPaths().getNewsletterConfirm();
         this.newsLetterUnsubscribePath = web.getPaths().getNewsletterUnsubscribe();
+        this.messagesPath = web.getPaths().getMessages();
     }
 
     public void sendRegister(String email, String name, String token) {
@@ -112,6 +114,15 @@ public class EmailFacade {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_CANCELED);
 
         Map<String, Object> params = new HashMap<>();
+        emailService.send(noreply, email, template, params);
+    }
+
+    public void sendNewMessage(String email, String senderName, Long conversationId) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.NEW_MESSAGE);
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("senderName", senderName);
+        params.put("conversationLink", origin + messagesPath + "/" + conversationId);
         emailService.send(noreply, email, template, params);
     }
 }

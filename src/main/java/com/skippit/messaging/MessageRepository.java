@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.ZonedDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -36,4 +37,22 @@ public interface MessageRepository extends JpaRepository<Message, Long>, JpaSpec
         ")"
     )
     int markConversationMessagesRead(@Param("senderId") Long senderId, @Param("conversationId") Long conversationId);
+
+    @Query(
+        "SELECT m FROM Message m JOIN FETCH m.sender JOIN FETCH m.conversation " +
+        "WHERE m.status != com.skippit.messaging.MessageStatus.READ " +
+        "AND m.insertedAt BETWEEN :after AND :before " +
+        "AND NOT EXISTS (" +
+            "SELECT other.id FROM Message other " +
+            "WHERE other.conversation = m.conversation " +
+            "AND other.sender = m.sender " +
+            "AND other.status != com.skippit.messaging.MessageStatus.READ " +
+            "AND (other.emailedAt IS NOT NULL OR (other.id < m.id AND other.insertedAt >= :after))" +
+        ")"
+    )
+    List<Message> findFirstUnreadNotEmailed(@Param("after") ZonedDateTime after, @Param("before") ZonedDateTime before);
+
+    @Modifying
+    @Query("UPDATE Message m SET m.emailedAt = :now WHERE m.id = :id AND m.status != com.skippit.messaging.MessageStatus.READ")
+    int markEmailedIfUnread(@Param("id") Long id, @Param("now") ZonedDateTime now);
 }

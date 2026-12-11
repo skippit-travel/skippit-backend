@@ -2,6 +2,7 @@ package com.skippit.messaging;
 
 import com.skippit.config.SkippitProperties;
 import lombok.NonNull;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
@@ -14,6 +15,7 @@ import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -33,17 +35,23 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String APP_PREFIX = "/app";
     private static final Pattern CONVERSATION_TOPIC = Pattern.compile("/topic/conversations/(\\d+)/messages(/updates)?");
+    private static final long BROKER_PING_MS = 10_000;
+    // Browsers run a hidden tab's timers once a minute, and the broker drops a client silent for 3 intervals: a shorter one would drop hidden tabs.
+    private static final long CLIENT_PING_MS = 25_000;
     private final JwtDecoder jwtDecoder;
     private final JwtAuthenticationConverter jwtAuthenticationConverter;
     private final MessagingService messagingService;
+    private final TaskScheduler heartbeatScheduler;
     private final String[] allowedOrigins;
     private final String[] allowedOriginPatterns;
 
     public WebSocketConfig(JwtDecoder jwtDecoder, JwtAuthenticationConverter jwtAuthenticationConverter,
-                           @Lazy MessagingService messagingService, SkippitProperties skippitProperties) {
+                           @Lazy MessagingService messagingService, SkippitProperties skippitProperties,
+                           @Lazy @Qualifier("messageBrokerTaskScheduler") TaskScheduler heartbeatScheduler) {
         this.jwtDecoder = jwtDecoder;
         this.jwtAuthenticationConverter = jwtAuthenticationConverter;
         this.messagingService = messagingService;
+        this.heartbeatScheduler = heartbeatScheduler;
         this.allowedOrigins = skippitProperties.getMessaging().getWebsocket().getAllowedOrigins();
         this.allowedOriginPatterns = skippitProperties.getSecurity().getCors().isAllowAnyLocalhostPort()
                 ? new String[] {SkippitProperties.Security.Cors.ANY_LOCALHOST_PORT}
@@ -52,7 +60,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
-        config.enableSimpleBroker("/topic");
+        config.enableSimpleBroker("/topic")
+                .setHeartbeatValue(new long[] {BROKER_PING_MS, CLIENT_PING_MS})
+                .setTaskScheduler(heartbeatScheduler);
         config.setApplicationDestinationPrefixes(APP_PREFIX);
     }
 

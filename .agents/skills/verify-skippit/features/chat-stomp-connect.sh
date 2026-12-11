@@ -8,6 +8,8 @@
 # expects: a session that never connected can neither subscribe nor send (src/test/java/com/skippit/messaging/ChatConnectTest.java: unauthenticatedSessionsCanNeitherSubscribeNorSend; WebSocketConfig.java: userId) -> Refuse unauthenticated frames
 # expects: a signed-in user is refused a subscription to a conversation they are not in, and to a destination that is not a conversation topic (WebSocketConfig.java: preSend) -> Refuse subscriptions
 # expects: the /chat endpoint accepts a WebSocket upgrade and the SockJS info call from an allowed origin and refuses a foreign origin with 403 (WebSocketConfig.java: registerStompEndpoints) -> Endpoint origins
+# expects: a client that asks for heartbeats is promised one from the server every 10 s and asked for one every 25 s, and receives them; a client that asks for none gets none (WebSocketConfig.java: configureMessageBroker) -> Heartbeats
+# expects: a client that promised heartbeats and goes silent is disconnected by the server (WebSocketConfig.java: configureMessageBroker) -> not driven: the server waits 75 s of silence, longer than a step may take
 # expects: the authentication interceptor is installed on the inbound channel, so every frame passes it (WebSocketConfig.java: configureClientInboundChannel, authInterceptor) -> Refuse missing token, Refuse unauthenticated frames
 
 account verify-chat-stomp-connect-user user > /dev/null
@@ -18,6 +20,23 @@ out=$(stomp-raw --as verify-chat-stomp-connect-user "CONNECT|$connect_headers")
 echo "$out" > "$EVIDENCE/connect.json"
 jq -e '.command == "CONNECTED" and .headers["user-name"] == "verify-chat-stomp-connect-user@example.test"' <<< "$out" > /dev/null
 stomp --as verify-chat-stomp-connect-user --receive 0 > /dev/null
+
+step "Heartbeats" "A CONNECT that asks for heartbeats is answered with heart-beat 10000,25000 and the server sends a heartbeat within 15 s; a CONNECT that asks for none receives none in that time."
+heartbeats() {
+  node -e '
+    const [url, token, ask] = process.argv.slice(1);
+    const socket = new WebSocket(url);
+    let connected = "", beats = 0;
+    socket.onopen = () => socket.send(`CONNECT\naccept-version:1.2\nhost:localhost\nheart-beat:${ask}\nAuthorization:Bearer ${token}\n\n\0`);
+    socket.onmessage = ({ data }) => { if (data.startsWith("CONNECTED")) connected = /heart-beat:(.*)/.exec(data)[1]; else if (data === "\n") beats++; };
+    setTimeout(() => { console.log(JSON.stringify({ ask, connected, beats })); process.exit(0); }, 15000);
+  ' "$(env-value SKIPPIT_API_URL | sed 's/^http/ws/')/chat" "$(signin verify-chat-stomp-connect-user)" "$1"
+}
+heartbeats 10000,10000 > "$EVIDENCE/heartbeats.json" &
+heartbeats 0,0 > "$EVIDENCE/no-heartbeats.json" &
+wait
+jq -e '.connected == "10000,25000" and .beats == 1' "$EVIDENCE/heartbeats.json" > /dev/null
+jq -e '.beats == 0' "$EVIDENCE/no-heartbeats.json" > /dev/null
 
 step "Stomp frame" "A STOMP frame with the bearer token is answered with CONNECTED for the same user."
 out=$(stomp-raw --as verify-chat-stomp-connect-user "STOMP|$connect_headers")

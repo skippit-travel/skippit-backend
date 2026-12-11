@@ -32,4 +32,12 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
         "WHERE c.lastMessage.id = :messageId"
     )
     void replaceLastMessage(Long messageId);
+
+    @Query(
+        "SELECT COUNT(c) FROM Conversation c JOIN c.lastMessage m " +
+        "WHERE (c.participant1.id = :userId OR c.participant2.id = :userId) " +
+        "AND m.sender.id != :userId " +
+        "AND m.status != com.skippit.messaging.MessageStatus.READ"
+    )
+    long countUnread(Long userId);
 }

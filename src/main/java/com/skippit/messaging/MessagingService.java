@@ -1,6 +1,7 @@
 package com.skippit.messaging;
 
 import com.skippit.storage.MediaUrls;
+import com.skippit.user.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -8,12 +9,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.ZonedDateTime;
+import java.util.List;
 import java.util.Optional;
 
 @Service
 @Transactional(propagation=Propagation.REQUIRED)
 public class MessagingService {
+    private static final Duration MAX_EMAILED_MESSAGE_AGE = Duration.ofDays(1);
+
     private final MediaUrls mediaUrls;
     private final MessageRepository messageRepository;
     private final ConversationRepository conversationRepository;
@@ -74,6 +79,24 @@ public class MessagingService {
 
     public int markConversationRead(Long senderId, Long conversationId) {
         return messageRepository.markConversationMessagesRead(senderId, conversationId);
+    }
+
+    @Transactional(readOnly = true)
+    public long countUnreadConversations(Long userId) {
+        return conversationRepository.countUnread(userId);
+    }
+
+    public List<UnreadMessageEmail> claimUnreadMessageEmails(Duration delay) {
+        ZonedDateTime now = ZonedDateTime.now();
+        return messageRepository.findFirstUnreadNotEmailed(now.minus(MAX_EMAILED_MESSAGE_AGE), now.minus(delay)).stream()
+                .filter(message -> canBeEmailed(message.getConversation().otherParticipant(message.getSender())))
+                .filter(message -> messageRepository.markEmailedIfUnread(message.getId(), now) > 0)
+                .map(UnreadMessageEmail::from)
+                .toList();
+    }
+
+    private boolean canBeEmailed(User user) {
+        return !user.isNotActive() && user.getCredentials().findContactEmail().isPresent();
     }
 
     public boolean deleteMessage(Long conversationId, Long messageId, Long userId) {
