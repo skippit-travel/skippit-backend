@@ -40,6 +40,7 @@ public class TransformSkipper {
         dto.setId(ent.getId());
         dto.setStatus(ent.getStatus());
         dto.setStep(ent.getStep());
+        dto.setRejectionReason(ent.getRejectionReason());
         dto.setFirstName(ent.getUser().getUserDetails().getFirstName());
         dto.setLastName(ent.getUser().getUserDetails().getLastName());
         if (ent.getUser() != null) {

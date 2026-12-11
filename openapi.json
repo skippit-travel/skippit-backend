@@ -676,6 +676,42 @@
         "tags" : [ "admin-listings-skippers-rest" ]
       }
     },
+    "/api/admin/listings/skippers/{skipperId}/reject" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skipperId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SkipperRejectDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SkipperListingSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-listings-skippers-rest" ]
+      }
+    },
     "/api/admin/listings/skippers/{skipperId}/status" : {
       "put" : {
         "parameters" : [ {
@@ -7056,6 +7092,9 @@
               "$ref" : "#/components/schemas/RegionDto"
             }
           },
+          "rejectionReason" : {
+            "type" : "string"
+          },
           "requireApproval" : {
             "type" : "boolean"
           },
@@ -7336,6 +7375,17 @@
           }
         },
         "required" : [ "regions" ]
+      },
+      "SkipperRejectDto" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "reason" ]
       },
       "SkipperSearchResultResponse" : {
         "type" : "object",

@@ -111,6 +111,9 @@ public class Skipper extends Product {
     @ManyToOne(fetch = FetchType.LAZY)
     private CompanyDetails company;
 
+    @Column(name = "rejection_reason")
+    private String rejectionReason;
+
     @JsonProperty
     @JsonInclude
     @Override

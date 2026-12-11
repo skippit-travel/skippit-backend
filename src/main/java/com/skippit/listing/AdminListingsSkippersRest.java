@@ -9,6 +9,7 @@ import com.skippit.storage.SkippitFileService;
 import com.skippit.storage.TransformFile;
 import com.skippit.storage.UploadType;
 
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -62,5 +63,10 @@ public class AdminListingsSkippersRest {
     public SkipperListingSummaryResponse status(@PathVariable Long skipperId, @RequestParam Status status) {
         return skipperService.changeStatus(skipperId, status)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    @PutMapping("/{skipperId}/reject")
+    public SkipperListingSummaryResponse reject(@PathVariable Long skipperId, @RequestBody @Valid SkipperRejectDto dto) {
+        return skipperService.reject(skipperId, dto.reason());
     }
 }
