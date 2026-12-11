@@ -134,6 +134,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST,"/authentication/apple/**").permitAll()
 
                 .requestMatchers(HttpMethod.POST, "/api/newsletter").permitAll()
+                .requestMatchers(HttpMethod.PUT, "/api/newsletter").permitAll()
                 .requestMatchers(HttpMethod.DELETE, "/api/newsletter").permitAll()
                 .requestMatchers("/api/search/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/product/crew/**").permitAll()

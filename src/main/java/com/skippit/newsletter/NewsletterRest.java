@@ -32,17 +32,31 @@ public class NewsletterRest {
         rateLimiter.checkAddress(RateLimit.NEWSLETTER_SIGN_UPS_PER_ADDRESS, request);
         logger.info("Subscribe to launch newsletter: {}", dto.getEmail());
 
-        Newsletter newsletter = TransformNewsletter.fromDto(dto);
-        newsletter.setType(NewsletterType.LAUNCH);
-        if (newsletterService.findOneByEmail(newsletter.getEmail()) != null) {
+        Newsletter newsletter = newsletterService.findOneByEmail(dto.getEmail());
+        if (newsletter == null) {
+            newsletter = TransformNewsletter.fromDto(dto);
+            newsletter.setType(NewsletterType.LAUNCH);
+            newsletter = newsletterService.save(newsletter);
+        } else if (newsletter.getConfirmedAt() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
-        newsletter = newsletterService.save(newsletter);
-
-        emailFacade.sendNewsletterSubscribe(newsletter.getEmail(), newsletter.getUnsubscribeToken());
+        if (newsletterService.markConfirmationSent(newsletter.getId())) {
+            emailFacade.sendNewsletterConfirm(newsletter.getEmail(), newsletter.getUnsubscribeToken());
+        }
 
         return newsletter.getId();
+    }
+
+    @PutMapping
+    public void confirm(@RequestParam String token) {
+        Newsletter newsletter = newsletterService.findOneByUnsubscribeToken(token)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        logger.info("Confirm newsletter subscription: {}", newsletter.getEmail());
+
+        if (newsletterService.markConfirmed(newsletter.getId())) {
+            emailFacade.sendNewsletterSubscribe(newsletter.getEmail(), newsletter.getUnsubscribeToken());
+        }
     }
 
     @DeleteMapping

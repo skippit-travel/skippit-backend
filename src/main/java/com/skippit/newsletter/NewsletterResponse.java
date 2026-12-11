@@ -13,7 +13,8 @@ public record NewsletterResponse(
         NewsletterType type,
         String email,
         String unsubscribeToken,
-        List<CrewType> crewTypes
+        List<CrewType> crewTypes,
+        LocalDateTime confirmedAt
 ) {
     public static NewsletterResponse from(Newsletter newsletter) {
         return new NewsletterResponse(
@@ -22,7 +23,8 @@ public record NewsletterResponse(
                 newsletter.getType(),
                 newsletter.getEmail(),
                 newsletter.getUnsubscribeToken(),
-                newsletter.getCrewTypes()
+                newsletter.getCrewTypes(),
+                newsletter.getConfirmedAt()
         );
     }
 }
