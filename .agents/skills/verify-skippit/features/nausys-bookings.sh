@@ -11,7 +11,7 @@
 # expects: a booking whose answer was lost is not booked twice (NausysBookingService.java: findHeld) -> Book again
 # expects: an option whose answer was lost is found again: booked on the next approval, or released (NausysBookingService.java: hold, findHeld, release) -> Lost option
 # expects: an option that lapsed is held and booked anew (NausysBookingService.java: findHeld, hold) -> Lapsed option
-# expects: only an admin books at Nausys, and only an approved booking of a Nausys yacht (BookingService.java: bookAtNausys) -> Refuse others
+# expects: only an admin books at Nausys, and only an approved booking of a Nausys yacht (AdminBookingsRest.java: bookAtNausys; BookingService.java: bookAtNausys) -> Refuse others
 # expects: with the setting off nothing is sent to Nausys (NausysBookingService.java: books) -> not driven: the setting is read once at startup, and the run has it on for its other steps
 # shares: nausys-data: the stub's reservations and switches, and the days of its yachts
 
