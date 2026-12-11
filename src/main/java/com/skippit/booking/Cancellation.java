@@ -24,4 +24,17 @@ public class Cancellation implements Serializable {
 
     @Column(name = "partial_refund_date")
     private LocalDate partialRefundDate;
+
+    @Column(name = "partial_refund_percent")
+    private Integer partialRefundPercent;
+
+    public int refund(int paid, LocalDate today) {
+        if (!today.isAfter(fullRefundDate)) {
+            return paid;
+        }
+        if (!today.isAfter(partialRefundDate)) {
+            return (int) ((long) paid * partialRefundPercent / 100);
+        }
+        return 0;
+    }
 }

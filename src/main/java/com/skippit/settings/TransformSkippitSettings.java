@@ -14,5 +14,8 @@ public class TransformSkippitSettings {
         settings.setLowSeasonPartialRefundDays(dto.lowSeasonPartialRefundDays());
         settings.setHighSeasonFullRefundDays(dto.highSeasonFullRefundDays());
         settings.setHighSeasonPartialRefundDays(dto.highSeasonPartialRefundDays());
+        if (dto.partialRefundPercent() != null) {
+            settings.setPartialRefundPercent(dto.partialRefundPercent());
+        }
     }
 }

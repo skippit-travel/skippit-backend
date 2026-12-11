@@ -72,6 +72,15 @@ public interface BookingRepository extends AbstractRepository<Booking> {
     List<Long> findUnpaidInstantIds(@Param("latest") LocalDateTime latest);
 
     @Query(
+        "SELECT b.id " +
+        "FROM #{#entityName} b " +
+        "WHERE b.refundAmount > 0 " +
+        "AND b.refundedAt IS NULL " +
+        "AND b.braintreeId IS NOT NULL"
+    )
+    List<Long> findAwaitingRefundIds();
+
+    @Query(
         "SELECT b.product.id, COUNT(b) " +
         "FROM #{#entityName} b " +
         "WHERE b.product.id IN :productIds " +

@@ -35,11 +35,15 @@ public record BookingDetailsResponse(
         CancellationResponse cancellation,
         @NotNull Boolean customerCanCancel,
         @NotNull Boolean customerCanReview,
-        ReviewResponse review
+        ReviewResponse review,
+        Integer cancellationRefund,
+        Integer refundAmount,
+        LocalDateTime refundedAt
 ) {
     public static BookingDetailsResponse from(Booking booking, @Nullable Review review, MediaUrls mediaUrls) {
         if (booking == null) return null;
         LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
+        boolean customerCanCancel = booking.isCancelableByCustomer(today);
         return new BookingDetailsResponse(
                 booking.getId(),
                 booking.getInsertedAt(),
@@ -56,9 +60,12 @@ public record BookingDetailsResponse(
                 OfferResponse.from(booking.getOffer()),
                 ConversationRefResponse.from(booking.getConversation()),
                 CancellationResponse.from(booking.getCancellation()),
-                booking.isCancelableByCustomer(today),
+                customerCanCancel,
                 review == null && booking.isCompletedSkipperTrip(today),
-                review == null ? null : ReviewResponse.from(review)
+                review == null ? null : ReviewResponse.from(review),
+                customerCanCancel && booking.isPaid() ? booking.customerRefund(today) : null,
+                booking.getRefundAmount(),
+                booking.getRefundedAt()
         );
     }
 }

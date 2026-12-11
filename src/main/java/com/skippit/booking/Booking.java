@@ -11,6 +11,7 @@ import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -69,6 +70,12 @@ public class Booking extends BaseModel {
     @Column(name = "braintree_id")
     private String braintreeId;
 
+    @Column(name = "refund_amount")
+    private Integer refundAmount;
+
+    @Column(name = "refunded_at")
+    private LocalDateTime refundedAt;
+
     @Column(name = "require_approval")
     private Boolean requireApproval;
 
@@ -92,12 +99,28 @@ public class Booking extends BaseModel {
         return braintreeId != null && paymentStatus == PaymentStatus.PAYMENT_PENDING;
     }
 
+    public boolean isPaid() {
+        return paymentStatus == PaymentStatus.PAYMENT_CONFIRMED;
+    }
+
+    public boolean isPaidAndEnded(LocalDate today) {
+        return isPaid() && to.isBefore(today);
+    }
+
+    public boolean awaitsRefund() {
+        return braintreeId != null && refundAmount != null && refundAmount > 0 && refundedAt == null;
+    }
+
+    public int customerRefund(LocalDate today) {
+        return cancellation == null ? offer.getTotal() : cancellation.refund(offer.getTotal(), today);
+    }
+
     public boolean isUnansweredRequest() {
         return awaitsApproval() && paymentStatus == PaymentStatus.PAYMENT_PENDING;
     }
 
     public boolean isCancelableByCustomer(LocalDate today) {
-        return bookStatus.canChangeTo(BookStatus.CANCELED) && paymentStatus == PaymentStatus.PAYMENT_PENDING && from.isAfter(today);
+        return bookStatus.canChangeTo(BookStatus.CANCELED) && from.isAfter(today);
     }
 
     public boolean isCompletedSkipperTrip(LocalDate today) {

@@ -12,6 +12,8 @@ TRANSACTION_ID = "stubtx01"
 SALE = re.compile(r"/merchants/[^/]+/transactions")
 SETTLE = re.compile(r"/merchants/[^/]+/transactions/([^/]+)/submit_for_settlement")
 VOID = re.compile(r"/merchants/[^/]+/transactions/([^/]+)/void")
+FIND = re.compile(r"/merchants/[^/]+/transactions/([^/]+)")
+REFUND_PAYMENT = re.compile(r"/merchants/[^/]+/transactions/([^/]+)/refund")
 SEARCH_IDS = re.compile(r"/merchants/[^/]+/transactions/advanced_search_ids")
 SEARCH = re.compile(r"/merchants/[^/]+/transactions/advanced_search")
 REFUND = re.compile(r"/refund/([^/]+)")
@@ -29,6 +31,7 @@ COMMIT_FAIL_NONCE = "stub-commitfail-"
 COMMIT_FAIL_TRANSACTION_ID = "stubcommitfail"
 LOST_NONCE = "stub-lost-"
 PROCESSING_NONCE = "stub-lost-processing-"
+SETTLED = re.compile(r"/settled/([^/]+)")
 RELEASE = re.compile(r"/release/([^/]+)")
 CONFIGURATION = re.compile(r"/merchants/([^/]+)/client_api/v1/configuration")
 TOKENIZE_CARD = re.compile(r"/merchants/[^/]+/client_api/v1/payment_methods/credit_cards")
@@ -39,6 +42,7 @@ sales = []
 cards = []
 settles = []
 voids = []
+refunds = []
 transactions = []
 sales_lock = threading.Lock()
 holds = {}
@@ -103,7 +107,7 @@ def field(pattern, request):
 
 
 def record(transaction_id, order_id, status, amount):
-    sale = {"id": transaction_id, "orderId": order_id, "status": status, "amount": amount, "refunded": False,
+    sale = {"id": transaction_id, "orderId": order_id, "status": status, "amount": amount, "refundIds": [],
             "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     with sales_lock:
         transactions.append(sale)
@@ -115,6 +119,20 @@ def update(transaction_id, **changes):
         for sale in transactions:
             if sale["id"] == transaction_id:
                 sale.update(changes)
+
+
+def refund_sale(transaction_id, amount):
+    sale = found(transaction_id)
+    if not sale:
+        return
+    refund_id = f"{transaction_id}r{len(sale['refundIds']) + 1}"
+    record(refund_id, "", "submitted_for_settlement", amount or sale["amount"])
+    update(transaction_id, refundIds=[*sale["refundIds"], refund_id])
+
+
+def found(transaction_id):
+    with sales_lock:
+        return next((dict(sale) for sale in transactions if sale["id"] == transaction_id), None)
 
 
 def searched(request):
@@ -133,7 +151,7 @@ def search(request):
 
 
 def transaction(sale):
-    refund_ids = f"<item>{sale['id']}r</item>" if sale.get("refunded") else ""
+    refund_ids = "".join(f"<item>{refund_id}</item>" for refund_id in sale.get("refundIds", []))
     created_at = sale.get("createdAt", "2027-01-01T12:00:00Z")
     return f"""<transaction>
   <id>{sale["id"]}</id>
@@ -187,6 +205,13 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/voids":
             with sales_lock:
                 return self.reply(200, json.dumps(voids), "application/json")
+        if self.path == "/refunds":
+            with sales_lock:
+                return self.reply(200, json.dumps(refunds), "application/json")
+        find = FIND.fullmatch(self.path)
+        sale = find and found(find.group(1))
+        if sale:
+            return self.reply(200, XML + transaction(sale))
         self.reply(404, "<not-found/>")
 
     def do_POST(self):
@@ -197,8 +222,21 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, "<released/>")
         refund = REFUND.fullmatch(self.path)
         if refund:
-            update(refund.group(1), refunded=True)
+            refund_sale(refund.group(1), field(AMOUNT, request))
             return self.reply(200, "<refunded/>")
+        settled = SETTLED.fullmatch(self.path)
+        if settled:
+            update(settled.group(1), status="settled")
+            return self.reply(200, "<settled/>")
+        refund_payment = REFUND_PAYMENT.fullmatch(self.path)
+        if refund_payment:
+            transaction_id = refund_payment.group(1)
+            with sales_lock:
+                refunds.append({"id": transaction_id, "amount": field(AMOUNT, request)})
+            if transaction_id.startswith(FAILING_TRANSACTION_ID):
+                return self.reply(422, DECLINED)
+            refund_sale(transaction_id, field(AMOUNT, request))
+            return self.reply(201, XML + transaction({"id": f"{transaction_id}r", "status": "submitted_for_settlement"}))
         if SEARCH_IDS.fullmatch(self.path):
             return self.reply(200, search_ids(request))
         if SEARCH.fullmatch(self.path):
@@ -241,7 +279,7 @@ class Handler(BaseHTTPRequestHandler):
         transaction_id = target.group(1)
         with sales_lock:
             (settles if settle else voids).append(transaction_id)
-        if transaction_id == FAILING_TRANSACTION_ID:
+        if transaction_id.startswith(FAILING_TRANSACTION_ID):
             return self.reply(422, DECLINED)
         status = "submitted_for_settlement" if settle else "voided"
         update(transaction_id, status=status)
