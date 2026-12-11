@@ -2,6 +2,7 @@ package com.skippit.common;
 
 import jakarta.validation.constraints.NotEmpty;
 import lombok.*;
+import org.springframework.util.StringUtils;
 
 import java.io.Serializable;
 import java.util.Locale;
@@ -28,7 +29,7 @@ public class Translation implements Serializable {
     private String textES;
 
     public String get(Locale locale) {
-        return switch (locale.getLanguage()) {
+        String text = switch (locale.getLanguage()) {
             case "el" -> textEL;
             case "de" -> textDE;
             case "hr" -> textHR;
@@ -43,5 +44,6 @@ public class Translation implements Serializable {
             case "es" -> textES;
             default -> textEN;
         };
+        return StringUtils.hasText(text) ? text : textEN;
     }
 }

@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -51,6 +52,9 @@ public class User extends BaseModel {
 
     @Column(name = "last_login")
     protected ZonedDateTime lastLogin;
+
+    @Column(name = "locale")
+    private Locale locale;
 
     @Embedded
     private Credentials credentials = new Credentials();

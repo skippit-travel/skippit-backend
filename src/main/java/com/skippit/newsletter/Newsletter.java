@@ -12,6 +12,7 @@ import org.hibernate.annotations.Type;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 
 @Getter
 @Setter
@@ -50,4 +51,7 @@ public class Newsletter extends BaseModel {
 
     @Column(name = "confirmed_at")
     private LocalDateTime confirmedAt;
+
+    @Column(name = "locale")
+    private Locale locale;
 }

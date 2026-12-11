@@ -5,11 +5,15 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
 public class EmailFacade {
+    private static final Locale GREEK = Locale.of("el");
+
     private final EmailService emailService;
     private final EmailTemplateService emailTemplateService;
     private final String noreply;
@@ -39,7 +43,7 @@ public class EmailFacade {
 
         Map<String, Object> params = new HashMap<>();
         params.put("name", name);
-        params.put("confirmationLink", origin + registerConfirmationPath + "/" + token);
+        params.put("confirmationLink", webUrl(emailService.findLocale(email)) + registerConfirmationPath + "/" + token);
 
         emailService.send(noreply, email, template, params);
     }
@@ -49,7 +53,7 @@ public class EmailFacade {
 
         Map<String, Object> params = new HashMap<>();
         params.put("firstName", firstName);
-        params.put("changePasswordLink", origin + forgotPasswordChange + "?token=" + token);
+        params.put("changePasswordLink", webUrl(emailService.findLocale(email)) + forgotPasswordChange + "?token=" + token);
         emailService.send(noreply, email, template, params);
     }
 
@@ -61,27 +65,27 @@ public class EmailFacade {
         emailService.send(noreply, email, template, params);
     }
 
-    public void sendNewsletterConfirm(String email, String token) {
+    public void sendNewsletterConfirm(String email, String token, Locale locale) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.NEWSLETTER_CONFIRM);
 
         Map<String, Object> params = new HashMap<>();
-        params.put("confirmationLink", origin + newsletterConfirmPath + "?token=" + token);
-        emailService.send(noreply, email, template, params);
+        params.put("confirmationLink", webUrl(locale) + newsletterConfirmPath + "?token=" + token);
+        emailService.send(noreply, email, locale, template, params);
     }
 
-    public void sendNewsletterSubscribe(String email, String unsubscribeToken) {
+    public void sendNewsletterSubscribe(String email, String unsubscribeToken, Locale locale) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.NEWSLETTER_SUBSCRIBE);
 
         Map<String, Object> params = new HashMap<>();
-        params.put("unsubscribeLink", origin + newsLetterUnsubscribePath + "?token=" + unsubscribeToken);
-        emailService.send(noreply, email, template, params);
+        params.put("unsubscribeLink", webUrl(locale) + newsLetterUnsubscribePath + "?token=" + unsubscribeToken);
+        emailService.send(noreply, email, locale, template, params);
     }
 
-    public void sendNewsletterUnsubscribe(String email) {
+    public void sendNewsletterUnsubscribe(String email, Locale locale) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.NEWSLETTER_UNSUBSCRIBE);
 
         Map<String, Object> params = new HashMap<>();
-        emailService.send(noreply, email, template, params);
+        emailService.send(noreply, email, locale, template, params);
     }
 
     public void sendBookingRequestUser(String email) {
@@ -154,16 +158,24 @@ public class EmailFacade {
 
         Map<String, Object> params = new HashMap<>();
         params.put("senderName", senderName);
-        params.put("conversationLink", origin + messagesPath + "/" + conversationId);
+        params.put("conversationLink", webUrl(emailService.findLocale(email)) + messagesPath + "/" + conversationId);
         emailService.send(noreply, email, template, params);
     }
 
     private void sendBookingDates(EmailEvent event, String email, LocalDate from, LocalDate to) {
         EmailTemplate template = emailTemplateService.findOneByEvent(event);
+        Locale locale = emailService.findLocale(email);
 
         Map<String, Object> params = new HashMap<>();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("d MMMM yyyy", locale);
         params.put("from", from);
         params.put("to", to);
-        emailService.send(noreply, email, template, params);
+        params.put("fromDate", formatter.format(from));
+        params.put("toDate", formatter.format(to));
+        emailService.send(noreply, email, locale, template, params);
+    }
+
+    private String webUrl(Locale locale) {
+        return GREEK.equals(locale) ? origin + "/el" : origin;
     }
 }

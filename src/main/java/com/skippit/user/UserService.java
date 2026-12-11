@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -50,6 +51,14 @@ public class UserService extends AbstractService<User, UserRepository> {
 
     public Optional<User> findByEmail(String email) {
         return repo.findByCredentialsEmailIgnoreCase(email);
+    }
+
+    public Optional<Locale> findLocaleByContactEmail(String email) {
+        return repo.findLocalesByContactEmail(email.toLowerCase()).stream().findFirst();
+    }
+
+    public void updateLocale(Long id, Locale locale) {
+        findById(id).ifPresent(user -> user.setLocale(locale));
     }
 
     public Optional<User> findBySocial(AuthProvider provider, String socialId, String verifiedEmail) {

@@ -6,8 +6,8 @@ import java.util.Locale;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record EquipmentCategoryResponse(Long id, String name) {
-    public static EquipmentCategoryResponse from(EquipmentCategory category) {
+    public static EquipmentCategoryResponse from(EquipmentCategory category, Locale locale) {
         if (category == null) return null;
-        return new EquipmentCategoryResponse(category.getId(), category.getName().get(Locale.ENGLISH));
+        return new EquipmentCategoryResponse(category.getId(), category.getName().get(locale));
     }
 }

@@ -1,5 +1,6 @@
 package com.skippit.email;
 
+import com.skippit.user.UserService;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -14,14 +15,16 @@ import java.util.Map;
 public class EmailService {
     private final JavaMailSender mailSender;
     private final TemplateEngine templateEngine;
+    private final UserService userService;
 
-    public EmailService(JavaMailSender mailSender, TemplateEngine templateEngine) {
+    public EmailService(JavaMailSender mailSender, TemplateEngine templateEngine, UserService userService) {
         this.mailSender = mailSender;
         this.templateEngine = templateEngine;
+        this.userService = userService;
     }
 
-    public void send(String from, String[] to, String subject, String body, Map<String, Object> params) {
-        final Context ctx = new Context(Locale.ENGLISH);
+    public void send(String from, String[] to, String subject, String body, Locale locale, Map<String, Object> params) {
+        final Context ctx = new Context(locale != null ? locale : Locale.ENGLISH);
         params.forEach(ctx::setVariable);
 
         try {
@@ -42,6 +45,14 @@ public class EmailService {
     }
 
     public void send(String from, String to, EmailTemplate template, Map<String, Object> params) {
-        send(from, new String[] {to}, template.getSubject(null), template.getBody(null), params);
+        send(from, to, findLocale(to), template, params);
+    }
+
+    public void send(String from, String to, Locale locale, EmailTemplate template, Map<String, Object> params) {
+        send(from, new String[] {to}, template.getSubject(locale), template.getBody(locale), locale, params);
+    }
+
+    public Locale findLocale(String userEmail) {
+        return userService.findLocaleByContactEmail(userEmail).orElse(Locale.ENGLISH);
     }
 }

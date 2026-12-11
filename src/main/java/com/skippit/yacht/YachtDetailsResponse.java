@@ -37,7 +37,7 @@ public record YachtDetailsResponse(
         LocationResponse location,
         List<EquipmentResponse> equipment
 ) {
-    public static YachtDetailsResponse from(Yacht yacht) {
+    public static YachtDetailsResponse from(Yacht yacht, Locale locale) {
         return new YachtDetailsResponse(
                 yacht.getId(),
                 yacht.getInsertedAt(),
@@ -56,11 +56,11 @@ public record YachtDetailsResponse(
                 yacht.getCheckInDays(),
                 yacht.getCheckOutDays(),
                 yacht.getImages().stream().map(image -> ImageResponse.fromNausys(image.getSrc())).toList(),
-                YachtModelResponse.from(yacht.getModel()),
-                SailTypeResponse.from(yacht.getSailType()),
-                SteeringTypeResponse.from(yacht.getSteeringType()),
-                LocationResponse.from(yacht.getLocation(), Locale.ENGLISH),
-                yacht.getEquipment().stream().map(EquipmentResponse::from).toList()
+                YachtModelResponse.from(yacht.getModel(), locale),
+                SailTypeResponse.from(yacht.getSailType(), locale),
+                SteeringTypeResponse.from(yacht.getSteeringType(), locale),
+                LocationResponse.from(yacht.getLocation(), locale),
+                yacht.getEquipment().stream().map(equipment -> EquipmentResponse.from(equipment, locale)).toList()
         );
     }
 }

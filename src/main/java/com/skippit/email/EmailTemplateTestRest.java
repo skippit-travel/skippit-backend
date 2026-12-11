@@ -64,6 +64,7 @@ public class EmailTemplateTestRest {
                 new String[] { dto.getEmail() },
                 template.getSubject(dto.getLocale()),
                 template.getBody(dto.getLocale()),
+                dto.getLocale(),
                 params
         );
     }

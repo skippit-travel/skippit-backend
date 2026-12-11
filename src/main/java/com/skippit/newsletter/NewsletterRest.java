@@ -12,6 +12,8 @@ import org.springframework.web.server.ResponseStatusException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
+import java.util.Locale;
+
 @RestController
 @RequestMapping(value = "/api/newsletter")
 public class NewsletterRest {
@@ -36,13 +38,16 @@ public class NewsletterRest {
         if (newsletter == null) {
             newsletter = TransformNewsletter.fromDto(dto);
             newsletter.setType(NewsletterType.LAUNCH);
-            newsletter = newsletterService.save(newsletter);
         } else if (newsletter.getConfirmedAt() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+        if (dto.getLocale() != null) {
+            newsletter.setLocale(Locale.of(dto.getLocale()));
+        }
+        newsletter = newsletterService.save(newsletter);
 
         if (newsletterService.markConfirmationSent(newsletter.getId())) {
-            emailFacade.sendNewsletterConfirm(newsletter.getEmail(), newsletter.getUnsubscribeToken());
+            emailFacade.sendNewsletterConfirm(newsletter.getEmail(), newsletter.getUnsubscribeToken(), newsletter.getLocale());
         }
 
         return newsletter.getId();
@@ -55,7 +60,7 @@ public class NewsletterRest {
         logger.info("Confirm newsletter subscription: {}", newsletter.getEmail());
 
         if (newsletterService.markConfirmed(newsletter.getId())) {
-            emailFacade.sendNewsletterSubscribe(newsletter.getEmail(), newsletter.getUnsubscribeToken());
+            emailFacade.sendNewsletterSubscribe(newsletter.getEmail(), newsletter.getUnsubscribeToken(), newsletter.getLocale());
         }
     }
 
@@ -66,6 +71,6 @@ public class NewsletterRest {
         logger.info("Unsubscribe from newsletter: {}", newsletter.getEmail());
 
         newsletterService.deleteByUnsubscribeToken(newsletter.getUnsubscribeToken());
-        emailFacade.sendNewsletterUnsubscribe(newsletter.getEmail());
+        emailFacade.sendNewsletterUnsubscribe(newsletter.getEmail(), newsletter.getLocale());
     }
 }

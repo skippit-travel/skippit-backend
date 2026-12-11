@@ -3,6 +3,7 @@ package com.skippit.email;
 import com.skippit.config.SkippitProperties;
 import org.junit.jupiter.api.Test;
 
+import java.util.Locale;
 import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.*;
@@ -23,12 +24,12 @@ class EmailFacadeTest {
         var facade = new EmailFacade(delivery, templates, properties);
         facade.sendRegister("user@example.test", "Test", "verify-token");
         facade.sendForgotPassword("user@example.test", "Test", "reset-token");
-        facade.sendNewsletterSubscribe("user@example.test", "unsubscribe-token");
+        facade.sendNewsletterSubscribe("user@example.test", "unsubscribe-token", Locale.ENGLISH);
         verify(delivery).send(anyString(), anyString(), isNull(), eq(Map.of(
                 "name", "Test", "confirmationLink", "http://localhost:3000/auth/verify/verify-token")));
         verify(delivery).send(anyString(), anyString(), isNull(), eq(Map.of(
                 "firstName", "Test", "changePasswordLink", "http://localhost:3000/auth/forgot/change?token=reset-token")));
-        verify(delivery).send(anyString(), anyString(), isNull(), eq(Map.of(
+        verify(delivery).send(anyString(), anyString(), eq(Locale.ENGLISH), isNull(), eq(Map.of(
                 "unsubscribeLink", "http://localhost:3000/newsletter/unsubscribe?token=unsubscribe-token")));
     }
 }
