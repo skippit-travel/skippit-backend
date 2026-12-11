@@ -92,6 +92,7 @@ public class SearchProductPredicates {
                 ));
             }
         }
+        orderSpecifiers.add(product.id.asc());
         return orderSpecifiers.toArray(new OrderSpecifier[0]);
     }
 
