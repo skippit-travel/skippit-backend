@@ -4,7 +4,7 @@
 # expects: subscribing stores the email, the crew types, type LAUNCH and a generated unsubscribe token, unconfirmed, and returns the new id (NewsletterRest.java: launchNewsletter; TransformNewsletter.java: fromDto) -> Subscribe
 # expects: every subscription gets its own random unsubscribe token (TransformNewsletter.java: fromDto) -> Subscribe
 # expects: the subscriber receives the "Confirm your subscription to the Skippit newsletter" email whose link is the web origin, the confirm path and the token, and no welcome email yet (EmailFacade.java: sendNewsletterConfirm) -> Confirmation email
-# expects: subscribing an unconfirmed email again, as one subscribed before confirmation existed, sends the confirmation email again and stores the new crew types in the same row (NewsletterRest.java: launchNewsletter) -> Subscribe again
+# expects: subscribing an unconfirmed email again, as one subscribed before confirmation existed, sends the confirmation email again and changes nothing stored, since anyone can send it (NewsletterRest.java: launchNewsletter) -> Subscribe again
 # expects: confirming with the token marks only that subscriber confirmed, keeps the crew types and sends the "Skippit Newsletter Subscription" email with the unsubscribe link (NewsletterRest.java: confirm; EmailFacade.java: sendNewsletterSubscribe) -> Confirm
 # expects: confirming a second time succeeds, keeps the first time and sends no second welcome email (NewsletterRest.java: confirm) -> Confirm again
 # expects: confirming with an unknown token is refused with 404, and without a token with 400 (NewsletterRest.java: confirm) -> Refuse unknown token
@@ -37,16 +37,16 @@ mail "$a" 'Confirm your subscription to the Skippit newsletter' > "$EVIDENCE/con
 jq -e --arg link "http://localhost:3000/newsletter/confirm?token=$token_a" '(.Text | contains($link)) and (.HTML | contains($link))' "$EVIDENCE/confirm-mail.json" > /dev/null
 test "$(mails_to "$a" 'Skippit Newsletter Subscription')" = 0
 
-step "Subscribe again" "Subscribing the unconfirmed email again answers with the same id, stores the new crew types and sends a second confirmation email."
+step "Subscribe again" "Subscribing the unconfirmed email again answers with the same id, sends a second confirmation email and leaves the stored crew types and token."
 test "$(api --json "{\"email\":\"$a\",\"crewTypes\":[\"DECKHAND\",\"COOK\"]}" POST /api/newsletter)" = "$id_a"
-test "$(db "select crew_types::jsonb, unsubscribe_token from skp_newsletter where email = '$a'")" = '["DECKHAND", "COOK"]'"|$token_a"
+test "$(db "select crew_types::jsonb, unsubscribe_token from skp_newsletter where email = '$a'")" = '["DECKHAND", "HOSTESS"]'"|$token_a"
 test "$(mails_to "$a" 'Confirm your subscription to the Skippit newsletter')" = 2
 
 step "Confirm" "Confirming with the first subscriber's token marks only that row confirmed, keeps its crew types, and sends the welcome email with the unsubscribe link."
 api PUT "/api/newsletter?token=$token_a" > /dev/null
 row=$(db "select email, crew_types::jsonb, confirmed_at from skp_newsletter where email in ('$a', '$b') order by email")
 echo "$row" > "$EVIDENCE/confirmed-rows.txt"
-confirmed=$(db "select confirmed_at from skp_newsletter where email = '$a' and crew_types::jsonb = '[\"DECKHAND\", \"COOK\"]'")
+confirmed=$(db "select confirmed_at from skp_newsletter where email = '$a' and crew_types::jsonb = '[\"DECKHAND\", \"HOSTESS\"]'")
 test -n "$confirmed"
 test "$(db "select count(*) from skp_newsletter where email = '$b' and confirmed_at is null")" = 1
 mail "$a" 'Skippit Newsletter Subscription' > "$EVIDENCE/welcome-mail.json"

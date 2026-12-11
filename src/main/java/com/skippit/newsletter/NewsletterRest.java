@@ -37,13 +37,10 @@ public class NewsletterRest {
         if (newsletter == null) {
             newsletter = TransformNewsletter.fromDto(dto);
             newsletter.setType(NewsletterType.LAUNCH);
-        } else if (newsletter.getConfirmedAt() == null) {
-            newsletter.setCrewTypes(dto.getCrewTypes());
-        } else {
+            newsletter = newsletterService.save(newsletter);
+        } else if (newsletter.getConfirmedAt() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
-
-        newsletter = newsletterService.save(newsletter);
 
         emailFacade.sendNewsletterConfirm(newsletter.getEmail(), newsletter.getUnsubscribeToken());
 
