@@ -65,7 +65,7 @@ mail $cust@example.test "Booking request approved" > "$EVIDENCE/mail-customer-ap
 step "Cancel" "The customer cancels a second request and the admin gets the email a host would get."
 second=$(book "$(request 2027-06-12 2027-06-14)")
 api --as $cust PUT /api/bookings/$second/cancel > /dev/null
-mail $adm@example.test "A customer canceled a booking" > "$EVIDENCE/mail-admin-cancel.json"
+mail $adm@example.test "A booking was canceled" > "$EVIDENCE/mail-admin-cancel.json"
 jq -e '.HTML | contains("2027-06-12 to 2027-06-14")' "$EVIDENCE/mail-admin-cancel.json" > /dev/null
 
 step "Expire" "A third request gets no answer for 25 hours; it is canceled and the admin gets the email a host would get."
