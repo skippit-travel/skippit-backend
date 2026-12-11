@@ -75,6 +75,9 @@ public class Booking extends BaseModel {
     @Column(name = "is_high_season")
     private Boolean isHighSeason;
 
+    @Column(name = "overlaps_other_booking")
+    private boolean overlapsOtherBooking;
+
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)

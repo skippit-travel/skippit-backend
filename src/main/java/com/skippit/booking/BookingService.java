@@ -38,6 +38,7 @@ import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -281,6 +282,9 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         if (!booking.getBookStatus().canChangeTo(status)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+        if (status == BookStatus.APPROVED) {
+            claimDates(booking);
+        }
         settlePayment.accept(booking);
         booking.setBookStatus(status);
         pushNotifier.bookingChanged(booking, actor.getId());
@@ -295,6 +299,19 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             }
         });
         return BookingResponse.from(booking, mediaUrls);
+    }
+
+    public void claimDates(Booking booking) {
+        if (!booking.isOverlapsOtherBooking()) {
+            return;
+        }
+        booking.setOverlapsOtherBooking(false);
+        try {
+            repo.flush();
+        }
+        catch (DataIntegrityViolationException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
     }
 
     private void capturePayment(Booking booking) {
