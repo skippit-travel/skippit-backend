@@ -1,6 +1,7 @@
 UPDATE skp_booking
 SET book_status = 'APPROVED'
-WHERE status = 'ACTIVE' AND book_status = 'APPROVAL_PENDING' AND payment_status = 'PAYMENT_CONFIRMED' AND require_approval = false;
+WHERE status = 'ACTIVE' AND book_status = 'APPROVAL_PENDING' AND require_approval = false
+  AND (payment_status = 'PAYMENT_CONFIRMED' OR EXISTS (SELECT FROM skp_settings WHERE skip_payment));
 
 ALTER TABLE skp_email_template
     DROP CONSTRAINT skp_email_template_event_check,

@@ -173,7 +173,6 @@ skippit:
       check-interval: PT1M
       # The website promises customers an answer within 24 hours.
       age: PT24H
-      # The website tells customers that an unpaid instant booking holds its dates for 30 minutes.
       unpaid-instant-age: PT30M
   push:
     expo:
