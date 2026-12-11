@@ -6,9 +6,12 @@ import com.skippit.common.DateUtils;
 import com.skippit.messaging.ConversationRefResponse;
 import com.skippit.product.ProductTeaserResponse;
 import com.skippit.product.ProductType;
+import com.skippit.review.Review;
+import com.skippit.review.ReviewResponse;
 import com.skippit.storage.MediaUrls;
 import com.skippit.user.UserTeaserResponse;
 import jakarta.validation.constraints.NotNull;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -29,10 +32,13 @@ public record BookingDetailsResponse(
         @NotNull OfferResponse offer,
         ConversationRefResponse conversation,
         CancellationResponse cancellation,
-        @NotNull Boolean customerCanCancel
+        @NotNull Boolean customerCanCancel,
+        @NotNull Boolean customerCanReview,
+        ReviewResponse review
 ) {
-    public static BookingDetailsResponse from(Booking booking, MediaUrls mediaUrls) {
+    public static BookingDetailsResponse from(Booking booking, @Nullable Review review, MediaUrls mediaUrls) {
         if (booking == null) return null;
+        LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
         return new BookingDetailsResponse(
                 booking.getId(),
                 booking.getInsertedAt(),
@@ -48,7 +54,9 @@ public record BookingDetailsResponse(
                 OfferResponse.from(booking.getOffer()),
                 ConversationRefResponse.from(booking.getConversation()),
                 CancellationResponse.from(booking.getCancellation()),
-                booking.isCancelableByCustomer(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS))
+                booking.isCancelableByCustomer(today),
+                review == null && booking.isCompletedSkipperTrip(today),
+                review == null ? null : ReviewResponse.from(review)
         );
     }
 }

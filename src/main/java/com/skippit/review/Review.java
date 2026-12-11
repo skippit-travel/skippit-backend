@@ -1,5 +1,6 @@
 package com.skippit.review;
 
+import com.skippit.booking.Booking;
 import com.skippit.common.BaseModel;
 import com.skippit.user.User;
 import jakarta.persistence.*;
@@ -31,6 +32,10 @@ public class Review extends BaseModel {
     @ManyToOne
     @JoinColumn(name = "user_fk")
     private User user;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "booking_fk")
+    private Booking booking;
 
     @Column
     private String description;

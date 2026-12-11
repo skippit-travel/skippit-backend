@@ -26,6 +26,7 @@ import com.skippit.product.ProductService;
 import com.skippit.product.ProductTeaserResponse;
 import com.skippit.product.ProductType;
 import com.skippit.push.PushNotifier;
+import com.skippit.review.ReviewRepository;
 import com.skippit.security.model.AuthUser;
 import com.skippit.settings.SkippitSettings;
 import com.skippit.settings.SkippitSettingsService;
@@ -79,6 +80,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private final GenericAvailabilityService genericAvailabilityService;
     private final PushNotifier pushNotifier;
     private final UserService userService;
+    private final ReviewRepository reviewRepository;
 
     public BookingService(
             BookingRepository repo,
@@ -93,7 +95,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             SkippitSettingsService skippitSettingsService,
             GenericAvailabilityService genericAvailabilityService,
             PushNotifier pushNotifier,
-            UserService userService
+            UserService userService,
+            ReviewRepository reviewRepository
     ) {
         super(repo);
         this.validator = validator;
@@ -108,6 +111,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         this.genericAvailabilityService = genericAvailabilityService;
         this.pushNotifier = pushNotifier;
         this.userService = userService;
+        this.reviewRepository = reviewRepository;
     }
 
     @Transactional(readOnly = true)
@@ -155,13 +159,17 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     @Transactional(readOnly = true)
     public Optional<BookingDetailsResponse> findDetailsByIdAndProductUser(Long id, Long productUserId) {
         return repo.findByIdAndProductUserId(id, productUserId)
-                .map(booking -> BookingDetailsResponse.from(booking, mediaUrls));
+                .map(this::toDetails);
     }
 
     @Transactional(readOnly = true)
     public Optional<BookingDetailsResponse> findDetailsForUser(Long id, Long userId) {
         return repo.findOneByIdAndUserId(id, userId)
-                .map(booking -> BookingDetailsResponse.from(booking, mediaUrls));
+                .map(this::toDetails);
+    }
+
+    private BookingDetailsResponse toDetails(Booking booking) {
+        return BookingDetailsResponse.from(booking, reviewRepository.findByBookingId(booking.getId()).orElse(null), mediaUrls);
     }
 
     public Offer createOffer(Long productId, List<LocalDate> dates) {
