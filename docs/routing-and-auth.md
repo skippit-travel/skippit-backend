@@ -99,7 +99,7 @@ links and callbacks always come from configuration.
 
 | Request | Limit |
 | --- | --- |
-| `POST /authentication/token` that fails | 20 in 15 minutes per address, 100 an hour per email |
+| `POST /authentication/token` that fails | 20 in 15 minutes per address, 120 an hour per email |
 | `POST /authentication/register` | 20 an hour per address |
 | `POST /authentication/forgot` | 20 an hour per address; 5 emails an hour per user, and more requests still answer 200 |
 | `POST /api/newsletter` | 20 an hour per address |

@@ -210,7 +210,7 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
   and restores it, marked `# shares:`. Mailpit keeps mail across drives: count mail only to a fresh recipient per drive.
 - Rate limits (429) never reach a recipe's own calls: the run's calls come from a private address, which has no limits
   per address. A recipe gets limited only by sending a public `X-Forwarded-For` (the `dev` profile trusts it), a fresh
-  one per drive, or by failing 100 logins for one email in an hour.
+  one per drive, or by failing 120 logins for one email in an hour.
 - Passwords are stored as `{bcrypt}...`. In dev the guard allows any `http://localhost:<port>` origin; use
   `http://127.0.0.1:<port>` as a refused one. The guard's 403 has an empty body, CORS answers "Invalid CORS request".
 - Login's `id_token` is an object `{id, name, accountComplete}`. Register also issues a refresh token.

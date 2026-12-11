@@ -8,7 +8,7 @@
 # expects: the addresses of one IPv6 /56 network share a limit, and the next network has its own (ClientAddresses.java: networkOf) -> Refuse forged address
 # expects: successful logins never count, for the address or for the email (AuthenticationRest.java: authorize; RateLimiter.java: release, releaseAddress) -> Allow successful logins
 # expects: a request from a private address, with or without the header, is never limited (ClientAddresses.java: findPublic) -> Allow private addresses
-# expects: after 100 failed logins for one email from many addresses, every login for it is refused with 429, whatever the email's letter case or look-alike letters, and another email still logs in (AuthenticationRest.java: authorize; RateLimiter.java: tryAcquire) -> Limit one email
+# expects: after 120 failed logins for one email from many addresses, every login for it is refused with 429, whatever the email's letter case or look-alike letters, and another email still logs in (AuthenticationRest.java: authorize; RateLimiter.java: tryAcquire) -> Limit one email
 # expects: logins refused by the limit of an email use up none of the address's attempts (AuthenticationRest.java: authorize) -> Limit one email
 # expects: resetting the password lets the owner of a limited email log in again (ForgotPasswordRest.java: forgotPasswordChange; RateLimiter.java: reset) -> Reset lifts limit
 # expects: the 21st registration in an hour from one address is refused with 429 and creates no account (RegisterRest.java: register) -> Limit registrations
@@ -62,8 +62,8 @@ for _ in {1..25}; do
   api --expect 403 --json "$(login_body "$R-private@example.test" Wrong-pass-9)" POST /authentication/token > /dev/null
 done
 
-step "Limit one email" "100 failed logins for one email from ten addresses all get 403; then every login for it gets 429 from a fresh address, in any letter case, or spelled with a letter the database takes for another; refusing it 25 times uses up none of that address's attempts, so another email logs in from it."
-for _ in {1..10}; do
+step "Limit one email" "120 failed logins for one email from twelve addresses all get 403; then every login for it gets 429 from a fresh address, in any letter case, or spelled with a letter the database takes for another; refusing it 25 times uses up none of that address's attempts, so another email logs in from it."
+for _ in {1..12}; do
   ip=$(address)
   for _ in {1..10}; do login "$ip" 403 "$locked" Wrong-pass-9 > /dev/null; done
 done
