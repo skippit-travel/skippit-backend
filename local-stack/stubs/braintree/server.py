@@ -107,7 +107,7 @@ def field(pattern, request):
 
 
 def record(transaction_id, order_id, status, amount):
-    sale = {"id": transaction_id, "orderId": order_id, "status": status, "amount": amount, "refunded": False,
+    sale = {"id": transaction_id, "orderId": order_id, "status": status, "amount": amount, "refundIds": [],
             "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     with sales_lock:
         transactions.append(sale)
@@ -119,6 +119,15 @@ def update(transaction_id, **changes):
         for sale in transactions:
             if sale["id"] == transaction_id:
                 sale.update(changes)
+
+
+def refund_sale(transaction_id, amount):
+    sale = found(transaction_id)
+    if not sale:
+        return
+    refund_id = f"{transaction_id}r{len(sale['refundIds']) + 1}"
+    record(refund_id, "", "submitted_for_settlement", amount or sale["amount"])
+    update(transaction_id, refundIds=[*sale["refundIds"], refund_id])
 
 
 def found(transaction_id):
@@ -142,7 +151,7 @@ def search(request):
 
 
 def transaction(sale):
-    refund_ids = f"<item>{sale['id']}r</item>" if sale.get("refunded") else ""
+    refund_ids = "".join(f"<item>{refund_id}</item>" for refund_id in sale.get("refundIds", []))
     created_at = sale.get("createdAt", "2027-01-01T12:00:00Z")
     return f"""<transaction>
   <id>{sale["id"]}</id>
@@ -213,7 +222,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, "<released/>")
         refund = REFUND.fullmatch(self.path)
         if refund:
-            update(refund.group(1), refunded=True)
+            refund_sale(refund.group(1), field(AMOUNT, request))
             return self.reply(200, "<refunded/>")
         settled = SETTLED.fullmatch(self.path)
         if settled:
@@ -226,7 +235,7 @@ class Handler(BaseHTTPRequestHandler):
                 refunds.append({"id": transaction_id, "amount": field(AMOUNT, request)})
             if transaction_id.startswith(FAILING_TRANSACTION_ID):
                 return self.reply(422, DECLINED)
-            update(transaction_id, refunded=True)
+            refund_sale(transaction_id, field(AMOUNT, request))
             return self.reply(201, XML + transaction({"id": f"{transaction_id}r", "status": "submitted_for_settlement"}))
         if SEARCH_IDS.fullmatch(self.path):
             return self.reply(200, search_ids(request))

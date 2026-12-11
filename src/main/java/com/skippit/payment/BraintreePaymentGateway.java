@@ -82,14 +82,15 @@ public class BraintreePaymentGateway implements PaymentGateway {
     @Override
     public boolean refundOnce(String paymentId, int amount) {
         Transaction sale = find(paymentId);
-        if (UNPAID_STATUSES.contains(sale.getStatus()) || !sale.getRefundIds().isEmpty()) {
+        BigDecimal missing = euros(amount).subtract(refundedAmount(sale));
+        if (UNPAID_STATUSES.contains(sale.getStatus()) || missing.signum() <= 0) {
             return true;
         }
         if (sale.getStatus() == Transaction.Status.SETTLED || sale.getStatus() == Transaction.Status.SETTLING) {
-            succeed("refund", paymentId, () -> gateway.transaction().refund(paymentId, euros(amount)));
+            succeed("refund", paymentId, () -> gateway.transaction().refund(paymentId, missing));
             return true;
         }
-        if (sale.getStatus() == Transaction.Status.SUBMITTED_FOR_SETTLEMENT && sale.getAmount().compareTo(euros(amount)) == 0) {
+        if (sale.getStatus() == Transaction.Status.SUBMITTED_FOR_SETTLEMENT && sale.getAmount().compareTo(missing) == 0) {
             release(paymentId);
             return true;
         }
@@ -103,6 +104,14 @@ public class BraintreePaymentGateway implements PaymentGateway {
         catch (BraintreeException e) {
             throw failure("find", paymentId, e.toString(), e);
         }
+    }
+
+    private BigDecimal refundedAmount(Transaction sale) {
+        return sale.getRefundIds().stream()
+                .map(this::find)
+                .filter(refund -> !UNPAID_STATUSES.contains(refund.getStatus()))
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private boolean paysFor(Transaction sale, PaymentRequest request) {

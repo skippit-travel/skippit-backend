@@ -8,7 +8,7 @@
 # expects: a customer who cancels after the partial refund date gets nothing back and Braintree is not asked for anything (BookingService.java: cancel) -> No refund
 # expects: the host who cancels, and an admin who rejects, give everything back even after the refund dates (BookingService.java: reject, cancel, returnWholePayment) -> Host and admin
 # expects: the admin's list says what was refunded and when (AdminBookingResponse.java: from) -> Host and admin
-# expects: a sale Braintree has already refunded, as when its reply was lost, is not refunded again (BraintreePaymentGateway.java: refundOnce) -> Refunded before
+# expects: a sale Braintree has already refunded, as when its reply was lost, is not refunded again, and after a smaller earlier refund only the rest is sent (BraintreePaymentGateway.java: refundOnce, refundedAmount) -> Refunded before
 # expects: a refund Braintree refuses stays due and is tried again, and holds up no other refund (BookingRefunder.java: refundBookings; BraintreePaymentGateway.java: succeed) -> Refused refund
 
 p=vbr-$$
@@ -104,12 +104,18 @@ test "$(refund_row "$host") $(refund_row "$admin")" = "CANCELED|PAYMENT_CONFIRME
 test "$(refunds_of "$(tx none)") $(voids_of "$(tx none)")" = "[] 0"
 api --as $adm GET /api/admin/bookings | jq -c --argjson a "$host" --argjson b "$full" '[.[] | select(.id == $a or .id == $b) | {id, refundAmount, refundedAt}]' | tee "$EVIDENCE/admin-list.json" | jq -e 'length == 2 and all(.[]; .refundAmount == 54560 and .refundedAt != null)' > /dev/null
 
-step "Refunded before" "Braintree already refunded the sale of a booking that is then canceled; the booking counts as refunded and Braintree is not asked again."
+step "Refunded before" "Braintree already refunded the sale of a booking that is then canceled; the booking counts as refunded and Braintree is not asked again. After an earlier refund of 10.00 it is asked for the other 535.60."
 before=$(paid 19 21 "$(tx before)")
+goodwill=$(paid 28 30 "$(tx goodwill)")
 stub "settled/$(tx before)" -X POST > /dev/null
+stub "settled/$(tx goodwill)" -X POST > /dev/null
 stub "refund/$(tx before)" -X POST > /dev/null
+stub "refund/$(tx goodwill)" -d '<amount>10.00</amount>' > /dev/null
 api --as $own PUT "/api/bookings/$before/reject" > /dev/null
+api --as $own PUT "/api/bookings/$goodwill/reject" > /dev/null
 wait_for 20 refunded "$before"
+wait_for 20 refunded "$goodwill"
+test "$(refunds_of "$(tx goodwill)")" = '["535.60"]'
 test "$(refunds_of "$(tx before)")" = "[]"
 
 step "Refused refund" "Braintree refuses one refund; it stays due and is asked for again, while a later one goes through."
