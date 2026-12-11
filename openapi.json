@@ -956,6 +956,23 @@
       }
     },
     "/api/admin/payouts/{bookingId}" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bookingId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-payouts-rest" ]
+      },
       "put" : {
         "parameters" : [ {
           "in" : "path",
@@ -6611,12 +6628,9 @@
           },
           "iban" : {
             "type" : "string"
-          },
-          "paid" : {
-            "type" : "boolean"
           }
         },
-        "required" : [ "paid" ]
+        "required" : [ "amount" ]
       },
       "PayoutOptionDto" : {
         "type" : "object",

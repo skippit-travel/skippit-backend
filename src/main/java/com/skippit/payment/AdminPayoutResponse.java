@@ -6,7 +6,6 @@ import com.skippit.booking.BookStatus;
 import com.skippit.booking.Booking;
 import com.skippit.user.User;
 import jakarta.validation.constraints.NotNull;
-import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -29,9 +28,8 @@ public record AdminPayoutResponse(
         String bankName,
         String swift
 ) {
-    public static AdminPayoutResponse of(Booking booking, LocalDate dueDate, boolean due, @Nullable PayoutOption account) {
+    public static AdminPayoutResponse of(Booking booking, Payout payout, PayoutOption account, LocalDate dueDate, boolean due) {
         User owner = booking.getProduct().getUser();
-        Payout payout = booking.getPayout();
         return new AdminPayoutResponse(
                 booking.getId(),
                 booking.getBookStatus(),
@@ -40,14 +38,14 @@ public record AdminPayoutResponse(
                 AdminBookingResponse.productName(booking.getProduct()),
                 booking.getFrom(),
                 booking.getTo(),
-                payout != null ? payout.getAmount() : booking.ownerShare(),
+                payout.getAmount(),
                 dueDate,
                 due,
-                payout != null ? payout.getPaidAt() : null,
-                payout != null ? payout.getHolderName() : account != null ? account.getHolderName() : null,
-                payout != null ? payout.getIban() : account != null ? account.getIban() : null,
-                payout == null && account != null ? account.getBankName() : null,
-                payout == null && account != null ? account.getSwift() : null
+                payout.getPaidAt(),
+                payout.getHolderName(),
+                payout.getIban(),
+                account.getBankName(),
+                account.getSwift()
         );
     }
 }

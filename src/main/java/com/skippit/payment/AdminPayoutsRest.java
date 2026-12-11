@@ -20,7 +20,12 @@ public class AdminPayoutsRest {
     }
 
     @PutMapping("/{bookingId}")
-    public void update(@PathVariable Long bookingId, @RequestBody @Valid PayoutDto dto) {
-        payoutService.update(bookingId, dto);
+    public void markPaid(@PathVariable Long bookingId, @RequestBody @Valid PayoutDto dto) {
+        payoutService.markPaid(bookingId, dto);
+    }
+
+    @DeleteMapping("/{bookingId}")
+    public void undo(@PathVariable Long bookingId) {
+        payoutService.undo(bookingId);
     }
 }

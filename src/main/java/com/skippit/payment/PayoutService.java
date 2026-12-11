@@ -33,33 +33,48 @@ public class PayoutService {
 
     @Transactional(readOnly = true)
     public List<AdminPayoutResponse> findAll() {
-        return bookingRepository.findAllByStatusAndPaymentStatusOrderByTo(Status.ACTIVE, PaymentStatus.PAYMENT_CONFIRMED)
+        return bookingRepository.findAllByStatusAndPaymentStatus(Status.ACTIVE, PaymentStatus.PAYMENT_CONFIRMED)
                 .stream()
                 .filter(booking -> booking.ownerShare() > 0)
-                .map(booking -> AdminPayoutResponse.of(booking, dueDate(booking), isDue(booking), account(booking).orElse(null)))
+                .map(this::response)
                 .toList();
     }
 
-    public void update(Long bookingId, PayoutDto dto) {
-        Booking booking = bookingRepository.findForUpdateById(bookingId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (!dto.paid()) {
-            booking.setPayout(null);
-            return;
-        }
-        Optional<PayoutOption> account = account(booking);
-        String iban = account.map(PayoutOption::getIban).orElse(null);
-        boolean transferred = Objects.equals(dto.amount(), booking.ownerShare()) && Objects.equals(dto.iban(), iban);
+    public void markPaid(Long bookingId, PayoutDto dto) {
+        Booking booking = findForUpdate(bookingId);
+        Payout payout = owed(booking, account(booking));
+        boolean transferred = dto.amount().equals(payout.getAmount()) && Objects.equals(dto.iban(), payout.getIban());
         if (!isDue(booking) || !transferred) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
-        String holderName = account.map(PayoutOption::getHolderName).orElse(null);
-        booking.setPayout(new Payout(dto.amount(), holderName, iban, LocalDateTime.now()));
+        payout.setPaidAt(LocalDateTime.now());
+        booking.setPayout(payout);
     }
 
-    private Optional<PayoutOption> account(Booking booking) {
+    public void undo(Long bookingId) {
+        findForUpdate(bookingId).setPayout(null);
+    }
+
+    private Booking findForUpdate(Long bookingId) {
+        return bookingRepository.findForUpdateById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private AdminPayoutResponse response(Booking booking) {
+        Payout paid = booking.getPayout();
+        PayoutOption account = paid == null ? account(booking) : new PayoutOption();
+        Payout payout = paid == null ? owed(booking, account) : paid;
+        return AdminPayoutResponse.of(booking, payout, account, dueDate(booking), isDue(booking));
+    }
+
+    private Payout owed(Booking booking, PayoutOption account) {
+        return new Payout(booking.ownerShare(), account.getHolderName(), account.getIban(), null);
+    }
+
+    private PayoutOption account(Booking booking) {
         return Optional.ofNullable(booking.getProduct().getUser())
-                .flatMap(owner -> payoutOptionRepository.findFirstByUserIdAndStatusOrderByIdDesc(owner.getId(), Status.ACTIVE));
+                .flatMap(owner -> payoutOptionRepository.findFirstByUserIdAndStatusOrderByIdDesc(owner.getId(), Status.ACTIVE))
+                .orElseGet(PayoutOption::new);
     }
 
     private LocalDate dueDate(Booking booking) {

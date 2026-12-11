@@ -23,7 +23,7 @@ public interface BookingRepository extends AbstractRepository<Booking> {
     Page<Booking> findAllByUserId(Long userId, Pageable pageable);
 
     @EntityGraph(attributePaths = "product")
-    List<Booking> findAllByStatusAndPaymentStatusOrderByTo(Status status, PaymentStatus paymentStatus);
+    List<Booking> findAllByStatusAndPaymentStatus(Status status, PaymentStatus paymentStatus);
     Optional<Booking> findOneByIdAndUserId(Long id, Long userId);
     Optional<Booking> findByIdAndProductUserId(Long id, Long userId);
 
