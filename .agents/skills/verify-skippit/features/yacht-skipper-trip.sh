@@ -142,6 +142,13 @@ approve $adm "$y"
 approve $own "$s" --expect 502
 test "$(stored "$y" "$s")" = "APPROVED|PAYMENT_PENDING $waiting"
 api --as $cust PUT /api/bookings/$s/cancel > /dev/null
+read -r y s <<< "$(trip "$breeze" 2027-06-20 2027-06-22)"
+approve $own "$s"
+pay "$s" stubnosettle-first-$s
+approve $adm "$y" --expect 502
+test "$(stored "$y" "$s")" = "$waiting APPROVED|PAYMENT_PENDING"
+test "$(at_nausys 20.06.2027)" = '["STORNO"]'
+api --as $cust PUT /api/bookings/$s/cancel > /dev/null
 
 step "One side refuses" "The admin accepts Stub Breeze and the skipper says no: the yacht is canceled too, its card hold is voided, Nausys gets it back, and the admin gets an email. Then the skipper accepts a trip whose yacht the admin refuses: the skipper's side is canceled too and the skipper gets the email."
 read -r y s <<< "$(trip "$breeze" 2027-06-13 2027-06-15)"
