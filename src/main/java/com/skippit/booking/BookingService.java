@@ -129,6 +129,14 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .map(mediaItem -> BookingResponse.from(mediaItem, mediaUrls));
     }
 
+    @Transactional(readOnly = true)
+    public List<AdminBookingResponse> findAllForAdmin() {
+        return repo.findAll()
+                .stream()
+                .map(AdminBookingResponse::from)
+                .toList();
+    }
+
     public Optional<Booking> findLockedForCustomer(Long id, Long userId) {
         return repo.findLockedByIdAndUserId(id, userId);
     }
@@ -308,7 +316,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     private void capturePayment(Booking booking) {
-        if (!holdsAuthorizedPayment(booking)) {
+        if (!booking.holdsAuthorizedPayment()) {
             return;
         }
         if (!succeeds("capture", booking, () -> braintreeGateway.transaction().submitForSettlement(booking.getBraintreeId()))) {
@@ -318,7 +326,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     private void voidPayment(Booking booking) {
-        if (!holdsAuthorizedPayment(booking)) {
+        if (!booking.holdsAuthorizedPayment()) {
             return;
         }
         // a refused void is not fatal: an authorization that cannot be voided, such as an expired one, holds no money
@@ -339,10 +347,6 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
         logger.warn("Could not {} transaction {} of booking {}: {}", action, booking.getBraintreeId(), booking.getId(), reason);
         return false;
-    }
-
-    private boolean holdsAuthorizedPayment(Booking booking) {
-        return booking.getBraintreeId() != null && booking.getPaymentStatus() == PaymentStatus.PAYMENT_PENDING;
     }
 
     private void afterCommit(Runnable action) {
