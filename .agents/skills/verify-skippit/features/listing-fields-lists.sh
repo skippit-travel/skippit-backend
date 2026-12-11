@@ -1,5 +1,5 @@
 # A skipper edits the languages, working regions and tags of their listing one list at a time; each list is replaced as a whole.
-# touches: src/main/java/com/skippit/listing/SkippersListingEditRest.java src/main/java/com/skippit/listing/SkippersListingFacade.java
+# touches: src/main/java/com/skippit/listing/SkippersListingEditRest.java src/main/java/com/skippit/listing/SkippersListingFacade.java src/main/java/com/skippit/config/rest/RestControllerValidationHandler.java
 # covers: PUT /api/business/listings/skippers/{id}/languages, PUT /api/business/listings/skippers/{id}/regions, PUT /api/business/listings/skippers/{id}/tags
 # expects: the owner saves languages and reading the listing back shows them, stored in the crew-language rows (SkippersListingEditRest.java: editLanguages; SkippersListingFacade.java: editLanguages) -> Save languages
 # expects: the owner saves working regions and reading the listing back shows them, stored in the crew-region rows (SkippersListingEditRest.java: editRegions; SkippersListingFacade.java: editRegions) -> Save regions
@@ -8,8 +8,7 @@
 # expects: an empty or missing list, or one with a null entry or an entry without an id, is refused with 400 and the stored list is left alone, for languages, regions and tags (SkipperLanguagesEditDto.java: SkipperLanguagesEditDto, SkipperRegionsEditDto.java: SkipperRegionsEditDto, SkipperTagsEditDto.java: SkipperTagsEditDto) -> Refuse empty lists
 # expects: a caller who does not own the listing, or a listing id that does not exist, gets 400 and the lists stay unchanged; an anonymous caller gets 403 (SkippersListingEditRest.java: editLanguages, editRegions, editTags; SkippersListingFacade.java: editLanguages, editRegions, editTags) -> Refuse others
 # expects: a deleted listing can no longer be edited, 400 (SkippersListingFacade.java: editLanguages, editRegions, editTags) -> Refuse deleted
-# expects: a region or tag id that does not exist is refused with 400, not a server error (SkippersListingFacade.java: editRegions, editTags) -> Refuse unknown ids
-# known failure: Refuse unknown ids
+# expects: a language, region or tag id that does not exist is refused with 400, not a server error, and the stored list is left alone (SkippersListingFacade.java: editLanguages, editRegions, editTags; RestControllerValidationHandler.java: processUnknownReference) -> Refuse unknown ids
 
 p=verify-listing-fields-lists
 owner=$p-owner
@@ -102,13 +101,10 @@ for kind in languages regions tags; do
   api --as $gone --expect 400 --json "$body" PUT /api/business/listings/skippers/$sid2/$kind > /dev/null
 done
 
-step "Refuse unknown ids" "A region id and a tag id that do not exist are refused with 400; the stored lists stay."
-api --as $owner --expect '.*' --json "{\"regions\":[{\"id\":999999999,\"country\":{\"id\":$cid}}]}" PUT $base/regions > /dev/null
-region_status=$(head -1 "$VERIFY_DIR/last-response")
-api --as $owner --expect '.*' --json '{"tags":[{"id":999999999}]}' PUT $base/tags > /dev/null
-tag_status=$(head -1 "$VERIFY_DIR/last-response")
-printf '%s\n%s\n' "$region_status" "$tag_status" > "$EVIDENCE/unknown-ids.txt"
+step "Refuse unknown ids" "A language id, a region id and a tag id that do not exist are refused with 400; the stored lists stay."
+for kind in languages regions tags; do
+  api --as $owner --expect 400 --json "{\"$kind\":[{\"id\":999999999}]}" PUT $base/$kind > "$EVIDENCE/unknown-$kind.json"
+done
+test "$(read_back languages)" = "[1]"
 test "$(read_back regions)" = "[${rids[1]}]"
 test "$(read_back tags)" = "[3]"
-grep -q -- '-> 400$' <<< "$region_status"
-grep -q -- '-> 400$' <<< "$tag_status"

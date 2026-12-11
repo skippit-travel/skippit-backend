@@ -79,7 +79,7 @@ public class CompanyDetailsRest {
             @CurrentUser AuthUser user,
             @RequestParam MultipartFile file,
             @RequestParam(value = "crewId", required = false) Long skipperId,
-            @RequestParam(required = false) String meta
+            @RequestParam String meta
     ) throws IOException {
         if (skipperId != null && !skippersListingFacade.isOwner(user, skipperId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -94,7 +94,7 @@ public class CompanyDetailsRest {
             @CurrentUser AuthUser user,
             @PathVariable Long id,
             @RequestParam MultipartFile file,
-            @RequestParam(required = false) String meta
+            @RequestParam String meta
     ) throws IOException {
         return companyDetailsFacade.uploadLogo(user.getId(), id, file, meta)
                 .map(company -> FileResponse.from(company.getLogo(), mediaUrls))

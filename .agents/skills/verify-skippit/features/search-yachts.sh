@@ -14,7 +14,6 @@
 # expects: a rejected booking, a deleted booking, and a booking starting on the last day of the trip do not hide a yacht (YachtService.java: search) -> Booked yachts
 # expects: results come in pages of the requested size and number, with the totals (SearchRest.java: searchYachts; YachtService.java: search) -> Paging
 # expects: results are ordered by insertion time, oldest first, unless a sort is given (SearchRest.java: searchYachts) -> Paging
-# known failure: Refuse reversed range
 
 cleanup() {
   local ids

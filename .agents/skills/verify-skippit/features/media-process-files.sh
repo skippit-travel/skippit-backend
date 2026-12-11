@@ -11,7 +11,7 @@
 # expects: a DOC keeps its bytes and its extension, is stored as one object, and is answered with its url (src/test/java/com/skippit/storage/MediaProcessorTest.java: documentsKeepTheirBytesAndActualExtension; MediaProcessor.java: prepare) -> Documents
 # expects: a DOCX keeps its bytes and its extension, is stored as one object, and is answered with its url (src/test/java/com/skippit/storage/MediaProcessorTest.java: documentsKeepTheirBytesAndActualExtension; MediaProcessor.java: prepare) -> Documents
 # expects: every upload gets its own url under the configured public media url, so uploading the same file twice never overwrites the first (src/test/java/com/skippit/storage/MediaProcessorTest.java: mediaUrlInstancesCannotOverwriteEachOther; TransformFile.java: get) -> Unique urls
-# expects: a corrupt image is refused before anything is stored: no row is saved (src/test/java/com/skippit/storage/MediaProcessorTest.java: corruptImageFailsBeforeObjectsAreWritten; UploadFacade.java: upload) -> Corrupt image
+# expects: a corrupt image is refused with 400 before anything is stored: no row is saved (MediaProcessor.java: decode; src/test/java/com/skippit/storage/MediaProcessorTest.java: corruptImageFailsBeforeObjectsAreWritten; UploadFacade.java: upload) -> Corrupt image
 
 work=""
 cleanup() {
@@ -116,7 +116,7 @@ test "$(jq -er .id <<< "$first")" != "$(jq -er .id <<< "$second")"
 test "$(code "$first_url")" = 200
 test "$(code "$second_url")" = 200
 
-step "Corrupt image" "A file that claims to be a JPEG but is not an image is refused, and no row is saved for it."
+step "Corrupt image" "A file that claims to be a JPEG but is not an image is refused with 400, and no row is saved for it."
 printf 'x' > "$work/broken.jpg"
-api --as verify-media-process-files-user --expect '[45]..' POST /api/media -F uploadType=COMPANY_LOGO -F "file=@$work/broken.jpg;type=image/jpeg;filename=verify-media-process-files-broken.jpg" > "$EVIDENCE/corrupt-response.json"
+api --as verify-media-process-files-user --expect 400 POST /api/media -F uploadType=COMPANY_LOGO -F "file=@$work/broken.jpg;type=image/jpeg;filename=verify-media-process-files-broken.jpg" > "$EVIDENCE/corrupt-response.json"
 test "$(db "select count(*) from skp_file where original_filename = 'verify-media-process-files-broken.jpg'")" = 0

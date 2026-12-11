@@ -5,8 +5,10 @@ import com.skippit.storage.MediaMetadata;
 import com.skippit.storage.SkippitFile;
 import com.skippit.storage.UploadFacade;
 import com.skippit.storage.UploadType;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.util.Optional;
@@ -28,16 +30,20 @@ public class CompanyDetailsFacade {
         if (company.isEmpty()) {
             return Optional.empty();
         }
-        MediaMetadata mediaMeta = jsonMapper.readValue(meta, MediaMetadata.class);
-        SkippitFile logo = uploadFacade.upload(null, UploadType.COMPANY_LOGO, file, mediaMeta);
-        company.get().setLogo(logo);
+        company.get().setLogo(storeLogo(file, meta));
         return Optional.of(companyDetailsService.save(company.get()));
     }
 
     public CompanyDetails createCompanyAndUploadLogo(Long userId, MultipartFile file, String meta) throws IOException {
+        return companyDetailsService.save(TransformCompanyDetails.get(storeLogo(file, meta), userId));
+    }
+
+    private SkippitFile storeLogo(MultipartFile file, String meta) throws IOException {
+        if (!SkippitFile.getImagesTypes().contains(SkippitFile.ContentType.get(file.getContentType()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
         MediaMetadata mediaMeta = jsonMapper.readValue(meta, MediaMetadata.class);
-        SkippitFile logo = uploadFacade.upload(null, UploadType.COMPANY_LOGO, file, mediaMeta);
-        return companyDetailsService.save(TransformCompanyDetails.get(logo, userId));
+        return uploadFacade.upload(null, UploadType.COMPANY_LOGO, file, mediaMeta);
     }
 
     public boolean deleteLogo(Long userId, Long companyId) {

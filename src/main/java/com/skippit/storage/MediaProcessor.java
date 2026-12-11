@@ -1,7 +1,9 @@
 package com.skippit.storage;
 
 import net.coobird.thumbnailator.Thumbnails;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
@@ -17,8 +19,7 @@ public class MediaProcessor {
         if (!SkippitFile.getImagesTypes().contains(file.getContentType())) {
             return Map.of(MediaKeys.key(file.getFilename(), file.getContentType(), SkippitFile.SIZE.ORIGINAL), input);
         }
-        BufferedImage image = ImageIO.read(new ByteArrayInputStream(input));
-        if (image == null) throw new IOException("Unsupported or corrupt image");
+        BufferedImage image = decode(input);
         if (file.getOriginalContentType() == SkippitFile.ContentType.PNG) {
             var opaque = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
             var graphics = opaque.createGraphics();
@@ -40,6 +41,17 @@ public class MediaProcessor {
             image = Thumbnails.of(image).scale(1).rotate(degrees).asBufferedImage();
         }
         return variants(file, image);
+    }
+
+    private BufferedImage decode(byte[] input) {
+        BufferedImage image;
+        try {
+            image = ImageIO.read(new ByteArrayInputStream(input));
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        if (image == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return image;
     }
 
     private Map<String, byte[]> variants(SkippitFile file, BufferedImage original) throws IOException {
