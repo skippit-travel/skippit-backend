@@ -7,7 +7,7 @@
 # expects: a Nausys price above what the customer pays for the yacht is refused (NausysBookingService.java: refuseIfDifferent) -> Refused by Nausys
 # expects: a card that cannot be charged releases the option at Nausys (BookingService.java: holdYachtAndCapturePayment, releaseYacht) -> Card refused
 # expects: approving an unpaid request only holds the yacht, and canceling it releases the option (BookingService.java: approve, changeStatus; NausysBookingService.java: release) -> Unpaid request
-# expects: a customer who pays after the approval turns the option into a reservation (BookingService.java: confirmYachtIfPaid) -> Paid after approval
+# expects: a customer who pays after the approval turns the option into a reservation (BookingService.java: confirmYachtIfPaid, confirmYacht) -> Paid after approval
 # expects: when the last step fails, the booking stays approved and paid with its option, and an admin books it again by hand (BookingService.java: bookAtNausys) -> Book again
 # expects: a booking whose answer was lost is not booked twice (NausysBookingService.java: findHeld) -> Book again
 # expects: an option whose answer was lost is found again: booked on the next approval, or released (NausysBookingService.java: hold, findHeld, release) -> Lost option

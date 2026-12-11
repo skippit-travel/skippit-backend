@@ -46,9 +46,12 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -87,6 +90,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private final NssCharterCompanyService nssCharterCompanyService;
     private final NausysReservationService nausysReservationService;
     private final NausysBookingService nausysBookingService;
+    private final TransactionTemplate newTransaction;
 
     public BookingService(
             BookingRepository repo,
@@ -105,7 +109,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             ReviewRepository reviewRepository,
             NssCharterCompanyService nssCharterCompanyService,
             NausysReservationService nausysReservationService,
-            NausysBookingService nausysBookingService
+            NausysBookingService nausysBookingService,
+            PlatformTransactionManager transactionManager
     ) {
         super(repo);
         this.validator = validator;
@@ -124,6 +129,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         this.nssCharterCompanyService = nssCharterCompanyService;
         this.nausysReservationService = nausysReservationService;
         this.nausysBookingService = nausysBookingService;
+        this.newTransaction = new TransactionTemplate(transactionManager);
+        this.newTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     @Transactional(readOnly = true)
@@ -328,12 +335,12 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     public void confirmYachtIfPaid(Booking booking) {
-        if (booking.getPaymentStatus() != PaymentStatus.PAYMENT_CONFIRMED) {
+        if (booking.getPaymentStatus() != PaymentStatus.PAYMENT_CONFIRMED || !nausysBookingService.books(booking)) {
             return;
         }
         afterCommit(() -> {
             try {
-                nausysBookingService.confirm(booking.getId());
+                newTransaction.executeWithoutResult(status -> confirmYacht(booking.getId()));
             }
             catch (RuntimeException e) {
                 logger.error("Could not turn the Nausys option of booking {} into a reservation", booking.getId(), e);
@@ -341,11 +348,20 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         });
     }
 
+    private void confirmYacht(Long bookingId) {
+        repo.findForUpdateById(bookingId)
+                .filter(this::isApprovedAndPaid)
+                .ifPresent(booking -> nausysBookingService.confirm(bookingId));
+    }
+
+    private boolean isApprovedAndPaid(Booking booking) {
+        return booking.getBookStatus() == BookStatus.APPROVED && booking.getPaymentStatus() == PaymentStatus.PAYMENT_CONFIRMED;
+    }
+
     public void bookAtNausys(Long bookingId) {
         Booking booking = repo.findForUpdateById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        boolean isDue = booking.getBookStatus() == BookStatus.APPROVED && booking.getPaymentStatus() == PaymentStatus.PAYMENT_CONFIRMED;
-        if (!isDue || !nausysBookingService.books(booking)) {
+        if (!isApprovedAndPaid(booking) || !nausysBookingService.books(booking)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
         nausysBookingService.hold(booking);
