@@ -57,7 +57,7 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
 - `verify-ready` (role user) exists in every run; `verify-fixtures` (admin) once `bin/country` ran. Check:
   `db "select email, status from skp_user where email like 'verify-%'"`.
 - Reference data from Flyway `V2__reference_data.sql`: roles 1 admin, 2 business, 3 user; 9 languages, 22
-  qualifications, 4 tags, 9 area groups, 104 areas, 11 email templates. Check: `db "select count(*) from skp_area"` → 104.
+  qualifications, 4 tags, 9 area groups, 104 areas, 12 email templates. Check: `db "select count(*) from skp_area"` → 104.
 - **No countries, regions or locations are seeded.** `GET /api/commons/countries` is `[]`. Create a country with
   `bin/country` before anything that references one (a company, a region, a listing).
 - `bin/launch.sh` saves one baseline `skp_settings` row when the table is empty: VAT 24, commission 10 PERCENTAGE, high
@@ -207,7 +207,7 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
 - Admin deletes of tags, languages, qualifications, areas and area groups are soft (status `DELETED`), and
   `skp_tag.title` stays unique: give tag titles a per-drive suffix. A delete of a missing country, region or location
   answers 2xx.
-- Every one of the 11 email events has a seeded active template; a recipe that creates one soft-deletes the seeded one
+- Every one of the 12 email events has a seeded active template; a recipe that creates one soft-deletes the seeded one
   and restores it, marked `# shares:`. Mailpit keeps mail across drives: count mail only to a fresh recipient per drive.
 - Rate limits (429) never reach a recipe's own calls: the run's calls come from a private address, which has no limits
   per address. A recipe gets limited only by sending a public `X-Forwarded-For` (the `dev` profile trusts it), a fresh

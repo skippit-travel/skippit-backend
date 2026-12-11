@@ -8,7 +8,6 @@ import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 import java.time.Duration;
 import java.time.ZonedDateTime;
@@ -97,7 +96,7 @@ public class MessagingService {
     }
 
     private boolean canBeEmailed(User user) {
-        return !user.isNotActive() && StringUtils.hasText(user.getCredentials().getEmail());
+        return !user.isNotActive() && user.getCredentials().findContactEmail().isPresent();
     }
 
     public boolean deleteMessage(Long conversationId, Long messageId, Long userId) {

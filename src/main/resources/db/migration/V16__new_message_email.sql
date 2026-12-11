@@ -1,4 +1,3 @@
--- V15 adds NEWSLETTER_CONFIRM: without it here, this check would refuse the template V15 inserts.
 ALTER TABLE msg_message ADD COLUMN emailed_at timestamp(6) with time zone;
 
 ALTER TABLE skp_email_template

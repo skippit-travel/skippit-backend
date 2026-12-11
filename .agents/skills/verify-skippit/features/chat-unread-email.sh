@@ -5,12 +5,16 @@
 # expects: a further message sends no second email while the first ones are unread (MessageRepository.java: findFirstUnreadNotEmailed) -> Still unread
 # expects: once the recipient has read the conversation, a later unread message sends an email again (MessageRepository.java: findFirstUnreadNotEmailed) -> Unread again
 # expects: a message read before the delay is over sends no email (MessageRepository.java: findFirstUnreadNotEmailed, markEmailedIfUnread) -> Read in time
-# expects: a disabled user and a message older than a day send no email (MessagingService.java: claimUnreadMessageEmails, canBeEmailed) -> Nobody to email
+# expects: a user whose account has no email of its own gets the email at their sign-in provider's email (UnreadMessageEmail.java: from; MessagingService.java: canBeEmailed) -> Who to email
+# expects: a disabled user and a message older than a day send no email (MessagingService.java: claimUnreadMessageEmails, canBeEmailed) -> Who to email
 
 p=verify-chat-email-$$
 subject='You have a new message on Skippit'
 conversations=()
-cleanup() { for id in "${conversations[@]}"; do conversation --delete "$id" || true; done; }
+cleanup() {
+  for id in "${conversations[@]}"; do conversation --delete "$id" || true; done
+  db "update skp_user set email = google_email, google_email = null where google_email = '$p-google@example.test'" > /dev/null || true
+}
 
 send() {
   local id=$1 count=$2 n frames=()
@@ -59,13 +63,17 @@ api --as "$p-a" PUT "/api/conversations/$conv/read" > /dev/null
 let_one_more_email_pass
 emailed_a_times 2
 
-step "Nobody to email" "B writes to a disabled user, and A's conversation holds an unread message two days old; neither gets an email."
+step "Who to email" "B writes to a disabled user, A's conversation holds an unread message two days old, and B then writes to a user whose account holds only a Google email; only that last one gets an email, at the Google address."
 account "$p-off" > /dev/null
 conversations+=("$(conversation "$p-off" "$p-b")")
 off=${conversations[-1]}
 db "update skp_user set status = 'DISABLED' where email = '$p-off@example.test'" > /dev/null
 send "$off" 1
 db "insert into msg_message (id, conversation_fk, sender_fk, content, status, inserted_at) values (nextval('msg_message_seq'), $conv, $(account "$p-b"), '$p-old', 'SENT', now() - interval '2 days')" > /dev/null
-let_one_more_email_pass
+account "$p-google" > /dev/null
+conversations+=("$(conversation "$p-google" "$p-b")")
+db "update skp_user set google_email = email, email = null where email = '$p-google@example.test'" > /dev/null
+send "${conversations[-1]}" 1
+mail "$p-google@example.test" "$subject" > "$EVIDENCE/google-email.json"
 test "$(emails "$p-off")" = 0
 emailed_a_times 2

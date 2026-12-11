@@ -7,7 +7,7 @@ public record UnreadMessageEmail(String recipient, String senderName, Long conve
         User sender = message.getSender();
         Conversation conversation = message.getConversation();
         return new UnreadMessageEmail(
-                conversation.otherParticipant(sender).getCredentials().getEmail(),
+                conversation.otherParticipant(sender).getCredentials().findContactEmail().orElseThrow(),
                 sender.getUserDetails() == null ? null : sender.getUserDetails().getFirstName(),
                 conversation.getId()
         );
