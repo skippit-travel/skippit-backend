@@ -65,7 +65,7 @@ first=$!
 review '201|409' "$(body $skipper $raced)" > "$EVIDENCE/race-2.txt"
 wait $first
 test "$(db "select count(*) from skp_review where booking_fk = $raced")" = 1
-test "$(cat "$EVIDENCE"/race-[12].txt | grep -cE '^[0-9]+$')" = 1
+test "$(grep -lxE "[0-9]+" "$EVIDENCE"/race-[12].txt | wc -l)" = 1
 test "$(stored)" = 2
 
 step "Review on check-out day" "A trip that ends today can be reviewed, and its 1000 characters are stored whole."
