@@ -7,7 +7,7 @@ import java.time.LocalDate;
 public record SkippitSettingsDto(
         @NotNull Integer vat,
         @NotNull Integer commission,
-        CommissionType commissionType,
+        @NotNull CommissionType commissionType,
         @NotNull Boolean skipPayment,
         LocalDate highSeasonDateFrom,
         LocalDate highSeasonDateTo,

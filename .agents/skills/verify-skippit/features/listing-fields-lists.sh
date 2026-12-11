@@ -5,7 +5,7 @@
 # expects: the owner saves working regions and reading the listing back shows them, stored in the crew-region rows (SkippersListingEditRest.java: editRegions; SkippersListingFacade.java: editRegions) -> Save regions
 # expects: the owner saves tags and reading the listing back shows them, stored in the crew-tag rows (SkippersListingEditRest.java: editTags; SkippersListingFacade.java: editTags) -> Save tags
 # expects: a second save replaces the whole list instead of adding to it, for languages, regions and tags (SkippersListingFacade.java: editLanguages, editRegions, editTags) -> Replace lists
-# expects: an empty or missing list is refused with 400 and the stored list is left alone, for languages, regions and tags (SkipperLanguagesEditDto.java: SkipperLanguagesEditDto, SkipperRegionsEditDto.java: SkipperRegionsEditDto, SkipperTagsEditDto.java: SkipperTagsEditDto) -> Refuse empty lists
+# expects: an empty or missing list, or one with a null entry or an entry without an id, is refused with 400 and the stored list is left alone, for languages, regions and tags (SkipperLanguagesEditDto.java: SkipperLanguagesEditDto, SkipperRegionsEditDto.java: SkipperRegionsEditDto, SkipperTagsEditDto.java: SkipperTagsEditDto) -> Refuse empty lists
 # expects: a caller who does not own the listing, or a listing id that does not exist, gets 400 and the lists stay unchanged; an anonymous caller gets 403 (SkippersListingEditRest.java: editLanguages, editRegions, editTags; SkippersListingFacade.java: editLanguages, editRegions, editTags) -> Refuse others
 # expects: a deleted listing can no longer be edited, 400 (SkippersListingFacade.java: editLanguages, editRegions, editTags) -> Refuse deleted
 # expects: a region or tag id that does not exist is refused with 400, not a server error (SkippersListingFacade.java: editRegions, editTags) -> Refuse unknown ids
@@ -65,9 +65,9 @@ test "$(rows skp_crew_language_assoc language_fk)" = "1"
 test "$(rows skp_crew_region_assoc region_fk)" = "${rids[1]}"
 test "$(rows skp_crew_tag_assoc tag_fk)" = "3"
 
-step "Refuse empty lists" "An empty list and a missing list are refused with 400 and the code null for each of the three lists; the stored lists stay."
+step "Refuse empty lists" "An empty list, a missing list, a null entry and an entry without an id are refused with 400 and the code null for each of the three lists; the stored lists stay."
 for kind in languages regions tags; do
-  for body in "{\"$kind\":[]}" '{}'; do
+  for body in "{\"$kind\":[]}" '{}' "{\"$kind\":[null]}" "{\"$kind\":[{}]}"; do
     api --as $owner --expect 400 --json "$body" PUT $base/$kind | tee "$EVIDENCE/empty-$kind.json" | jq -e '.errors[0].code == "null"' > /dev/null
   done
 done

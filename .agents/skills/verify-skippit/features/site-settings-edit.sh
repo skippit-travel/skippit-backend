@@ -5,7 +5,7 @@
 # expects: a non-admin account is refused the settings (403), and so is an anonymous caller (403, the app's Http403ForbiddenEntryPoint) -> Refuse others
 # expects: an admin saves every field and reads each one back, and the row is stored (SkippitSettingsRest.java: update; SkippitSettingsService.java: update; TransformSkippitSettings.java: copyFromDto) -> Save settings
 # expects: an id in the body is ignored, and so is a missing one: the save changes the one stored row and never adds another (SkippitSettingsService.java: update) -> Ignore body id
-# expects: a save without VAT, commission, payment skipping or a refund window is refused with 400 and changes nothing (SkippitSettingsDto.java: SkippitSettingsDto) -> Refuse missing fields
+# expects: a save without VAT, commission, its type, payment skipping or a refund window is refused with 400 and changes nothing (SkippitSettingsDto.java: SkippitSettingsDto) -> Refuse missing fields
 # alone: changes the one skp_settings row, which every price in search, product pages and bookings reads
 
 before=""
@@ -57,8 +57,8 @@ db "select id, vat from skp_settings" > "$EVIDENCE/settings-row-without-id.txt"
 test "$(cat "$EVIDENCE/settings-row-without-id.txt")" = "$row_id|15"
 api --as verify-site-settings-edit-admin GET /api/admin/settings | jq -e '.vat == 15' > /dev/null
 
-step "Refuse missing fields" "Leaving out any of the seven required fields, or sending it as null, answers 400; the stored row keeps its values."
-for field in vat commission skipPayment lowSeasonFullRefundDays lowSeasonPartialRefundDays highSeasonFullRefundDays highSeasonPartialRefundDays; do
+step "Refuse missing fields" "Leaving out any of the eight required fields, or sending it as null, answers 400; the stored row keeps its values."
+for field in vat commission commissionType skipPayment lowSeasonFullRefundDays lowSeasonPartialRefundDays highSeasonFullRefundDays highSeasonPartialRefundDays; do
   api --as verify-site-settings-edit-admin --expect 400 --json "$(jq -c --arg f "$field" 'del(.[$f])' <<< "$changed")" PUT /api/admin/settings > /dev/null
   api --as verify-site-settings-edit-admin --expect 400 --json "$(jq -c --arg f "$field" '.[$f] = null' <<< "$changed")" PUT /api/admin/settings > /dev/null
 done
