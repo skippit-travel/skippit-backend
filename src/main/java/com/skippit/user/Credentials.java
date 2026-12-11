@@ -7,6 +7,8 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 @Data
 @Embeddable
@@ -75,6 +77,12 @@ public class Credentials implements Serializable {
         else if (AuthProvider.APPLE.equals(provider)) {
             this.appleEmail = email;
         }
+    }
+
+    public Optional<String> findContactEmail() {
+        return Stream.of(email, facebookEmail, twitterEmail, googleEmail, appleEmail)
+                .filter(StringUtils::hasText)
+                .findFirst();
     }
 
     public String getUsername() {
