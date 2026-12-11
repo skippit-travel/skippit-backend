@@ -6,6 +6,7 @@
 # expects: a pending booking says its card is authorized once the customer has given one (AdminBookingResponse.java: from; Booking.java: holdsAuthorizedPayment) -> Authorized card
 # expects: an admin approves a yacht's booking: the authorized card is charged, the list says approved and paid and no longer holds a card (AdminBookingResponse.java: from; Booking.java: holdsAuthorizedPayment) -> Approve
 # expects: a rejected booking no longer says its card is authorized (AdminBookingResponse.java: from) -> Reject
+# expects: the list still opens when an old booking has no customer or its skipper has no account, and leaves that name out (AdminBookingResponse.java: from, productName) -> Old bookings
 
 p=verify-booking-admin-list
 adm=$p-adm own=$p-own cust=$p-cust
@@ -58,3 +59,8 @@ step "Reject" "The admin rejects the second yacht booking; Braintree is told to 
 api --as $adm PUT /api/bookings/$rejected/reject > /dev/null
 sent_to_braintree voids "$rejected"
 row "$rejected" | jq -e '.bookStatus == "REJECTED" and .cardAuthorized == false' > /dev/null
+
+step "Old bookings" "With the customer taken off one booking and the account off the skipper of another, the list opens and leaves out those two names only."
+db "update skp_booking set user_fk = null where id = $rejected; update skp_product set user_fk = null where id = $sid" > /dev/null
+row "$rejected" | jq -e --arg yacht "$p-yacht" '(has("customerName") or has("customerEmail") | not) and .productName == $yacht' > /dev/null
+row "$other" | jq -e --arg name "$full_name" '(has("productName") | not) and .customerName == $name' > /dev/null
