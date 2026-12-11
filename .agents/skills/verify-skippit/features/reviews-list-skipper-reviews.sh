@@ -17,6 +17,7 @@ cleanup() {
 account verify-reviews-list-owner business > /dev/null
 account verify-reviews-list-owner2 business > /dev/null
 account verify-reviews-list-author user > /dev/null
+db "update skp_user_details set last_name = ' verify-reviews-list-author' where id = (select user_details_fk from skp_user where id = $(account verify-reviews-list-author))" > /dev/null
 skipper=$(search-product skipper verify-reviews-list-owner)
 other=$(search-product skipper verify-reviews-list-owner2)
 test -n "$skipper" -a -n "$other"
