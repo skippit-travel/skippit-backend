@@ -7,6 +7,7 @@ import com.skippit.booking.OfferResponse;
 import com.skippit.common.ListUtils;
 import com.skippit.settings.SkippitSettings;
 import com.skippit.storage.ImageResponse;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -15,10 +16,10 @@ import java.util.Optional;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record YachtSearchResultResponse(
-        Long id,
-        LocalDateTime insertedAt,
-        String name,
-        ImageResponse image,
+        @NotNull Long id,
+        @NotNull LocalDateTime insertedAt,
+        @NotNull String name,
+        @NotNull ImageResponse image,
         OfferResponse offer
 ) {
     public static YachtSearchResultResponse from(Yacht yacht, List<LocalDate> days, SkippitSettings settings) {

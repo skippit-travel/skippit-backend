@@ -1,7 +1,5 @@
 package com.skippit.listing;
 
-import tools.jackson.databind.node.JsonNodeFactory;
-
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 import com.skippit.common.PageFilters;
@@ -51,37 +49,27 @@ public class SkippersListingRest {
     }
 
     @PostMapping
-    public ObjectNode create(@CurrentUser AuthUser user) {
+    public SkipperListingRefResponse create(@CurrentUser AuthUser user) {
         return skippersListingFacade.createDraft(user.getId())
-            .map(skipper -> JsonNodeFactory.instance.objectNode()
-                .put("id", skipper.getId())
-            )
+            .map(skipper -> new SkipperListingRefResponse(skipper.getId()))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
     }
 
     @GetMapping("/{skipperId}")
-    public ObjectNode get(@CurrentUser AuthUser user, @PathVariable Long skipperId) {
+    public SkipperListingResponse get(@CurrentUser AuthUser user, @PathVariable Long skipperId) {
         SkipperListingDto values = skippersListingFacade.getListing(user.getId(), skipperId);
-        ObjectNode errors = skippersListingFacade.validate(values);
-        return JsonNodeFactory.instance.objectNode()
-                .putPOJO("values", values)
-                .putPOJO("errors", errors);
+        return new SkipperListingResponse(values, skippersListingFacade.validate(values));
     }
 
     @PutMapping("/{skipperId}")
-    public ObjectNode saveDraft(
+    public SkipperListingResponse saveDraft(
             @CurrentUser AuthUser authUser,
             @PathVariable Long skipperId,
             @RequestBody SkipperDraftDto dto
     ) {
         logger.info("Save profile, user id: {}", authUser.getId());
         return skippersListingFacade.saveDraft(authUser.getId(), skipperId, dto)
-            .map(values -> {
-                ObjectNode errors = skippersListingFacade.validate(values);
-                return JsonNodeFactory.instance.objectNode()
-                    .putPOJO("values", values)
-                    .putPOJO("errors", errors);
-            })
+            .map(values -> new SkipperListingResponse(values, skippersListingFacade.validate(values)))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 

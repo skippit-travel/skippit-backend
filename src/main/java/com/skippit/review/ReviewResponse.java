@@ -1,6 +1,8 @@
 package com.skippit.review;
 
-public record ReviewResponse(Long id, Integer rating, String description, ReviewerResponse user) {
+import jakarta.validation.constraints.NotNull;
+
+public record ReviewResponse(@NotNull Long id, @NotNull Integer rating, String description, @NotNull ReviewerResponse user) {
     public static ReviewResponse from(Review review) {
         return new ReviewResponse(
                 review.getId(),

@@ -1,17 +1,18 @@
 package com.skippit.storage;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.constraints.NotNull;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record ImageResponse(
         Long id,
         String alt,
-        String original,
-        String thumbnail,
-        String small,
-        String medium,
-        String large,
-        UploadType uploadType
+        @NotNull String original,
+        @NotNull String thumbnail,
+        @NotNull String small,
+        @NotNull String medium,
+        @NotNull String large,
+        @NotNull UploadType uploadType
 ) implements FileResponse {
     public static ImageResponse from(SkippitFile file, MediaUrls mediaUrls) {
         if (file == null) return null;

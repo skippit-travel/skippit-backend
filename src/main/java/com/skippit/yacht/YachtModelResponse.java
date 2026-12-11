@@ -1,10 +1,11 @@
 package com.skippit.yacht;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.constraints.NotNull;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record YachtModelResponse(
-        Long id,
+        @NotNull Long id,
         String name,
         Float beam,
         Float length,

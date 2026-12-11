@@ -2,11 +2,12 @@ package com.skippit.location;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.common.Status;
+import jakarta.validation.constraints.NotNull;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record AdminAreaResponse(
-        Long id,
-        Status status,
+        @NotNull Long id,
+        @NotNull Status status,
         String code,
         String keywords,
         Boolean isPort,

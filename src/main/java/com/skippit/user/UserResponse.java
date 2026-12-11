@@ -1,11 +1,12 @@
 package com.skippit.user;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public record UserResponse(Long id, String firstName, String lastName, String email, List<RoleResponse> roles) {
+public record UserResponse(@NotNull Long id, String firstName, String lastName, String email, List<RoleResponse> roles) {
     public static UserResponse from(User user) {
         if (user == null) return null;
         var details = user.getUserDetails();

@@ -1,7 +1,5 @@
 package com.skippit.availability;
 
-import tools.jackson.databind.node.JsonNodeFactory;
-import tools.jackson.databind.node.ObjectNode;
 import com.skippit.booking.BookingService;
 import com.skippit.booking.Offer;
 import com.skippit.booking.OfferResponse;
@@ -33,7 +31,7 @@ public class AvailabilityRest {
     }
 
     @GetMapping(value = "/check/{id}", params = {"from", "to"})
-    public ObjectNode get(
+    public AvailabilityCheckResponse get(
             @PathVariable("id") Long id,
             @RequestParam("from")
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -44,7 +42,6 @@ public class AvailabilityRest {
     ) {
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
         Offer offer = bookingService.createOffer(id, dates);
-        return JsonNodeFactory.instance.objectNode()
-                .putPOJO("offer", OfferResponse.from(offer));
+        return new AvailabilityCheckResponse(OfferResponse.from(offer));
     }
 }

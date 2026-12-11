@@ -1,11 +1,12 @@
 package com.skippit.location;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.constraints.NotNull;
 
 import java.util.Locale;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public record CountryTeaserResponse(Long id, String iso, String name) {
+public record CountryTeaserResponse(@NotNull Long id, @NotNull String iso, @NotNull String name) {
     public static CountryTeaserResponse from(Country country) {
         if (country == null) return null;
         return new CountryTeaserResponse(
