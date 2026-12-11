@@ -4927,6 +4927,9 @@
           "conversation" : {
             "$ref" : "#/components/schemas/ConversationRefResponse"
           },
+          "customerCanCancel" : {
+            "type" : "boolean"
+          },
           "from" : {
             "type" : "string",
             "format" : "date"
@@ -4966,7 +4969,7 @@
             "$ref" : "#/components/schemas/UserTeaserResponse"
           }
         },
-        "required" : [ "bookStatus", "from", "guests", "id", "insertedAt", "offer", "paymentStatus", "product", "productType", "to", "user" ]
+        "required" : [ "bookStatus", "customerCanCancel", "from", "guests", "id", "insertedAt", "offer", "paymentStatus", "product", "productType", "to", "user" ]
       },
       "BookingManagerSource" : {
         "type" : "string",
@@ -5610,7 +5613,7 @@
       },
       "EmailEvent" : {
         "type" : "string",
-        "enum" : [ "REGISTER", "PASSWORD_FORGOT", "PASSWORD_CHANGE", "NEWSLETTER_CONFIRM", "NEWSLETTER_SUBSCRIBE", "NEWSLETTER_UNSUBSCRIBE", "BOOKING_REQUEST_USER", "BOOKING_REQUEST_BUSINESS", "BOOKING_REQUEST_APPROVE", "BOOKING_REQUEST_REJECT", "BOOKING_CANCELED", "NEW_MESSAGE" ]
+        "enum" : [ "REGISTER", "PASSWORD_FORGOT", "PASSWORD_CHANGE", "NEWSLETTER_CONFIRM", "NEWSLETTER_SUBSCRIBE", "NEWSLETTER_UNSUBSCRIBE", "BOOKING_REQUEST_USER", "BOOKING_REQUEST_BUSINESS", "BOOKING_REQUEST_APPROVE", "BOOKING_REQUEST_REJECT", "BOOKING_REQUEST_EXPIRED", "BOOKING_CANCELED", "BOOKING_CANCELED_BUSINESS", "NEW_MESSAGE" ]
       },
       "EmailTemplateDto" : {
         "type" : "object",
