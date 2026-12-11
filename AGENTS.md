@@ -27,7 +27,7 @@ local-stack/stack up                                    # the developer's stack:
 The `dev` profile carries dummy secrets that only work against local services, so no
 configuration is needed. `dev_setup/docker-compose.yml` still starts the same services on fixed
 ports for developers who prefer it. CI (`.github/workflows/test.yml`) runs the full test suite on
-every pull request.
+every pull request and before every workflow deploy.
 
 ## Local stack
 
@@ -146,8 +146,8 @@ Admin controllers (`/api/admin/**`) live in the feature they administer. Flyway 
 ## Deployment
 
 Production runs on yeet (`yeet/compose.yml`) at `https://api.skippit.gr`. The **Deploy to yeet**
-GitHub Actions workflow deploys it on manual dispatch. Never deploy, roll back or change yeet
-secrets unless asked. Details are in `docs/operations.md`.
+GitHub Actions workflow deploys it on manual dispatch, after the tests pass. Never deploy,
+roll back or change yeet secrets unless asked. Details are in `docs/operations.md`.
 
 ## Further reading
 
