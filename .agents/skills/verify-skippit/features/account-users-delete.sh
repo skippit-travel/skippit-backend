@@ -6,7 +6,7 @@
 # expects: a caller without a token is refused the deletion (403) -> Refuse others
 # expects: a user deletes their own account: the row is marked DELETED and signing in is refused afterwards (UserRest.java: delete; UserFacade.java: delete) -> Delete account
 # expects: deleting an account also marks all of the user's skippers deleted, and leaves other users' skippers alone (UserFacade.java: delete; SkipperService.java: deleteAllForUser) -> Delete account
-# expects: deleting an account ends every session: its refresh tokens are gone and refreshing is refused (UserFacade.java: delete) -> Delete account
+# expects: deleting an account ends every session: its refresh tokens are gone, refreshing is refused, and so is the access token it already has (UserFacade.java: delete; CurrentUserService.java: getAuthUser) -> Delete account
 # expects: deleting an account removes the user's push devices, and leaves other users' devices alone (UserFacade.java: delete) -> Delete account
 # expects: the confirmation link of a deleted account does not bring it back (ConfirmRest.java: put) -> Refuse the confirmation link
 
@@ -36,7 +36,7 @@ api --expect 403 GET /api/users > /dev/null
 api --expect 403 DELETE /api/users > /dev/null
 test "$(db "select status from skp_user where id = $leaver_id")" = ACTIVE
 
-step "Delete account" "A user with a session and a push device deletes their own account: the account and both their skippers are marked DELETED, their sessions and device are gone, another user's skipper and device stay, and signing in or refreshing is refused."
+step "Delete account" "A user with a session and a push device deletes their own account: the account and both their skippers are marked DELETED, their sessions and device are gone, another user keeps their skipper, device and session, and signing in, refreshing or using the old access token is refused."
 native() {
   curl -sS --max-time 20 -X POST -H 'X-Skippit-Client: native' -H 'X-Skippit-Request: 1' -H 'Content-Type: application/json' --data "$2" "${@:3}" "$(env-value SKIPPIT_API_URL)/authentication/$1"
 }
@@ -46,11 +46,13 @@ api --as $leaver --json "{\"token\":\"ExponentPushToken[verify-account-users-del
 api --as verify-account-users-delete-other --json "{\"token\":\"ExponentPushToken[verify-account-users-delete-other]\"}" POST /api/push-devices > /dev/null
 test "$(db "select count(*) from skp_refresh_token where user_fk = $leaver_id and token = '$refresh_token'")" = 1
 api --as $leaver DELETE /api/users > /dev/null
-rows="$(db "select status from skp_user where id = $leaver_id")|$(db "select string_agg(status, ',' order by id) from skp_product where user_fk = $leaver_id")|$(db "select string_agg(status, ',') from skp_product where user_fk = $other_id")"
+rows="$(db "select status from skp_user where id = $leaver_id")|$(db "select string_agg(status, ',' order by id) from skp_product where user_fk = $leaver_id")|$(db "select string_agg(status, ',') from skp_product where user_fk = $other_id")|$(db "select status from skp_user where id = $other_id")"
 kept="$(db "select count(*) from skp_refresh_token where user_fk = $leaver_id")|$(db "select string_agg(token, ',') from skp_push_device where user_fk in ($leaver_id, $other_id)")"
-printf 'account|skippers|other user skippers: %s\nsessions|push devices: %s\n' "$rows" "$kept" > "$EVIDENCE/rows.txt"
-test "$rows" = "DELETED|DELETED,DELETED|DRAFT"
+printf 'account|skippers|other user skippers|other user: %s\nsessions|push devices: %s\n' "$rows" "$kept" > "$EVIDENCE/rows.txt"
+test "$rows" = "DELETED|DELETED,DELETED|DRAFT|ACTIVE"
 test "$kept" = "0|ExponentPushToken[verify-account-users-delete-other]"
+api --as verify-account-users-delete-other GET /api/settings/personal > /dev/null
+api --as $leaver --expect 403 GET /api/settings/personal > "$EVIDENCE/old-access-token.json"
 api --expect 403 --json "$login" POST /authentication/token > /dev/null
 native refresh "{\"grant_type\":\"refresh_token\",\"scope\":\"token idtoken\",\"refresh_token\":\"$refresh_token\"}" -w '\n%{http_code}\n' > "$EVIDENCE/refresh-after.txt"
 test "$(tail -n 1 "$EVIDENCE/refresh-after.txt")" = 404
