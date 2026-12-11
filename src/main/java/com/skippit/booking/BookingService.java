@@ -32,8 +32,8 @@ import com.skippit.security.model.AuthUser;
 import com.skippit.settings.SkippitSettings;
 import com.skippit.settings.SkippitSettingsService;
 import com.skippit.storage.MediaUrls;
-import com.skippit.user.TransformUser;
 import com.skippit.user.User;
+import com.skippit.user.UserService;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -74,6 +74,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private final SkippitSettingsService skippitSettingsService;
     private final GenericAvailabilityService genericAvailabilityService;
     private final PushNotifier pushNotifier;
+    private final UserService userService;
 
     public BookingService(
             BookingRepository repo,
@@ -87,7 +88,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             AvailabilityService availabilityService,
             SkippitSettingsService skippitSettingsService,
             GenericAvailabilityService genericAvailabilityService,
-            PushNotifier pushNotifier
+            PushNotifier pushNotifier,
+            UserService userService
     ) {
         super(repo);
         this.validator = validator;
@@ -101,6 +103,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         this.skippitSettingsService = skippitSettingsService;
         this.genericAvailabilityService = genericAvailabilityService;
         this.pushNotifier = pushNotifier;
+        this.userService = userService;
     }
 
     @Transactional(readOnly = true)
@@ -207,7 +210,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
 
         SkippitSettings settings = skippitSettingsService.settings();
-        User user = TransformUser.authToUser(authUser);
+        User user = userService.findById(authUser.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Product product = productService.findById(dto.getProduct())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         LocalDate from = Collections.min(dates);
@@ -243,11 +247,13 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 
         afterCommit(() -> {
             try {
-                emailFacade.sendBookingRequestUser(authUser.getUsername());
+                user.getCredentials().findContactEmail().ifPresent(email -> {
+                    emailFacade.sendBookingRequestUser(email);
+                    logger.info("Booking request email sent to user: {}", email);
+                });
                 if (saved.getProduct().getUser() != null) {
-                    emailFacade.sendBookingRequestBusiness(saved.getProduct().getUser().getCredentials().getEmail());
+                    saved.getProduct().getUser().getCredentials().findContactEmail().ifPresent(emailFacade::sendBookingRequestBusiness);
                 }
-                logger.info("Booking request email sent to user: {}", authUser.getUsername());
             }
             catch (Exception e) {
                 logger.error("Could not send email", e);
@@ -289,9 +295,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         pushNotifier.bookingChanged(booking, actor.getId());
 
         afterCommit(() -> {
-            String customerEmail = booking.getUser().getCredentials().getEmail();
             try {
-                notifyCustomer.accept(customerEmail);
+                booking.getUser().getCredentials().findContactEmail().ifPresent(notifyCustomer);
             }
             catch (Exception e) {
                 logger.error("Could not send booking {} email for booking {}", status, bookingId, e);
