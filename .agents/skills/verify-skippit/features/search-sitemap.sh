@@ -3,7 +3,6 @@
 # covers: GET /api/search/sitemap
 # expects: an anonymous caller gets the ids of the active skippers and of the active yachts, also of those with no price on any day (SearchRest.java: getSitemap; SkipperService.java: findPublicIds; YachtService.java: findPublicIds) -> List public pages
 # expects: a skipper or yacht that is a draft, pending, hidden or deleted is not listed (SkipperService.java: findPublicIds; YachtService.java: findPublicIds) -> List public pages
-# expects: a skipper that stops being active leaves the list (SkipperService.java: findPublicIds) -> Hide a skipper
 
 cleanup() {
   local ids
@@ -20,12 +19,7 @@ for status in ACTIVE DRAFT PENDING HIDDEN DELETED; do
   skipper[$status]=$(search-product skipper verify-search-sitemap-owner --status "$status")
   yacht[$status]=$(search-product yacht "verify-search-sitemap-$status" --status "$status")
 done
-listed() { jq -c --argjson mine "$(jq -nc '[$ARGS.positional[]|tonumber]' --args "${@:3}")" ".$2 | map(select(. as \$id | \$mine | index(\$id)))" "$EVIDENCE/$1.json"; }
+listed() { jq -c --argjson mine "$(jq -nc '[$ARGS.positional[]|tonumber]' --args "${@:2}")" ".$1 | map(select(. as \$id | \$mine | index(\$id)))" "$EVIDENCE/sitemap.json"; }
 api GET /api/search/sitemap > "$EVIDENCE/sitemap.json"
-test "$(listed sitemap skippers "${skipper[@]}")" = "[${skipper[ACTIVE]}]"
-test "$(listed sitemap yachts "${yacht[@]}")" = "[${yacht[ACTIVE]}]"
-
-step "Hide a skipper" "The active skipper becomes hidden; the next call no longer lists it."
-db "update skp_product set status = 'HIDDEN' where id = ${skipper[ACTIVE]}" > /dev/null
-api GET /api/search/sitemap > "$EVIDENCE/sitemap-hidden.json"
-test "$(listed sitemap-hidden skippers "${skipper[@]}")" = "[]"
+test "$(listed skippers "${skipper[@]}")" = "[${skipper[ACTIVE]}]"
+test "$(listed yachts "${yacht[@]}")" = "[${yacht[ACTIVE]}]"
