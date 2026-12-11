@@ -31,6 +31,19 @@ public interface BookingRepository extends AbstractRepository<Booking> {
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "0"))
     Optional<Booking> findLockedByIdAndUserId(Long id, Long userId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query(
+        "SELECT other " +
+        "FROM #{#entityName} other JOIN #{#entityName} booking ON booking.id = :id " +
+        "WHERE other.product.id = booking.product.id " +
+        "AND other.id <> booking.id " +
+        "AND other.status = com.skippit.common.Status.ACTIVE " +
+        "AND other.bookStatus IN (com.skippit.booking.BookStatus.APPROVAL_PENDING, com.skippit.booking.BookStatus.APPROVED) " +
+        "AND other.from < booking.to " +
+        "AND other.to > booking.from"
+    )
+    List<Booking> findOverlappingForUpdate(@Param("id") Long id);
+
     @Query(
         "SELECT b.product.id, COUNT(b) " +
         "FROM #{#entityName} b " +

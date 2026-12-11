@@ -38,7 +38,6 @@ import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -283,7 +282,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
         if (status == BookStatus.APPROVED) {
-            claimDates(booking);
+            refuseIfDatesTaken(booking);
         }
         settlePayment.accept(booking);
         booking.setBookStatus(status);
@@ -301,15 +300,9 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return BookingResponse.from(booking, mediaUrls);
     }
 
-    public void claimDates(Booking booking) {
-        if (!booking.isOverlapsOtherBooking()) {
-            return;
-        }
-        booking.setOverlapsOtherBooking(false);
-        try {
-            repo.flush();
-        }
-        catch (DataIntegrityViolationException e) {
+    public void refuseIfDatesTaken(Booking booking) {
+        // the status is checked here, not in the query: the lock must also wait for an overlapping booking that is being approved or paid right now
+        if (repo.findOverlappingForUpdate(booking.getId()).stream().anyMatch(Booking::isApprovedOrPaid)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
     }

@@ -75,9 +75,6 @@ public class Booking extends BaseModel {
     @Column(name = "is_high_season")
     private Boolean isHighSeason;
 
-    @Column(name = "overlaps_other_booking")
-    private boolean overlapsOtherBooking;
-
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
@@ -86,6 +83,10 @@ public class Booking extends BaseModel {
 
     @Embedded
     private Cancellation cancellation = new Cancellation();
+
+    public boolean isApprovedOrPaid() {
+        return bookStatus == BookStatus.APPROVED || paymentStatus == PaymentStatus.PAYMENT_CONFIRMED || braintreeId != null;
+    }
 
     public boolean awaitsApproval() {
         return bookStatus == BookStatus.APPROVAL_PENDING && !Boolean.FALSE.equals(requireApproval);

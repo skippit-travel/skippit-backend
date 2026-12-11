@@ -43,7 +43,7 @@ public class BraintreeService {
         if (!isPayable(booking) || booking.getBraintreeId() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
-        bookingService.claimDates(booking);
+        bookingService.refuseIfDatesTaken(booking);
 
         boolean settle = !booking.awaitsApproval();
         TransactionRequest request = new TransactionRequest()
