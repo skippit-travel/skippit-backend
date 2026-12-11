@@ -107,7 +107,8 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
   stub: reset it and read the reservations again in the cleanup, or its days stay taken. The switches live in the stub for the whole run, so only
   recipes marked `# shares: nausys-data` use it, and reset it in their cleanup.
 - **braintree**: client token, sale, submit for settlement and void succeed; the nonce `stub-declined-nonce` makes the sale
-  fail (`Result.isSuccess` false), and a transaction id that starts with `stubfail` makes submit for settlement, void and refund fail. A
+  fail (`Result.isSuccess` false), and a transaction id that starts with `stubfail` makes submit for settlement, void and refund fail; one
+  that starts with `stubnosettle` fails only submit for settlement. A
   nonce containing `stub-tx-<id>` gets the transaction id `<id>`, others get `stubtx01`. A sale sent with
   submit for settlement answers `submitted_for_settlement`, others `authorized`. No webhooks.
   It keeps every sale it received in memory, declined ones too: `curl -s localhost:$BRAINTREE_STUB_PORT/sales` →

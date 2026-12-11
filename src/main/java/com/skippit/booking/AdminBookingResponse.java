@@ -36,10 +36,13 @@ public record AdminBookingResponse(
         String marina,
         CharterCompanyResponse charterCompany,
         boolean booksAtNausys,
-        NausysReservationResponse nausysReservation
+        NausysReservationResponse nausysReservation,
+        Long companionId,
+        BookStatus companionStatus
 ) {
     public static AdminBookingResponse from(Booking booking, Map<String, NssCharterCompany> charterCompanies, boolean booksAtNausys, NausysReservation nausysReservation) {
         Yacht yacht = booking.getProduct() instanceof Yacht bookedYacht ? bookedYacht : null;
+        Booking companion = booking.getCompanion();
         return new AdminBookingResponse(
                 booking.getId(),
                 booking.getUser().getName(true),
@@ -52,14 +55,16 @@ public record AdminBookingResponse(
                 booking.getBookStatus(),
                 booking.getPaymentStatus(),
                 booking.getRequireApproval(),
-                booking.getBookStatus() == BookStatus.APPROVAL_PENDING && booking.holdsAuthorizedPayment(),
+                booking.awaitsApproval() && booking.holdsAuthorizedPayment(),
                 booking.getRefundAmount(),
                 booking.getRefundedAt(),
                 booking.getMessage(),
                 yacht != null ? marina(yacht) : null,
                 yacht != null ? charterCompany(yacht, charterCompanies) : null,
                 booksAtNausys,
-                NausysReservationResponse.from(nausysReservation)
+                NausysReservationResponse.from(nausysReservation),
+                companion != null ? companion.getId() : null,
+                companion != null ? companion.getBookStatus() : null
         );
     }
 

@@ -37,8 +37,8 @@ test "$(status_of $a)" = CANCELED
 curl -sf "localhost:$BRAINTREE_STUB_PORT/voids" | jq -e --arg id "$p-$a" 'index($id) != null' > /dev/null
 book $cb 2027-06-02 2027-06-04 > /dev/null
 mail $ca@example.test "Booking canceled" > "$EVIDENCE/mail-customer.json"
-mail $own@example.test "A customer canceled a booking" > "$EVIDENCE/mail-owner.json"
-jq -e '.HTML | contains("The customer canceled the booking for 2027-06-02 to 2027-06-04.")' "$EVIDENCE/mail-owner.json" > /dev/null
+mail $own@example.test "A booking was canceled" > "$EVIDENCE/mail-owner.json"
+jq -e '.HTML | contains("The booking for 2027-06-02 to 2027-06-04 was canceled.")' "$EVIDENCE/mail-owner.json" > /dev/null
 
 step "Cancel approved" "The owner approves a request that has no payment yet, and the customer cancels it."
 b=$(book $ca 2027-06-08 2027-06-10)

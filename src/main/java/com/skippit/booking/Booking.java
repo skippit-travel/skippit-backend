@@ -13,6 +13,8 @@ import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.EnumSet;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -92,6 +94,12 @@ public class Booking extends BaseModel {
     @Column(name = "message")
     private String message;
 
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "companion_fk")
+    private Booking companion;
+
     @Embedded
     private Cancellation cancellation = new Cancellation();
 
@@ -134,7 +142,7 @@ public class Booking extends BaseModel {
     }
 
     public boolean isUnansweredRequest() {
-        return awaitsApproval() && paymentStatus == PaymentStatus.PAYMENT_PENDING;
+        return isPendingRequest() && paymentStatus == PaymentStatus.PAYMENT_PENDING;
     }
 
     public boolean isCancelableByCustomer(LocalDate today) {
@@ -148,7 +156,17 @@ public class Booking extends BaseModel {
                 && !to.isAfter(today);
     }
 
+    public boolean isUndecidedTrip() {
+        if (companion == null) return false;
+        Set<BookStatus> statuses = EnumSet.of(bookStatus, companion.getBookStatus());
+        return statuses.contains(BookStatus.APPROVAL_PENDING) && statuses.stream().allMatch(status -> status.canChangeTo(BookStatus.CANCELED));
+    }
+
     public boolean awaitsApproval() {
+        return isPendingRequest() || isUndecidedTrip();
+    }
+
+    private boolean isPendingRequest() {
         return bookStatus == BookStatus.APPROVAL_PENDING && !isInstant();
     }
 

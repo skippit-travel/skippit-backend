@@ -23,6 +23,7 @@ SUBMIT_FOR_SETTLEMENT = re.compile(rb"<submitForSettlement>true</submitForSettle
 CLIENT_TOKEN = re.compile(r"/merchants/([^/]+)/client_token")
 DECLINED_NONCE = b"stub-declined-nonce"
 FAILING_TRANSACTION_ID = "stubfail"
+UNSETTLED_TRANSACTION_ID = "stubnosettle"
 AMOUNT = re.compile(rb"<amount>([^<]*)</amount>")
 NONCE = re.compile(rb"<paymentMethodNonce>([^<]*)</paymentMethodNonce>")
 ORDER_ID = re.compile(rb"<orderId>([^<]*)</orderId>")
@@ -279,7 +280,7 @@ class Handler(BaseHTTPRequestHandler):
         transaction_id = target.group(1)
         with sales_lock:
             (settles if settle else voids).append(transaction_id)
-        if transaction_id.startswith(FAILING_TRANSACTION_ID):
+        if transaction_id.startswith(FAILING_TRANSACTION_ID) or settle and transaction_id.startswith(UNSETTLED_TRANSACTION_ID):
             return self.reply(422, DECLINED)
         status = "submitted_for_settlement" if settle else "voided"
         update(transaction_id, status=status)
