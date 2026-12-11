@@ -32,6 +32,7 @@ public class SkippitProperties {
         public static class Paths {
             private String verifyEmail;
             private String forgotPasswordChange;
+            private String newsletterConfirm;
             private String newsletterUnsubscribe;
         }
     }

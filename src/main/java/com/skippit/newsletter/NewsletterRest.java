@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping(value = "/api/newsletter")
@@ -32,17 +33,33 @@ public class NewsletterRest {
         rateLimiter.checkAddress(RateLimit.NEWSLETTER_SIGN_UPS_PER_ADDRESS, request);
         logger.info("Subscribe to launch newsletter: {}", dto.getEmail());
 
-        Newsletter newsletter = TransformNewsletter.fromDto(dto);
-        newsletter.setType(NewsletterType.LAUNCH);
-        if (newsletterService.findOneByEmail(newsletter.getEmail()) != null) {
+        Newsletter newsletter = newsletterService.findOneByEmail(dto.getEmail());
+        if (newsletter == null) {
+            newsletter = TransformNewsletter.fromDto(dto);
+            newsletter.setType(NewsletterType.LAUNCH);
+        } else if (newsletter.getConfirmedAt() == null) {
+            newsletter.setCrewTypes(dto.getCrewTypes());
+        } else {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
         newsletter = newsletterService.save(newsletter);
 
-        emailFacade.sendNewsletterSubscribe(newsletter.getEmail(), newsletter.getUnsubscribeToken());
+        emailFacade.sendNewsletterConfirm(newsletter.getEmail(), newsletter.getUnsubscribeToken());
 
         return newsletter.getId();
+    }
+
+    @PutMapping
+    public void confirm(@RequestParam String token) {
+        Newsletter newsletter = newsletterService.findOneByUnsubscribeToken(token)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (newsletter.getConfirmedAt() != null) return;
+        logger.info("Confirm newsletter subscription: {}", newsletter.getEmail());
+
+        newsletter.setConfirmedAt(LocalDateTime.now());
+        newsletterService.save(newsletter);
+        emailFacade.sendNewsletterSubscribe(newsletter.getEmail(), newsletter.getUnsubscribeToken());
     }
 
     @DeleteMapping

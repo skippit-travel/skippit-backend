@@ -14,6 +14,7 @@ public class EmailFacade {
     private final String origin;
     private final String registerConfirmationPath;
     private final String forgotPasswordChange;
+    private final String newsletterConfirmPath;
     private final String newsLetterUnsubscribePath;
 
     public EmailFacade(EmailService emailService, EmailTemplateService emailTemplateService,
@@ -25,6 +26,7 @@ public class EmailFacade {
         this.origin = web.getProtocol() + "://" + web.getDomain();
         this.registerConfirmationPath = web.getPaths().getVerifyEmail();
         this.forgotPasswordChange = web.getPaths().getForgotPasswordChange();
+        this.newsletterConfirmPath = web.getPaths().getNewsletterConfirm();
         this.newsLetterUnsubscribePath = web.getPaths().getNewsletterUnsubscribe();
     }
 
@@ -52,6 +54,14 @@ public class EmailFacade {
 
         Map<String, Object> params = new HashMap<>();
         params.put("firstName", firstName);
+        emailService.send(noreply, email, template, params);
+    }
+
+    public void sendNewsletterConfirm(String email, String token) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.NEWSLETTER_CONFIRM);
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("confirmationLink", origin + newsletterConfirmPath + "?token=" + token);
         emailService.send(noreply, email, template, params);
     }
 

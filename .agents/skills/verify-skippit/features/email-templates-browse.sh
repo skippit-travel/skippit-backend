@@ -18,10 +18,10 @@ for path in /api/admin/email/events /api/admin/email/templates /api/admin/email/
   api --expect 403 GET "$path" > /dev/null
 done
 
-step "List events" "An admin lists the events; all ten come back in the enum's order."
+step "List events" "An admin lists the events; all eleven come back in the enum's order."
 events=$(api --as verify-email-templates-browse-admin GET /api/admin/email/events)
 echo "$events" > "$EVIDENCE/events.json"
-jq -e '. == ["REGISTER","PASSWORD_FORGOT","PASSWORD_CHANGE","NEWSLETTER_SUBSCRIBE","NEWSLETTER_UNSUBSCRIBE","BOOKING_REQUEST_USER","BOOKING_REQUEST_BUSINESS","BOOKING_REQUEST_APPROVE","BOOKING_REQUEST_REJECT","BOOKING_CANCELED"]' <<< "$events" > /dev/null
+jq -e '. == ["REGISTER","PASSWORD_FORGOT","PASSWORD_CHANGE","NEWSLETTER_CONFIRM","NEWSLETTER_SUBSCRIBE","NEWSLETTER_UNSUBSCRIBE","BOOKING_REQUEST_USER","BOOKING_REQUEST_BUSINESS","BOOKING_REQUEST_APPROVE","BOOKING_REQUEST_REJECT","BOOKING_CANCELED"]' <<< "$events" > /dev/null
 
 step "Unknown filter" "A filter other than nonset returns the whole event list."
 filtered=$(api --as verify-email-templates-browse-admin GET '/api/admin/email/events?filter=verify-email-templates-browse-other')
@@ -31,7 +31,7 @@ test "$(jq -c . <<< "$filtered")" = "$(jq -c . <<< "$events")"
 step "List templates" "An admin lists the templates; every one is active and the register template carries its English translation."
 templates=$(api --as verify-email-templates-browse-admin GET /api/admin/email/templates)
 echo "$templates" > "$EVIDENCE/templates.json"
-jq -e 'length >= 9 and all(.[]; .status == "ACTIVE" and (.event | type) == "string" and (.translations.en.subject | type) == "string")
+jq -e 'length >= 10 and all(.[]; .status == "ACTIVE" and (.event | type) == "string" and (.translations.en.subject | type) == "string")
   and any(.[]; .id == 1 and .event == "REGISTER" and .translations.en.subject == "Verify email")' <<< "$templates" > /dev/null
 
 step "Open template" "An admin opens the register template; its test settings and English translation come back."

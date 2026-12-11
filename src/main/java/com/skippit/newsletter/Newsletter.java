@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.Type;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
@@ -43,4 +44,7 @@ public class Newsletter extends BaseModel {
 
     @Column(name = "unsubscribe_token")
     private String unsubscribeToken;
+
+    @Column(name = "confirmed_at")
+    private LocalDateTime confirmedAt;
 }

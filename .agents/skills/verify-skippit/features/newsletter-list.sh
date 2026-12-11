@@ -2,7 +2,7 @@
 # touches: src/main/java/com/skippit/newsletter/AdminNewsletterRest.java src/main/java/com/skippit/newsletter/NewsletterService.java src/main/java/com/skippit/security/config/SecurityConfig.java
 # covers: GET /api/admin/newsletter
 # expects: an anonymous caller and a non-admin account are refused the subscriber list, on the admin route and on the old public route, which only permits subscribe and unsubscribe (SecurityConfig.java: securityFilterChain) -> Refuse others
-# expects: an admin lists each subscriber with id, insert time, type LAUNCH, email, unsubscribe token and crew types (AdminNewsletterRest.java: get; NewsletterService.java: findAllResponses) -> Subscribe two, List subscribers
+# expects: an admin lists each subscriber with id, insert time, type LAUNCH, email, unsubscribe token and crew types, and with the confirmation time only when it confirmed (AdminNewsletterRest.java: get; NewsletterService.java: findAllResponses) -> Subscribe two, List subscribers
 # expects: a subscriber who unsubscribed is gone from the list while the other stays (AdminNewsletterRest.java: get; NewsletterService.java: findAllResponses) -> List after unsubscribe
 
 a=verify-newsletter-list-a@example.test
@@ -29,12 +29,13 @@ refuse business-admin 403 /api/admin/newsletter --as verify-newsletter-list-busi
 refuse anonymous-public 403 /api/newsletter
 refuse business-public 405 /api/newsletter --as verify-newsletter-list-business
 
-step "List subscribers" "The admin's GET /api/admin/newsletter lists both subscribers with id, insertedAt, type LAUNCH, email, unsubscribeToken and crewTypes."
+step "List subscribers" "The first subscriber confirms; the admin's GET /api/admin/newsletter lists both subscribers with id, insertedAt, type LAUNCH, email, unsubscribeToken and crewTypes, and only the first with confirmedAt."
+api PUT "/api/newsletter?token=$(db "select unsubscribe_token from skp_newsletter where email = '$a'")" > /dev/null
 api --as verify-newsletter-list-admin GET /api/admin/newsletter > "$EVIDENCE/list-after-subscribe.json"
 jq -e --arg a "$a" --arg b "$b" '
   (map(select(.email == $a)) | length == 1 and .[0].type == "LAUNCH" and (.[0].id | type) == "number" and (.[0].insertedAt | type) == "string"
-     and (.[0].unsubscribeToken | test("^[0-9a-f-]{36}$")) and .[0].crewTypes == ["SKIPPER","COOK"])
-  and (map(select(.email == $b)) | length == 1 and .[0].type == "LAUNCH" and .[0].crewTypes == ["CLIENT"])' "$EVIDENCE/list-after-subscribe.json" > /dev/null
+     and (.[0].unsubscribeToken | test("^[0-9a-f-]{36}$")) and .[0].crewTypes == ["SKIPPER","COOK"] and (.[0].confirmedAt | type) == "string")
+  and (map(select(.email == $b)) | length == 1 and .[0].type == "LAUNCH" and .[0].crewTypes == ["CLIENT"] and (.[0] | has("confirmedAt") | not))' "$EVIDENCE/list-after-subscribe.json" > /dev/null
 
 step "List after unsubscribe" "After the first subscriber unsubscribes, the admin list no longer holds it and still holds the second."
 token=$(jq -er --arg a "$a" '.[] | select(.email == $a) | .unsubscribeToken' "$EVIDENCE/list-after-subscribe.json")
