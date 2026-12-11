@@ -1,5 +1,5 @@
 # The website lists every public skipper and yacht page in its sitemap, whatever their dates.
-# touches: src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/yacht/YachtService.java
+# touches: src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/yacht/YachtService.java src/main/java/com/skippit/skipper/SkipperRepository.java src/main/java/com/skippit/yacht/YachtRepository.java src/main/java/com/skippit/search/SitemapResponse.java
 # covers: GET /api/search/sitemap
 # expects: an anonymous caller gets the ids of the active skippers and of the active yachts, also of those with no price on any day (SearchRest.java: getSitemap; SkipperService.java: findPublicIds; YachtService.java: findPublicIds) -> List public pages
 # expects: a skipper or yacht that is a draft, pending, hidden or deleted is not listed (SkipperService.java: findPublicIds; YachtService.java: findPublicIds) -> List public pages
