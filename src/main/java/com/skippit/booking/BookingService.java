@@ -64,6 +64,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -366,17 +367,18 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         Booking booking = findForHostUpdate(actor, bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         changeStatus(booking, BookStatus.APPROVED, this::settleApproval);
-        pushNotifier.bookingChanged(booking, actor.getId());
         if (!booking.isUndecidedTrip()) {
             emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestApprove);
-            confirmYachtIfPaid(booking);
-            confirmYachtIfPaid(booking.getCompanion());
+            Stream.of(booking, booking.getCompanion()).filter(Objects::nonNull).forEach(side -> {
+                pushNotifier.bookingChanged(side, actor.getId());
+                confirmYachtIfPaid(side);
+            });
         }
         return BookingResponse.from(booking, mediaUrls);
     }
 
-    public void confirmYachtIfPaid(@Nullable Booking booking) {
-        if (booking == null || !booking.isPaid() || !nausysBookingService.books(booking)) {
+    public void confirmYachtIfPaid(Booking booking) {
+        if (!booking.isPaid() || !nausysBookingService.books(booking)) {
             return;
         }
         afterCommit(() -> {
@@ -421,7 +423,14 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
         Booking yacht = booking.getProductType() == ProductType.YACHT ? booking : companion;
         Booking skipper = yacht == booking ? companion : booking;
-        holdYachtAndCapturePayment(yacht);
+        if (yacht == booking) {
+            holdYachtAndCapturePayment(yacht);
+        }
+        else {
+            // not released when the card fails: this side stays accepted
+            nausysBookingService.hold(yacht);
+            capturePayment(yacht);
+        }
         try {
             capturePayment(skipper);
         }

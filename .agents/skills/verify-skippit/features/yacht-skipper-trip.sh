@@ -7,9 +7,9 @@
 # expects: after one side accepts, the yacht is only held at Nausys, no card is charged, the customer hears nothing, and the admin cannot book the yacht at Nausys yet (BookingService.java: approve, settleApproval, bookAtNausys) -> Both accept
 # expects: once the other side accepts too, both cards are charged, the yacht is booked at Nausys and the customer gets one email (BookingService.java: approve, settleApproval) -> Both accept
 # expects: a card given for the side that accepted first is charged only when the other side accepts (Booking.java: awaitsApproval; BraintreeService.java: checkout) -> Pay in between
-# expects: a yacht whose card cannot be charged refuses the last approval with 502, and neither side is charged (BookingService.java: settleApproval) -> Cards refused
+# expects: a yacht whose card cannot be charged refuses the last approval with 502, neither side is charged, and the yacht stays held (BookingService.java: settleApproval) -> Cards refused
 # expects: a skipper whose card cannot be charged leaves the trip approved with the yacht paid, and the customer can give another card (BookingService.java: settleApproval) -> Cards refused
-# expects: a side that says no cancels the other one, voids its card, releases its yacht at Nausys and tells its host (BookingService.java: changeStatus) -> One side refuses
+# expects: a side that says no cancels the other one, voids its card, releases its yacht at Nausys and tells its host (BookingService.java: changeStatus, emailHostsAfterCommit) -> One side refuses
 # expects: the customer who cancels one side before both accepted cancels both (BookingService.java: cancel, changeStatus) -> Customer cancels
 # expects: one side left unanswered for 24 hours cancels both, also when the other side accepted (BookingService.java: expireRequest, changeStatus) -> Unanswered
 # expects: once both accepted, canceling one side leaves the other (Booking.java: isUndecidedTrip) -> Cancel after both accepted
@@ -115,15 +115,17 @@ card settles "$s"
 test "$(stored "$y" "$s")" = "APPROVED|PAYMENT_PENDING $paid"
 test "$(at_nausys 07.06.2027)" = '["OPTION"]'
 
-step "Cards refused" "The yacht's card cannot be charged: the last approval answers 502 and the skipper's card is not charged. In another trip the skipper's card cannot be charged: the trip is approved, the yacht is paid, and the customer pays the skipper with another card."
-read -r y s <<< "$(trip "$yid" 2027-06-10 2027-06-12)"
+step "Cards refused" "The yacht's card cannot be charged: the last approval answers 502, the skipper's card is not charged and Nausys still holds the yacht. In another trip the skipper's card cannot be charged: the trip is approved, the yacht is paid, and the customer pays the skipper with another card."
+read -r y s <<< "$(trip "$breeze" 2027-06-10 2027-06-12)"
 pay "$y" stubfail
 pay "$s"
 approve $adm "$y"
 approve $own "$s" --expect 502
 test "$(stored "$y" "$s")" = "APPROVED|PAYMENT_PENDING $waiting"
 uncharged "$s"
+test "$(at_nausys 10.06.2027)" = '["OPTION"]'
 api --as $cust PUT /api/bookings/$s/cancel > /dev/null
+test "$(at_nausys 10.06.2027)" = '["STORNO"]'
 read -r y s <<< "$(trip "$yid" 2027-06-10 2027-06-12)"
 pay "$y"
 pay "$s" stubnosettle-$s
