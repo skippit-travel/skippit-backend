@@ -172,13 +172,22 @@ test "$(stored "$y" "$s")" = "REJECTED|PAYMENT_PENDING $canceled"
 ended "$y" "$s"
 mail $own@example.test "A booking was canceled" > /dev/null
 
-step "Customer cancels" "The customer cancels the skipper's side of a trip nobody accepted yet: the yacht's side is canceled too."
+step "Customer cancels" "The customer cancels the skipper's side of a trip nobody accepted yet, and of one the skipper accepted; then the skipper cancels one they accepted. The yacht's side is canceled too each time, and neither card is charged."
 read -r y s <<< "$(trip "$yid" 2027-06-13 2027-06-15)"
 pay "$y"
 pay "$s"
 api --as $cust PUT /api/bookings/$s/cancel > /dev/null
 test "$(stored "$y" "$s")" = "$canceled $canceled"
 ended "$y" "$s"
+for canceler in $cust $own; do
+  read -r y s <<< "$(trip "$yid" 2027-06-13 2027-06-15)"
+  pay "$y"
+  pay "$s"
+  approve $own "$s"
+  api --as $canceler PUT /api/bookings/$s/cancel > /dev/null
+  test "$(stored "$y" "$s")" = "$canceled $canceled"
+  ended "$y" "$s"
+done
 
 step "Unanswered" "The admin accepts the yacht of a trip and the skipper does not answer for 25 hours: both sides are canceled."
 read -r y s <<< "$(trip "$yid" 2027-06-16 2027-06-18)"
