@@ -61,6 +61,15 @@ public class PersonalSettingsRest {
             HttpServletRequest request,
             HttpServletResponse response
     ) {
+        User userDb = userService.findById(user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Credentials credentials = userDb.getCredentials();
+        if (credentials.hasPassword() && !passwordMatches(dto.getPassword(), credentials)) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(AuthenticationError.of("error.email.change.password.not.match"));
+        }
+
         boolean hasConflict = userService.findByEmail(dto.getEmail())
                 .filter(userExists -> !userExists.getId().equals(user.getId()))
                 .isPresent();
@@ -69,14 +78,12 @@ public class PersonalSettingsRest {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
-        User userDb = userService.findById(user.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         String newEmail = dto.getEmail().toLowerCase();
-        if (!newEmail.equals(userDb.getCredentials().getEmail())) {
+        if (!newEmail.equals(credentials.getEmail())) {
             // a pending confirmation link went to the old address and must not confirm the new one
             userDb.setConfirmationToken(null);
         }
-        userDb.getCredentials().setEmail(newEmail);
+        credentials.setEmail(newEmail);
         userDb = userService.save(userDb);
 
         return authenticationService.nativeWebLogin(userDb.getId(), request, response);
@@ -97,10 +104,7 @@ public class PersonalSettingsRest {
 
         User userDb = userService.findById(user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        String storedPassword = userDb.getCredentials().getPassword();
-        boolean oldPasswordMatches = !AuthUtils.SOCIAL_PASSWORD_SSO.equals(storedPassword)
-                && passwordEncoder.matches(dto.getPasswordOld(), storedPassword);
-        if (!oldPasswordMatches) {
+        if (!passwordMatches(dto.getPasswordOld(), userDb.getCredentials())) {
             return ResponseEntity
                     .status(HttpStatus.BAD_REQUEST)
                     .body(AuthenticationError.of("error.password.change.old.not.match"));
@@ -109,5 +113,11 @@ public class PersonalSettingsRest {
         userFacade.changePassword(userDb, dto.getPasswordNew());
 
         return authenticationService.nativeWebLogin(userDb.getId(), request, response);
+    }
+
+    private boolean passwordMatches(String password, Credentials credentials) {
+        return password != null
+                && credentials.hasPassword()
+                && passwordEncoder.matches(password, credentials.getPassword());
     }
 }

@@ -17,6 +17,8 @@ public class SettingsDto {
     @Email(groups = EmailValidationGroup.class)
     private String email;
 
+    private String password;
+
     @Size(min = 2, message = "min", groups = NameValidationGroup.class)
     @NotEmpty(message = "null", groups = NameValidationGroup.class)
     private String firstName;
