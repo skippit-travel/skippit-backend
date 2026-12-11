@@ -25,7 +25,7 @@ cleanup() {
 account $own business > /dev/null
 account $ca user > /dev/null
 account $adm admin > /dev/null
-sid=$(search-product skipper $own --region $p-reg --location $p-loc --days 2027-06-01..2027-06-30:20000)
+sid=$(search-product skipper $own --region $p-reg --location $p-loc --days 2027-06-01..2027-06-30:20000 --instant)
 loc=$(db "select id from skp_location where code = '$p-loc'")
 today=$(TZ=Europe/Athens date +%F)
 day() { date -d "$today $1 days" +%F; }
@@ -69,7 +69,7 @@ half=$(paid 04 06 "$(tx half)")
 other=$(paid 07 09 "$(tx other)")
 policy "$half" -1 +5
 api --as $ca PUT "/api/bookings/$half/cancel" > /dev/null
-api --as $own PUT "/api/bookings/$other/reject" > /dev/null
+api --as $own PUT "/api/bookings/$other/cancel" > /dev/null
 wait_for 20 refunded "$other"
 test "$(refund_row "$half")" = "CANCELED|PAYMENT_CONFIRMED|27280|f"
 test "$(refunds_of "$(tx half)") $(voids_of "$(tx half)")" = "[] 0"
@@ -86,10 +86,10 @@ api --as $ca PUT "/api/bookings/$none/cancel" > /dev/null
 test "$(refund_row "$none")" = "CANCELED|PAYMENT_CONFIRMED|0|f"
 details "$none" | jq -e '.refundAmount == 0 and .refundedAt == null' > /dev/null
 
-step "Host and admin" "After both refund dates the host cancels one approved booking and an admin rejects another; both give all 545.60 back, and the admin's list says so."
+step "Host and admin" "After both refund dates the host cancels one booking and an admin rejects another, set back to pending; both give all 545.60 back, and the admin's list says so."
 host=$(paid 13 15 "$(tx host)")
-api --as $own PUT "/api/bookings/$host/approve" > /dev/null
 admin=$(paid 16 18 "$(tx admin)")
+db "update skp_booking set book_status = 'APPROVAL_PENDING' where id = $admin" > /dev/null
 for name in host admin; do
   stub "settled/$(tx $name)" -X POST > /dev/null
   policy "${!name}" -30 -1
@@ -111,8 +111,8 @@ stub "settled/$(tx before)" -X POST > /dev/null
 stub "settled/$(tx goodwill)" -X POST > /dev/null
 stub "refund/$(tx before)" -X POST > /dev/null
 stub "refund/$(tx goodwill)" -d '<amount>10.00</amount>' > /dev/null
-api --as $own PUT "/api/bookings/$before/reject" > /dev/null
-api --as $own PUT "/api/bookings/$goodwill/reject" > /dev/null
+api --as $own PUT "/api/bookings/$before/cancel" > /dev/null
+api --as $own PUT "/api/bookings/$goodwill/cancel" > /dev/null
 wait_for 20 refunded "$before"
 wait_for 20 refunded "$goodwill"
 test "$(refunds_of "$(tx goodwill)")" = '["535.60"]'
@@ -122,9 +122,9 @@ step "Refused refund" "Braintree refuses one refund; it stays due and is asked f
 refused=$(paid 22 24 "stubfail-$p")
 later=$(paid 25 27 "$(tx later)")
 stub "settled/stubfail-$p" -X POST > /dev/null
-api --as $own PUT "/api/bookings/$refused/reject" > /dev/null
-api --as $own PUT "/api/bookings/$later/reject" > /dev/null
+api --as $own PUT "/api/bookings/$refused/cancel" > /dev/null
+api --as $own PUT "/api/bookings/$later/cancel" > /dev/null
 wait_for 20 refunded "$later"
 asked_twice() { test "$(refunds_of "stubfail-$p" | jq length)" -ge 2; }
 wait_for 20 asked_twice
-test "$(refund_row "$refused")" = "REJECTED|PAYMENT_CONFIRMED|54560|f"
+test "$(refund_row "$refused")" = "CANCELED|PAYMENT_CONFIRMED|54560|f"
