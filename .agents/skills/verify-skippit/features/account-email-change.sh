@@ -9,11 +9,6 @@
 # expects: a new email is stored in lower case and the answer is a fresh token for the new address, which works (PersonalSettingsRest.java: email; AuthenticationService.java: nativeWebLogin; AuthUser.java: getPassword, isAccountNonExpired, isAccountNonLocked) -> Change email
 # expects: after the change the user signs in with the new email and the old email no longer signs in (PersonalSettingsRest.java: email) -> Sign in with new email
 
-cleanup() {
-  account --delete verify-account-email-change-user > /dev/null 2>&1 || true
-  account --delete verify-account-email-change-other > /dev/null 2>&1 || true
-}
-
 account verify-account-email-change-user user > /dev/null
 account verify-account-email-change-other user > /dev/null
 user=verify-account-email-change-user

@@ -18,7 +18,6 @@
 # expects: saving a skipper that is no longer a DRAFT is refused with 404 (SkippersListingFacade.java: saveDraft) -> Refuse draft of submitted skipper
 # expects: an owner deletes their skipper listing, another user is refused with 404 (SkippersListingFacade.java: delete) -> Delete skipper
 # known failure: Refuse unknown country
-# known failure: Delete skipper
 
 owner=verify-company-manage-owner-$$
 other=verify-company-manage-other-$$

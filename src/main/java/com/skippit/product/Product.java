@@ -24,7 +24,7 @@ public class Product extends BaseModel {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "skp_product_generator")
     @SequenceGenerator(name = "skp_product_generator", sequenceName = "skp_product_seq")
-    @Column(name = "id", insertable = false, updatable = false)
+    @Column(name = "id")
     private Long id;
 
     @Enumerated(EnumType.STRING)

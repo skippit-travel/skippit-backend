@@ -7,7 +7,6 @@
 # expects: a missing or another owner's listing cannot change status (403) (SkippersListingFacade.java: changeStatus) -> Refuse draft and foreign
 # expects: an owner deletes their listing, which is marked DELETED and leaves the list (SkippersListingRest.java: delete; SkippersListingFacade.java: delete) -> Delete listing
 # expects: deleting a missing or another owner's listing answers 404 (SkippersListingRest.java: delete; SkippersListingFacade.java: delete) -> Delete listing
-# known failure: Delete listing
 
 owner=verify-skl-life-$$-own
 other=verify-skl-life-$$-oth

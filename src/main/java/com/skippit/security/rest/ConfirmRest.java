@@ -35,7 +35,7 @@ public class ConfirmRest {
     @PutMapping(params = "token")
     public ResponseEntity<AuthenticationResponse> put(@RequestParam String token, HttpServletRequest request, HttpServletResponse response) {
         User user = userService.findByConfirmationToken(token);
-        if ( user == null ) {
+        if ( user == null || user.isNotActive() ) {
             logger.info("Could not find user for a register confirmation token");
             return ResponseEntity
                     .status(HttpStatus.NOT_FOUND)

@@ -17,7 +17,6 @@ racers=(verify-social-google-link-racer-{1..4})
 
 cleanup() {
   db "update skp_user set google_id = null, google_email = null where google_id = '$STUB_ID' or lower(email) like 'verify-social-google-link-%@example.test'" > /dev/null
-  for name in $owner $other "${racers[@]}"; do account --delete "$name" || true; done
 }
 db "update skp_user set google_id = null, google_email = null, status = 'DELETED', email = case when email is null then null else 'verify-social-google-link-gone-' || id || '@example.test' end where google_id = '$STUB_ID' or lower(email) = '$STUB_EMAIL'" > /dev/null
 owner_id=$(account $owner user)

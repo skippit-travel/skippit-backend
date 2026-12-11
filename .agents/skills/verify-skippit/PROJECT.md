@@ -141,8 +141,7 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
   `-b`) go **after** `METHOD path`; before it only `--as`, `--token`, `--expect`, `--json` and `--max-time`. It prints
   the body, so never add `-o` or `-w`. 30 s limit.
 - `account verify-x-owner business` → user id (cached per run). `account --password` prints the password.
-  `account --delete verify-x-owner` calls `DELETE /api/users`, which answers 500 for every user (a product defect), so
-  never rely on it in cleanup: delete your rows with `bin/db`, and leave accounts to `bin/verify down`.
+  Leave accounts to `bin/verify down`: a deleted account keeps its row and its email.
 - `signin verify-x-owner` → bearer token, cached for 480 s.
 - `db "select status from skp_user where email = 'verify-x-owner@example.test'"` → rows as `a|b`, no header. 10 s connect limit.
 - `mail verify-x-owner@example.test 'Verify email'` → newest matching email as JSON `{Subject, To, Text, HTML}`; waits 20 s.
@@ -191,12 +190,11 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
 - The sign-in username `<name>@example.test` may be at most 50 characters (`POST /authentication/token` answers 400
   "size must be between 1 and 50"), so account names stay at 37 characters or fewer: `verify-skl-qual-$$-own`, not the
   full feature name.
-- Accounts survive between drives of a run and cannot be deleted (`DELETE /api/users` answers 500). A recipe that
-  changes an account (password, email, registration) or creates a skipper uses a per-drive suffix (`$$` or `$RANDOM`),
+- Accounts survive between drives of a run, and a deleted one keeps its row and its email. A recipe that changes or
+  deletes an account (password, email, registration) or creates a skipper uses a per-drive suffix (`$$` or `$RANDOM`),
   or resets its rows with `bin/db` first.
-- A user owns one skipper listing: a second `POST /api/business/listings/skippers` answers 400. Deleting a listing
-  answers 500 (`DELETE /api/business/listings/skippers/{id}`, invalid bulk-update SQL), so mark it deleted with
-  `db "update skp_product set status='DELETED' where id=<id>"` or the admin `PUT /api/admin/listings/skippers/<id>/status?status=DELETED`.
+- A user owns one skipper listing: a second `POST /api/business/listings/skippers` answers 400. Delete it with
+  `DELETE /api/business/listings/skippers/{id}`, which marks it DELETED.
 - A skipper stores one crew type: two types give 500 (`skp_crew_type_assoc` has `crew_fk` alone as primary key). A
   listing `PUT` without `qualifications` drops them all, so resend them on every save.
 - Uploads declare `meta` (`/api/media`, `/qualifications`, logos) and `frontMeta`/`backMeta` (listing submit) optional,

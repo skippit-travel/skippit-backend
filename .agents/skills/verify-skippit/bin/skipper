@@ -2,7 +2,7 @@
 # skipper <owner> [--status PENDING|ACTIVE]: create business account <owner> with one skipper listing filled through every
 # step of the listing API (photos, its own country and region named <owner>-*, a company, one qualification), submit it,
 # and approve it as admin (default ACTIVE; PENDING stops after the submit). Prints the skipper id, once per run per owner.
-# A user may own one skipper and accounts cannot be deleted, so give <owner> a per-drive suffix when the recipe changes it.
+# A user may own one skipper, and a deleted account keeps its row, so give <owner> a per-drive suffix when the recipe changes it.
 set -euo pipefail
 : "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
 source "$VERIFY_SKILL/bin/env.sh"
