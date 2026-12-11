@@ -5,7 +5,7 @@ import com.skippit.config.SkippitProperties;
 import com.skippit.nausys.dto.NAUSYS_RestYachtReservation;
 import com.skippit.nausys.dto.NAUSYS_RestYachtReservationList;
 import com.skippit.product.BookingManagerSource;
-import com.skippit.product.ExternalSource;
+import com.skippit.product.Product;
 import com.skippit.user.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,8 +39,10 @@ public class NausysBookingService {
     }
 
     public boolean books(Booking booking) {
-        ExternalSource source = booking.getProduct().getExternalSource();
-        return enabled && source != null && source.getSource() == BookingManagerSource.NAUSYS;
+        return enabled && Optional.ofNullable(booking.getProduct())
+                .map(Product::getExternalSource)
+                .filter(source -> source.getSource() == BookingManagerSource.NAUSYS)
+                .isPresent();
     }
 
     public void hold(Booking booking) {
