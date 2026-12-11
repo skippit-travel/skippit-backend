@@ -1,5 +1,5 @@
-ALTER TABLE skp_user ADD COLUMN locale varchar(255);
-ALTER TABLE skp_newsletter ADD COLUMN locale varchar(255);
+ALTER TABLE skp_user ADD COLUMN locale varchar(2) CHECK (locale IN ('en', 'el'));
+ALTER TABLE skp_newsletter ADD COLUMN locale varchar(2) CHECK (locale IN ('en', 'el'));
 
 INSERT INTO skp_email_translation (id, inserted_at, updated_at, status, locale, subject, body, email_template_fk)
 SELECT nextval('skp_email_translation_seq'), now(), now(), 'ACTIVE', 'el', translation.subject, translation.body, template.id
@@ -46,8 +46,10 @@ JOIN (VALUES
      '<p th:text="|Η κράτησή σας για το διάστημα ${fromDate} – ${toDate} δεν πληρώθηκε μέσα σε 30 λεπτά και έληξε. Οι ημερομηνίες είναι ξανά διαθέσιμες και δεν χρεωθήκατε.|"></p>'),
     ('BOOKING_CANCELED', 'Η κράτησή σας ακυρώθηκε',
      '<p>Η κράτηση για το ταξίδι σας ακυρώθηκε.</p>'),
-    ('BOOKING_CANCELED_BUSINESS', 'Ένας πελάτης ακύρωσε την κράτησή του',
-     '<p th:text="|Ο πελάτης ακύρωσε την κράτηση για το διάστημα ${fromDate} – ${toDate}. Οι ημερομηνίες είναι ξανά διαθέσιμες.|"></p>'),
+    ('BOOKING_CANCELED_BUSINESS', 'Μια κράτηση ακυρώθηκε',
+     '<p th:text="|Η κράτηση για το διάστημα ${fromDate} – ${toDate} ακυρώθηκε. Οι ημερομηνίες είναι ξανά διαθέσιμες.|"></p>'),
+    ('BOOKING_REFUNDED', 'Η επιστροφή των χρημάτων σας ξεκίνησε',
+     '<p th:text="|Σας επιστρέψαμε ${#numbers.formatDecimal(amount, 1, ''POINT'', 2, ''COMMA'')} € για την κράτησή σας για το διάστημα ${fromDate} – ${toDate}. Μπορεί να χρειαστούν λίγες ημέρες για να εμφανιστούν στην κάρτα σας.|"></p>'),
     ('NEW_MESSAGE', 'Έχετε νέο μήνυμα στο Skippit',
      '<p th:text="${senderName != null} ? |${senderName} σας έστειλε μήνυμα στο Skippit.| : ''Σας έστειλαν μήνυμα στο Skippit.''"></p>
 <a th:href="${conversationLink}">Διαβάστε το και απαντήστε</a>')
