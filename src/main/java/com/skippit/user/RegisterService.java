@@ -10,7 +10,6 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
@@ -53,9 +52,7 @@ public class RegisterService {
         user.getCredentials().setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setPasswordLastChanged(LocalDate.now(ZoneId.of("UTC")));
         user.setConfirmationToken(UUID.randomUUID().toString());
-        if (dto.getLocale() != null) {
-            user.setLocale(Locale.of(dto.getLocale()));
-        }
+        user.setLocale(dto.getLocale());
         user = userService.save(user);
 
         return user;

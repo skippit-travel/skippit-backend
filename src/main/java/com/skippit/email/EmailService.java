@@ -41,7 +41,7 @@ public class EmailService {
         }
     }
 
-    public void send(String from, String to, EmailTemplate template, Map<String, Object> params) {
-        send(from, new String[] {to}, template.getSubject(null), template.getBody(null), params);
+    public void send(String from, Recipient to, EmailTemplate template, Map<String, Object> params) {
+        send(from, new String[] {to.email()}, template.getSubject(to.locale()), template.getBody(to.locale()), params);
     }
 }

@@ -38,141 +38,141 @@ public class EmailFacade {
         this.messagesPath = web.getPaths().getMessages();
     }
 
-    public void sendRegister(String email, String name, String token) {
+    public void sendRegister(Recipient recipient, String name, String token) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.REGISTER);
 
         Map<String, Object> params = new HashMap<>();
         params.put("name", name);
-        params.put("confirmationLink", webUrl(emailService.findLocale(email)) + registerConfirmationPath + "/" + token);
+        params.put("confirmationLink", webUrl(recipient.locale()) + registerConfirmationPath + "/" + token);
 
-        emailService.send(noreply, email, template, params);
+        emailService.send(noreply, recipient, template, params);
     }
 
-    public void sendForgotPassword(String email, String firstName, String token) {
+    public void sendForgotPassword(Recipient recipient, String firstName, String token) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.PASSWORD_FORGOT);
 
         Map<String, Object> params = new HashMap<>();
         params.put("firstName", firstName);
-        params.put("changePasswordLink", webUrl(emailService.findLocale(email)) + forgotPasswordChange + "?token=" + token);
-        emailService.send(noreply, email, template, params);
+        params.put("changePasswordLink", webUrl(recipient.locale()) + forgotPasswordChange + "?token=" + token);
+        emailService.send(noreply, recipient, template, params);
     }
 
-    public void sendPasswordChanged(String email, String firstName) {
+    public void sendPasswordChanged(Recipient recipient, String firstName) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.PASSWORD_CHANGE);
 
         Map<String, Object> params = new HashMap<>();
         params.put("firstName", firstName);
-        emailService.send(noreply, email, template, params);
+        emailService.send(noreply, recipient, template, params);
     }
 
-    public void sendNewsletterConfirm(String email, String token, Locale locale) {
+    public void sendNewsletterConfirm(Recipient recipient, String token) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.NEWSLETTER_CONFIRM);
 
         Map<String, Object> params = new HashMap<>();
-        params.put("confirmationLink", webUrl(locale) + newsletterConfirmPath + "?token=" + token);
-        emailService.send(noreply, email, locale, template, params);
+        params.put("confirmationLink", webUrl(recipient.locale()) + newsletterConfirmPath + "?token=" + token);
+        emailService.send(noreply, recipient, template, params);
     }
 
-    public void sendNewsletterSubscribe(String email, String unsubscribeToken, Locale locale) {
+    public void sendNewsletterSubscribe(Recipient recipient, String unsubscribeToken) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.NEWSLETTER_SUBSCRIBE);
 
         Map<String, Object> params = new HashMap<>();
-        params.put("unsubscribeLink", webUrl(locale) + newsLetterUnsubscribePath + "?token=" + unsubscribeToken);
-        emailService.send(noreply, email, locale, template, params);
+        params.put("unsubscribeLink", webUrl(recipient.locale()) + newsLetterUnsubscribePath + "?token=" + unsubscribeToken);
+        emailService.send(noreply, recipient, template, params);
     }
 
-    public void sendNewsletterUnsubscribe(String email, Locale locale) {
+    public void sendNewsletterUnsubscribe(Recipient recipient) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.NEWSLETTER_UNSUBSCRIBE);
 
         Map<String, Object> params = new HashMap<>();
-        emailService.send(noreply, email, locale, template, params);
+        emailService.send(noreply, recipient, template, params);
     }
 
-    public void sendBookingRequestUser(String email) {
+    public void sendBookingRequestUser(Recipient recipient) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_REQUEST_USER);
 
         Map<String, Object> params = new HashMap<>();
-        emailService.send(noreply, email, template, params);
+        emailService.send(noreply, recipient, template, params);
     }
 
-    public void sendBookingRequestBusiness(String email) {
+    public void sendBookingRequestBusiness(Recipient recipient) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_REQUEST_BUSINESS);
 
         Map<String, Object> params = new HashMap<>();
-        emailService.send(noreply, email, template, params);
+        emailService.send(noreply, recipient, template, params);
     }
 
-    public void sendBookingRequestApprove(String email) {
+    public void sendBookingRequestApprove(Recipient recipient) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_REQUEST_APPROVE);
 
         Map<String, Object> params = new HashMap<>();
-        emailService.send(noreply, email, template, params);
+        emailService.send(noreply, recipient, template, params);
     }
 
-    public void sendBookingRequestReject(String email) {
+    public void sendBookingRequestReject(Recipient recipient) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_REQUEST_REJECT);
 
         Map<String, Object> params = new HashMap<>();
-        emailService.send(noreply, email, template, params);
+        emailService.send(noreply, recipient, template, params);
     }
 
-    public void sendBookingRequestExpired(String email, LocalDate from, LocalDate to) {
-        sendBookingDates(EmailEvent.BOOKING_REQUEST_EXPIRED, email, from, to);
+    public void sendBookingRequestExpired(Recipient recipient, LocalDate from, LocalDate to) {
+        sendBookingDates(EmailEvent.BOOKING_REQUEST_EXPIRED, recipient, from, to);
     }
 
-    public void sendInstantBookingUser(String email, LocalDate from, LocalDate to) {
-        sendBookingDates(EmailEvent.INSTANT_BOOKING_USER, email, from, to);
+    public void sendInstantBookingUser(Recipient recipient, LocalDate from, LocalDate to) {
+        sendBookingDates(EmailEvent.INSTANT_BOOKING_USER, recipient, from, to);
     }
 
-    public void sendInstantBookingBusiness(String email, LocalDate from, LocalDate to) {
-        sendBookingDates(EmailEvent.INSTANT_BOOKING_BUSINESS, email, from, to);
+    public void sendInstantBookingBusiness(Recipient recipient, LocalDate from, LocalDate to) {
+        sendBookingDates(EmailEvent.INSTANT_BOOKING_BUSINESS, recipient, from, to);
     }
 
-    public void sendInstantBookingExpired(String email, LocalDate from, LocalDate to) {
-        sendBookingDates(EmailEvent.INSTANT_BOOKING_EXPIRED, email, from, to);
+    public void sendInstantBookingExpired(Recipient recipient, LocalDate from, LocalDate to) {
+        sendBookingDates(EmailEvent.INSTANT_BOOKING_EXPIRED, recipient, from, to);
     }
 
-    public void sendBookingCanceledBusiness(String email, LocalDate from, LocalDate to) {
-        sendBookingDates(EmailEvent.BOOKING_CANCELED_BUSINESS, email, from, to);
+    public void sendBookingCanceledBusiness(Recipient recipient, LocalDate from, LocalDate to) {
+        sendBookingDates(EmailEvent.BOOKING_CANCELED_BUSINESS, recipient, from, to);
     }
 
-    public void sendBookingCanceled(String email) {
+    public void sendBookingCanceled(Recipient recipient) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_CANCELED);
 
         Map<String, Object> params = new HashMap<>();
-        emailService.send(noreply, email, template, params);
+        emailService.send(noreply, recipient, template, params);
     }
 
-    public void sendBookingRefunded(String email, LocalDate from, LocalDate to, int amount) {
+    public void sendBookingRefunded(Recipient recipient, LocalDate from, LocalDate to, int amount) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_REFUNDED);
 
-        Map<String, Object> params = new HashMap<>();
-        params.put("from", from);
-        params.put("to", to);
+        Map<String, Object> params = bookingDates(recipient.locale(), from, to);
         params.put("amount", BigDecimal.valueOf(amount, 2));
-        emailService.send(noreply, email, template, params);
+        emailService.send(noreply, recipient, template, params);
     }
 
-    public void sendNewMessage(String email, String senderName, Long conversationId) {
+    public void sendNewMessage(Recipient recipient, String senderName, Long conversationId) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.NEW_MESSAGE);
 
         Map<String, Object> params = new HashMap<>();
         params.put("senderName", senderName);
-        params.put("conversationLink", webUrl(emailService.findLocale(email)) + messagesPath + "/" + conversationId);
-        emailService.send(noreply, email, template, params);
+        params.put("conversationLink", webUrl(recipient.locale()) + messagesPath + "/" + conversationId);
+        emailService.send(noreply, recipient, template, params);
     }
 
-    private void sendBookingDates(EmailEvent event, String email, LocalDate from, LocalDate to) {
+    private void sendBookingDates(EmailEvent event, Recipient recipient, LocalDate from, LocalDate to) {
         EmailTemplate template = emailTemplateService.findOneByEvent(event);
-        Locale locale = emailService.findLocale(email);
+        emailService.send(noreply, recipient, template, bookingDates(recipient.locale(), from, to));
+    }
 
-        Map<String, Object> params = new HashMap<>();
+    private Map<String, Object> bookingDates(Locale locale, LocalDate from, LocalDate to) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("d MMMM yyyy", locale);
+        Map<String, Object> params = new HashMap<>();
         params.put("from", from);
         params.put("to", to);
         params.put("fromDate", formatter.format(from));
         params.put("toDate", formatter.format(to));
-        emailService.send(noreply, email, locale, template, params);
+        return params;
     }
 
     private String webUrl(Locale locale) {

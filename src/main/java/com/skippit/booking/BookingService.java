@@ -12,6 +12,7 @@ import com.skippit.common.PageFilters;
 import com.skippit.common.RepositoryUtils;
 import com.skippit.common.Status;
 import com.skippit.email.EmailFacade;
+import com.skippit.email.Recipient;
 import com.skippit.location.Location;
 import com.skippit.location.LocationResponse;
 import com.skippit.location.LocationService;
@@ -359,8 +360,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     public void confirmInstant(Booking booking) {
         booking.setBookStatus(BookStatus.APPROVED);
         pushNotifier.bookingChanged(booking, null);
-        emailAfterCommit(booking.getUser(), email -> emailFacade.sendInstantBookingUser(email, booking.getFrom(), booking.getTo()));
-        emailHostsAfterCommit(booking, email -> emailFacade.sendInstantBookingBusiness(email, booking.getFrom(), booking.getTo()));
+        emailAfterCommit(booking.getUser(), recipient -> emailFacade.sendInstantBookingUser(recipient, booking.getFrom(), booking.getTo()));
+        emailHostsAfterCommit(booking, recipient -> emailFacade.sendInstantBookingBusiness(recipient, booking.getFrom(), booking.getTo()));
     }
 
     public BookingResponse approve(AuthUser actor, Long bookingId) {
@@ -494,7 +495,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
         emailAfterCommit(booking.getUser(), emailFacade::sendBookingCanceled);
         if (byCustomer && ownerKnows) {
-            emailHostsAfterCommit(booking, email -> emailFacade.sendBookingCanceledBusiness(email, booking.getFrom(), booking.getTo()));
+            emailHostsAfterCommit(booking, recipient -> emailFacade.sendBookingCanceledBusiness(recipient, booking.getFrom(), booking.getTo()));
         }
         return BookingResponse.from(booking, mediaUrls);
     }
@@ -517,7 +518,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             return;
         }
         pushNotifier.bookingChanged(booking, null);
-        Consumer<String> sendExpired = email -> emailFacade.sendBookingRequestExpired(email, booking.getFrom(), booking.getTo());
+        Consumer<Recipient> sendExpired = recipient -> emailFacade.sendBookingRequestExpired(recipient, booking.getFrom(), booking.getTo());
         emailAfterCommit(booking.getUser(), sendExpired);
         emailHostsAfterCommit(booking, sendExpired);
     }
@@ -538,7 +539,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
         User owner = booking.getProduct().getUser();
         pushNotifier.bookingChanged(booking, owner == null ? null : owner.getId());
-        emailAfterCommit(booking.getUser(), email -> emailFacade.sendInstantBookingExpired(email, booking.getFrom(), booking.getTo()));
+        emailAfterCommit(booking.getUser(), recipient -> emailFacade.sendInstantBookingExpired(recipient, booking.getFrom(), booking.getTo()));
     }
 
     private boolean expiredLongAgo(Booking booking, Duration age) {
@@ -558,7 +559,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             return;
         }
         booking.setRefundedAt(LocalDateTime.now());
-        emailAfterCommit(booking.getUser(), email -> emailFacade.sendBookingRefunded(email, booking.getFrom(), booking.getTo(), booking.getRefundAmount()));
+        emailAfterCommit(booking.getUser(), recipient -> emailFacade.sendBookingRefunded(recipient, booking.getFrom(), booking.getTo(), booking.getRefundAmount()));
     }
 
     private Optional<Booking> findForHostUpdate(AuthUser actor, Long bookingId) {
@@ -586,20 +587,20 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             Booking companion = booking.getCompanion();
             changeStatus(companion, BookStatus.CANCELED, this::voidPayment);
             pushNotifier.bookingChanged(companion, null);
-            emailHostsAfterCommit(companion, email -> emailFacade.sendBookingCanceledBusiness(email, companion.getFrom(), companion.getTo()));
+            emailHostsAfterCommit(companion, recipient -> emailFacade.sendBookingCanceledBusiness(recipient, companion.getFrom(), companion.getTo()));
         }
     }
 
-    private void emailHostsAfterCommit(Booking booking, Consumer<String> send) {
+    private void emailHostsAfterCommit(Booking booking, Consumer<Recipient> send) {
         User host = booking.getProduct().getUser();
         List<User> hosts = host != null ? List.of(host) : userService.findAllAdmins();
         hosts.forEach(user -> emailAfterCommit(user, send));
     }
 
-    private void emailAfterCommit(User user, Consumer<String> send) {
+    private void emailAfterCommit(User user, Consumer<Recipient> send) {
         afterCommit(() -> {
             try {
-                user.getCredentials().findContactEmail().ifPresent(send);
+                user.findRecipient().ifPresent(send);
             }
             catch (Exception e) {
                 logger.error("Could not send booking email to user {}", user.getId(), e);

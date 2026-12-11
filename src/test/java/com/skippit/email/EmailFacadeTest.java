@@ -22,14 +22,15 @@ class EmailFacadeTest {
         properties.getWeb().getPaths().setForgotPasswordChange("/auth/forgot/change");
         properties.getWeb().getPaths().setNewsletterUnsubscribe("/newsletter/unsubscribe");
         var facade = new EmailFacade(delivery, templates, properties);
-        facade.sendRegister("user@example.test", "Test", "verify-token");
-        facade.sendForgotPassword("user@example.test", "Test", "reset-token");
-        facade.sendNewsletterSubscribe("user@example.test", "unsubscribe-token", Locale.ENGLISH);
-        verify(delivery).send(anyString(), anyString(), isNull(), eq(Map.of(
+        var recipient = new Recipient("user@example.test", Locale.ENGLISH);
+        facade.sendRegister(recipient, "Test", "verify-token");
+        facade.sendForgotPassword(recipient, "Test", "reset-token");
+        facade.sendNewsletterSubscribe(recipient, "unsubscribe-token");
+        verify(delivery).send(anyString(), eq(recipient), isNull(), eq(Map.of(
                 "name", "Test", "confirmationLink", "http://localhost:3000/auth/verify/verify-token")));
-        verify(delivery).send(anyString(), anyString(), isNull(), eq(Map.of(
+        verify(delivery).send(anyString(), eq(recipient), isNull(), eq(Map.of(
                 "firstName", "Test", "changePasswordLink", "http://localhost:3000/auth/forgot/change?token=reset-token")));
-        verify(delivery).send(anyString(), anyString(), eq(Locale.ENGLISH), isNull(), eq(Map.of(
+        verify(delivery).send(anyString(), eq(recipient), isNull(), eq(Map.of(
                 "unsubscribeLink", "http://localhost:3000/newsletter/unsubscribe?token=unsubscribe-token")));
     }
 }

@@ -12,8 +12,6 @@ import org.springframework.web.server.ResponseStatusException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-import java.util.Locale;
-
 @RestController
 @RequestMapping(value = "/api/newsletter")
 public class NewsletterRest {
@@ -42,12 +40,12 @@ public class NewsletterRest {
         } else if (newsletter.getConfirmedAt() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         } else if (dto.getLocale() != null) {
-            newsletter.setLocale(Locale.of(dto.getLocale()));
+            newsletter.setLocale(dto.getLocale());
             newsletterService.updateLocale(newsletter.getId(), newsletter.getLocale());
         }
 
         if (newsletterService.markConfirmationSent(newsletter.getId())) {
-            emailFacade.sendNewsletterConfirm(newsletter.getEmail(), newsletter.getUnsubscribeToken(), newsletter.getLocale());
+            emailFacade.sendNewsletterConfirm(newsletter.getRecipient(), newsletter.getUnsubscribeToken());
         }
 
         return newsletter.getId();
@@ -60,7 +58,7 @@ public class NewsletterRest {
         logger.info("Confirm newsletter subscription: {}", newsletter.getEmail());
 
         if (newsletterService.markConfirmed(newsletter.getId())) {
-            emailFacade.sendNewsletterSubscribe(newsletter.getEmail(), newsletter.getUnsubscribeToken(), newsletter.getLocale());
+            emailFacade.sendNewsletterSubscribe(newsletter.getRecipient(), newsletter.getUnsubscribeToken());
         }
     }
 
@@ -71,6 +69,6 @@ public class NewsletterRest {
         logger.info("Unsubscribe from newsletter: {}", newsletter.getEmail());
 
         newsletterService.deleteByUnsubscribeToken(newsletter.getUnsubscribeToken());
-        emailFacade.sendNewsletterUnsubscribe(newsletter.getEmail(), newsletter.getLocale());
+        emailFacade.sendNewsletterUnsubscribe(newsletter.getRecipient());
     }
 }

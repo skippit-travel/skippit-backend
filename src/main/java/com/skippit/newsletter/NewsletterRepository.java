@@ -7,7 +7,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
-import java.util.Locale;
 import java.util.Optional;
 
 @Repository
@@ -22,7 +21,7 @@ public interface NewsletterRepository extends AbstractRepository<Newsletter> {
 
     @Modifying
     @Query("UPDATE Newsletter n SET n.locale = :locale WHERE n.id = :id")
-    void updateLocale(@Param("id") Long id, @Param("locale") Locale locale);
+    void updateLocale(@Param("id") Long id, @Param("locale") String locale);
 
     @Modifying
     @Query("UPDATE Newsletter n SET n.confirmedAt = :now WHERE n.id = :id AND n.confirmedAt IS NULL")

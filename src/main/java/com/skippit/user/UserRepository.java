@@ -9,7 +9,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 @Repository
@@ -33,14 +32,4 @@ public interface UserRepository extends AbstractRepository<User> {
 
     @Query("SELECT u FROM User u WHERE lower(u.credentials.email) = :email AND u.confirmedEmail = :email ORDER BY u.id")
     List<User> findAllByConfirmedEmail(@Param("email") String email);
-
-    @Query("""
-            SELECT u.locale FROM User u
-            WHERE :email IN (
-                lower(u.credentials.email), lower(u.credentials.facebookEmail), lower(u.credentials.twitterEmail),
-                lower(u.credentials.googleEmail), lower(u.credentials.appleEmail)
-            )
-            ORDER BY CASE WHEN lower(u.credentials.email) = :email THEN 0 ELSE 1 END, u.id
-            """)
-    List<Locale> findLocalesByContactEmail(@Param("email") String email);
 }

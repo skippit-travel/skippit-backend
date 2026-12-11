@@ -1,6 +1,7 @@
 package com.skippit.newsletter;
 
 import com.skippit.common.BaseModel;
+import com.skippit.email.Recipient;
 import com.skippit.skipper.CrewType;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
@@ -12,7 +13,6 @@ import org.hibernate.annotations.Type;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Locale;
 
 @Getter
 @Setter
@@ -53,5 +53,9 @@ public class Newsletter extends BaseModel {
     private LocalDateTime confirmedAt;
 
     @Column(name = "locale")
-    private Locale locale;
+    private String locale;
+
+    public Recipient getRecipient() {
+        return Recipient.of(email, locale);
+    }
 }

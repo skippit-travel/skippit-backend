@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Arrays;
-import java.util.Locale;
 
 @RestController
 @RequestMapping(value = "/api/settings/personal")
@@ -58,7 +57,7 @@ public class PersonalSettingsRest {
 
     @PutMapping("/locale")
     public void locale(@CurrentUser AuthUser user, @RequestBody @Valid LocaleDto dto) {
-        userService.updateLocale(user.getId(), Locale.of(dto.locale()));
+        userService.updateLocale(user.getId(), dto.locale());
     }
 
     @PutMapping("/email")
