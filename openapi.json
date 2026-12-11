@@ -4510,6 +4510,9 @@
           "cardAuthorized" : {
             "type" : "boolean"
           },
+          "charterCompany" : {
+            "$ref" : "#/components/schemas/CharterCompanyResponse"
+          },
           "customerEmail" : {
             "type" : "string"
           },
@@ -4527,6 +4530,12 @@
           "id" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "marina" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
           },
           "paymentStatus" : {
             "$ref" : "#/components/schemas/PaymentStatus"
@@ -5291,6 +5300,20 @@
           }
         },
         "required" : [ "passwordNew", "passwordRepeat" ]
+      },
+      "CharterCompanyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        }
       },
       "CommissionType" : {
         "type" : "string",

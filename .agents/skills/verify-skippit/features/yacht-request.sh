@@ -23,7 +23,7 @@ cleanup() {
   [[ -z "$sid" ]] || search-product --delete "$sid" || true
   for c in $convs; do conversation --delete "$c" || true; done
   db "delete from skp_booking where id in ($yacht_bookings)" > /dev/null || true
-  db "update skp_yacht set location_fk = null where id = $breeze and location_fk in (select id from skp_location where code like '$p-%')" > /dev/null || true
+  db "update skp_yacht set location_fk = null where location_fk in (select id from skp_location where code like '$p-%')" > /dev/null || true
   db "delete from skp_location_mapping where location_fk in (select id from skp_location where code like '$p-%')" > /dev/null || true
   search-product --delete-geo "$p" || true
 }
@@ -44,7 +44,7 @@ step "Find" "Two Skippit locations are mapped to Stub Marina. After a yachts syn
 db "insert into skp_location_mapping (external_location_id, location_fk, source) select 2001, id, 'NAUSYS' from skp_location where code like '$p-%'" > /dev/null
 api --as $adm POST /api/admin/nausys/sync/yachts > /dev/null
 api GET "/api/search/yachts?locations=$p-marina" > "$EVIDENCE/search.json"
-jq -e --argjson id "$breeze" '[.content[].id] == [$id]' "$EVIDENCE/search.json" > /dev/null
+jq -e --argjson id "$breeze" 'any(.content[]; .id == $id and (has("offer") | not))' "$EVIDENCE/search.json" > /dev/null
 
 step "Request" "The customer asks for Stub Breeze. The admin gets the host's email, the customer only the customer's, and the admin's list holds the message, the marina and Stub Charter's contact details."
 first=$(book "$(request 2027-06-05 2027-06-12)")

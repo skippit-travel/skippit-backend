@@ -28,7 +28,7 @@ check() {
   local query=$1 got want
   shift
   want=$(jq -nc '[$ARGS.positional[]|tonumber]|sort' --args "$@")
-  api GET "/api/search/yachts?size=200&$query" > "$EVIDENCE/last.json"
+  api GET "/api/search/yachts?size=100&$query" > "$EVIDENCE/last.json"
   got=$(jq -c --argjson mine "$mine" '[.content[].id | select(. as $i | $mine | any(. == $i))] | sort' "$EVIDENCE/last.json")
   test "$got" = "$want" || { echo "yacht search '$query': expected $want, got $got" >&2; return 1; }
 }
