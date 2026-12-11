@@ -3,6 +3,7 @@ package com.skippit.email;
 import com.skippit.config.SkippitProperties;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -110,6 +111,14 @@ public class EmailFacade {
         emailService.send(noreply, email, template, params);
     }
 
+    public void sendBookingRequestExpired(String email, LocalDate from, LocalDate to) {
+        sendBookingDates(EmailEvent.BOOKING_REQUEST_EXPIRED, email, from, to);
+    }
+
+    public void sendBookingCanceledBusiness(String email, LocalDate from, LocalDate to) {
+        sendBookingDates(EmailEvent.BOOKING_CANCELED_BUSINESS, email, from, to);
+    }
+
     public void sendBookingCanceled(String email) {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_CANCELED);
 
@@ -123,6 +132,15 @@ public class EmailFacade {
         Map<String, Object> params = new HashMap<>();
         params.put("senderName", senderName);
         params.put("conversationLink", origin + messagesPath + "/" + conversationId);
+        emailService.send(noreply, email, template, params);
+    }
+
+    private void sendBookingDates(EmailEvent event, String email, LocalDate from, LocalDate to) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(event);
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("from", from);
+        params.put("to", to);
         emailService.send(noreply, email, template, params);
     }
 }

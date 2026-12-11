@@ -92,6 +92,14 @@ public class Booking extends BaseModel {
         return braintreeId != null && paymentStatus == PaymentStatus.PAYMENT_PENDING;
     }
 
+    public boolean isUnansweredRequest() {
+        return awaitsApproval() && paymentStatus == PaymentStatus.PAYMENT_PENDING;
+    }
+
+    public boolean isCancelableByCustomer(LocalDate today) {
+        return bookStatus.canChangeTo(BookStatus.CANCELED) && paymentStatus == PaymentStatus.PAYMENT_PENDING && from.isAfter(today);
+    }
+
     public boolean awaitsApproval() {
         return bookStatus == BookStatus.APPROVAL_PENDING && !Boolean.FALSE.equals(requireApproval);
     }

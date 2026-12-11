@@ -20,6 +20,7 @@ public class SkippitProperties {
     private final Security security = new Security();
     private final Email email = new Email();
     private final Messaging messaging = new Messaging();
+    private final Booking booking = new Booking();
 
     @Getter
     @Setter
@@ -157,6 +158,17 @@ public class SkippitProperties {
         @Setter
         public static class UnreadEmail {
             private Duration delay;
+        }
+    }
+
+    @Getter
+    public static class Booking {
+        private final RequestExpiry requestExpiry = new RequestExpiry();
+
+        @Getter
+        @Setter
+        public static class RequestExpiry {
+            private Duration age;
         }
     }
 }

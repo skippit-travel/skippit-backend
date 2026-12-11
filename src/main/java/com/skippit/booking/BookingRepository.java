@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,6 +27,9 @@ public interface BookingRepository extends AbstractRepository<Booking> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Booking> findForUpdateByIdAndProductUserId(Long id, Long userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Booking> findForUpdateByIdAndUserId(Long id, Long userId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "0"))
@@ -43,6 +47,17 @@ public interface BookingRepository extends AbstractRepository<Booking> {
         "AND other.to > booking.from"
     )
     List<Booking> findOverlappingForUpdate(@Param("id") Long id);
+
+    @Query(
+        "SELECT b.id " +
+        "FROM #{#entityName} b " +
+        "WHERE b.status = com.skippit.common.Status.ACTIVE " +
+        "AND b.bookStatus = com.skippit.booking.BookStatus.APPROVAL_PENDING " +
+        "AND b.paymentStatus = com.skippit.booking.PaymentStatus.PAYMENT_PENDING " +
+        "AND (b.requireApproval IS NULL OR b.requireApproval = TRUE) " +
+        "AND b.insertedAt <= :latest"
+    )
+    List<Long> findUnansweredRequestIds(@Param("latest") LocalDateTime latest);
 
     @Query(
         "SELECT b.product.id, COUNT(b) " +
