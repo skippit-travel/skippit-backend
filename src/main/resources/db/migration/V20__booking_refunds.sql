@@ -7,6 +7,8 @@ ALTER TABLE skp_booking
 
 UPDATE skp_booking SET partial_refund_percent = 50 WHERE partial_refund_date IS NOT NULL;
 
+ALTER TABLE skp_booking ALTER COLUMN partial_refund_percent SET DEFAULT 50;
+
 ALTER TABLE skp_email_template
     DROP CONSTRAINT skp_email_template_event_check,
     ADD CONSTRAINT skp_email_template_event_check CHECK (event IN (
