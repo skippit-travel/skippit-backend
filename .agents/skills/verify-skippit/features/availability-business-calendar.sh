@@ -1,6 +1,6 @@
-# A skipper sets the minimum and maximum booking days and the priced dates of their calendar, and clears the future dates.
+# A skipper sets the minimum and maximum booking days and the priced dates of their calendar, and clears a range of days or all the future dates.
 # touches: src/main/java/com/skippit/availability/BusinessAvailabilityRest.java src/main/java/com/skippit/availability/AvailabilityService.java src/main/java/com/skippit/availability/AvailabilityResponse.java src/main/java/com/skippit/availability/AvailabilityDateResponse.java src/main/java/com/skippit/availability/TransformAvailability.java src/main/java/com/skippit/availability/TransformAvailabilityDate.java src/main/java/com/skippit/listing/SkippersListingFacade.java
-# covers: GET /api/business/listings/skippers/{skipperId}/availability, POST /api/business/listings/skippers/{skipperId}/availability, POST /api/business/listings/skippers/{skipperId}/availability/dates, DELETE /api/business/listings/skippers/{skipperId}/availability
+# covers: GET /api/business/listings/skippers/{skipperId}/availability, POST /api/business/listings/skippers/{skipperId}/availability, POST /api/business/listings/skippers/{skipperId}/availability/dates, DELETE /api/business/listings/skippers/{skipperId}/availability/dates, DELETE /api/business/listings/skippers/{skipperId}/availability
 # expects: a new skipper's calendar reads with approval required, no day limits and no dates (BusinessAvailabilityRest.java: get; SkippersListingFacade.java: getAvailability) -> Read calendar
 # expects: a skipper without a calendar row reads a default calendar that requires approval (SkippersListingFacade.java: getAvailability) -> Rebuild missing calendar
 # expects: the owner saves minimum days, maximum days and approval, and reads each back (BusinessAvailabilityRest.java: post; SkippersListingFacade.java: saveAvailabilityOptions) -> Save options
@@ -11,10 +11,12 @@
 # expects: pricing days for a skipper without a calendar row creates it (SkippersListingFacade.java: replaceAvailabilityDates) -> Rebuild missing calendar
 # expects: an amount of zero or less is refused with 400 and changes no day (BusinessAvailabilityRest.java: post) -> Refuse bad amount
 # expects: a discount below 0 or above 100 percent is refused with 400 and changes no day (BusinessAvailabilityRest.java: post) -> Refuse bad amount
+# expects: the owner clears the prices of a range of days, start and end included, and keeps the other days (BusinessAvailabilityRest.java: delete; SkippersListingFacade.java: deleteAvailabilityDates) -> Clear range
 # expects: the calendar shows only today's and later dates, while past dates stay stored (SkippersListingFacade.java: getAvailability) -> Hide past dates
 # expects: another business account gets 404 when reading the calendar (SkippersListingFacade.java: getAvailability) -> Refuse other owner
 # expects: another business account gets 404 when saving options (SkippersListingFacade.java: saveAvailabilityOptions) -> Refuse other owner
 # expects: another business account gets 404 when pricing dates (SkippersListingFacade.java: replaceAvailabilityDates) -> Refuse other owner
+# expects: another business account gets 404 when clearing a range of days, and nothing is deleted (SkippersListingFacade.java: deleteAvailabilityDates) -> Refuse other owner
 # expects: another business account gets 404 when clearing dates, and nothing is deleted (SkippersListingFacade.java: deleteFutureAvailabilityDates) -> Refuse other owner
 # expects: a caller without a token is refused with 403 (SecurityConfig.java: securityFilterChain) -> Refuse other owner
 # expects: clearing deletes today's and later dates, keeps past dates and keeps the day limits and approval (BusinessAvailabilityRest.java: delete; SkippersListingFacade.java: deleteFutureAvailabilityDates) -> Clear future dates
@@ -77,16 +79,24 @@ cal=$(api --as $owner GET $base)
 echo "$cal" > "$EVIDENCE/calendar-no-past.json"
 jq -e '(.dates | length) == 8 and all(.dates[]; .date >= "2027-01-01")' <<< "$cal" > /dev/null
 
-step "Refuse other owner" "Another business account gets 404 on all four calls and deletes nothing; a caller with no token gets 403."
+step "Refuse other owner" "Another business account gets 404 on all five calls and deletes nothing; a caller with no token gets 403."
 api --as $other --expect 404 GET $base > /dev/null
 api --as $other --expect 404 --json '{"minDays":1}' POST $base > /dev/null
 api --as $other --expect 404 POST "$base/dates?startDate=2027-06-01T00:00:00&endDate=2027-06-02T00:00:00&amount=10" > /dev/null
+api --as $other --expect 404 DELETE "$base/dates?startDate=2027-04-01T00:00:00&endDate=2027-04-10T00:00:00" > /dev/null
 api --as $other --expect 404 DELETE $base > /dev/null
 api --expect 403 GET $base > /dev/null
 test "$(count)" = "11"
 test "$(db "select min_days from skp_availability where product_fk = $skipper")" = "2"
 
-step "Clear future dates" "The owner clears the calendar; the eight future days go, the three past days stay, and the options stay."
+step "Clear range" "The owner clears 2 to 4 April; those three days go, and 1 April and 5 to 10 April stay."
+api --as $owner DELETE "$base/dates?startDate=2027-04-02T00:00:00&endDate=2027-04-04T00:00:00" > /dev/null
+cal=$(api --as $owner GET $base)
+echo "$cal" > "$EVIDENCE/calendar-range-cleared.json"
+jq -e '(.dates | map(.date)) == ["2027-04-01","2027-04-05","2027-04-06","2027-04-07","2027-04-10"]' <<< "$cal" > /dev/null
+test "$(count)" = "8"
+
+step "Clear future dates" "The owner clears the calendar; the five future days left go, the three past days stay, and the options stay."
 api --as $owner DELETE $base > /dev/null
 cal=$(api --as $owner GET $base)
 echo "$cal" > "$EVIDENCE/calendar-cleared.json"

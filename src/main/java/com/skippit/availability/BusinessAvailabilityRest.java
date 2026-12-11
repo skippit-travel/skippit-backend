@@ -50,6 +50,16 @@ public class BusinessAvailabilityRest {
                 .toList();
     }
 
+    @DeleteMapping("/dates")
+    public void delete(
+            @CurrentUser AuthUser user,
+            @PathVariable Long skipperId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDate startDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDate endDate
+    ) {
+        skippersListingFacade.deleteAvailabilityDates(user.getId(), skipperId, startDate, endDate);
+    }
+
     @DeleteMapping
     public void delete(@CurrentUser AuthUser user, @PathVariable Long skipperId) {
         skippersListingFacade.deleteFutureAvailabilityDates(user.getId(), skipperId);
