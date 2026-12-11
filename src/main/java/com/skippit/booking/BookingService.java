@@ -435,7 +435,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             capturePayment(skipper);
         }
         catch (ResponseStatusException e) {
-            if (yacht.getPaymentStatus() != PaymentStatus.PAYMENT_CONFIRMED) {
+            if (!yacht.isPaid()) {
                 if (yacht == booking) {
                     releaseYacht(yacht.getId());
                 }
