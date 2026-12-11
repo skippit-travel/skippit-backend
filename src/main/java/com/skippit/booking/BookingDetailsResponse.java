@@ -1,6 +1,8 @@
 package com.skippit.booking;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.skippit.common.ActiveTimezones;
+import com.skippit.common.DateUtils;
 import com.skippit.messaging.ConversationRefResponse;
 import com.skippit.product.ProductTeaserResponse;
 import com.skippit.product.ProductType;
@@ -26,7 +28,8 @@ public record BookingDetailsResponse(
         @NotNull Integer guests,
         @NotNull OfferResponse offer,
         ConversationRefResponse conversation,
-        CancellationResponse cancellation
+        CancellationResponse cancellation,
+        @NotNull Boolean customerCanCancel
 ) {
     public static BookingDetailsResponse from(Booking booking, MediaUrls mediaUrls) {
         if (booking == null) return null;
@@ -44,7 +47,8 @@ public record BookingDetailsResponse(
                 booking.getGuests(),
                 OfferResponse.from(booking.getOffer()),
                 ConversationRefResponse.from(booking.getConversation()),
-                CancellationResponse.from(booking.getCancellation())
+                CancellationResponse.from(booking.getCancellation()),
+                booking.isCancelableByCustomer(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS))
         );
     }
 }

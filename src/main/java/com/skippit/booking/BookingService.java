@@ -49,7 +49,10 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -59,6 +62,9 @@ import java.util.function.Supplier;
 
 @Service
 public class BookingService extends AbstractService<Booking, BookingRepository> {
+    // an expiry noticed later than this stays silent: the first run after a deploy or an outage would announce long-dead requests
+    private static final Duration MAX_ANNOUNCED_EXPIRY_DELAY = Duration.ofDays(1);
+
     private final Logger logger = LoggerFactory.getLogger(BookingService.class);
 
     private final Validator validator;
@@ -274,23 +280,70 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         );
     }
 
-    public BookingResponse approve(AuthUser user, Long bookingId) {
-        return changeStatus(user, bookingId, BookStatus.APPROVED, this::capturePayment, emailFacade::sendBookingRequestApprove);
+    public BookingResponse approve(AuthUser actor, Long bookingId) {
+        Booking booking = findForHostUpdate(actor, bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        changeStatus(booking, BookStatus.APPROVED, this::capturePayment);
+        pushNotifier.bookingChanged(booking, actor.getId());
+        emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestApprove);
+        return BookingResponse.from(booking, mediaUrls);
     }
 
-    public BookingResponse reject(AuthUser user, Long bookingId) {
-        return changeStatus(user, bookingId, BookStatus.REJECTED, this::voidPayment, emailFacade::sendBookingRequestReject);
+    public BookingResponse reject(AuthUser actor, Long bookingId) {
+        Booking booking = findForHostUpdate(actor, bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        changeStatus(booking, BookStatus.REJECTED, this::voidPayment);
+        pushNotifier.bookingChanged(booking, actor.getId());
+        emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestReject);
+        return BookingResponse.from(booking, mediaUrls);
     }
 
-    public BookingResponse cancel(AuthUser user, Long bookingId) {
-        return changeStatus(user, bookingId, BookStatus.CANCELED, this::voidPayment, emailFacade::sendBookingCanceled);
+    public BookingResponse cancel(AuthUser actor, Long bookingId) {
+        Booking booking = findForHostUpdate(actor, bookingId)
+                .or(() -> repo.findForUpdateByIdAndUserId(bookingId, actor.getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        boolean byCustomer = !actor.isAdmin() && booking.getUser().getId().equals(actor.getId());
+        if (byCustomer && !booking.isCancelableByCustomer(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+        changeStatus(booking, BookStatus.CANCELED, this::voidPayment);
+        pushNotifier.bookingChanged(booking, actor.getId());
+        emailAfterCommit(booking.getUser(), emailFacade::sendBookingCanceled);
+        if (byCustomer) {
+            emailAfterCommit(booking.getProduct().getUser(), email -> emailFacade.sendBookingCanceledBusiness(email, booking.getFrom(), booking.getTo()));
+        }
+        return BookingResponse.from(booking, mediaUrls);
     }
 
-    private BookingResponse changeStatus(AuthUser actor, Long bookingId, BookStatus status, Consumer<Booking> settlePayment, Consumer<String> notifyCustomer) {
-        Booking booking = (actor.isAdmin()
+    @Transactional(readOnly = true)
+    public List<Long> findUnansweredRequestIds(Duration age) {
+        return repo.findUnansweredRequestIds(LocalDateTime.now().minus(age));
+    }
+
+    public void expireRequest(Long bookingId, Duration age) {
+        Booking booking = repo.findForUpdateById(bookingId)
+                .filter(Booking::isUnansweredRequest)
+                .orElse(null);
+        if (booking == null) {
+            return;
+        }
+        changeStatus(booking, BookStatus.CANCELED, this::voidPayment);
+        if (booking.getInsertedAt().isBefore(LocalDateTime.now().minus(age).minus(MAX_ANNOUNCED_EXPIRY_DELAY))) {
+            return;
+        }
+        pushNotifier.bookingChanged(booking, null);
+        for (User user : Arrays.asList(booking.getUser(), booking.getProduct().getUser())) {
+            emailAfterCommit(user, email -> emailFacade.sendBookingRequestExpired(email, booking.getFrom(), booking.getTo()));
+        }
+    }
+
+    private Optional<Booking> findForHostUpdate(AuthUser actor, Long bookingId) {
+        return actor.isAdmin()
                 ? repo.findForUpdateById(bookingId)
-                : repo.findForUpdateByIdAndProductUserId(bookingId, actor.getId())
-        ).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                : repo.findForUpdateByIdAndProductUserId(bookingId, actor.getId());
+    }
+
+    private void changeStatus(Booking booking, BookStatus status, Consumer<Booking> settlePayment) {
         if (!booking.getBookStatus().canChangeTo(status)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
@@ -299,17 +352,20 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
         settlePayment.accept(booking);
         booking.setBookStatus(status);
-        pushNotifier.bookingChanged(booking, actor.getId());
+    }
 
+    private void emailAfterCommit(@Nullable User user, Consumer<String> send) {
+        if (user == null) {
+            return;
+        }
         afterCommit(() -> {
             try {
-                booking.getUser().getCredentials().findContactEmail().ifPresent(notifyCustomer);
+                user.getCredentials().findContactEmail().ifPresent(send);
             }
             catch (Exception e) {
-                logger.error("Could not send booking {} email for booking {}", status, bookingId, e);
+                logger.error("Could not send booking email to user {}", user.getId(), e);
             }
         });
-        return BookingResponse.from(booking, mediaUrls);
     }
 
     public void refuseIfDatesTaken(Booking booking) {

@@ -3,6 +3,7 @@ package com.skippit.push;
 import com.skippit.booking.Booking;
 import com.skippit.messaging.Conversation;
 import com.skippit.user.User;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
@@ -62,7 +63,7 @@ public class PushNotifier {
         sendAfterCommit(List.of(recipient.getId()), StringUtils.hasText(senderName) ? senderName : "New message", body, data);
     }
 
-    public void bookingChanged(Booking booking, Long actorId) {
+    public void bookingChanged(Booking booking, @Nullable Long actorId) {
         List<Long> parties = Stream.of(booking.getUser(), booking.getProduct().getUser())
                 .filter(Objects::nonNull)
                 .map(User::getId)

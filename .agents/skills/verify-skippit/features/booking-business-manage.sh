@@ -16,7 +16,7 @@
 # expects: the owner rejects a booking and the customer is told by email (BookingsRest.java: reject; BookingService.java: reject) -> Reject
 # expects: the owner cancels a booking and the customer is told by email (BookingsRest.java: cancel; BookingService.java: cancel) -> Cancel
 # expects: an admin may approve, reject or cancel the booking of any product, under the same status rules as the owner (BookingService.java: changeStatus) -> Admin changes
-# expects: another business, the customer and an unknown id get 404 on approve, reject and cancel, and the booking stays unchanged (BookingService.java: changeStatus) -> Refuse others
+# expects: another business and an unknown id get 404 on approve, reject and cancel, the customer on approve and reject, and the booking stays unchanged (BookingService.java: changeStatus) -> Refuse others
 # expects: an anonymous caller is refused approve, reject and cancel (403) (BookingsRest.java: approve, BookingsRest.java: reject, BookingsRest.java: cancel) -> Refuse others
 
 p=verify-booking-mng
@@ -88,7 +88,7 @@ echo "$d" > "$EVIDENCE/details.json"
 jq -e --argjson id "$b1" --argjson sid "$sid" '.id == $id and .product.id == $sid and .bookStatus == "APPROVAL_PENDING" and .from == "2027-06-02" and .to == "2027-06-04"
   and .guests == 2 and .offer.amount == 200 and .user.id != null and .cancellation.fullRefundDate != null' <<< "$d" > /dev/null
 
-step "Refuse others" "Customers and anonymous callers are refused the list; other business, customer and unknown ids get 404; nothing changes on refused approve, reject and cancel."
+step "Refuse others" "Customers and anonymous callers are refused the list; another business and unknown ids get 404 on approve, reject and cancel, the customer on approve and reject, and nothing changes."
 api --as $cust --expect 403 GET /api/business/bookings > /dev/null
 api --expect 403 GET /api/business/bookings > /dev/null
 api --as $oth --expect 404 GET /api/business/bookings/$b1 > /dev/null
@@ -96,7 +96,7 @@ api --as $cust --expect 404 GET /api/business/bookings/$b1 > /dev/null
 api --as $own --expect 404 GET /api/business/bookings/999999999 > /dev/null
 for action in approve reject cancel; do
   api --as $oth --expect 404 PUT /api/bookings/$b1/$action > /dev/null
-  api --as $cust --expect 404 PUT /api/bookings/$b1/$action > /dev/null
+  [[ $action == cancel ]] || api --as $cust --expect 404 PUT /api/bookings/$b1/$action > /dev/null
   api --as $own --expect 404 PUT /api/bookings/999999999/$action > /dev/null
   api --expect 403 PUT /api/bookings/$b1/$action > /dev/null
 done
