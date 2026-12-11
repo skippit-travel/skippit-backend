@@ -10,7 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
@@ -88,7 +87,7 @@ public class NausysFacade {
             try {
                 reservationSyncService.replaceReservations(season.companyId(), fetchOccupancy(season, today));
             }
-            catch (ResponseStatusException | RestClientException e) {
+            catch (RuntimeException e) {
                 logger.error("Could not read the reservations of charter company {}", season.companyId(), e);
                 failed = true;
             }

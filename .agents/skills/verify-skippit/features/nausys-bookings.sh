@@ -1,6 +1,6 @@
 # When an admin approves a request for a Nausys yacht, Skippit holds it at Nausys, charges the customer and books it there.
 # touches: src/main/java/com/skippit/nausys/NausysBookingService.java src/main/java/com/skippit/nausys/NausysReservationService.java src/main/java/com/skippit/nausys/NausysReservation.java src/main/java/com/skippit/nausys/NausysClient.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/AdminBookingsRest.java src/main/java/com/skippit/booking/AdminBookingResponse.java src/main/resources/db/migration/V20__nausys_reservations.sql local-stack/stubs/nausys/server.py
-# covers: PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/cancel, POST /api/admin/bookings/{bookingId}/nausys-booking, GET /api/admin/bookings
+# covers: PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel, POST /api/admin/bookings/{bookingId}/nausys-booking, GET /api/admin/bookings
 # expects: approving a paid request holds the yacht, charges the card and books it at Nausys under the customer's name and dates (BookingService.java: approve, holdYachtAndCapturePayment; NausysBookingService.java: hold, confirm) -> Approve a paid request
 # expects: the admin's list says that approving books at Nausys and shows what Nausys holds (AdminBookingResponse.java: from) -> Approve a paid request
 # expects: a yacht Nausys refuses answers 424: the booking stays pending and the card is not charged (NausysBookingService.java: hold, request) -> Refused by Nausys
@@ -9,6 +9,7 @@
 # expects: approving an unpaid request only holds the yacht, and canceling it releases the option (BookingService.java: approve, changeStatus; NausysBookingService.java: release) -> Unpaid request
 # expects: when the last step fails, the booking stays approved and paid with its option, and an admin books it again by hand (BookingService.java: bookAtNausys) -> Book again
 # expects: a booking whose answer was lost is not booked twice (NausysBookingService.java: findHeld) -> Book again
+# expects: an option whose answer was lost is found again: booked on the next approval, or released (NausysBookingService.java: hold, findHeld, release) -> Lost option
 # expects: an option that lapsed is held and booked anew (NausysBookingService.java: findHeld, hold) -> Lapsed option
 # expects: only an admin books at Nausys, and only an approved booking of a Nausys yacht (BookingService.java: bookAtNausys) -> Refuse others
 # expects: with the setting off nothing is sent to Nausys (NausysBookingService.java: books) -> not driven: the setting is read once at startup, and the run has it on for its other steps
@@ -86,6 +87,20 @@ row "$d" | tee "$EVIDENCE/option-row.json" | jq -e '.nausysReservation.status ==
 api --as $cust PUT /api/bookings/$d/cancel > /dev/null
 test "$(at_nausys 11.06.2027)" = '["STORNO"]'
 
+step "Lost option" "Nausys makes the option but its answer is lost, so the approval answers 424. Approving again finds that option and books it. The option of another such request is released when the admin rejects it."
+post_stub drop/booking/v6/createOption
+j=$(book 2027-06-19 2027-06-21)
+pay "$j"
+approve "$j" --expect 424 > /dev/null
+k=$(book 2027-06-21 2027-06-23)
+approve "$k" --expect 424 > /dev/null
+test "$(at_nausys 21.06.2027)" = '["OPTION"]'
+post_stub pass/booking/v6/createOption
+approve "$j" > /dev/null
+test "$(at_nausys 19.06.2027)" = '["RESERVATION"]'
+api --as $adm PUT /api/bookings/$k/reject > /dev/null
+test "$(at_nausys 21.06.2027)" = '["STORNO"]'
+
 step "Book again" "Nausys books the yacht but its answer is lost: the booking is approved and paid and the list shows the option. The admin books again and the list shows the one reservation."
 e=$(book 2027-06-13 2027-06-15)
 pay "$e"
@@ -116,7 +131,7 @@ test "$(at_nausys 17.06.2027)" = '["STORNO","RESERVATION"]'
 row "$g" | jq -e '.nausysReservation.status == "RESERVATION"' > /dev/null
 
 step "Refuse others" "The customer may not book at Nausys; a pending request and a booking of a yacht that is not from Nausys answer 409, and an unknown one 404."
-h=$(book 2027-06-19 2027-06-21)
+h=$(book 2027-06-21 2027-06-23)
 api --as $cust --expect 403 POST /api/admin/bookings/$g/nausys-booking > /dev/null
 api --as $adm --expect 409 POST /api/admin/bookings/$h/nausys-booking > /dev/null
 other=$(search-product yacht $p --days 2027-06-01..2027-06-30:100)

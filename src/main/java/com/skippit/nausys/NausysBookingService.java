@@ -51,6 +51,8 @@ public class NausysBookingService {
         }
         NAUSYS_RestYachtReservation info = request("createInfo/", infoRequest(booking), "INFO");
         refuseIfDifferent(booking, info);
+        // before the option is made: if its answer is lost, the saved id is the only way to find it
+        reservationService.record(booking.getId(), info);
         NAUSYS_RestYachtReservation option = request(
                 "createOption",
                 Map.of("id", info.getId(), "uuid", info.getUuid(), "createWaitingOption", "false"),
@@ -65,7 +67,10 @@ public class NausysBookingService {
     }
 
     public void release(Long bookingId) {
-        findOption(bookingId).ifPresent(option ->
+        if (!enabled) {
+            return;
+        }
+        findHeld(bookingId).filter(NausysReservation::isOption).ifPresent(option ->
             reservationService.record(bookingId, request("stornoOption", idOf(option), "STORNO")));
     }
 
