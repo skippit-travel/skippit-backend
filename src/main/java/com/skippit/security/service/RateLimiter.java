@@ -25,13 +25,11 @@ public class RateLimiter {
     }
 
     public void checkAddress(RateLimit limit, HttpServletRequest request) {
-        ClientAddresses.findPublic(request, clientAddressHeader).ifPresent(address -> check(limit, address));
-    }
-
-    public void check(RateLimit limit, String subject) {
-        if (!tryAcquire(limit, subject)) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
-        }
+        ClientAddresses.findPublic(request, clientAddressHeader).ifPresent(address -> {
+            if (!tryAcquire(limit, address)) {
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
+            }
+        });
     }
 
     public boolean tryAcquire(RateLimit limit, String subject) {

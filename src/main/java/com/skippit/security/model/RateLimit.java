@@ -9,7 +9,7 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public enum RateLimit {
     FAILED_LOGINS_PER_ADDRESS(20, Duration.ofMinutes(15)),
-    // Above what one address can fail in an hour, so a single visitor cannot lock someone else out.
+    // Above what one address can fail in an hour, so one address alone cannot lock someone else out.
     FAILED_LOGINS_PER_EMAIL(100, Duration.ofHours(1)),
     REGISTRATIONS_PER_ADDRESS(20, Duration.ofHours(1)),
     PASSWORD_RESETS_PER_ADDRESS(20, Duration.ofHours(1)),

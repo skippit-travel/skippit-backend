@@ -63,7 +63,10 @@ public class AuthenticationRest {
         String email = jwtRequestDto.getUsername();
         // Counted before the password check and taken back when it passes, so parallel guesses cannot slip past the limit.
         rateLimiter.checkAddress(RateLimit.FAILED_LOGINS_PER_ADDRESS, request);
-        rateLimiter.check(RateLimit.FAILED_LOGINS_PER_EMAIL, email);
+        if (!rateLimiter.tryAcquire(RateLimit.FAILED_LOGINS_PER_EMAIL, email)) {
+            rateLimiter.releaseAddress(RateLimit.FAILED_LOGINS_PER_ADDRESS, request);
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
+        }
         UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(jwtRequestDto.getUsername(), jwtRequestDto.getPassword());
         Authentication authentication = authenticationManagerBuilder.getObject().authenticate(authenticationToken);
         rateLimiter.releaseAddress(RateLimit.FAILED_LOGINS_PER_ADDRESS, request);
