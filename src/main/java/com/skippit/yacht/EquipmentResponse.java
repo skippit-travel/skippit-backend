@@ -7,12 +7,12 @@ import java.util.Locale;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record EquipmentResponse(@NotNull Long id, String name, EquipmentCategoryResponse equipmentCategory) {
-    public static EquipmentResponse from(Equipment equipment, Locale locale) {
+    public static EquipmentResponse from(Equipment equipment) {
         if (equipment == null) return null;
         return new EquipmentResponse(
                 equipment.getId(),
-                equipment.getName().get(locale),
-                EquipmentCategoryResponse.from(equipment.getEquipmentCategory(), locale)
+                equipment.getName().get(Locale.ENGLISH),
+                EquipmentCategoryResponse.from(equipment.getEquipmentCategory())
         );
     }
 }

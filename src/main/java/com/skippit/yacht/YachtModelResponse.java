@@ -3,8 +3,6 @@ package com.skippit.yacht;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.NotNull;
 
-import java.util.Locale;
-
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record YachtModelResponse(
         @NotNull Long id,
@@ -20,7 +18,7 @@ public record YachtModelResponse(
         YachtCategoryResponse category,
         YachtBuilderResponse builder
 ) {
-    public static YachtModelResponse from(YachtModel model, Locale locale) {
+    public static YachtModelResponse from(YachtModel model) {
         return new YachtModelResponse(
                 model.getId(),
                 model.getName(),
@@ -32,7 +30,7 @@ public record YachtModelResponse(
                 model.getWc(),
                 model.getCabins(),
                 model.getDisplacement(),
-                YachtCategoryResponse.from(model.getCategory(), locale),
+                YachtCategoryResponse.from(model.getCategory()),
                 YachtBuilderResponse.from(model.getBuilder())
         );
     }
