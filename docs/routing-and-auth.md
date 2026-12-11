@@ -104,7 +104,8 @@ links and callbacks always come from configuration.
 | `POST /authentication/forgot` | 20 an hour per address; 5 emails an hour per user, and more requests still answer 200 |
 | `POST /api/newsletter` | 20 an hour per address |
 
-An IPv6 address counts by its /64. Behind a proxy every connection comes from the proxy, so
+An IPv6 address counts by its /56, the network a home usually gets. A password reset clears the
+failed logins of its email. Behind a proxy every connection comes from the proxy, so
 `skippit.security.client-address-header` names the header with the visitor's address
 (`X-Forwarded-For` in `yeet/compose.yml`). Only its last entry counts, which the proxy wrote: a
 visitor cannot forge it. Set it only where the proxy always writes it. The limits per address skip

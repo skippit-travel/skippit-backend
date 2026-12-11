@@ -5,10 +5,11 @@
 # expects: the 429 carries the CORS headers the web app needs to read it (RateLimiter.java: check) -> Limit failed logins
 # expects: another address still logs in to the same account (RateLimiter.java: checkAddress) -> Limit failed logins
 # expects: entries a visitor adds to X-Forwarded-For before the proxy's are ignored (ClientAddresses.java: lastEntry) -> Refuse forged address
-# expects: the addresses of one IPv6 /64 network share a limit, and the next network has its own (ClientAddresses.java: networkOf) -> Refuse forged address
+# expects: the addresses of one IPv6 /56 network share a limit, and the next network has its own (ClientAddresses.java: networkOf) -> Refuse forged address
 # expects: successful logins never count, for the address or for the email (AuthenticationRest.java: authorize; RateLimiter.java: release, releaseAddress) -> Allow successful logins
 # expects: a request from a private address, with or without the header, is never limited (ClientAddresses.java: findPublic) -> Allow private addresses
-# expects: after 100 failed logins for one email from many addresses, every login for it is refused with 429, whatever the email's letter case, and another email still logs in (AuthenticationRest.java: authorize; RateLimiter.java: check, tryAcquire) -> Limit one email
+# expects: after 100 failed logins for one email from many addresses, every login for it is refused with 429, whatever the email's letter case or look-alike letters, and another email still logs in (AuthenticationRest.java: authorize; RateLimiter.java: check, tryAcquire) -> Limit one email
+# expects: resetting the password lets the owner of a limited email log in again (ForgotPasswordRest.java: forgotPasswordChange; RateLimiter.java: reset) -> Reset lifts limit
 # expects: the 21st registration in an hour from one address is refused with 429 and creates no account (RegisterRest.java: register) -> Limit registrations
 # expects: the 21st password reset request in an hour from one address is refused with 429 (ForgotPasswordRest.java: forgotPassword) -> Limit password resets
 # expects: one user gets at most 5 reset emails an hour, the answer stays 200 and the last emailed token stays valid (ForgotPasswordRest.java: forgotPassword) -> Limit reset emails
@@ -18,7 +19,9 @@
 R=verify-auth-rate-limits-$RANDOM
 cleanup() { db "delete from skp_newsletter where email like 'verify-auth-rate-limits-%'" > /dev/null || true; }
 
-network=$(printf '2001:db8:%x:%x' $((RANDOM + 1)) $((RANDOM + 1)))
+network=$(printf '2001:db8:%x:%x01' $((RANDOM + 1)) $((RANDOM % 200 + 1)))
+other_network=${network%??}
+other_network=${other_network%:*}:ff01
 address() { printf '2001:db8:%x:%x::1' $((RANDOM + 1)) $((RANDOM + 1)); }
 from() { local ip=$1 status=$2; shift 2; api --expect "$status" "$@" -H "X-Forwarded-For: $ip"; }
 login_body() { jq -nc --arg u "$1" --arg p "$2" '{grant_type: "password", scope: "token", username: $u, password: $p}'; }
@@ -38,11 +41,11 @@ grep -qi '^Access-Control-Allow-Credentials: true' "$EVIDENCE/login-429.h"
 login "$network::1" 429 "$a" Verify-pass-1 > /dev/null
 login "$(address)" 200 "$a" Verify-pass-1 > /dev/null
 
-step "Refuse forged address" "The limited address is still refused with invented X-Forwarded-For entries before its own and with another address of its /64 network; the next network logs in."
+step "Refuse forged address" "The limited address is still refused with invented X-Forwarded-For entries before its own and with another address of its /56 network; the next network logs in."
 login "203.0.113.7, 198.51.100.8, $network::1" 429 "$a" Verify-pass-1 > /dev/null
 api --expect 429 --json "$(login_body "$a" Verify-pass-1)" POST /authentication/token -H 'X-Forwarded-For: 203.0.113.9' -H "X-Forwarded-For: $network::1" > /dev/null
-login "$network:aaaa:bbbb:cccc:dddd" 429 "$a" Verify-pass-1 > /dev/null
-login "${network%:*}:ffff::1" 200 "$a" Verify-pass-1 > /dev/null
+login "${network%??}ee:aaaa:bbbb:cccc:dddd" 429 "$a" Verify-pass-1 > /dev/null
+login "$other_network::1" 200 "$a" Verify-pass-1 > /dev/null
 
 step "Allow successful logins" "25 right passwords from one fresh address all log in, and 20 wrong ones after them are still answered 403."
 ip=$(address)
@@ -56,7 +59,7 @@ for _ in {1..25}; do
   api --expect 403 --json "$(login_body "$R-private@example.test" Wrong-pass-9)" POST /authentication/token > /dev/null
 done
 
-step "Limit one email" "With 100 failed logins for one email from many addresses, every login for it gets 429 from a fresh address, in any letter case; another email logs in from that address."
+step "Limit one email" "With 100 failed logins for one email from many addresses, every login for it gets 429 from a fresh address, in any letter case, or spelled with a letter the database takes for another; another email logs in from that address."
 for n in {1..100}; do
   ip=$(printf '198.18.%d.%d' $((n / 10)) $((RANDOM % 250 + 1)))
   login "$ip" '403|429' "$a" Wrong-pass-9 > /dev/null
@@ -64,7 +67,14 @@ done
 ip=$(address)
 login "$ip" 429 "$a" Verify-pass-1 > "$EVIDENCE/email-429.json"
 login "$ip" 429 "${a^^}" Verify-pass-1 > /dev/null
+login "$ip" 429 "${a/limits/limitſ}" Verify-pass-1 > /dev/null
 login "$ip" 200 "$b" Verify-pass-1 > /dev/null
+
+step "Reset lifts limit" "The owner of the limited email resets the password from the emailed link's token; the new password logs in."
+from "$(address)" 200 --json "$a" POST /authentication/forgot > /dev/null
+token=$(db "select forgot_password_token from skp_user where email = '$a'")
+from "$(address)" 200 --json "{\"token\":\"$token\",\"passwordNew\":\"Newpass-123\",\"passwordRepeat\":\"Newpass-123\"}" PUT /authentication/forgot > /dev/null
+login "$(address)" 200 "$a" Newpass-123 > /dev/null
 
 step "Limit registrations" "One address registers once and gets 409 for 19 repeats; its next registration gets 429 and stores no account, and another address registers."
 ip=$(address)

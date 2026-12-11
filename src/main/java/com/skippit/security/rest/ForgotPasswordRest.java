@@ -92,6 +92,7 @@ public class ForgotPasswordRest {
         userService.save(user);
         refreshTokenService.deleteByUserId(user.getId());
         pushDeviceService.removeAllOf(user.getId());
+        rateLimiter.reset(RateLimit.FAILED_LOGINS_PER_EMAIL, user.getCredentials().getEmail());
         emailFacade.sendPasswordChanged(
                 user.getCredentials().getEmail(),
                 user.getUserDetails().getFirstName()

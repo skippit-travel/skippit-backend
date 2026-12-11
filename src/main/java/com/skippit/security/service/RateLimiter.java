@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
@@ -35,7 +36,7 @@ public class RateLimiter {
 
     public boolean tryAcquire(RateLimit limit, String subject) {
         Instant now = Instant.now();
-        Window window = windows.compute(new Key(limit, subject), (key, current) ->
+        Window window = windows.compute(key(limit, subject), (key, current) ->
                 current == null || current.isOver(now)
                         ? new Window(now.plus(limit.getPeriod()), 1)
                         : new Window(current.endsAt, Math.min(current.attempts, limit.getAttempts()) + 1));
@@ -47,14 +48,23 @@ public class RateLimiter {
     }
 
     public void release(RateLimit limit, String subject) {
-        windows.computeIfPresent(new Key(limit, subject), (key, current) ->
+        windows.computeIfPresent(key(limit, subject), (key, current) ->
                 current.attempts == 1 ? null : new Window(current.endsAt, current.attempts - 1));
+    }
+
+    public void reset(RateLimit limit, String subject) {
+        windows.remove(key(limit, subject));
     }
 
     @Scheduled(fixedDelay = 10, timeUnit = TimeUnit.MINUTES)
     public void removeEndedWindows() {
         Instant now = Instant.now();
         windows.values().removeIf(window -> window.isOver(now));
+    }
+
+    // Upper case, as the case-insensitive user lookup compares: lower case would give an email spelled with "ſ" for "s" a count of its own.
+    private static Key key(RateLimit limit, String subject) {
+        return new Key(limit, subject.toUpperCase(Locale.ROOT));
     }
 
     private record Key(RateLimit limit, String subject) {}

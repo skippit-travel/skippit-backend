@@ -12,7 +12,7 @@ import java.util.HexFormat;
 import java.util.Optional;
 
 public final class ClientAddresses {
-    private static final int IPV6_NETWORK_BYTES = 8;
+    private static final int IPV6_NETWORK_BYTES = 7;
 
     private ClientAddresses() {}
 
@@ -21,7 +21,7 @@ public final class ClientAddresses {
         String value = lastEntry(request, proxyHeader).orElseGet(request::getRemoteAddr);
         try {
             InetAddress address = InetAddress.getByName(value);
-            if (address.isLoopbackAddress() || address.isSiteLocalAddress()) {
+            if (isPrivate(address)) {
                 return Optional.empty();
             }
             return Optional.of(address instanceof Inet6Address ? networkOf(address) : address.getHostAddress());
@@ -39,6 +39,11 @@ public final class ClientAddresses {
                 .flatMap(value -> Arrays.stream(value.split(",")))
                 .reduce((earlier, later) -> later)
                 .map(String::trim);
+    }
+
+    private static boolean isPrivate(InetAddress address) {
+        boolean uniqueLocalIpv6 = address instanceof Inet6Address && (address.getAddress()[0] & 0xfe) == 0xfc;
+        return address.isLoopbackAddress() || address.isSiteLocalAddress() || address.isLinkLocalAddress() || uniqueLocalIpv6;
     }
 
     private static String networkOf(InetAddress ipv6) {

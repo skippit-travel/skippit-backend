@@ -32,7 +32,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 @RestController
@@ -61,7 +60,7 @@ public class AuthenticationRest {
             HttpServletRequest request,
             HttpServletResponse response
     ) {
-        String email = jwtRequestDto.getUsername().toLowerCase(Locale.ROOT);
+        String email = jwtRequestDto.getUsername();
         // Counted before the password check and taken back when it passes, so parallel guesses cannot slip past the limit.
         rateLimiter.checkAddress(RateLimit.FAILED_LOGINS_PER_ADDRESS, request);
         rateLimiter.check(RateLimit.FAILED_LOGINS_PER_EMAIL, email);
