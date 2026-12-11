@@ -1,6 +1,6 @@
 # A user who leaves chat messages unread gets one email about them, and someone who reads the chat gets none.
 # touches: src/main/java/com/skippit/messaging/UnreadMessageEmailer.java src/main/java/com/skippit/messaging/UnreadMessageEmail.java src/main/java/com/skippit/messaging/MessagingService.java src/main/java/com/skippit/messaging/MessageRepository.java src/main/java/com/skippit/email/EmailFacade.java src/main/resources/db/migration/V16__new_message_email.sql
-# covers: STOMP SEND /app/chat/{conversationId}
+# covers: STOMP SEND /app/chat/{conversationId}, job UnreadMessageEmailer.sendEmails
 # expects: ten messages in a row left unread send their recipient one email, naming the sender's first name and linking to the conversation on the website, and the sender gets none (UnreadMessageEmailer.java: sendEmails; MessagingService.java: claimUnreadMessageEmails; EmailFacade.java: sendNewMessage; UnreadMessageEmail.java: from) -> Ten messages in a row
 # expects: a further message sends no second email while the first ones are unread (MessageRepository.java: findFirstUnreadNotEmailed) -> Still unread
 # expects: once the recipient has read the conversation, a later unread message sends an email again (MessageRepository.java: findFirstUnreadNotEmailed) -> Unread again
