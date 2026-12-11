@@ -37,4 +37,6 @@ public class SkippitSettings extends BaseModel {
     private Integer lowSeasonPartialRefundDays = 30;
     private Integer highSeasonFullRefundDays = 90;
     private Integer highSeasonPartialRefundDays = 60;
+
+    private Integer partialRefundPercent = 50;
 }

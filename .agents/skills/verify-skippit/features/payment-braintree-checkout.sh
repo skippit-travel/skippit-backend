@@ -17,7 +17,7 @@
 # expects: when Braintree refuses the void, the rejection still goes through and the app logs the refused void (BookingService.java: voidPayment; BraintreePaymentGateway.java: release, succeed) -> Capture refused
 # expects: rejecting a booking with an authorized payment voids the transaction and captures nothing (BookingService.java: reject, voidPayment) -> Reject voids
 # expects: canceling a booking with an authorized payment voids the transaction and captures nothing (BookingService.java: cancel, voidPayment) -> Cancel voids
-# expects: canceling a booking whose payment is captured leaves the transaction alone (BookingService.java: cancel, voidPayment) -> Cancel captured
+# expects: canceling a booking whose payment is captured keeps the payment confirmed and gives the money back (BookingService.java: cancel, returnWholePayment, refund) -> Cancel captured
 # expects: checkout of a booking that skips approval settles at once for its total, confirms the payment and approves the booking (CheckoutService.java: checkout, record; BraintreePaymentGateway.java: sell; Booking.java: awaitsApproval) -> Pay and settle
 # expects: while the settings skip payment, a booking that needs no approval is approved as soon as it is made (BookingService.java: create, confirmInstant) -> Skip payment
 # expects: approving a booking without a payment captures nothing, and its later checkout settles at once (BookingService.java: approve, capturePayment; CheckoutService.java: checkout) -> Pay and settle
@@ -168,10 +168,10 @@ test "$(row_sql "$cancel_id")" = "CANCELED|PAYMENT_PENDING|$(tx cancel)|t|ACTIVE
 voided "$(tx cancel)"
 if settled "$(tx cancel)"; then echo "the canceled payment was captured" >&2; exit 1; fi
 
-step "Cancel captured" "Canceling the approved and captured booking leaves its transaction alone."
+step "Cancel captured" "An admin cancels the approved and captured booking; the payment stays confirmed and its transaction, not settled yet, is voided."
 api --as $admin PUT "/api/bookings/$low_id/cancel" > /dev/null
 test "$(row_sql "$low_id")" = "CANCELED|PAYMENT_CONFIRMED|$(tx approve)|f|ACTIVE"
-if voided "$(tx approve)"; then echo "the captured payment was voided" >&2; exit 1; fi
+wait_for 20 voided "$(tx approve)"
 
 step "Pay and settle" "Checkout of a booking that skips approval, and of a booking approved before payment, settles the booking's total at once and confirms the payment; both end approved."
 own_yacht=$(search-product yacht $prefix-own --days 2027-06-01..2027-06-30:100 --instant)

@@ -6,6 +6,7 @@ import com.skippit.skipper.Skipper;
 import com.skippit.yacht.Yacht;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record AdminBookingResponse(
@@ -20,7 +21,9 @@ public record AdminBookingResponse(
         BookStatus bookStatus,
         PaymentStatus paymentStatus,
         Boolean requireApproval,
-        boolean cardAuthorized
+        boolean cardAuthorized,
+        Integer refundAmount,
+        LocalDateTime refundedAt
 ) {
     public static AdminBookingResponse from(Booking booking) {
         return new AdminBookingResponse(
@@ -35,7 +38,9 @@ public record AdminBookingResponse(
                 booking.getBookStatus(),
                 booking.getPaymentStatus(),
                 booking.getRequireApproval(),
-                booking.getBookStatus() == BookStatus.APPROVAL_PENDING && booking.holdsAuthorizedPayment()
+                booking.getBookStatus() == BookStatus.APPROVAL_PENDING && booking.holdsAuthorizedPayment(),
+                booking.getRefundAmount(),
+                booking.getRefundedAt()
         );
     }
 

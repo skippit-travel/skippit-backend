@@ -18,10 +18,10 @@ for path in /api/admin/email/events /api/admin/email/templates /api/admin/email/
   api --expect 403 GET "$path" > /dev/null
 done
 
-step "List events" "An admin lists the events; all fourteen come back in the enum's order."
+step "List events" "An admin lists the events; all fifteen come back in the enum's order."
 events=$(api --as verify-email-templates-browse-admin GET /api/admin/email/events)
 echo "$events" > "$EVIDENCE/events.json"
-jq -e '. == ["REGISTER","PASSWORD_FORGOT","PASSWORD_CHANGE","NEWSLETTER_CONFIRM","NEWSLETTER_SUBSCRIBE","NEWSLETTER_UNSUBSCRIBE","BOOKING_REQUEST_USER","BOOKING_REQUEST_BUSINESS","BOOKING_REQUEST_APPROVE","BOOKING_REQUEST_REJECT","BOOKING_REQUEST_EXPIRED","BOOKING_CANCELED","BOOKING_CANCELED_BUSINESS","NEW_MESSAGE"]' <<< "$events" > /dev/null
+jq -e '. == ["REGISTER","PASSWORD_FORGOT","PASSWORD_CHANGE","NEWSLETTER_CONFIRM","NEWSLETTER_SUBSCRIBE","NEWSLETTER_UNSUBSCRIBE","BOOKING_REQUEST_USER","BOOKING_REQUEST_BUSINESS","BOOKING_REQUEST_APPROVE","BOOKING_REQUEST_REJECT","BOOKING_REQUEST_EXPIRED","BOOKING_CANCELED","BOOKING_CANCELED_BUSINESS","BOOKING_REFUNDED","NEW_MESSAGE"]' <<< "$events" > /dev/null
 
 step "Unknown filter" "A filter other than nonset returns the whole event list."
 filtered=$(api --as verify-email-templates-browse-admin GET '/api/admin/email/events?filter=verify-email-templates-browse-other')

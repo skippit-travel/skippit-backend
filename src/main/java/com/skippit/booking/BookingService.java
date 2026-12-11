@@ -299,7 +299,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     public BookingResponse reject(AuthUser actor, Long bookingId) {
         Booking booking = findForHostUpdate(actor, bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        changeStatus(booking, BookStatus.REJECTED, this::voidPayment);
+        changeStatus(booking, BookStatus.REJECTED, this::returnWholePayment);
         pushNotifier.bookingChanged(booking, actor.getId());
         emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestReject);
         return BookingResponse.from(booking, mediaUrls);
@@ -310,12 +310,13 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .or(() -> repo.findForUpdateByIdAndUserId(bookingId, actor.getId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         boolean byCustomer = !actor.isAdmin() && booking.getUser().getId().equals(actor.getId());
-        if (byCustomer && !booking.isCancelableByCustomer(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS))) {
+        LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
+        if (byCustomer && !booking.isCancelableByCustomer(today)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
         // the owner hears of an instant booking only once it is paid, so its cancellation before that would confuse them
         boolean ownerKnows = !booking.isUnpaidInstant();
-        changeStatus(booking, BookStatus.CANCELED, this::voidPayment);
+        changeStatus(booking, BookStatus.CANCELED, byCustomer ? paid -> returnPayment(paid, paid.customerRefund(today)) : this::returnWholePayment);
         if (ownerKnows || !byCustomer) {
             pushNotifier.bookingChanged(booking, actor.getId());
         }
@@ -371,6 +372,22 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return booking.getInsertedAt().isBefore(LocalDateTime.now().minus(age).minus(MAX_ANNOUNCED_EXPIRY_DELAY));
     }
 
+    @Transactional(readOnly = true)
+    public List<Long> findAwaitingRefundIds() {
+        return repo.findAwaitingRefundIds();
+    }
+
+    public void refund(Long bookingId) {
+        Booking booking = repo.findForUpdateById(bookingId)
+                .filter(Booking::awaitsRefund)
+                .orElse(null);
+        if (booking == null || !paymentGateway.refundOnce(booking.getBraintreeId(), booking.getRefundAmount())) {
+            return;
+        }
+        booking.setRefundedAt(LocalDateTime.now());
+        emailAfterCommit(booking.getUser(), email -> emailFacade.sendBookingRefunded(email, booking.getFrom(), booking.getTo(), booking.getRefundAmount()));
+    }
+
     private Optional<Booking> findForHostUpdate(AuthUser actor, Long bookingId) {
         return actor.isAdmin()
                 ? repo.findForUpdateById(bookingId)
@@ -418,6 +435,18 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
     }
 
+    private void returnWholePayment(Booking booking) {
+        returnPayment(booking, booking.getOffer().getTotal());
+    }
+
+    private void returnPayment(Booking booking, int refund) {
+        if (booking.isPaid()) {
+            booking.setRefundAmount(refund);
+            return;
+        }
+        voidPayment(booking);
+    }
+
     private void voidPayment(Booking booking) {
         if (!booking.holdsAuthorizedPayment()) {
             return;
@@ -452,7 +481,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         boolean highSeason = isHighSeason(date, settings);
         return new Cancellation(
             date.minusDays(highSeason ? settings.getHighSeasonFullRefundDays() : settings.getLowSeasonFullRefundDays()),
-            date.minusDays(highSeason ? settings.getHighSeasonPartialRefundDays() : settings.getLowSeasonPartialRefundDays())
+            date.minusDays(highSeason ? settings.getHighSeasonPartialRefundDays() : settings.getLowSeasonPartialRefundDays()),
+            settings.getPartialRefundPercent()
         );
     }
 }

@@ -4468,6 +4468,14 @@
           "productName" : {
             "type" : "string"
           },
+          "refundAmount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "refundedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
           "requireApproval" : {
             "type" : "boolean"
           },
@@ -4963,6 +4971,10 @@
           "cancellation" : {
             "$ref" : "#/components/schemas/CancellationResponse"
           },
+          "cancellationRefund" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "conversation" : {
             "$ref" : "#/components/schemas/ConversationRefResponse"
           },
@@ -5002,6 +5014,14 @@
           },
           "productType" : {
             "$ref" : "#/components/schemas/ProductType"
+          },
+          "refundAmount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "refundedAt" : {
+            "type" : "string",
+            "format" : "date-time"
           },
           "requireApproval" : {
             "type" : "boolean"
@@ -5123,9 +5143,13 @@
           "partialRefundDate" : {
             "type" : "string",
             "format" : "date"
+          },
+          "partialRefundPercent" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "fullRefundDate", "partialRefundDate" ]
+        "required" : [ "fullRefundDate", "partialRefundDate", "partialRefundPercent" ]
       },
       "ChangePasswordDto" : {
         "type" : "object",
@@ -5677,7 +5701,7 @@
       },
       "EmailEvent" : {
         "type" : "string",
-        "enum" : [ "REGISTER", "PASSWORD_FORGOT", "PASSWORD_CHANGE", "NEWSLETTER_CONFIRM", "NEWSLETTER_SUBSCRIBE", "NEWSLETTER_UNSUBSCRIBE", "BOOKING_REQUEST_USER", "BOOKING_REQUEST_BUSINESS", "BOOKING_REQUEST_APPROVE", "BOOKING_REQUEST_REJECT", "BOOKING_REQUEST_EXPIRED", "INSTANT_BOOKING_USER", "INSTANT_BOOKING_BUSINESS", "INSTANT_BOOKING_EXPIRED", "BOOKING_CANCELED", "BOOKING_CANCELED_BUSINESS", "NEW_MESSAGE" ]
+        "enum" : [ "REGISTER", "PASSWORD_FORGOT", "PASSWORD_CHANGE", "NEWSLETTER_CONFIRM", "NEWSLETTER_SUBSCRIBE", "NEWSLETTER_UNSUBSCRIBE", "BOOKING_REQUEST_USER", "BOOKING_REQUEST_BUSINESS", "BOOKING_REQUEST_APPROVE", "BOOKING_REQUEST_REJECT", "BOOKING_REQUEST_EXPIRED", "INSTANT_BOOKING_USER", "INSTANT_BOOKING_BUSINESS", "INSTANT_BOOKING_EXPIRED", "BOOKING_CANCELED", "BOOKING_CANCELED_BUSINESS", "BOOKING_REFUNDED", "NEW_MESSAGE" ]
       },
       "EmailTemplateDto" : {
         "type" : "object",
@@ -7508,6 +7532,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "partialRefundPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "skipPayment" : {
             "type" : "boolean"
           },
@@ -7550,6 +7578,12 @@
           "lowSeasonPartialRefundDays" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "partialRefundPercent" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 0
           },
           "skipPayment" : {
             "type" : "boolean"

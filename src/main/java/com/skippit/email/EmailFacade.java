@@ -3,6 +3,7 @@ package com.skippit.email;
 import com.skippit.config.SkippitProperties;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
@@ -135,6 +136,16 @@ public class EmailFacade {
         EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_CANCELED);
 
         Map<String, Object> params = new HashMap<>();
+        emailService.send(noreply, email, template, params);
+    }
+
+    public void sendBookingRefunded(String email, LocalDate from, LocalDate to, int amount) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_REFUNDED);
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("from", from);
+        params.put("to", to);
+        params.put("amount", BigDecimal.valueOf(amount, 2));
         emailService.send(noreply, email, template, params);
     }
 
