@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.NotNull;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public record PayoutOptionResponse(@NotNull Long id, @NotNull PayoutType type, String holderName, String bankName, String swift, String iban) {
+public record PayoutOptionResponse(@NotNull Long id, @NotNull PayoutType type, @NotNull String holderName, @NotNull String bankName, @NotNull String swift, @NotNull String iban) {
     public static PayoutOptionResponse from(PayoutOption payout) {
         return new PayoutOptionResponse(
                 payout.getId(),

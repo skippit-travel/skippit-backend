@@ -9,7 +9,7 @@ import java.util.Locale;
 public record LocationResponse(
         @NotNull Long id,
         String code,
-        String name,
+        @NotNull String name,
         Float latitude,
         Float longitude,
         RegionResponse region

@@ -15,7 +15,7 @@ public record ConversationResponse(
         @NotNull UserTeaserResponse participant2,
         MessageTeaserResponse lastMessage,
         @NotNull LocalDateTime updatedAt,
-        ConversationBookingResponse booking
+        @NotNull ConversationBookingResponse booking
 ) {
     public static ConversationResponse from(Conversation conversation, MediaUrls mediaUrls) {
         if (conversation == null) return null;

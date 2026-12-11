@@ -4333,7 +4333,7 @@
             "$ref" : "#/components/schemas/Status"
           }
         },
-        "required" : [ "id", "status" ]
+        "required" : [ "id", "name", "nameTranslations", "status" ]
       },
       "AdminLanguageResponse" : {
         "type" : "object",
@@ -4430,7 +4430,7 @@
             "$ref" : "#/components/schemas/Status"
           }
         },
-        "required" : [ "id", "status" ]
+        "required" : [ "id", "name", "nameTranslations", "status" ]
       },
       "AdminNausysLocationDto" : {
         "type" : "object",
@@ -4518,7 +4518,7 @@
             "$ref" : "#/components/schemas/Status"
           }
         },
-        "required" : [ "id", "status" ]
+        "required" : [ "id", "name", "nameTranslations", "status" ]
       },
       "AdminTagResponse" : {
         "type" : "object",
@@ -5249,7 +5249,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "id", "participant1", "participant2", "updatedAt" ]
+        "required" : [ "booking", "id", "participant1", "participant2", "updatedAt" ]
       },
       "CountryDto" : {
         "type" : "object",
@@ -5295,7 +5295,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id" ]
+        "required" : [ "id", "iso", "name" ]
       },
       "CountryTeaserResponse" : {
         "type" : "object",
@@ -5311,7 +5311,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id" ]
+        "required" : [ "id", "iso", "name" ]
       },
       "CreateBookingDto" : {
         "type" : "object",
@@ -5753,7 +5753,8 @@
               "$ref" : "#/components/schemas/UploadType"
             }
           }
-        } ]
+        } ],
+        "required" : [ "large", "medium", "original", "small", "thumbnail", "uploadType" ]
       },
       "JWTToken" : {
         "type" : "object",
@@ -5858,7 +5859,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id" ]
+        "required" : [ "code", "id" ]
       },
       "LastNausysSyncDto" : {
         "type" : "object",
@@ -5932,7 +5933,7 @@
             "$ref" : "#/components/schemas/RegionResponse"
           }
         },
-        "required" : [ "id" ]
+        "required" : [ "id", "name" ]
       },
       "LocationTeaserResponse" : {
         "type" : "object",
@@ -5948,7 +5949,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id" ]
+        "required" : [ "id", "name" ]
       },
       "MessageResponse" : {
         "type" : "object",
@@ -6280,7 +6281,7 @@
             "$ref" : "#/components/schemas/PayoutType"
           }
         },
-        "required" : [ "id", "type" ]
+        "required" : [ "bankName", "holderName", "iban", "id", "swift", "type" ]
       },
       "PayoutType" : {
         "type" : "string",
@@ -6465,7 +6466,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id" ]
+        "required" : [ "country", "id", "name" ]
       },
       "RegisterDto" : {
         "type" : "object",
@@ -6856,7 +6857,7 @@
             }
           }
         },
-        "required" : [ "id", "status" ]
+        "required" : [ "id", "name", "status" ]
       },
       "SkipperListingTeaserResponse" : {
         "type" : "object",
@@ -6875,7 +6876,7 @@
             "$ref" : "#/components/schemas/ImageResponse"
           }
         },
-        "required" : [ "id", "status" ]
+        "required" : [ "id", "name", "status" ]
       },
       "SkipperPhoneEditDto" : {
         "type" : "object",
@@ -6992,7 +6993,7 @@
             "$ref" : "#/components/schemas/UserPhotoResponse"
           }
         },
-        "required" : [ "completedTrips", "id", "insertedAt", "status", "type", "user" ]
+        "required" : [ "completedTrips", "id", "insertedAt", "name", "status", "type", "user" ]
       },
       "SkipperQualificationDto" : {
         "type" : "object",
@@ -7029,7 +7030,7 @@
             "$ref" : "#/components/schemas/QualificationResponse"
           }
         },
-        "required" : [ "id", "qualification" ]
+        "required" : [ "id", "photo", "qualification" ]
       },
       "SkipperRef" : {
         "type" : "object",
@@ -7087,7 +7088,7 @@
             "$ref" : "#/components/schemas/UserPhotoResponse"
           }
         },
-        "required" : [ "completedTrips", "id", "insertedAt", "type", "user" ]
+        "required" : [ "completedTrips", "id", "insertedAt", "name", "type", "user" ]
       },
       "SkipperStep" : {
         "type" : "string",
@@ -7134,7 +7135,7 @@
             "$ref" : "#/components/schemas/UserIdPhotoResponse"
           }
         },
-        "required" : [ "id", "insertedAt", "type", "user" ]
+        "required" : [ "id", "insertedAt", "name", "type", "user" ]
       },
       "SkippitSettings" : {
         "type" : "object",
@@ -7393,7 +7394,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "id" ]
+        "required" : [ "id", "name" ]
       },
       "UserPhotoResponse" : {
         "type" : "object",
@@ -7442,7 +7443,7 @@
             "$ref" : "#/components/schemas/ImageResponse"
           }
         },
-        "required" : [ "id" ]
+        "required" : [ "id", "name" ]
       },
       "ValidationsDto" : {
         "type" : "object",

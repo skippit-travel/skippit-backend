@@ -16,7 +16,7 @@ public record SkipperTeaserResponse(
         @NotNull LocalDateTime insertedAt,
         @NotNull ProductType type,
         @NotNull UserIdPhotoResponse user,
-        String name,
+        @NotNull String name,
         List<CrewType> types
 ) implements ProductTeaserResponse {
     public static SkipperTeaserResponse from(Skipper skipper, MediaUrls mediaUrls) {

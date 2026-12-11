@@ -12,9 +12,9 @@ public record AdminRegionResponse(
         @NotNull Long id,
         @NotNull Status status,
         String code,
-        String name,
+        @NotNull String name,
         CountryResponse country,
-        Translation nameTranslations
+        @NotNull Translation nameTranslations
 ) {
     public static AdminRegionResponse from(Region region) {
         if (region == null) return null;

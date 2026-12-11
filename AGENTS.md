@@ -22,12 +22,26 @@ local-stack/stack up                                    # the developer's stack:
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev   # API on the stack's API_PORT (8080 without a stack)
 ./mvnw test                                             # needs Docker, no stack
 ./mvnw -q -Dtest=AccessTokenUtilsTest test              # one test class
+./mvnw -q -Dtest=GenerateOpenApiContract test           # rewrite openapi.json, needs Docker
 ```
 
 The `dev` profile carries dummy secrets that only work against local services, so no
 configuration is needed. `dev_setup/docker-compose.yml` still starts the same services on fixed
 ports for developers who prefer it. CI (`.github/workflows/test.yml`) runs the full test suite on
 every pull request and before every workflow deploy.
+
+## API contract
+
+`openapi.json` describes the API, and `skippit-web` and `skippit-mobile` generate their types from
+it. Never edit it by hand.
+
+- After changing an endpoint or a type it sends or receives, rewrite `openapi.json` and commit it.
+  CI fails a pull request whose file does not match the code. Then run `generate:api` in both apps.
+- Mark a response field `@NotNull` only when the backend always sends it: the apps then read it
+  without a check. `@JsonInclude(NON_EMPTY)` leaves out nulls, empty strings and empty lists.
+- Return a record or a class from an endpoint, never an `ObjectNode`: the contract cannot describe it.
+- springdoc, which builds the contract, is a test dependency only, so a deployed backend never
+  serves the contract. Keep it out of the main code.
 
 ## Local stack
 

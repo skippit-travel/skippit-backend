@@ -18,7 +18,7 @@ public record SkipperListingSummaryResponse(
         SkipperStep step,
         List<CrewType> types,
         String email,
-        String name,
+        @NotNull String name,
         String bio,
         PhoneResponse phone,
         LocalDate birthday

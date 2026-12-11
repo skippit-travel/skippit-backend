@@ -22,7 +22,7 @@ public record SkipperSearchResultResponse(
         @NotNull LocalDateTime insertedAt,
         @NotNull ProductType type,
         @NotNull UserPhotoResponse user,
-        String name,
+        @NotNull String name,
         List<CrewType> types,
         @NotNull Integer completedTrips,
         OfferResponse offer

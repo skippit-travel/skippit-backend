@@ -12,11 +12,11 @@ public record AdminLocationResponse(
         @NotNull Long id,
         @NotNull Status status,
         String code,
-        String name,
+        @NotNull String name,
         Float latitude,
         Float longitude,
         RegionResponse region,
-        Translation nameTranslations,
+        @NotNull Translation nameTranslations,
         LocationMappingDto nausysLocationMapping
 ) {
     public static AdminLocationResponse from(Location location) {

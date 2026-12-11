@@ -13,8 +13,8 @@ public record AdminCountryResponse(
         @NotNull Status status,
         String iso,
         String code,
-        String name,
-        Translation nameTranslations
+        @NotNull String name,
+        @NotNull Translation nameTranslations
 ) {
     public static AdminCountryResponse from(Country country) {
         if (country == null) return null;

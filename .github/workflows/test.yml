@@ -15,3 +15,8 @@ jobs:
           java-version: 21
           cache: maven
       - run: ./mvnw -B test
+      - name: Check that openapi.json matches the code
+        if: github.event_name == 'pull_request'
+        run: |
+          ./mvnw -B -q -Dtest=GenerateOpenApiContract test
+          git diff --exit-code openapi.json

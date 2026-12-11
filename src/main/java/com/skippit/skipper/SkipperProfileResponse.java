@@ -27,7 +27,7 @@ public record SkipperProfileResponse(
         @NotNull LocalDateTime insertedAt,
         @NotNull ProductType type,
         @NotNull UserPhotoResponse user,
-        String name,
+        @NotNull String name,
         String bio,
         List<CrewType> types,
         List<Language> languages,
