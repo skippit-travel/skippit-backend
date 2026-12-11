@@ -10,6 +10,7 @@ import com.skippit.product.BookingManagerSource;
 import com.skippit.product.ExternalSource;
 import com.skippit.product.Product;
 import com.skippit.skipper.Skipper;
+import com.skippit.user.User;
 import com.skippit.yacht.Yacht;
 
 import java.time.LocalDate;
@@ -43,10 +44,11 @@ public record AdminBookingResponse(
     public static AdminBookingResponse from(Booking booking, Map<String, NssCharterCompany> charterCompanies, boolean booksAtNausys, NausysReservation nausysReservation) {
         Yacht yacht = booking.getProduct() instanceof Yacht bookedYacht ? bookedYacht : null;
         Booking companion = booking.getCompanion();
+        User customer = booking.getUser();
         return new AdminBookingResponse(
                 booking.getId(),
-                booking.getUser().getName(true),
-                booking.getUser().getCredentials().getUsername(),
+                name(customer),
+                customer != null ? customer.getCredentials().getUsername() : null,
                 productName(booking.getProduct()),
                 booking.getFrom(),
                 booking.getTo(),
@@ -81,7 +83,11 @@ public record AdminBookingResponse(
 
     public static String productName(Product product) {
         if (product instanceof Yacht yacht) return yacht.getName();
-        if (product instanceof Skipper skipper) return skipper.getName(true);
+        if (product instanceof Skipper skipper) return name(skipper.getUser());
         return null;
+    }
+
+    private static String name(User user) {
+        return user != null ? user.getName(true) : null;
     }
 }
