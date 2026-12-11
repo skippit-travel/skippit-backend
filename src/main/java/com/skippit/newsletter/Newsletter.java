@@ -45,6 +45,9 @@ public class Newsletter extends BaseModel {
     @Column(name = "unsubscribe_token")
     private String unsubscribeToken;
 
+    @Column(name = "confirmation_sent_at")
+    private LocalDateTime confirmationSentAt;
+
     @Column(name = "confirmed_at")
     private LocalDateTime confirmedAt;
 }

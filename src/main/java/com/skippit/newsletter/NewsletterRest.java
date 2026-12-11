@@ -11,7 +11,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping(value = "/api/newsletter")
@@ -42,7 +41,9 @@ public class NewsletterRest {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
 
-        emailFacade.sendNewsletterConfirm(newsletter.getEmail(), newsletter.getUnsubscribeToken());
+        if (newsletterService.markConfirmationSent(newsletter.getId())) {
+            emailFacade.sendNewsletterConfirm(newsletter.getEmail(), newsletter.getUnsubscribeToken());
+        }
 
         return newsletter.getId();
     }
@@ -51,12 +52,11 @@ public class NewsletterRest {
     public void confirm(@RequestParam String token) {
         Newsletter newsletter = newsletterService.findOneByUnsubscribeToken(token)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (newsletter.getConfirmedAt() != null) return;
         logger.info("Confirm newsletter subscription: {}", newsletter.getEmail());
 
-        newsletter.setConfirmedAt(LocalDateTime.now());
-        newsletterService.save(newsletter);
-        emailFacade.sendNewsletterSubscribe(newsletter.getEmail(), newsletter.getUnsubscribeToken());
+        if (newsletterService.markConfirmed(newsletter.getId())) {
+            emailFacade.sendNewsletterSubscribe(newsletter.getEmail(), newsletter.getUnsubscribeToken());
+        }
     }
 
     @DeleteMapping

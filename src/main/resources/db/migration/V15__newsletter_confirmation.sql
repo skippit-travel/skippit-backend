@@ -1,4 +1,6 @@
-ALTER TABLE skp_newsletter ADD COLUMN confirmed_at timestamp(6) without time zone;
+ALTER TABLE skp_newsletter
+    ADD COLUMN confirmation_sent_at timestamp(6) without time zone,
+    ADD COLUMN confirmed_at timestamp(6) without time zone;
 
 ALTER TABLE skp_email_template
     DROP CONSTRAINT skp_email_template_event_check,
