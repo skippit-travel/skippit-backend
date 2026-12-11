@@ -63,6 +63,10 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         return repo.saveAll(yachts);
     }
 
+    public List<Long> findPublicIds() {
+        return repo.findIdsByStatus(Status.ACTIVE);
+    }
+
     public Page<YachtSearchResultResponse> search(SearchFilters searchFilters, PageFilters pageFilters, String[] sortArray) {
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
         List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)

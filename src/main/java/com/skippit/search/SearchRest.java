@@ -39,4 +39,9 @@ public class SearchRest {
     ) {
         return yachtService.search(searchFilters, pageFilters, sort);
     }
+
+    @GetMapping("/sitemap")
+    public SitemapResponse getSitemap() {
+        return new SitemapResponse(skipperService.findPublicIds(), yachtService.findPublicIds());
+    }
 }

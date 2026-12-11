@@ -119,6 +119,10 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
         return repo.markDeletedByIdAndUserId(skipperId, userId);
     }
 
+    public List<Long> findPublicIds() {
+        return repo.findIdsByStatus(Status.ACTIVE);
+    }
+
     public Page<SkipperSearchResultResponse> search(SearchFilters searchFilters, PageFilters pageFilters, String[] sortArray) {
         if (!DateUtils.isValidDateRange(searchFilters.getFrom(), searchFilters.getTo(), true)) {
             return Page.empty();
