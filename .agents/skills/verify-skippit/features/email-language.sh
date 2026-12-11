@@ -7,6 +7,7 @@
 # expects: the language can be changed only when signed in, and the next email follows it (PersonalSettingsRest.java: locale; UserService.java: updateLocale) -> Change language
 # expects: a booking email finds the language of a person known only by a social login's email, and writes the dates in that language (UserRepository.java: findLocalesByContactEmail; EmailFacade.java: sendBookingDates) -> Booking dates
 # expects: the emails about an instant booking are Greek for a customer and an owner who read Greek (EmailFacade.java: sendInstantBookingUser, sendInstantBookingBusiness, sendInstantBookingExpired) -> Instant bookings
+# expects: the email about an unread message is Greek for a person who reads Greek, with a link to the Greek site (EmailFacade.java: sendNewMessage) -> New message
 # expects: a newsletter sign-up with locale el gets the confirmation, welcome and goodbye emails in Greek, with links to the Greek pages (NewsletterRest.java: launchNewsletter, confirm, unsubscribe) -> Newsletter in Greek
 # expects: signing up for the newsletter again in another language sends the confirmation in that language (NewsletterRest.java: launchNewsletter) -> Newsletter in Greek
 # expects: an email with no translation for the person's language goes out in English (EmailTemplate.java: findTranslation) -> Missing translation
@@ -92,6 +93,12 @@ late=$(instant 2027-06-15 2027-06-17)
 db "update skp_booking set inserted_at = inserted_at - interval '31 minutes' where id = $late" > /dev/null
 mail $ca@example.test 'Η κράτησή σας δεν πληρώθηκε εγκαίρως' > "$EVIDENCE/instant-expired-greek.json"
 jq -e '.Text | contains("15 Ιουνίου 2027 – 17 Ιουνίου 2027")' "$EVIDENCE/instant-expired-greek.json" > /dev/null
+
+step "New message" "The customer writes to the owner, who reads Greek: the email about the unread message is Greek and links to the Greek site."
+conv=$(db "select conversation_fk from skp_booking where id = $booking")
+stomp --as $ca --subscribe "/topic/conversations/$conv/messages" --send "/app/chat/$conv" "{\"content\":\"$p\",\"uuid\":\"u1\"}" --receive 1 > /dev/null
+mail $own@example.test 'Έχετε νέο μήνυμα στο Skippit' > "$EVIDENCE/message-greek.json"
+jq -e --arg l "/el/messages/$conv" '(.Text | contains("σας έστειλε μήνυμα στο Skippit.")) and (.HTML | contains($l))' "$EVIDENCE/message-greek.json" > /dev/null
 
 step "Newsletter in Greek" "A visitor signs up in English, then again in Greek: the second confirmation is Greek and links to /el. The welcome and goodbye emails are Greek too."
 subscribe en
