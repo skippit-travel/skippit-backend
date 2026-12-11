@@ -5,8 +5,7 @@ import org.springframework.boot.http.client.HttpClientSettings;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import tools.jackson.databind.node.JsonNodeFactory;
-import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -15,9 +14,11 @@ import java.util.Map;
 @Component
 public class NausysClient {
     private final RestClient restClient;
+    private final JsonMapper jsonMapper;
     private final Map<String, String> credentials;
 
-    public NausysClient(RestClient.Builder restClientBuilder, NausysProperties properties) {
+    public NausysClient(RestClient.Builder restClientBuilder, NausysProperties properties, JsonMapper jsonMapper) {
+        this.jsonMapper = jsonMapper;
         this.restClient = restClientBuilder
                 .baseUrl(properties.url().replaceFirst("/catalogue/v6/?$", ""))
                 .requestFactory(ClientHttpRequestFactoryBuilder.detect().build(
@@ -41,7 +42,7 @@ public class NausysClient {
         return restClient.post()
                 .uri(path, uriVariables)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(body)
+                .body(jsonMapper.writeValueAsString(body))
                 .retrieve()
                 .body(responseType);
     }

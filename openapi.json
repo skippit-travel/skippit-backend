@@ -221,6 +221,25 @@
         "tags" : [ "admin-bookings-rest" ]
       }
     },
+    "/api/admin/bookings/{bookingId}/nausys-booking" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bookingId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-bookings-rest" ]
+      }
+    },
     "/api/admin/countries" : {
       "get" : {
         "responses" : {
@@ -4507,6 +4526,9 @@
           "bookStatus" : {
             "$ref" : "#/components/schemas/BookStatus"
           },
+          "booksAtNausys" : {
+            "type" : "boolean"
+          },
           "cardAuthorized" : {
             "type" : "boolean"
           },
@@ -4536,6 +4558,9 @@
           },
           "message" : {
             "type" : "string"
+          },
+          "nausysReservation" : {
+            "$ref" : "#/components/schemas/NausysReservationResponse"
           },
           "paymentStatus" : {
             "$ref" : "#/components/schemas/PaymentStatus"
@@ -6284,6 +6309,10 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "reservations" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
           "yachts" : {
             "type" : "string",
             "format" : "date-time"
@@ -6420,6 +6449,21 @@
           }
         },
         "required" : [ "content", "insertedAt", "senderId", "status" ]
+      },
+      "NausysReservationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "optionTill" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        }
       },
       "NausysSyncResponse" : {
         "type" : "object",
