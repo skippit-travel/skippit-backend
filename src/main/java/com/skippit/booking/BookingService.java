@@ -335,7 +335,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     public void confirmYachtIfPaid(Booking booking) {
-        if (booking.getPaymentStatus() != PaymentStatus.PAYMENT_CONFIRMED || !nausysBookingService.books(booking)) {
+        if (!booking.isPaid() || !nausysBookingService.books(booking)) {
             return;
         }
         afterCommit(() -> {
@@ -355,7 +355,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     private boolean isApprovedAndPaid(Booking booking) {
-        return booking.getBookStatus() == BookStatus.APPROVED && booking.getPaymentStatus() == PaymentStatus.PAYMENT_CONFIRMED;
+        return booking.getBookStatus() == BookStatus.APPROVED && booking.isPaid();
     }
 
     public void bookAtNausys(Long bookingId) {
