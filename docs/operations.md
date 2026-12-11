@@ -34,9 +34,9 @@ Production runs on [yeet](https://yeet.tourik.dev) as three container apps:
 | `skippit-media` | `yeet/skippit-media` in skippit-hosting: MinIO | `https://media.skippit.gr` |
 
 To deploy, run the **Deploy to yeet** workflow from the repository's Actions
-tab. It builds the image from the chosen branch and runs `yeet deploy`, with
-the `YEET_TOKEN` repository secret. The same from a computer logged in with
-`yeet login`:
+tab. It tests the chosen branch and stops if a test fails. Then it builds the
+image and runs `yeet deploy`, with the `YEET_TOKEN` repository secret. To
+deploy without the tests, from a computer logged in with `yeet login`:
 
 ```bash
 cd yeet

@@ -48,7 +48,7 @@ deletes it.
 
 The tests need Docker: they start throwaway PostgreSQL and MinIO containers through Testcontainers
 and never use the local services. CI (`.github/workflows/test.yml`) runs the same command on every
-pull request.
+pull request and before every deploy.
 
 ## Configuration
 
