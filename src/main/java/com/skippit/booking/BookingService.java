@@ -435,6 +435,9 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             capturePayment(skipper);
         }
         catch (ResponseStatusException e) {
+            if (yacht.getPaymentStatus() != PaymentStatus.PAYMENT_CONFIRMED) {
+                throw e;
+            }
             // the yacht is already charged, so the trip stays approved and the customer can pay the skipper again
             voidPayment(skipper);
             skipper.setBraintreeId(null);
