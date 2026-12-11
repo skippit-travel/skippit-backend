@@ -1,5 +1,5 @@
 # Two chat participants read a conversation's message history, read one message and delete one over REST.
-# touches: src/main/java/com/skippit/messaging/ConversationsRest.java src/main/java/com/skippit/messaging/Message.java src/main/java/com/skippit/messaging/MessagingFacade.java src/main/java/com/skippit/messaging/MessagingService.java
+# touches: src/main/java/com/skippit/messaging/ConversationRepository.java src/main/java/com/skippit/messaging/ConversationsRest.java src/main/java/com/skippit/messaging/Message.java src/main/java/com/skippit/messaging/MessageRepository.java src/main/java/com/skippit/messaging/MessagingFacade.java src/main/java/com/skippit/messaging/MessagingService.java
 # covers: GET /api/conversations/{conversationId}/messages, GET /api/conversations/{conversationId}/messages/{messageId}, DELETE /api/conversations/{conversationId}/messages/{messageId}
 # expects: a message sent through the chat is stored with its sender, status SENT and send time, and becomes the conversation's last message (MessagingFacade.java: saveMessage; Message.java: create; MessagingService.java: save) -> Seed history
 # expects: a participant reads the history newest first, 10 per page by default, each message with its conversation, sender, status and time (ConversationsRest.java: getMessagesForConversation; MessagingService.java: getMessagesForConversation) -> Read history
@@ -8,10 +8,12 @@
 # expects: a message asked for under another conversation, or one that does not exist, is 404 (ConversationsRest.java: getMessage; MessagingService.java: getMessage) -> Read one message
 # expects: a caller who is not a participant gets 404 for the history, for one message and for a delete, and a conversation that does not exist is 404 (ConversationsRest.java: getMessagesForConversation, getMessage, deleteMessage; MessagingService.java: deleteMessage) -> Refuse others
 # expects: REST offers no way to send or overwrite a message: a POST to a conversation's messages, even one naming an existing message's id and another sender, is 405 and leaves that message as it was (ConversationsRest.java: getMessagesForConversation) -> Refuse REST writes
-# expects: either participant deletes a message of the conversation, and it is gone from the history and the table (ConversationsRest.java: deleteMessage; MessagingService.java: deleteMessage) -> Delete message
+# expects: the sender deletes their own message, and it is gone from the history and the table (ConversationsRest.java: deleteMessage; MessagingService.java: deleteMessage) -> Delete message
+# expects: the other participant deleting a message they did not send is 404 and leaves the row alone (ConversationsRest.java: deleteMessage; MessagingService.java: deleteMessage; MessageRepository.java: existsByIdAndConversationIdAndSenderId) -> Refuse the other person's delete
 # expects: deleting a message that is gone, or under another conversation, is 404 and leaves the row alone (ConversationsRest.java: deleteMessage; MessagingService.java: deleteMessage) -> Delete message
-# expects: deleting the conversation's latest message succeeds (ConversationsRest.java: deleteMessage; MessagingService.java: deleteMessage) -> Known defects
-# known failure: Known defects
+# expects: deleting an older message leaves the conversation's last message as it was (ConversationRepository.java: replaceLastMessage) -> Delete message
+# expects: deleting the conversation's latest message makes the newest remaining one its last message and leaves the conversation's update time as it was (MessagingService.java: deleteMessage; ConversationRepository.java: replaceLastMessage) -> Delete latest message
+# expects: deleting the only message leaves the conversation with no last message (MessagingService.java: deleteMessage; ConversationRepository.java: replaceLastMessage) -> Delete only message
 
 cleanup() {
   for id in $(db "select id from msg_conversation where participant1_fk in (select id from skp_user where email like 'verify-chat-messages-%')"); do
@@ -82,20 +84,34 @@ printf 'before: %s\nafter:  %s\n' "$before_row" "$after_row" > "$EVIDENCE/rest-w
 test "$after_row" = "$before_row"
 test "$(db "select count(*) from msg_message where content = 'verify-chat-messages-forged'")" = 0
 
-step "Delete message" "Participant b deletes the oldest message, which a sent; it is gone from the history, the table and a direct read, the others stay; deleting it again, or under another conversation, is 404 and leaves the row."
-api --as verify-chat-messages-b DELETE "/api/conversations/$conv/messages/$m1" > /dev/null
+step "Refuse the other person's delete" "Participant b deletes the oldest message and a deletes the second, each sent by the other; both calls are 404 and every message stays."
+api --as verify-chat-messages-b --expect 404 DELETE "/api/conversations/$conv/messages/$m1" > "$EVIDENCE/delete-of-others-message.json"
+api --as verify-chat-messages-a --expect 404 DELETE "/api/conversations/$conv/messages/$m2" > /dev/null
+test "$(db "select string_agg(id::text, ',' order by id) from msg_message where conversation_fk = $conv")" = "$m1,$m2,$m3"
+
+step "Delete message" "Participant a deletes the oldest message, which a sent; it is gone from the history, the table and a direct read, the others stay, and the last message is the same; deleting it again, or another of a's messages under another conversation, is 404 and leaves the row."
+api --as verify-chat-messages-a DELETE "/api/conversations/$conv/messages/$m1" > /dev/null
 test "$(db "select count(*) from msg_message where id = $m1")" = 0
 api --as verify-chat-messages-a --expect 404 GET "/api/conversations/$conv/messages/$m1" > /dev/null
-remaining=$(api --as verify-chat-messages-a GET "/api/conversations/$conv/messages")
+remaining=$(api --as verify-chat-messages-b GET "/api/conversations/$conv/messages")
 echo "$remaining" > "$EVIDENCE/history-after-delete.json"
-jq -e --argjson m2 "$m2" --argjson m3 "$m3" --argjson m1 "$m1" '([.content[].id] | index($m2) != null and index($m3) != null and index($m1) == null)' <<< "$remaining" > /dev/null
+jq -e --argjson m2 "$m2" --argjson m3 "$m3" '[.content[].id] == [$m3, $m2]' <<< "$remaining" > /dev/null
+test "$(db "select last_message_fk from msg_conversation where id = $conv")" = "$m3"
 api --as verify-chat-messages-a --expect 404 DELETE "/api/conversations/$conv/messages/$m1" > /dev/null
-api --as verify-chat-messages-a --expect 404 DELETE "/api/conversations/$other/messages/$m2" > /dev/null
-test "$(db "select count(*) from msg_message where id = $m2")" = 1
+api --as verify-chat-messages-a --expect 404 DELETE "/api/conversations/$other/messages/$m3" > /dev/null
+test "$(db "select count(*) from msg_message where id = $m3")" = 1
 
-step "Known defects" "Deleting the conversation's latest message succeeds."
-delete_failed=0
-api --as verify-chat-messages-a DELETE "/api/conversations/$conv/messages/$m3" > "$EVIDENCE/delete-latest.txt" 2>&1 || delete_failed=1
-cat "$EVIDENCE/delete-latest.txt"
-test "$delete_failed" = 0
+step "Delete latest message" "Participant a deletes the conversation's latest message; b's message becomes the conversation's last message, and the conversation keeps its update time."
+updated=$(api --as verify-chat-messages-a GET "/api/conversations/$conv" | jq -r .updatedAt)
+api --as verify-chat-messages-a DELETE "/api/conversations/$conv/messages/$m3" > /dev/null
 test "$(db "select count(*) from msg_message where id = $m3")" = 0
+conversation_json=$(api --as verify-chat-messages-a GET "/api/conversations/$conv")
+echo "$conversation_json" > "$EVIDENCE/conversation-after-latest-delete.json"
+jq -e --argjson b "$bid" --arg updated "$updated" '.lastMessage.content == "verify-chat-messages-two" and .lastMessage.senderId == $b and .updatedAt == $updated' <<< "$conversation_json" > /dev/null
+
+step "Delete only message" "Participant b deletes the one message left; the conversation stays readable with no last message and an empty history."
+api --as verify-chat-messages-b DELETE "/api/conversations/$conv/messages/$m2" > /dev/null
+conversation_json=$(api --as verify-chat-messages-b GET "/api/conversations/$conv")
+echo "$conversation_json" > "$EVIDENCE/conversation-after-only-delete.json"
+jq -e --argjson c "$conv" '.id == $c and (has("lastMessage") | not)' <<< "$conversation_json" > /dev/null
+api --as verify-chat-messages-b GET "/api/conversations/$conv/messages" | jq -e '.content == [] or .content == null' > /dev/null
