@@ -1,8 +1,8 @@
 # Anyone opens the reviews customers gave a skipper after a trip, each with its rating, description, date and reviewer's name.
-# touches: src/main/java/com/skippit/review/ReviewRest.java src/main/java/com/skippit/review/ReviewService.java src/main/java/com/skippit/skipper/SkipperReviewRepository.java
+# touches: src/main/java/com/skippit/review/ReviewRest.java src/main/java/com/skippit/review/ReviewService.java src/main/java/com/skippit/review/ReviewerResponse.java src/main/java/com/skippit/skipper/SkipperReviewRepository.java
 # covers: GET /api/reviews
 # expects: a skipper with no reviews lists an empty array (ReviewService.java: getReviewsBySkipper) -> List empty
-# expects: a skipper's reviews are listed newest first with id, rating, description, date and the reviewer's first and last name, and only that skipper's, without a token (ReviewRest.java: get; ReviewService.java: getReviewsBySkipper) -> List reviews
+# expects: a skipper's reviews are listed newest first with id, rating, description, date and the reviewer's first name and last initial, and only that skipper's, without a token (ReviewRest.java: get; ReviewService.java: getReviewsBySkipper; ReviewerResponse.java: from) -> List reviews
 # expects: a review written before reviews needed a trip is not listed (SkipperReviewRepository.java: findAllBySkipperIdAndReviewBookingIsNotNullOrderByReviewInsertedAtDesc) -> Hide review without trip
 # expects: a skipper id that does not exist lists an empty array (ReviewService.java: getReviewsBySkipper) -> List unknown
 # expects: a call without the crew parameter, or with a non-numeric one, is refused with 400 (ReviewRest.java: get) -> Refuse bad crew
@@ -38,7 +38,7 @@ list=$(api GET "/api/reviews?crew=$skipper")
 echo "$list" > "$EVIDENCE/reviews.json"
 jq -e 'length == 2 and ([.[].id | type] | all(. == "number")) and ([.[].insertedAt | type] | all(. == "string"))
   and (map({rating, description}) == [{rating: 2, description: "Late to the dock"}, {rating: 5, description: "Excellent skipper"}])
-  and all(.[]; .user.firstName == "Verify" and .user.lastName == "verify-reviews-list-author")' <<< "$list" > /dev/null
+  and all(.[]; .user.firstName == "Verify" and .user.lastName == "v.")' <<< "$list" > /dev/null
 
 step "Hide review without trip" "A review row with no trip, as the app stored them before, is not in the list."
 author=$(account verify-reviews-list-author)

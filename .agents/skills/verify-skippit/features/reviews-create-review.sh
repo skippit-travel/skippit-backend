@@ -1,5 +1,5 @@
 # A customer reviews the skipper of a completed trip, once per trip, with a rating from 1 to 5 and a description.
-# touches: src/main/java/com/skippit/review/ReviewRest.java src/main/java/com/skippit/review/ReviewService.java src/main/java/com/skippit/review/ReviewDto.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingDetailsResponse.java src/main/resources/db/migration/V18__review_booking.sql
+# touches: src/main/java/com/skippit/review/ReviewRest.java src/main/java/com/skippit/review/ReviewService.java src/main/java/com/skippit/review/ReviewDto.java src/main/java/com/skippit/review/ReviewRepository.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingDetailsResponse.java src/main/resources/db/migration/V18__review_booking.sql
 # covers: POST /api/reviews
 # expects: a review of a completed trip is created (201) and returns its id, stored with the rating, the trimmed description, the customer as reviewer and the trip, and linked to the skipper (ReviewRest.java: post; ReviewService.java: createReview) -> Create review
 # expects: the trip's details say it can be reviewed before the review, and show the review and no longer offer one after it (BookingDetailsResponse.java: from; BookingService.java: toDetails) -> Create review
@@ -22,8 +22,6 @@ p=verify-reviews-create-review
 author=$p-author
 skipper="" other="" yacht=""
 cleanup() {
-  db "delete from skp_crew_review_assoc where review_fk in (select r.id from skp_review r join skp_user u on u.id = r.user_fk where u.email like '$p-%')" > /dev/null || true
-  db "delete from skp_review where user_fk in (select id from skp_user where email like '$p-%')" > /dev/null || true
   [[ -z "$skipper$other$yacht" ]] || search-product --delete $skipper $other $yacht || true
 }
 
