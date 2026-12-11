@@ -1,7 +1,5 @@
 package com.skippit.payment;
 
-import com.braintreegateway.Result;
-import com.braintreegateway.Transaction;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import org.springframework.web.bind.annotation.*;
@@ -21,7 +19,7 @@ public class BrainTreeRest {
     }
 
     @PostMapping("/checkout")
-    public Result<Transaction> checkOut(@CurrentUser AuthUser user, @RequestParam("bookingId") Long bookingId, @RequestParam("nonce") String nonce) {
-        return braintreeService.checkout(user.getId(), bookingId, nonce);
+    public void checkOut(@CurrentUser AuthUser user, @RequestParam("bookingId") Long bookingId, @RequestParam("nonce") String nonce) {
+        braintreeService.checkout(user.getId(), bookingId, nonce);
     }
 }

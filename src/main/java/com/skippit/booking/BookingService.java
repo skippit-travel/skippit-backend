@@ -320,7 +320,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
     }
 
-    private void capturePayment(Booking booking) {
+    public void capturePayment(Booking booking) {
         if (!booking.holdsAuthorizedPayment()) {
             return;
         }
