@@ -4432,6 +4432,9 @@
           "productName" : {
             "type" : "string"
           },
+          "requireApproval" : {
+            "type" : "boolean"
+          },
           "to" : {
             "type" : "string",
             "format" : "date"
@@ -4964,6 +4967,9 @@
           "productType" : {
             "$ref" : "#/components/schemas/ProductType"
           },
+          "requireApproval" : {
+            "type" : "boolean"
+          },
           "review" : {
             "$ref" : "#/components/schemas/ReviewResponse"
           },
@@ -5057,6 +5063,9 @@
           },
           "productType" : {
             "$ref" : "#/components/schemas/ProductType"
+          },
+          "requireApproval" : {
+            "type" : "boolean"
           },
           "to" : {
             "type" : "string",
@@ -5415,6 +5424,9 @@
           "productType" : {
             "$ref" : "#/components/schemas/ProductType"
           },
+          "requireApproval" : {
+            "type" : "boolean"
+          },
           "to" : {
             "type" : "string",
             "format" : "date"
@@ -5629,7 +5641,7 @@
       },
       "EmailEvent" : {
         "type" : "string",
-        "enum" : [ "REGISTER", "PASSWORD_FORGOT", "PASSWORD_CHANGE", "NEWSLETTER_CONFIRM", "NEWSLETTER_SUBSCRIBE", "NEWSLETTER_UNSUBSCRIBE", "BOOKING_REQUEST_USER", "BOOKING_REQUEST_BUSINESS", "BOOKING_REQUEST_APPROVE", "BOOKING_REQUEST_REJECT", "BOOKING_REQUEST_EXPIRED", "BOOKING_CANCELED", "BOOKING_CANCELED_BUSINESS", "NEW_MESSAGE" ]
+        "enum" : [ "REGISTER", "PASSWORD_FORGOT", "PASSWORD_CHANGE", "NEWSLETTER_CONFIRM", "NEWSLETTER_SUBSCRIBE", "NEWSLETTER_UNSUBSCRIBE", "BOOKING_REQUEST_USER", "BOOKING_REQUEST_BUSINESS", "BOOKING_REQUEST_APPROVE", "BOOKING_REQUEST_REJECT", "BOOKING_REQUEST_EXPIRED", "INSTANT_BOOKING_USER", "INSTANT_BOOKING_BUSINESS", "INSTANT_BOOKING_EXPIRED", "BOOKING_CANCELED", "BOOKING_CANCELED_BUSINESS", "NEW_MESSAGE" ]
       },
       "EmailTemplateDto" : {
         "type" : "object",
