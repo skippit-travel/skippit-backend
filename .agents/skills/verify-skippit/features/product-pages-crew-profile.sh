@@ -3,9 +3,9 @@
 # covers: GET /api/product/crew/{id}, GET /api/product/crew/{id}/me-info
 # expects: an active skipper's profile is shown to an anonymous caller, with its type, name and bio (SkipperRest.java: get; SkipperService.java: findProfileVisibleTo) -> Active profile
 # expects: the profile lists each qualification with its type but never its certificate photo, to an anonymous caller and to the owner (SkipperProfileResponse.java: from, SkipperProfileQualificationResponse.java: from) -> Qualifications without scans
-# expects: a PENDING, DRAFT or HIDDEN skipper's profile is shown to its owner (SkipperService.java: findProfileVisibleTo, isOwner) -> Owner sees unlisted
-# expects: a PENDING, DRAFT or HIDDEN skipper's profile is refused (404) to an anonymous caller, to another account and to an admin (SkipperService.java: findProfileVisibleTo, isOwner) -> Others refused unlisted
-# expects: a DISABLED, DELETED or REJECTED skipper's profile is refused (404) even to its owner (SkipperService.java: findProfileVisibleTo) -> Closed profile refused
+# expects: a PENDING, DRAFT, HIDDEN or REJECTED skipper's profile is shown to its owner (SkipperService.java: findProfileVisibleTo, isOwner) -> Owner sees unlisted
+# expects: a PENDING, DRAFT, HIDDEN or REJECTED skipper's profile is refused (404) to an anonymous caller, to another account and to an admin (SkipperService.java: findProfileVisibleTo, isOwner) -> Others refused unlisted
+# expects: a DISABLED or DELETED skipper's profile is refused (404) even to its owner (SkipperService.java: findProfileVisibleTo) -> Closed profile refused
 # expects: an unknown skipper id gives 404 (SkipperRest.java: get) -> Unknown id
 # expects: me-info says the owner owns a skipper that is not deleted, whatever its status (SkipperRest.java: getMeInfo; SkipperService.java: isOwner) -> Owner me-info
 # expects: me-info says another account, an admin and a deleted skipper's owner do not own it, and so does an unknown id (SkipperRest.java: getMeInfo; SkipperService.java: isOwner) -> Others me-info
@@ -50,31 +50,31 @@ for who in anonymous owner; do
   if grep -q "$scan" <<< "$body"; then echo "certificate scan $scan is in the profile" >&2; exit 1; fi
 done
 
-step "Owner sees unlisted" "The owner opens the profile while it is PENDING, DRAFT or HIDDEN and gets it with that status."
-for s in PENDING DRAFT HIDDEN; do
+step "Owner sees unlisted" "The owner opens the profile while it is PENDING, DRAFT, HIDDEN or REJECTED and gets it with that status."
+for s in PENDING DRAFT HIDDEN REJECTED; do
   set_status $s
   got=$(api --as $p-owner GET /api/product/crew/$id)
   echo "$got" > "$EVIDENCE/profile-owner-$s.json"
   jq -e --argjson id "$id" --arg s "$s" '.id == $id and .status == $s' <<< "$got" > /dev/null
 done
 
-step "Others refused unlisted" "While PENDING, DRAFT or HIDDEN, an anonymous caller, another business account and an admin all get 404."
-for s in PENDING DRAFT HIDDEN; do
+step "Others refused unlisted" "While PENDING, DRAFT, HIDDEN or REJECTED, an anonymous caller, another business account and an admin all get 404."
+for s in PENDING DRAFT HIDDEN REJECTED; do
   set_status $s
   for who in "" other admin; do
     test "$(status_of $id $who)" = 404
   done
 done
-echo "404 for anonymous, other and admin in PENDING, DRAFT, HIDDEN" > "$EVIDENCE/others-refused.txt"
+echo "404 for anonymous, other and admin in PENDING, DRAFT, HIDDEN, REJECTED" > "$EVIDENCE/others-refused.txt"
 
-step "Closed profile refused" "While DISABLED, DELETED or REJECTED, the owner, an anonymous caller and an admin get 404."
-for s in DISABLED DELETED REJECTED; do
+step "Closed profile refused" "While DISABLED or DELETED, the owner, an anonymous caller and an admin get 404."
+for s in DISABLED DELETED; do
   set_status $s
   for who in owner "" admin; do
     test "$(status_of $id $who)" = 404
   done
 done
-echo "404 for owner, anonymous and admin in DISABLED, DELETED, REJECTED" > "$EVIDENCE/closed-refused.txt"
+echo "404 for owner, anonymous and admin in DISABLED, DELETED" > "$EVIDENCE/closed-refused.txt"
 
 step "Unknown id" "A skipper id that does not exist gives 404."
 test "$(status_of 999999999)" = 404

@@ -24,8 +24,10 @@ import jakarta.persistence.PersistenceContext;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -74,6 +76,10 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
         return repo.findByIdAndUserIdAndStatusNot(skipperId, userId, Status.DELETED);
     }
 
+    public void lock(Long skipperId) {
+        repo.lockById(skipperId);
+    }
+
     public boolean isOwner(AuthUser user, Long skipperId) {
         if ( user == null ) {
             return false;
@@ -86,7 +92,7 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
     public Optional<SkipperProfileResponse> findProfileVisibleTo(AuthUser user, Long skipperId) {
         return findById(skipperId)
                 .filter(skipper -> skipper.anyStatus(Status.ACTIVE)
-                        || (skipper.anyStatus(Status.PENDING, Status.DRAFT, Status.HIDDEN) && isOwner(user, skipperId)))
+                        || (skipper.anyStatus(Status.PENDING, Status.DRAFT, Status.HIDDEN, Status.REJECTED) && isOwner(user, skipperId)))
                 .map(skipper -> SkipperProfileResponse.from(
                         skipper, getCompletedBookingCountsForSkippers(List.of(skipper.getId())).get(skipper.getId()), mediaUrls));
     }
@@ -107,8 +113,21 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
     public Optional<SkipperListingSummaryResponse> changeStatus(Long skipperId, Status status) {
         return findById(skipperId).map(skipper -> {
             skipper.setStatus(status);
+            if (status != Status.REJECTED) skipper.setRejectionReason(null);
             return SkipperListingSummaryResponse.from(skipper);
         });
+    }
+
+    public SkipperListingSummaryResponse reject(Long skipperId, String reason) {
+        lock(skipperId);
+        Skipper skipper = findById(skipperId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!skipper.anyStatus(Status.PENDING)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+        skipper.setStatus(Status.REJECTED);
+        skipper.setRejectionReason(reason.trim());
+        return SkipperListingSummaryResponse.from(skipper);
     }
 
     public int deleteAllForUser(Long userId) {

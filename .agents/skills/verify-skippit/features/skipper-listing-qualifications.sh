@@ -4,9 +4,9 @@
 # expects: an owner uploads a qualification photo with its qualification and note to a draft listing and gets every qualification of the listing back (SkippersListingRest.java: addQualification; SkippersListingFacade.java: addQualification) -> Add qualification
 # expects: the qualification is stored with its type, note and photo, and the photo is served from media storage (SkippersListingFacade.java: addQualification) -> Add qualification
 # expects: a second upload is added to the first and both come back (SkippersListingFacade.java: addQualification) -> Add second qualification
-# expects: uploading to a listing that is not a draft, another owner's or a missing one stores nothing and answers an empty list (SkippersListingFacade.java: addQualification) -> Ignore uploads to others
+# expects: uploading to a listing that is neither a draft nor rejected, another owner's or a missing one stores nothing and answers an empty list (SkippersListingFacade.java: addQualification) -> Ignore uploads to others
 # expects: a conflict (409) when the draft stops being a draft between the check and the save (SkippersListingFacade.java: addQualification) -> not driven: it needs a second request landing between two statements of the first
-# expects: deleting a qualification of a listing that is not a draft, another owner's or a missing one does nothing (SkippersListingFacade.java: deleteQualification) -> Ignore deletes of others
+# expects: deleting a qualification of a listing that is neither a draft nor rejected, another owner's or a missing one does nothing (SkippersListingFacade.java: deleteQualification) -> Ignore deletes of others
 # expects: an owner removes a qualification and its stored photo from a draft listing and the others stay (SkippersListingRest.java: deleteQualification; SkippersListingFacade.java: deleteQualification) -> Delete qualification
 
 owner=verify-skl-qual-$$-own

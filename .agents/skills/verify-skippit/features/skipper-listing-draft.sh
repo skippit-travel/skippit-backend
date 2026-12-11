@@ -13,7 +13,7 @@
 # expects: saving with an already active company of the user links it and leaves it unchanged (SkippersListingFacade.java: saveDraft) -> Keep active company
 # expects: saving with a company id of another user is refused with 404 (SkippersListingRest.java: saveDraft, SkippersListingFacade.java: saveDraft) -> Refuse foreign company
 # expects: saving a skipper id that does not exist or belongs to another user is refused with 404 (SkippersListingRest.java: saveDraft, SkippersListingFacade.java: saveDraft) -> Refuse foreign draft
-# expects: submitting a skipper id that is not the caller's draft is refused with 406 and "wrong state of status" (SkippersListingRest.java: submitForReview, SkippersListingFacade.java: submitForReview) -> Refuse wrong state
+# expects: submitting a skipper id that is not the caller's draft or rejected listing is refused with 406 and "wrong state of status" (SkippersListingRest.java: submitForReview, SkippersListingFacade.java: submitForReview) -> Refuse wrong state
 # expects: submitting without the front and back files is refused with 400 (SkippersListingRest.java: submitForReview) -> Refuse missing files
 # expects: submitting an incomplete draft is refused with 406 and the violations of every step (SkippersListingRest.java: submitForReview, SkippersListingFacade.java: submitForReview) -> Refuse incomplete draft
 # expects: submitting a complete draft answers 200, sets the skipper PENDING, stores the two hidden identity card files and activates the draft company (SkippersListingRest.java: submitForReview, SkippersListingFacade.java: submitForReview) -> Submit for review

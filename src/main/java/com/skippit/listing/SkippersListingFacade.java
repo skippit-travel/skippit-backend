@@ -29,6 +29,7 @@ import com.skippit.skipper.TransformSkipper;
 import com.skippit.storage.MediaMetadata;
 import com.skippit.storage.MediaUrls;
 import com.skippit.storage.SkippitFile;
+import com.skippit.storage.SkippitFileService;
 import com.skippit.storage.UploadFacade;
 import com.skippit.storage.UploadType;
 import com.skippit.user.UserFacade;
@@ -69,6 +70,7 @@ public class SkippersListingFacade {
     private final UserFacade userFacade;
     private final SkipperService skipperService;
     private final UploadFacade uploadFacade;
+    private final SkippitFileService skippitFileService;
     private final AvailabilityService availabilityService;
     private final CompanyDetailsService companyDetailsService;
     private final JsonMapper jsonMapper;
@@ -79,6 +81,7 @@ public class SkippersListingFacade {
             UserFacade userFacade,
             SkipperService skipperService,
             UploadFacade uploadFacade,
+            SkippitFileService skippitFileService,
             AvailabilityService availabilityService,
             CompanyDetailsService companyDetailsService,
             MediaUrls mediaUrls,
@@ -92,6 +95,7 @@ public class SkippersListingFacade {
         this.userFacade = userFacade;
         this.skipperService = skipperService;
         this.uploadFacade = uploadFacade;
+        this.skippitFileService = skippitFileService;
         this.availabilityService = availabilityService;
         this.companyDetailsService = companyDetailsService;
     }
@@ -168,10 +172,10 @@ public class SkippersListingFacade {
 
     @Transactional
     public Optional<SkipperListingDto> saveDraft(Long userId, Long skipperId, SkipperDraftDto dto) {
-        var skipperOld = skipperService.findByUserAndSkipper(userId, skipperId)
+        var skipperOld = findEditable(userId, skipperId)
                 .orElse(null);
 
-        if (skipperOld == null || !Status.DRAFT.equals(skipperOld.getStatus())) {
+        if (skipperOld == null) {
             return Optional.empty();
         }
 
@@ -212,7 +216,7 @@ public class SkippersListingFacade {
             MultipartFile backFile,
             String backMeta
     ) throws IOException {
-        SkipperListingDto values = transaction.execute(status -> findDraft(userId, skipperId)
+        SkipperListingDto values = transaction.execute(status -> findEditable(userId, skipperId)
                 .map(skipper -> TransformSkipper.toListingDto(skipper, mediaUrls))
                 .orElse(null));
 
@@ -230,7 +234,8 @@ public class SkippersListingFacade {
         SkippitFile backSkippitFile = uploadFacade.upload(skipperId, UploadType.IDENTITY_CARD, backFile, backMediaMeta);
 
         transaction.executeWithoutResult(status -> {
-            Skipper skipper = findDraft(userId, skipperId)
+            skipperService.lock(skipperId);
+            Skipper skipper = findEditable(userId, skipperId)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT));
             CompanyDetails company = skipper.getCompany();
             if (company != null && Status.DRAFT.equals(company.getStatus())) {
@@ -239,6 +244,8 @@ public class SkippersListingFacade {
             }
 
             skipper.setStatus(Status.PENDING);
+            skipper.setRejectionReason(null);
+            skippitFileService.retireIdPhotosExcept(skipperId, Set.of(frontSkippitFile.getId(), backSkippitFile.getId()));
             skipper.getFiles().add(frontSkippitFile);
             skipper.getFiles().add(backSkippitFile);
             skipperService.save(skipper);
@@ -255,7 +262,7 @@ public class SkippersListingFacade {
             Long qualification,
             String other
     ) throws IOException {
-        if (findDraft(userId, skipperId).isEmpty()) {
+        if (findEditable(userId, skipperId).isEmpty()) {
             return List.of();
         }
 
@@ -264,7 +271,7 @@ public class SkippersListingFacade {
         SkippitFile skippitFile = uploadFacade.upload(skipperId, UploadType.QUALIFICATION, file, mediaMeta);
 
         return transaction.execute(status -> {
-            Skipper skipperOld = findDraft(userId, skipperId)
+            Skipper skipperOld = findEditable(userId, skipperId)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT));
             skipperOld.getQualifications()
                 .add(
@@ -286,10 +293,10 @@ public class SkippersListingFacade {
 
     @Transactional
     public void deleteQualification(Long userId, Long skipperId, Long id) {
-        var skipper = skipperService.findByUserAndSkipper(userId, skipperId)
+        var skipper = findEditable(userId, skipperId)
                 .orElse(null);
 
-        if (skipper == null || !Status.DRAFT.equals(skipper.getStatus())) {
+        if (skipper == null) {
             return;
         }
 
@@ -340,9 +347,9 @@ public class SkippersListingFacade {
         availabilityService.deleteFutureDatesByProduct(findOwnedSkipper(userId, skipperId).getId(), ActiveTimezones.EUROPE_ATHENS);
     }
 
-    private Optional<Skipper> findDraft(Long userId, Long skipperId) {
+    private Optional<Skipper> findEditable(Long userId, Long skipperId) {
         return skipperService.findByUserAndSkipper(userId, skipperId)
-                .filter(skipper -> Status.DRAFT.equals(skipper.getStatus()));
+                .filter(skipper -> skipper.anyStatus(Status.DRAFT, Status.REJECTED));
     }
 
     private Skipper findOwnedSkipper(Long userId, Long skipperId) {

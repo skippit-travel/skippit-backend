@@ -96,4 +96,6 @@ public class SkipperListingDto extends BaseModelDto {
     private CompanyDetailsDto company;
 
     private List<ImageDto> idPhotos;
+
+    private String rejectionReason;
 }
