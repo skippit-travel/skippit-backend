@@ -6,6 +6,7 @@
 # expects: a locale other than en and el is refused with 400 on registration, newsletter sign-up and the setting (LocaleDto.java: SUPPORTED) -> Refuse other languages
 # expects: the language can be changed only when signed in, and the next email follows it (PersonalSettingsRest.java: locale; UserService.java: updateLocale) -> Change language
 # expects: a booking email finds the language of a person known only by a social login's email, and writes the dates in that language (UserRepository.java: findLocalesByContactEmail; EmailFacade.java: sendBookingDates) -> Booking dates
+# expects: the emails about an instant booking are Greek for a customer and an owner who read Greek (EmailFacade.java: sendInstantBookingUser, sendInstantBookingBusiness, sendInstantBookingExpired) -> Instant bookings
 # expects: a newsletter sign-up with locale el gets the confirmation, welcome and goodbye emails in Greek, with links to the Greek pages (NewsletterRest.java: launchNewsletter, confirm, unsubscribe) -> Newsletter in Greek
 # expects: signing up for the newsletter again in another language sends the confirmation in that language (NewsletterRest.java: launchNewsletter) -> Newsletter in Greek
 # expects: an email with no translation for the person's language goes out in English (EmailTemplate.java: findTranslation) -> Missing translation
@@ -76,6 +77,21 @@ db "update skp_booking set inserted_at = inserted_at - interval '25 hours' where
 mail $ca@example.test 'Το αίτημα κράτησης έληξε' > "$EVIDENCE/expired-greek.json"
 jq -e '.Text | contains("1 Ιουνίου 2027 – 3 Ιουνίου 2027")' "$EVIDENCE/expired-greek.json" > /dev/null
 mail $own@example.test 'Booking request expired' > "$EVIDENCE/expired-english.json"
+
+step "Instant bookings" "With an owner who reads Greek too, the customer pays one instant booking and leaves another unpaid for 31 minutes: the confirmed emails and the not-paid-in-time email are Greek."
+db "update skp_user set locale = 'el' where email = '$own@example.test'" > /dev/null
+db "update skp_availability set require_approval = false where product_fk = $sid" > /dev/null
+instant() { api --as $ca --expect 201 --json "$(jq -nc --argjson p "$sid" --arg f "$1" --arg t "$2" --argjson d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId; }
+paid=$(instant 2027-06-08 2027-06-10)
+api --as $ca POST "/api/payments/braintree/checkout?bookingId=$paid&nonce=stub-tx-$p-paid" > /dev/null
+mail $ca@example.test 'Η κράτησή σας επιβεβαιώθηκε' > "$EVIDENCE/instant-customer-greek.json"
+jq -e '.Text | contains("8 Ιουνίου 2027 – 10 Ιουνίου 2027")' "$EVIDENCE/instant-customer-greek.json" > /dev/null
+mail $own@example.test 'Έχετε νέα κράτηση' > "$EVIDENCE/instant-owner-greek.json"
+jq -e '.Text | contains("8 Ιουνίου 2027 – 10 Ιουνίου 2027")' "$EVIDENCE/instant-owner-greek.json" > /dev/null
+late=$(instant 2027-06-15 2027-06-17)
+db "update skp_booking set inserted_at = inserted_at - interval '31 minutes' where id = $late" > /dev/null
+mail $ca@example.test 'Η κράτησή σας δεν πληρώθηκε εγκαίρως' > "$EVIDENCE/instant-expired-greek.json"
+jq -e '.Text | contains("15 Ιουνίου 2027 – 17 Ιουνίου 2027")' "$EVIDENCE/instant-expired-greek.json" > /dev/null
 
 step "Newsletter in Greek" "A visitor signs up in English, then again in Greek: the second confirmation is Greek and links to /el. The welcome and goodbye emails are Greek too."
 subscribe en
