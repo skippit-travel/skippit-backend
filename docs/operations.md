@@ -81,7 +81,7 @@ Rollback:
 
 ## Database
 
-Flyway applies `src/main/resources/db/migration` at startup, before the application accepts traffic. Hibernate validates the schema and does not change it. A fresh database needs an empty schema owned by the application role; that role is not a superuser.
+Flyway applies `src/main/resources/db/migration` at startup, before the application accepts traffic. Hibernate validates the schema and does not change it. A fresh database needs an empty schema owned by the application role; that role is not a superuser, but needs the `CREATE` privilege on the database for the `btree_gist` extension.
 
 PostgreSQL 18 is the version this schema is generated for. An external managed database is configured only with environment variables:
 
