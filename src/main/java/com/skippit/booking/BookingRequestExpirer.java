@@ -1,7 +1,7 @@
 package com.skippit.booking;
 
 import com.skippit.config.SkippitProperties;
-import com.skippit.payment.BraintreeService;
+import com.skippit.payment.CheckoutService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -16,13 +16,13 @@ public class BookingRequestExpirer {
     private final Logger logger = LoggerFactory.getLogger(BookingRequestExpirer.class);
 
     private final BookingService bookingService;
-    private final BraintreeService braintreeService;
+    private final CheckoutService checkoutService;
     private final Duration age;
     private final Duration unpaidInstantAge;
 
-    public BookingRequestExpirer(BookingService bookingService, BraintreeService braintreeService, SkippitProperties skippitProperties) {
+    public BookingRequestExpirer(BookingService bookingService, CheckoutService checkoutService, SkippitProperties skippitProperties) {
         this.bookingService = bookingService;
-        this.braintreeService = braintreeService;
+        this.checkoutService = checkoutService;
         this.age = skippitProperties.getBooking().getRequestExpiry().getAge();
         this.unpaidInstantAge = skippitProperties.getBooking().getRequestExpiry().getUnpaidInstantAge();
     }
@@ -34,7 +34,7 @@ public class BookingRequestExpirer {
 
     @Scheduled(fixedDelayString = "${skippit.booking.request-expiry.check-interval}")
     public void expireUnpaidInstantBookings() {
-        expire(bookingService.findUnpaidInstantIds(unpaidInstantAge), id -> braintreeService.expireUnpaidInstant(id, unpaidInstantAge));
+        expire(bookingService.findUnpaidInstantIds(unpaidInstantAge), id -> checkoutService.expireUnpaidInstant(id, unpaidInstantAge));
     }
 
     private void expire(List<Long> bookingIds, Consumer<Long> expire) {

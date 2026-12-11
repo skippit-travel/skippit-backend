@@ -1,0 +1,133 @@
+package com.skippit.payment;
+
+import com.braintreegateway.BraintreeGateway;
+import com.braintreegateway.Result;
+import com.braintreegateway.Transaction;
+import com.braintreegateway.TransactionRequest;
+import com.braintreegateway.TransactionSearchRequest;
+import com.braintreegateway.exceptions.BraintreeException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.EnumSet;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Supplier;
+
+@Component
+public class BraintreePaymentGateway implements PaymentGateway {
+    private static final Set<Transaction.Status> UNPAID_STATUSES = EnumSet.of(
+            Transaction.Status.AUTHORIZATION_EXPIRED,
+            Transaction.Status.FAILED,
+            Transaction.Status.GATEWAY_REJECTED,
+            Transaction.Status.PROCESSOR_DECLINED,
+            Transaction.Status.SETTLEMENT_DECLINED,
+            Transaction.Status.VOIDED
+    );
+
+    private final Logger logger = LoggerFactory.getLogger(BraintreePaymentGateway.class);
+    private final BraintreeGateway gateway;
+
+    public BraintreePaymentGateway(@Lazy BraintreeGateway gateway) {
+        this.gateway = gateway;
+    }
+
+    @Override
+    public String clientToken() {
+        return gateway.clientToken().generate();
+    }
+
+    @Override
+    public Optional<Payment> findEarlier(PaymentRequest request) {
+        TransactionSearchRequest search = new TransactionSearchRequest().orderId().is(request.bookingId().toString());
+        for (Transaction sale : gateway.transaction().search(search)) {
+            if (!paysFor(sale, request)) {
+                continue;
+            }
+            if (sale.getStatus() == Transaction.Status.AUTHORIZING || sale.getStatus() == Transaction.Status.UNRECOGNIZED) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The earlier payment is still being processed, try again");
+            }
+            return Optional.of(payment(sale));
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public Payment hold(PaymentRequest request) {
+        return sell(request, false);
+    }
+
+    @Override
+    public Payment charge(PaymentRequest request) {
+        return sell(request, true);
+    }
+
+    @Override
+    public void chargeHeld(String paymentId) {
+        succeed("charge", paymentId, () -> gateway.transaction().submitForSettlement(paymentId));
+    }
+
+    @Override
+    public void release(String paymentId) {
+        succeed("release", paymentId, () -> gateway.transaction().voidTransaction(paymentId));
+    }
+
+    private boolean paysFor(Transaction sale, PaymentRequest request) {
+        // databases that share a Braintree account repeat booking ids; the extra day absorbs clock and time zone differences
+        Instant earliest = request.bookedAt().minusDays(1).atZone(ZoneId.systemDefault()).toInstant();
+        return sale.getType() == Transaction.Type.SALE
+                && !UNPAID_STATUSES.contains(sale.getStatus())
+                && sale.getRefundIds().isEmpty()
+                && sale.getAmount().compareTo(euros(request.amount())) == 0
+                && sale.getCreatedAt().toInstant().isAfter(earliest);
+    }
+
+    private Payment sell(PaymentRequest request, boolean charge) {
+        TransactionRequest sale = new TransactionRequest()
+                .amount(euros(request.amount()))
+                .orderId(request.bookingId().toString())
+                .paymentMethodNonce(request.cardNonce())
+                .options()
+                .submitForSettlement(charge)
+                .done();
+        Result<Transaction> result = gateway.transaction().sale(sale);
+        if (!result.isSuccess()) {
+            logger.info("Braintree declined the sale for booking {}: {}", request.bookingId(), result.getMessage());
+            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, result.getMessage());
+        }
+        return payment(result.getTarget());
+    }
+
+    private Payment payment(Transaction sale) {
+        return new Payment(sale.getId(), sale.getStatus() != Transaction.Status.AUTHORIZED);
+    }
+
+    private void succeed(String action, String paymentId, Supplier<Result<Transaction>> call) {
+        Result<Transaction> result;
+        try {
+            result = call.get();
+        }
+        catch (BraintreeException e) {
+            throw failure(action, paymentId, e.toString(), e);
+        }
+        if (!result.isSuccess()) {
+            throw failure(action, paymentId, result.getMessage(), null);
+        }
+    }
+
+    private PaymentGatewayException failure(String action, String paymentId, String reason, BraintreeException cause) {
+        logger.warn("Could not {} Braintree transaction {}: {}", action, paymentId, reason);
+        return new PaymentGatewayException("Could not " + action + " the payment", cause);
+    }
+
+    private BigDecimal euros(int cents) {
+        return BigDecimal.valueOf(cents, 2);
+    }
+}

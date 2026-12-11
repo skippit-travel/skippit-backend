@@ -1,15 +1,15 @@
 # A customer whose payment went through at Braintree, but whose answer got lost on the way, pays again and is not charged twice.
-# touches: src/main/java/com/skippit/payment/BraintreeService.java src/main/java/com/skippit/payment/BrainTreeRest.java src/main/java/com/skippit/booking/BookingService.java local-stack/stubs/braintree/server.py
+# touches: src/main/java/com/skippit/payment/CheckoutService.java src/main/java/com/skippit/payment/BraintreePaymentGateway.java src/main/java/com/skippit/payment/BrainTreeRest.java src/main/java/com/skippit/booking/BookingService.java local-stack/stubs/braintree/server.py
 # covers: POST /api/payments/braintree/checkout
-# expects: a checkout whose answer from Braintree is lost fails and leaves the booking unpaid, though the card is charged (BraintreeService.java: checkout, sell) -> Lose the reply
-# expects: paying again takes over the sale Braintree already holds instead of selling twice, and answers 200 with an empty body (BraintreeService.java: checkout, findLostSale; BrainTreeRest.java: checkOut) -> Pay again
+# expects: a checkout whose answer from Braintree is lost fails and leaves the booking unpaid, though the card is charged (CheckoutService.java: checkout; BraintreePaymentGateway.java: sell) -> Lose the reply
+# expects: paying again takes over the sale Braintree already holds instead of selling twice, and answers 200 with an empty body (CheckoutService.java: checkout; BraintreePaymentGateway.java: findEarlier; BrainTreeRest.java: checkOut) -> Pay again
 # expects: the sale taken over is voided when the booking is rejected (BookingService.java: voidPayment) -> Reject after paying again
-# expects: paying again for a booking that skips approval confirms the payment and the booking without capturing it twice (BraintreeService.java: checkout) -> Pay again without approval
-# expects: paying again after the owner approved captures the sale taken over and confirms the payment (BraintreeService.java: checkout; BookingService.java: capturePayment) -> Pay again after approval
-# expects: when Braintree refuses to capture the sale taken over, the checkout answers 502 and voids it (BraintreeService.java: checkout, voidIfRolledBack; BookingService.java: capturePayment) -> Capture refused
-# expects: a lost sale Braintree is still processing answers 503 and charges nothing (BraintreeService.java: findLostSale) -> Still processing
-# expects: a voided or refunded sale is not taken over and the customer pays (BraintreeService.java: paysFor) -> Sales that do not count
-# expects: a sale for another amount, or from before the booking was made, is not taken over and the customer pays (BraintreeService.java: paysFor) -> Sales that do not count
+# expects: paying again for a booking that skips approval confirms the payment and the booking without capturing it twice (CheckoutService.java: checkout) -> Pay again without approval
+# expects: paying again after the owner approved captures the sale taken over and confirms the payment (CheckoutService.java: checkout; BookingService.java: capturePayment) -> Pay again after approval
+# expects: when Braintree refuses to capture the sale taken over, the checkout answers 502 and voids it (CheckoutService.java: checkout, releaseIfRolledBack; BookingService.java: capturePayment) -> Capture refused
+# expects: a lost sale Braintree is still processing answers 503 and charges nothing (BraintreePaymentGateway.java: findEarlier) -> Still processing
+# expects: a voided or refunded sale is not taken over and the customer pays (BraintreePaymentGateway.java: paysFor) -> Sales that do not count
+# expects: a sale for another amount, or from before the booking was made, is not taken over and the customer pays (BraintreePaymentGateway.java: paysFor) -> Sales that do not count
 
 p=verify-payment-lost-reply
 yacht=""

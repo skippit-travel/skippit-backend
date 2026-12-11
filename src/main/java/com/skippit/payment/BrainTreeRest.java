@@ -7,19 +7,19 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping(value = "/api/payments/braintree")
 public class BrainTreeRest {
-    private final BraintreeService braintreeService;
+    private final CheckoutService checkoutService;
 
-    public BrainTreeRest(BraintreeService braintreeService) {
-        this.braintreeService = braintreeService;
+    public BrainTreeRest(CheckoutService checkoutService) {
+        this.checkoutService = checkoutService;
     }
 
     @GetMapping("/client_token")
     public String generateClientToken() {
-        return braintreeService.clientToken();
+        return checkoutService.clientToken();
     }
 
     @PostMapping("/checkout")
     public void checkOut(@CurrentUser AuthUser user, @RequestParam("bookingId") Long bookingId, @RequestParam("nonce") String nonce) {
-        braintreeService.checkout(user.getId(), bookingId, nonce);
+        checkoutService.checkout(user.getId(), bookingId, nonce);
     }
 }
