@@ -77,12 +77,11 @@ public class MessagingService {
     }
 
     public boolean deleteMessage(Long conversationId, Long messageId, Long userId) {
-        Optional<Message> messageOptional = messageRepository.findByIdAndConversationId(messageId, conversationId)
-                .filter(message -> message.getConversation().isParticipant(userId));
-        if (messageOptional.isPresent()) {
-            messageRepository.delete(messageOptional.get());
-            return true;
+        if (!messageRepository.existsByIdAndConversationIdAndSenderId(messageId, conversationId, userId)) {
+            return false;
         }
-        return false;
+        conversationRepository.replaceLastMessage(messageId);
+        messageRepository.deleteById(messageId);
+        return true;
     }
 }

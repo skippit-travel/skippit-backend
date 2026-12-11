@@ -17,6 +17,7 @@ import java.util.Optional;
 public interface MessageRepository extends JpaRepository<Message, Long>, JpaSpecificationExecutor<Message> {
     Page<Message> findByConversationId(Long conversationId, Pageable pageable);
     Optional<Message> findByIdAndConversationId(Long id, Long conversationId);
+    boolean existsByIdAndConversationIdAndSenderId(Long id, Long conversationId, Long senderId);
 
     @Query(value = "SELECT m FROM Message m WHERE m.conversation.id = :conversationId AND m.insertedAt < :cursor ORDER BY m.insertedAt DESC")
     Slice<Message> findAllByConversationIdWithCursor(@Param("conversationId") Long conversationId, @Param("cursor") ZonedDateTime cursor, Pageable pageable);

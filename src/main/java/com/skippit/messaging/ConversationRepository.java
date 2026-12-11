@@ -4,6 +4,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
@@ -17,4 +18,18 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
 
     @Query("SELECT c FROM Conversation c WHERE c.id = :id AND (c.participant1.id = :participant1 OR c.participant2.id = :participant2)")
     Optional<Conversation> getConversationByIdForUser(Long id, Long participant1, Long participant2);
+
+    @Modifying
+    @Query(
+        "UPDATE Conversation c " +
+        "SET c.lastMessage = (" +
+            "SELECT m FROM Message m " +
+            "WHERE m.conversation = c " +
+            "AND m.id != :messageId " +
+            "ORDER BY m.insertedAt DESC, m.id DESC " +
+            "LIMIT 1" +
+        ") " +
+        "WHERE c.lastMessage.id = :messageId"
+    )
+    void replaceLastMessage(Long messageId);
 }
