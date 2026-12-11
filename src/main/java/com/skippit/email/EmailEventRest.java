@@ -1,5 +1,6 @@
 package com.skippit.email;
 
+import com.skippit.common.Status;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,7 +26,7 @@ public class EmailEventRest {
 
         if ( "nonset".equals(filter) ) {
             List<EmailEvent> eventsInDb = emailTemplateService
-                    .findAll()
+                    .findAllByStatus(Status.ACTIVE)
                     .stream()
                     .map(EmailTemplate::getEvent)
                     .collect(Collectors.toList());

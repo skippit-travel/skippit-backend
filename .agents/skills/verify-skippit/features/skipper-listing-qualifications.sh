@@ -7,8 +7,7 @@
 # expects: uploading to a listing that is not a draft, another owner's or a missing one stores nothing and answers an empty list (SkippersListingFacade.java: addQualification) -> Ignore uploads to others
 # expects: a conflict (409) when the draft stops being a draft between the check and the save (SkippersListingFacade.java: addQualification) -> not driven: it needs a second request landing between two statements of the first
 # expects: deleting a qualification of a listing that is not a draft, another owner's or a missing one does nothing (SkippersListingFacade.java: deleteQualification) -> Ignore deletes of others
-# expects: an owner removes a qualification from a draft listing and the others stay (SkippersListingRest.java: deleteQualification; SkippersListingFacade.java: deleteQualification) -> Delete qualification
-# known failure: Delete qualification
+# expects: an owner removes a qualification and its stored photo from a draft listing and the others stay (SkippersListingRest.java: deleteQualification; SkippersListingFacade.java: deleteQualification) -> Delete qualification
 
 owner=verify-skl-qual-$$-own
 other=verify-skl-qual-$$-oth
@@ -57,9 +56,12 @@ api --as "$owner" DELETE $base/999999999/qualifications/"$first" > /dev/null
 test "$(db "select count(*) from skp_crew_qualification_assoc where crew_fk = $draft")" = 2
 db "update skp_product set status = 'DRAFT' where id = $draft" > /dev/null
 
-step "Delete qualification" "The owner deletes the first qualification from the draft: it leaves the listing, the second stays, and the row is gone."
+step "Delete qualification" "The owner deletes the first qualification from the draft: it leaves the listing, the second and its photo stay, and the row and the stored photo of the first are gone."
 api --as "$owner" DELETE $base/"$draft"/qualifications/"$first" > /dev/null
 rest=$(api --as "$owner" GET $base/"$draft" | jq -c '[.values.qualifications[].id]')
 echo "$rest" > "$EVIDENCE/rest.json"
 test "$rest" = "[$second]"
 test "$(db "select count(*) from skp_crew_qualification_assoc where id = $first")" = 0
+photo_gone() { test "$(curl -s -o /dev/null -w '%{http_code}' "$(jq -er '.[0].photo.original' <<< "$added")")" = 404; }
+wait_for 30 photo_gone
+curl -sS --fail --max-time 20 -o /dev/null "$(jq -er --argjson second "$second" '.[] | select(.id == $second) | .photo.original' <<< "$both")"

@@ -12,7 +12,6 @@
 # expects: an admin updates a template's test settings and translations, and a read back shows each new value (EmailTemplateRest.java: put, TransformEmailTemplate.java: fromDto) -> Update template
 # expects: updating an unknown template answers 404 (EmailTemplateRest.java: put) -> Update unknown template
 # expects: an admin deletes the created template; it is marked deleted and leaves the list (EmailTemplateRest.java: delete) -> Delete created template
-# known failure: Events after delete
 # shares: email-event-booking-canceled: soft-deletes the seeded booking-canceled template and creates its replacement for a moment
 
 admin=verify-email-templates-manage-admin

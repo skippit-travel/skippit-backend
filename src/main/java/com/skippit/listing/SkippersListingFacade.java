@@ -294,12 +294,7 @@ public class SkippersListingFacade {
             return;
         }
 
-        skipper.setQualifications(
-            skipper.getQualifications()
-                .stream()
-                .filter(qualification -> !qualification.getId().equals(id))
-                .collect(Collectors.toSet())
-        );
+        skipper.getQualifications().removeIf(qualification -> qualification.getId().equals(id));
         skipperService.save(skipper);
     }
 
