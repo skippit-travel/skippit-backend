@@ -5365,6 +5365,34 @@
         "type" : "string",
         "enum" : [ "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" ]
       },
+      "DocDto" : {
+        "type" : "object",
+        "properties" : {
+          "alt" : {
+            "type" : "string"
+          },
+          "filename" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "uploadType" : {
+            "$ref" : "#/components/schemas/UploadType"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        }
+      },
       "DocResponse" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/FileResponse"
@@ -5572,6 +5600,31 @@
           }
         }
       },
+      "FileDto" : {
+        "type" : "object",
+        "properties" : {
+          "alt" : {
+            "type" : "string"
+          },
+          "filename" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "insertedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/Status"
+          },
+          "uploadType" : {
+            "$ref" : "#/components/schemas/UploadType"
+          }
+        }
+      },
       "FileResponse" : { },
       "GoogleDto" : {
         "type" : "object",
@@ -5587,7 +5640,15 @@
           }
         }
       },
-      "IFileDto" : { },
+      "IFileDto" : {
+        "oneOf" : [ {
+          "$ref" : "#/components/schemas/ImageDto"
+        }, {
+          "$ref" : "#/components/schemas/DocDto"
+        }, {
+          "$ref" : "#/components/schemas/FileDto"
+        } ]
+      },
       "IdToken" : {
         "type" : "object",
         "properties" : {
@@ -6968,7 +7029,7 @@
             "$ref" : "#/components/schemas/QualificationResponse"
           }
         },
-        "required" : [ "id", "photo", "qualification" ]
+        "required" : [ "id", "qualification" ]
       },
       "SkipperRef" : {
         "type" : "object",
@@ -7158,7 +7219,8 @@
           "sort" : {
             "$ref" : "#/components/schemas/SortObject"
           }
-        }
+        },
+        "required" : [ "content", "last" ]
       },
       "SortObject" : {
         "type" : "object",
