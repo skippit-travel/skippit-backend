@@ -3,7 +3,9 @@ package com.skippit.nausys;
 import com.skippit.nausys.dto.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,21 +20,26 @@ public class NausysFacade {
     private final YachtSyncService yachtSyncService;
     private final NausysSyncService nausysSyncService;
     private final CatalogueSyncService catalogueSyncService;
+    private final NssCharterCompanyService nssCharterCompanyService;
 
     public NausysFacade(
             NausysClient nausysClient,
             YachtSyncService yachtSyncService,
             NausysSyncService nausysSyncService,
-            CatalogueSyncService catalogueSyncService
+            CatalogueSyncService catalogueSyncService,
+            NssCharterCompanyService nssCharterCompanyService
     ) {
         this.nausysClient = nausysClient;
         this.yachtSyncService = yachtSyncService;
         this.nausysSyncService = nausysSyncService;
         this.catalogueSyncService = catalogueSyncService;
+        this.nssCharterCompanyService = nssCharterCompanyService;
     }
 
     public synchronized NausysSync syncYachts() {
-        for (NAUSYS_RestCharterCompany company : fetch("charterCompanies", NAUSYS_RestCharterCompanyList.class, NAUSYS_RestCharterCompanyList::getCompanies)) {
+        List<NAUSYS_RestCharterCompany> companies = fetch("charterCompanies", NAUSYS_RestCharterCompanyList.class, NAUSYS_RestCharterCompanyList::getCompanies);
+        nssCharterCompanyService.saveCompanies(companies);
+        for (NAUSYS_RestCharterCompany company : companies) {
             NAUSYS_RestYachtList yachtList = nausysClient.post("/yachts/{charterCompanyId}", NAUSYS_RestYachtList.class, company.getId());
             List<NAUSYS_RestYacht> yachts = yachtList == null || !"OK".equals(yachtList.getStatus()) ? null : yachtList.getYachts();
             if (yachts == null || yachts.isEmpty()) {
@@ -67,14 +74,17 @@ public class NausysFacade {
         };
     }
 
-    private <T, D> void sync(String path, Class<T> responseType, Function<T, List<D>> items, Consumer<List<D>> sync) {
+    private <T extends NAUSYS_RestList, D> void sync(String path, Class<T> responseType, Function<T, List<D>> items, Consumer<List<D>> sync) {
         sync.accept(fetch(path, responseType, items));
         logger.info("Finished {} sync", path);
     }
 
-    private <T, D> List<D> fetch(String path, Class<T> responseType, Function<T, List<D>> items, Object... uriVariables) {
-        return Optional.ofNullable(nausysClient.post("/" + path, responseType, uriVariables))
-                .map(items)
-                .orElse(List.of());
+    private <T extends NAUSYS_RestList, D> List<D> fetch(String path, Class<T> responseType, Function<T, List<D>> items) {
+        T response = nausysClient.post("/" + path, responseType);
+        if (response == null || response.getStatus() != null && !"OK".equals(response.getStatus())) {
+            String status = response == null ? "no answer" : response.getStatus();
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Nausys answered " + path + " with " + status);
+        }
+        return Optional.ofNullable(items.apply(response)).orElse(List.of());
     }
 }

@@ -1,10 +1,11 @@
 # A visitor searches the active yachts that are free and priced on every day of a trip, narrowed by price and location.
-# touches: src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/yacht/YachtService.java
+# touches: src/main/java/com/skippit/search/SearchProductPredicates.java src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/yacht/YachtService.java
 # covers: GET /api/search/yachts
 # expects: an anonymous visitor gets the active yachts that have a price on every day of the trip, each with the offer summed over those days (SearchRest.java: searchYachts; YachtService.java: search) -> Search by dates
 # expects: a yacht that is not active (a draft) is not listed (YachtService.java: search) -> Search by dates
 # expects: a yacht missing a price on one day of the trip is not listed (YachtService.java: search) -> Search by dates
-# expects: without dates, or with a from but no to, the search looks at today only (YachtService.java: search) -> Search without dates
+# expects: without dates, or with a from but no to, the active yachts with a priced day from today on are listed, with no offer (YachtService.java: search; SearchProductPredicates.java: isAvailableFrom) -> Search without dates
+# expects: without dates, a price range keeps the yachts with a day ahead inside it, a location still narrows, and a sort by price is ignored (SearchProductPredicates.java: isAvailableFrom, orderBy) -> Search without dates
 # expects: a to date before the from date is answered with an empty page, not a server error (YachtService.java: search) -> Refuse reversed range
 # expects: from and to on the same day search that one day (YachtService.java: search) -> One day trip
 # expects: priceFrom and priceTo keep the yachts whose price on every day is inside the range (YachtService.java: search) -> Filter by price
@@ -27,7 +28,7 @@ check() {
   local query=$1 got want
   shift
   want=$(jq -nc '[$ARGS.positional[]|tonumber]|sort' --args "$@")
-  api GET "/api/search/yachts?size=50&$query" > "$EVIDENCE/last.json"
+  api GET "/api/search/yachts?size=200&$query" > "$EVIDENCE/last.json"
   got=$(jq -c --argjson mine "$mine" '[.content[].id | select(. as $i | $mine | any(. == $i))] | sort' "$EVIDENCE/last.json")
   test "$got" = "$want" || { echo "yacht search '$query': expected $want, got $got" >&2; return 1; }
 }
@@ -46,6 +47,7 @@ rejected=$(mk verify-search-yachts-rejected --days "$d:100")
 deleted=$(mk verify-search-yachts-deleted --days "$d:100")
 edge=$(mk verify-search-yachts-edge --days "$d:100")
 today=$(mk verify-search-yachts-today --days "$today_from..$today_to:111")
+past=$(mk verify-search-yachts-past --days "$(date -d '-9 days' +%F)..$(date -d '-2 days' +%F):111")
 april=2028-04-01..2028-04-10
 at1=$(mk verify-search-yachts-at1 --region verify-search-yachts-reg --location verify-search-yachts-loc1 --days "$april:100")
 at2=$(mk verify-search-yachts-at2 --region verify-search-yachts-reg --location verify-search-yachts-loc2 --days "$april:100")
@@ -55,7 +57,7 @@ search-product booking "$pending" verify-search-yachts-booker 2028-03-03 2028-03
 search-product booking "$rejected" verify-search-yachts-booker 2028-03-02 2028-03-03 REJECTED > /dev/null
 search-product booking "$deleted" verify-search-yachts-booker 2028-03-02 2028-03-03 APPROVED DELETED > /dev/null
 search-product booking "$edge" verify-search-yachts-booker 2028-03-04 2028-03-07 APPROVED > /dev/null
-mine=$(jq -nc '[$ARGS.positional[]|tonumber]' --args "$a" "$b" "$gap" "$draft" "$approved" "$pending" "$rejected" "$deleted" "$edge" "$today" "$at1" "$at2" "$nowhere")
+mine=$(jq -nc '[$ARGS.positional[]|tonumber]' --args "$a" "$b" "$gap" "$draft" "$approved" "$pending" "$rejected" "$deleted" "$edge" "$today" "$past" "$at1" "$at2" "$nowhere")
 window="from=2028-03-01&to=2028-03-04"
 
 step "Search by dates" "A visitor searches three days; the active yachts priced on every day come back with the summed offer, a draft and a yacht with a missing day do not."
@@ -64,10 +66,13 @@ jq -e --argjson a "$a" --argjson b "$b" '
   (.content | map(select(.id == $a))[0]) as $x | (.content | map(select(.id == $b))[0]) as $y
   | $x.offer.amount == 300 and $y.offer.amount == 900 and $x.name == "verify-search-yachts-a"' "$EVIDENCE/last.json" > /dev/null
 
-step "Search without dates" "Without dates, and with a from but no to, the search means today: only the yacht priced today comes back, with today's price as the offer."
-check "" "$today"
-jq -e --argjson id "$today" '.content[] | select(.id == $id) | .offer.amount == 111' "$EVIDENCE/last.json" > /dev/null
-check "from=2028-03-01" "$today"
+step "Search without dates" "Without dates, and with a from but no to, every active yacht with a priced day ahead comes back without an offer; the draft and the yacht with only past days do not. A price range and a location still narrow it."
+check "" "$a" "$b" "$gap" "$approved" "$pending" "$rejected" "$deleted" "$edge" "$today" "$at1" "$at2" "$nowhere"
+jq -e '[.content[] | select(has("offer"))] == []' "$EVIDENCE/last.json" > /dev/null
+check "from=2028-03-01" "$a" "$b" "$gap" "$approved" "$pending" "$rejected" "$deleted" "$edge" "$today" "$at1" "$at2" "$nowhere"
+check "priceFrom=150" "$b" "$gap"
+check "locations=verify-search-yachts-loc1&sort=price:asc" "$at1"
+cp "$EVIDENCE/last.json" "$EVIDENCE/no-dates-loc1.json"
 
 step "One day trip" "From and to on the same day search that one day; the yacht booked that day is left out."
 check "from=2028-03-02&to=2028-03-02" "$a" "$b" "$gap" "$pending" "$rejected" "$deleted" "$edge"

@@ -22,7 +22,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -75,7 +74,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
 
         List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)
                 ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
-                : Collections.singletonList(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS));
+                : List.of();
 
         QYacht yacht = QYacht.yacht;
         BooleanBuilder predicates = new BooleanBuilder();
@@ -85,7 +84,11 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
             predicates.and(yacht.location.code.in(searchFilters.getLocations()));
         }
 
-        if ( !days.isEmpty() ) {
+        if (days.isEmpty()) {
+            LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
+            predicates.and(SearchProductPredicates.isAvailableFrom(yacht._super, today, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
+        }
+        else {
             predicates.and(SearchProductPredicates.isAvailableForDates(yacht._super, days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
             predicates.and(BookingPredicates.hasNotBookingForDates(yacht._super, days));
         }

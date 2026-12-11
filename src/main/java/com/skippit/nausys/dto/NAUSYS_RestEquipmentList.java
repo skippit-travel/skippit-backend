@@ -5,7 +5,7 @@ import lombok.Data;
 import java.util.List;
 
 @Data
-public class NAUSYS_RestEquipmentList {
+public class NAUSYS_RestEquipmentList implements NAUSYS_RestList {
     private String status;
     private Integer errorCode;
     private List<NAUSYS_RestEquipment> equipment;

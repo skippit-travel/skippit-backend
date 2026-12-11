@@ -5,7 +5,7 @@ import lombok.Data;
 import java.util.List;
 
 @Data
-public class NAUSYS_RestCharterCompanyList {
+public class NAUSYS_RestCharterCompanyList implements NAUSYS_RestList {
     private String status;
     private Integer errorCode;
     private List<NAUSYS_RestCharterCompany> companies;
