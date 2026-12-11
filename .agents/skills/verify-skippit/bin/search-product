@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # search-product skipper <account> [--types A,B] [--licence A,B] [--lang code,code] [--region code [--location code]]
-#                [--status S] [--days YYYY-MM-DD..YYYY-MM-DD:amount] [--min n] [--max n]   -> prints the product id
-# search-product yacht <name> [--region code --location code] [--status S] [--days from..to:amount] -> prints the product id
+#                [--status S] [--days YYYY-MM-DD..YYYY-MM-DD:amount] [--min n] [--max n] [--instant]   -> prints the product id
+# search-product yacht <name> [--region code --location code] [--status S] [--days from..to:amount] [--instant] -> prints the product id
 # search-product booking <product id> <account> <from> <to> <book status> [status] [payment status] -> prints the booking id
 # search-product --delete <product id>...      removes the products with their availability, bookings, reviews and links
 # search-product --delete-geo <code prefix>    removes the regions and locations whose code starts with the prefix
@@ -26,17 +26,18 @@ case ${1:?search-product skipper|yacht|booking|--delete|--delete-geo} in
     product=${2:?product id} account=${3:?account} from=${4:?from} to=${5:?to} book=${6:?book status} status=${7:-ACTIVE} payment=${8:-PAYMENT_CONFIRMED}
     user=$("$VERIFY_SKILL/bin/account" "$account")
     kind=$(db "select discriminator from skp_product where id = $product")
-    db "insert into skp_booking (id, inserted_at, updated_at, product_fk, user_fk, product, status, book_status, payment_status, date_from, date_to, guests, amount, commission, vat, total, is_high_season, require_approval) values (nextval('skp_booking_seq'), now(), now(), $product, $user, '$kind', '$status', '$book', '$payment', '$from', '$to', 1, 100, 10, 24, 134, false, false) returning id" | head -1
+    db "insert into skp_booking (id, inserted_at, updated_at, product_fk, user_fk, product, status, book_status, payment_status, date_from, date_to, guests, amount, commission, vat, total, is_high_season, require_approval) values (nextval('skp_booking_seq'), now(), now(), $product, $user, '$kind', '$status', '$book', '$payment', '$from', '$to', 1, 100, 10, 24, 134, false, true) returning id" | head -1
     exit 0 ;;
   skipper | yacht) kind=$1; shift ;;
   *) echo "search-product: unknown command $1" >&2; exit 2 ;;
 esac
 name=${1:?name}; shift
-types="" licence="" lang="" region="" location="" status=ACTIVE days="" min="" max=""
+types="" licence="" lang="" region="" location="" status=ACTIVE days="" min="" max="" approval=true
 while (($#)); do
   case $1 in
     --types) types=$2 ;; --licence) licence=$2 ;; --lang) lang=$2 ;; --region) region=$2 ;; --location) location=$2 ;;
     --status) status=$2 ;; --days) days=$2 ;; --min) min=$2 ;; --max) max=$2 ;;
+    --instant) approval=false; shift; continue ;;
     *) echo "search-product: unknown flag $1" >&2; exit 2 ;;
   esac
   shift 2
@@ -70,7 +71,7 @@ else
 fi
 if [[ -n $days ]]; then
   range=${days%%:*} amount=${days##*:}
-  aid=$(db "insert into skp_availability (id, inserted_at, updated_at, product_fk, status, min_days, max_days, require_approval) values (nextval('skp_availability_seq'), now(), now(), $id, 'ACTIVE', ${min:-NULL}, ${max:-NULL}, false) returning id" | head -1)
+  aid=$(db "insert into skp_availability (id, inserted_at, updated_at, product_fk, status, min_days, max_days, require_approval) values (nextval('skp_availability_seq'), now(), now(), $id, 'ACTIVE', ${min:-NULL}, ${max:-NULL}, $approval) returning id" | head -1)
   db "insert into skp_availability_date (id, availability_fk, date, amount, discount) select nextval('skp_availability_date_seq'), $aid, d, $amount, 0 from generate_series('${range%%..*}'::date, '${range##*..}'::date, '1 day') d" > /dev/null
 fi
 echo "$id"

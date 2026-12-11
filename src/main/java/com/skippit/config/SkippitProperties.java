@@ -169,6 +169,7 @@ public class SkippitProperties {
         @Setter
         public static class RequestExpiry {
             private Duration age;
+            private Duration unpaidInstantAge;
         }
     }
 }

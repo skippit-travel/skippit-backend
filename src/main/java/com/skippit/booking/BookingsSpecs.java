@@ -22,7 +22,8 @@ public class BookingsSpecs {
     public static <T extends BaseModel> Specification<T> pendingApproval(LocalDate now) {
         return (root, query, builder) -> builder.and(
             builder.greaterThanOrEqualTo(root.get("from"), now),
-            builder.equal(root.get("bookStatus"), BookStatus.APPROVAL_PENDING)
+            builder.equal(root.get("bookStatus"), BookStatus.APPROVAL_PENDING),
+            builder.or(builder.isNull(root.get("requireApproval")), builder.isTrue(root.get("requireApproval")))
         );
     }
     public static <T extends BaseModel> Specification<T> current(LocalDate now) {

@@ -260,32 +260,35 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             booking.setConversation(Conversation.create(user, product.getUser()));
         }
         Booking saved = save(booking);
-        pushNotifier.bookingChanged(saved, authUser.getId());
+        if (!saved.isInstant()) {
+            announceRequest(saved);
+        }
+        else if (Boolean.TRUE.equals(settings.getSkipPayment())) {
+            confirmInstant(saved);
+        }
 
         if (StringUtils.hasText(dto.getMessage()) && saved.getConversation() != null) {
             messagingFacade.saveMessage(authUser.getId(), saved.getConversation().getId(), dto.getMessage());
         }
-
-        afterCommit(() -> {
-            try {
-                user.getCredentials().findContactEmail().ifPresent(email -> {
-                    emailFacade.sendBookingRequestUser(email);
-                    logger.info("Booking request email sent to user: {}", email);
-                });
-                if (saved.getProduct().getUser() != null) {
-                    saved.getProduct().getUser().getCredentials().findContactEmail().ifPresent(emailFacade::sendBookingRequestBusiness);
-                }
-            }
-            catch (Exception e) {
-                logger.error("Could not send email", e);
-            }
-        });
 
         return new CreatedBookingResponse(
                 saved.getId(),
                 settings.getSkipPayment(),
                 saved.getProduct().getAvailability().getRequireApproval()
         );
+    }
+
+    private void announceRequest(Booking booking) {
+        pushNotifier.bookingChanged(booking, booking.getUser().getId());
+        emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestUser);
+        emailAfterCommit(booking.getProduct().getUser(), emailFacade::sendBookingRequestBusiness);
+    }
+
+    public void confirmInstant(Booking booking) {
+        booking.setBookStatus(BookStatus.APPROVED);
+        pushNotifier.bookingChanged(booking, null);
+        emailAfterCommit(booking.getUser(), email -> emailFacade.sendInstantBookingUser(email, booking.getFrom(), booking.getTo()));
+        emailAfterCommit(booking.getProduct().getUser(), email -> emailFacade.sendInstantBookingBusiness(email, booking.getFrom(), booking.getTo()));
     }
 
     public BookingResponse approve(AuthUser actor, Long bookingId) {
@@ -314,10 +317,14 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         if (byCustomer && !booking.isCancelableByCustomer(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+        // the owner hears of an instant booking only once it is paid, so its cancellation before that would confuse them
+        boolean ownerKnows = !booking.isUnpaidInstant();
         changeStatus(booking, BookStatus.CANCELED, this::voidPayment);
-        pushNotifier.bookingChanged(booking, actor.getId());
+        if (ownerKnows || !byCustomer) {
+            pushNotifier.bookingChanged(booking, actor.getId());
+        }
         emailAfterCommit(booking.getUser(), emailFacade::sendBookingCanceled);
-        if (byCustomer) {
+        if (byCustomer && ownerKnows) {
             emailAfterCommit(booking.getProduct().getUser(), email -> emailFacade.sendBookingCanceledBusiness(email, booking.getFrom(), booking.getTo()));
         }
         return BookingResponse.from(booking, mediaUrls);
@@ -336,13 +343,36 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             return;
         }
         changeStatus(booking, BookStatus.CANCELED, this::voidPayment);
-        if (booking.getInsertedAt().isBefore(LocalDateTime.now().minus(age).minus(MAX_ANNOUNCED_EXPIRY_DELAY))) {
+        if (expiredLongAgo(booking, age)) {
             return;
         }
         pushNotifier.bookingChanged(booking, null);
         for (User user : Arrays.asList(booking.getUser(), booking.getProduct().getUser())) {
             emailAfterCommit(user, email -> emailFacade.sendBookingRequestExpired(email, booking.getFrom(), booking.getTo()));
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<Long> findUnpaidInstantIds(Duration age) {
+        return repo.findUnpaidInstantIds(LocalDateTime.now().minus(age));
+    }
+
+    public Optional<Booking> findUnpaidInstantForUpdate(Long bookingId) {
+        return repo.findForUpdateById(bookingId).filter(Booking::isUnpaidInstant);
+    }
+
+    public void expireUnpaidInstant(Booking booking, Duration age) {
+        changeStatus(booking, BookStatus.CANCELED, this::voidPayment);
+        if (expiredLongAgo(booking, age)) {
+            return;
+        }
+        User owner = booking.getProduct().getUser();
+        pushNotifier.bookingChanged(booking, owner == null ? null : owner.getId());
+        emailAfterCommit(booking.getUser(), email -> emailFacade.sendInstantBookingExpired(email, booking.getFrom(), booking.getTo()));
+    }
+
+    private boolean expiredLongAgo(Booking booking, Duration age) {
+        return booking.getInsertedAt().isBefore(LocalDateTime.now().minus(age).minus(MAX_ANNOUNCED_EXPIRY_DELAY));
     }
 
     private Optional<Booking> findForHostUpdate(AuthUser actor, Long bookingId) {
@@ -352,7 +382,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     private void changeStatus(Booking booking, BookStatus status, Consumer<Booking> settlePayment) {
-        if (!booking.getBookStatus().canChangeTo(status)) {
+        boolean mustBePaidFirst = booking.isUnpaidInstant() && status != BookStatus.CANCELED;
+        if (mustBePaidFirst || !booking.getBookStatus().canChangeTo(status)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
         if (status == BookStatus.APPROVED) {

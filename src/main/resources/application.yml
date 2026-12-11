@@ -173,6 +173,7 @@ skippit:
       check-interval: PT1M
       # The website promises customers an answer within 24 hours.
       age: PT24H
+      unpaid-instant-age: PT30M
   push:
     expo:
       url: https://exp.host/--/api/v2/push/send

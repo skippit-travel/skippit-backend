@@ -60,6 +60,18 @@ public interface BookingRepository extends AbstractRepository<Booking> {
     List<Long> findUnansweredRequestIds(@Param("latest") LocalDateTime latest);
 
     @Query(
+        "SELECT b.id " +
+        "FROM #{#entityName} b " +
+        "WHERE b.status = com.skippit.common.Status.ACTIVE " +
+        "AND b.bookStatus = com.skippit.booking.BookStatus.APPROVAL_PENDING " +
+        "AND b.paymentStatus = com.skippit.booking.PaymentStatus.PAYMENT_PENDING " +
+        "AND b.requireApproval = FALSE " +
+        "AND b.braintreeId IS NULL " +
+        "AND b.insertedAt <= :latest"
+    )
+    List<Long> findUnpaidInstantIds(@Param("latest") LocalDateTime latest);
+
+    @Query(
         "SELECT b.product.id, COUNT(b) " +
         "FROM #{#entityName} b " +
         "WHERE b.product.id IN :productIds " +

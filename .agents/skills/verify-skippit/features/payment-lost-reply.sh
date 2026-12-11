@@ -4,7 +4,7 @@
 # expects: a checkout whose answer from Braintree is lost fails and leaves the booking unpaid, though the card is charged (BraintreeService.java: checkout, sell) -> Lose the reply
 # expects: paying again takes over the sale Braintree already holds instead of selling twice, and answers 200 with an empty body (BraintreeService.java: checkout, findLostSale; BrainTreeRest.java: checkOut) -> Pay again
 # expects: the sale taken over is voided when the booking is rejected (BookingService.java: voidPayment) -> Reject after paying again
-# expects: paying again for a booking that skips approval confirms the payment without capturing it twice (BraintreeService.java: checkout) -> Pay again without approval
+# expects: paying again for a booking that skips approval confirms the payment and the booking without capturing it twice (BraintreeService.java: checkout) -> Pay again without approval
 # expects: paying again after the owner approved captures the sale taken over and confirms the payment (BraintreeService.java: checkout; BookingService.java: capturePayment) -> Pay again after approval
 # expects: when Braintree refuses to capture the sale taken over, the checkout answers 502 and voids it (BraintreeService.java: checkout, voidIfRolledBack; BookingService.java: capturePayment) -> Capture refused
 # expects: a lost sale Braintree is still processing answers 503 and charges nothing (BraintreeService.java: findLostSale) -> Still processing
@@ -59,7 +59,7 @@ lose "$direct" direct
 holds "$direct" "$(tx direct)" submitted_for_settlement
 pay 200 "$direct" "stub-tx-$(tx direct-again)" > /dev/null
 holds "$direct" "$(tx direct)" submitted_for_settlement
-test "$(row "$direct")" = "APPROVAL_PENDING|PAYMENT_CONFIRMED|$(tx direct)"
+test "$(row "$direct")" = "APPROVED|PAYMENT_CONFIRMED|$(tx direct)"
 stub settles | jq -e --arg id "$(tx direct)" 'index($id) == null' > /dev/null
 
 step "Pay again after approval" "The owner approves between the lost sale and the second payment; paying again captures the one sale and confirms the payment."
