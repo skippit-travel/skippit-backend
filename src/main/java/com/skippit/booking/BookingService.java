@@ -311,7 +311,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         boolean byCustomer = !actor.isAdmin() && booking.getUser().getId().equals(actor.getId());
         LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
-        if (byCustomer && !booking.isCancelableByCustomer(today)) {
+        boolean tooLate = byCustomer ? !booking.isCancelableByCustomer(today) : !actor.isAdmin() && booking.isPaidAndEnded(today);
+        if (tooLate) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
         // the owner hears of an instant booking only once it is paid, so its cancellation before that would confuse them

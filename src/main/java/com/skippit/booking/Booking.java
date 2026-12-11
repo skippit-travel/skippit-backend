@@ -103,6 +103,10 @@ public class Booking extends BaseModel {
         return paymentStatus == PaymentStatus.PAYMENT_CONFIRMED;
     }
 
+    public boolean isPaidAndEnded(LocalDate today) {
+        return isPaid() && to.isBefore(today);
+    }
+
     public boolean awaitsRefund() {
         return braintreeId != null && refundAmount != null && refundAmount > 0 && refundedAt == null;
     }

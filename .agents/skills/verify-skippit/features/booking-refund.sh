@@ -7,6 +7,7 @@
 # expects: a partial refund waits until Braintree has settled the sale, and is then sent once (BraintreePaymentGateway.java: refundOnce; BookingRepository.java: findAwaitingRefundIds) -> Partial refund
 # expects: a customer who cancels after the partial refund date gets nothing back and Braintree is not asked for anything (BookingService.java: cancel) -> No refund
 # expects: the host who cancels, and an admin who rejects, give everything back even after the refund dates (BookingService.java: reject, cancel, returnWholePayment) -> Host and admin
+# expects: the host cannot cancel a paid trip that has ended (409) (BookingService.java: cancel; Booking.java: isPaidAndEnded) -> Host and admin
 # expects: the admin's list says what was refunded and when (AdminBookingResponse.java: from) -> Host and admin
 # expects: a sale Braintree has already refunded, as when its reply was lost, is not refunded again, and after a smaller earlier refund only the rest is sent (BraintreePaymentGateway.java: refundOnce, refundedAmount) -> Refunded before
 # expects: a refund Braintree refuses stays due and is tried again, and holds up no other refund (BookingRefunder.java: refundBookings; BraintreePaymentGateway.java: succeed) -> Refused refund
@@ -86,7 +87,7 @@ api --as $ca PUT "/api/bookings/$none/cancel" > /dev/null
 test "$(refund_row "$none")" = "CANCELED|PAYMENT_CONFIRMED|0|f"
 details "$none" | jq -e '.refundAmount == 0 and .refundedAt == null' > /dev/null
 
-step "Host and admin" "After both refund dates the host cancels one booking and an admin rejects another, set back to pending; both give all 545.60 back, and the admin's list says so."
+step "Host and admin" "A host who cancels a trip that ended yesterday gets 409. After both refund dates the host cancels one that ends today and an admin rejects another, set back to pending; both give all 545.60 back, and the admin's list says so."
 host=$(paid 13 15 "$(tx host)")
 admin=$(paid 16 18 "$(tx admin)")
 db "update skp_booking set book_status = 'APPROVAL_PENDING' where id = $admin" > /dev/null
@@ -94,6 +95,10 @@ for name in host admin; do
   stub "settled/$(tx $name)" -X POST > /dev/null
   policy "${!name}" -30 -1
 done
+dates() { db "update skp_booking set date_from = '$(day -5)', date_to = '$(day "$1")' where id = $host" > /dev/null; }
+dates -1
+api --as $own --expect 409 PUT "/api/bookings/$host/cancel" > /dev/null
+dates +0
 api --as $own PUT "/api/bookings/$host/cancel" > /dev/null
 api --as $adm PUT "/api/bookings/$admin/reject" > /dev/null
 for name in host admin; do
