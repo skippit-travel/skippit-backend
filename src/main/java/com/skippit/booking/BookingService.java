@@ -12,6 +12,7 @@ import com.skippit.common.PageFilters;
 import com.skippit.common.RepositoryUtils;
 import com.skippit.common.Status;
 import com.skippit.email.EmailFacade;
+import com.skippit.location.Location;
 import com.skippit.location.LocationResponse;
 import com.skippit.location.LocationService;
 import com.skippit.location.TransformLocation;
@@ -36,6 +37,7 @@ import com.skippit.settings.SkippitSettingsService;
 import com.skippit.storage.MediaUrls;
 import com.skippit.user.User;
 import com.skippit.user.UserService;
+import com.skippit.yacht.Yacht;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -66,6 +68,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 public class BookingService extends AbstractService<Booking, BookingRepository> {
@@ -235,6 +238,52 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     public CreatedBookingResponse create(AuthUser authUser, CreateBookingDto dto) {
+        Booking booking = request(authUser, dto, false);
+        Boolean skipPayment = skippitSettingsService.settings().getSkipPayment();
+        if (!booking.isInstant()) {
+            emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestUser);
+            announceRequest(booking);
+        }
+        else if (Boolean.TRUE.equals(skipPayment)) {
+            confirmInstant(booking);
+        }
+        return new CreatedBookingResponse(
+                booking.getId(),
+                skipPayment,
+                booking.getProduct().getAvailability().getRequireApproval()
+        );
+    }
+
+    public CreatedTripResponse createTrip(AuthUser authUser, CreateTripDto dto) {
+        // in the same order for every trip, so two trips for the same products cannot wait for each other
+        Stream.of(dto.yacht(), dto.skipper()).sorted().forEach(productService::lockForBooking);
+        Location marina = productService.findById(dto.yacht())
+                .filter(Yacht.class::isInstance)
+                .map(Yacht.class::cast)
+                .map(Yacht::getLocation)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (productService.getType(dto.skipper()) != ProductType.SKIPPER) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+
+        CreateBookingDto request = CreateBookingDto.builder()
+                .from(dto.from())
+                .to(dto.to())
+                .guests(dto.guests())
+                .departure(marina.getId())
+                .message(dto.message())
+                .build();
+        Booking yacht = request(authUser, request.toBuilder().product(dto.yacht()).build(), true);
+        Booking skipper = request(authUser, request.toBuilder().product(dto.skipper()).build(), true);
+        yacht.setCompanion(skipper);
+        skipper.setCompanion(yacht);
+        emailAfterCommit(yacht.getUser(), emailFacade::sendBookingRequestUser);
+        announceRequest(yacht);
+        announceRequest(skipper);
+        return new CreatedTripResponse(yacht.getId(), skipper.getId(), skippitSettingsService.settings().getSkipPayment());
+    }
+
+    private Booking request(AuthUser authUser, CreateBookingDto dto, boolean alwaysRequireApproval) {
         ProductType type = productService.getType(dto.getProduct());
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(dto.getFrom(), dto.getTo());
         // the lock comes before the availability check, so a parallel request for this product waits and then sees this booking
@@ -279,7 +328,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .offer(Offer.forDates(dates, availabilities, settings))
                 .isHighSeason(isHighSeason(from, settings))
                 .requireApproval(
-                    availabilityService.findByProductId(dto.getProduct())
+                    alwaysRequireApproval || availabilityService.findByProductId(dto.getProduct())
                         .map(Availability::getRequireApproval)
                         .orElse(Boolean.TRUE)
                 )
@@ -293,27 +342,16 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             booking.setMessage(dto.getMessage());
         }
         Booking saved = save(booking);
-        if (!saved.isInstant()) {
-            announceRequest(saved);
-        }
-        else if (Boolean.TRUE.equals(settings.getSkipPayment())) {
-            confirmInstant(saved);
-        }
 
         if (StringUtils.hasText(dto.getMessage()) && saved.getConversation() != null) {
             messagingFacade.saveMessage(authUser.getId(), saved.getConversation().getId(), dto.getMessage());
         }
 
-        return new CreatedBookingResponse(
-                saved.getId(),
-                settings.getSkipPayment(),
-                saved.getProduct().getAvailability().getRequireApproval()
-        );
+        return saved;
     }
 
     private void announceRequest(Booking booking) {
         pushNotifier.bookingChanged(booking, booking.getUser().getId());
-        emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestUser);
         emailHostsAfterCommit(booking, emailFacade::sendBookingRequestBusiness);
     }
 
@@ -327,15 +365,18 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     public BookingResponse approve(AuthUser actor, Long bookingId) {
         Booking booking = findForHostUpdate(actor, bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        changeStatus(booking, BookStatus.APPROVED, this::holdYachtAndCapturePayment);
+        changeStatus(booking, BookStatus.APPROVED, this::settleApproval);
         pushNotifier.bookingChanged(booking, actor.getId());
-        emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestApprove);
-        confirmYachtIfPaid(booking);
+        if (!booking.isUndecidedTrip()) {
+            emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestApprove);
+            confirmYachtIfPaid(booking);
+            confirmYachtIfPaid(booking.getCompanion());
+        }
         return BookingResponse.from(booking, mediaUrls);
     }
 
-    public void confirmYachtIfPaid(Booking booking) {
-        if (!booking.isPaid() || !nausysBookingService.books(booking)) {
+    public void confirmYachtIfPaid(@Nullable Booking booking) {
+        if (booking == null || !booking.isPaid() || !nausysBookingService.books(booking)) {
             return;
         }
         afterCommit(() -> {
@@ -366,6 +407,28 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
         nausysBookingService.hold(booking);
         nausysBookingService.confirm(bookingId);
+    }
+
+    private void settleApproval(Booking booking) {
+        Booking companion = booking.getCompanion();
+        if (companion == null) {
+            holdYachtAndCapturePayment(booking);
+            return;
+        }
+        if (companion.getBookStatus() == BookStatus.APPROVAL_PENDING) {
+            nausysBookingService.hold(booking);
+            return;
+        }
+        Booking yacht = booking.getProductType() == ProductType.YACHT ? booking : companion;
+        Booking skipper = yacht == booking ? companion : booking;
+        holdYachtAndCapturePayment(yacht);
+        try {
+            capturePayment(skipper);
+        }
+        catch (ResponseStatusException e) {
+            // the yacht is already charged, so the trip stays approved and the customer can pay the skipper again
+            skipper.setBraintreeId(null);
+        }
     }
 
     private void holdYachtAndCapturePayment(Booking booking) {
@@ -426,6 +489,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     public void expireRequest(Long bookingId, Duration age) {
+        repo.lockTrip(bookingId);
         Booking booking = repo.findForUpdateById(bookingId)
                 .filter(Booking::isUnansweredRequest)
                 .orElse(null);
@@ -482,6 +546,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     private Optional<Booking> findForHostUpdate(AuthUser actor, Long bookingId) {
+        repo.lockTrip(bookingId);
         return actor.isAdmin()
                 ? repo.findForUpdateById(bookingId)
                 : repo.findForUpdateByIdAndProductUserId(bookingId, actor.getId());
@@ -495,10 +560,17 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         if (status == BookStatus.APPROVED) {
             refuseIfDatesTaken(booking);
         }
+        boolean endsTrip = status != BookStatus.APPROVED && booking.isUndecidedTrip();
         settlePayment.accept(booking);
         booking.setBookStatus(status);
         if (status != BookStatus.APPROVED) {
             afterCommit(() -> releaseYacht(booking.getId()));
+        }
+        if (endsTrip) {
+            Booking companion = booking.getCompanion();
+            changeStatus(companion, BookStatus.CANCELED, this::voidPayment);
+            pushNotifier.bookingChanged(companion, null);
+            emailHostsAfterCommit(companion, email -> emailFacade.sendBookingCanceledBusiness(email, companion.getFrom(), companion.getTo()));
         }
     }
 

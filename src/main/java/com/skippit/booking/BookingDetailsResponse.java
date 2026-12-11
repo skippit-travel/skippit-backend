@@ -38,7 +38,8 @@ public record BookingDetailsResponse(
         ReviewResponse review,
         Integer cancellationRefund,
         Integer refundAmount,
-        LocalDateTime refundedAt
+        LocalDateTime refundedAt,
+        CompanionBookingResponse companion
 ) {
     public static BookingDetailsResponse from(Booking booking, @Nullable Review review, MediaUrls mediaUrls) {
         if (booking == null) return null;
@@ -65,7 +66,8 @@ public record BookingDetailsResponse(
                 review == null ? null : ReviewResponse.from(review),
                 customerCanCancel && booking.isPaid() ? booking.customerRefund(today) : null,
                 booking.getRefundAmount(),
-                booking.getRefundedAt()
+                booking.getRefundedAt(),
+                CompanionBookingResponse.from(booking.getCompanion(), mediaUrls)
         );
     }
 }

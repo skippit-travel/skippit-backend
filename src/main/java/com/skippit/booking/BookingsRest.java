@@ -3,6 +3,7 @@ package com.skippit.booking;
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
 import com.skippit.user.UserInfoDto;
+import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -40,6 +41,12 @@ public class BookingsRest {
     @ResponseStatus(HttpStatus.CREATED)
     public CreatedBookingResponse create(@CurrentUser AuthUser authUser, @RequestBody CreateBookingDto dto) {
         return bookingService.create(authUser, dto);
+    }
+
+    @PostMapping("/trips")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CreatedTripResponse createTrip(@CurrentUser AuthUser authUser, @Valid @RequestBody CreateTripDto dto) {
+        return bookingService.createTrip(authUser, dto);
     }
 
     @GetMapping("/{bookingId}")

@@ -41,6 +41,10 @@ public interface BookingRepository extends AbstractRepository<Booking> {
     Optional<Booking> findLockedByIdAndUserId(Long id, Long userId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM #{#entityName} b WHERE b.id = :id OR b.companion.id = :id ORDER BY b.id")
+    List<Booking> lockTrip(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query(
         "SELECT other " +
         "FROM #{#entityName} other JOIN #{#entityName} booking ON booking.id = :id " +
