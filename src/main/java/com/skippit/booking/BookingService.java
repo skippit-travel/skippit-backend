@@ -309,7 +309,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return new CreatedBookingResponse(
                 booking.getId(),
                 skipPayment,
-                booking.getProduct().getAvailability().getRequireApproval()
+                booking.getRequireApproval()
         );
     }
 

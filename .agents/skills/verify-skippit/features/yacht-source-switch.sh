@@ -72,7 +72,7 @@ api --as $adm POST /api/admin/bookings/$first/supplier-check | tee "$EVIDENCE/ol
 api --as $cust PUT /api/bookings/$first/cancel > /dev/null
 test "$(at_nausys 05.06.2027)" = '["STORNO"]'
 
-step "Switch back" "The admin makes Nausys the booking source again. Resuming answers 409 while the local 15-22 June booking is not blocked at Nausys; once that booking is canceled, sales resume through Nausys. Although the listing still says instant booking, its overview and a new request need approval, since Nausys must hold the yacht first."
+step "Switch back" "The admin makes Nausys the booking source again. Resuming answers 409 while the local 15-22 June booking is not blocked at Nausys; once that booking is canceled, sales resume through Nausys. Although the listing still says instant booking, its overview, a new request and the answer to it need approval, since Nausys must hold the yacht first."
 source_to "$nausys" | jq -e '.paused == "SOURCE_SWITCH"' > /dev/null
 api --as $adm --expect 409 POST /api/admin/yachts/$breeze/resume | jq -c '{status, message}' > "$EVIDENCE/resume-refused.json"
 jq -e --arg b "$second" '.message | contains($b)' "$EVIDENCE/resume-refused.json" > /dev/null
@@ -80,5 +80,5 @@ api --as $other PUT /api/bookings/$second/cancel > /dev/null
 api --as $adm POST /api/admin/yachts/$breeze/resume | jq -e --argjson n "$nausys" '.paused == null and .sellable and .bookingSource == $n' > /dev/null
 db "update skp_availability set require_approval = false where product_fk = $breeze" > /dev/null
 overview $cust 2027-06-15 2027-06-22 | jq -e '.requireApproval == true' > /dev/null
-third=$(api --as $cust --expect 201 --json "$(request 2027-06-15 2027-06-22 "$(yacht quote $cust "$breeze" 2027-06-15 2027-06-22 4)")" POST /api/bookings | jq -er .bookingId)
+third=$(api --as $cust --expect 201 --json "$(request 2027-06-15 2027-06-22 "$(yacht quote $cust "$breeze" 2027-06-15 2027-06-22 4)")" POST /api/bookings | tee "$EVIDENCE/approval-created.json" | jq -er 'select(.requireApproval == true) | .bookingId')
 test "$(db "select require_approval || ':' || book_status from skp_booking where id = $third")" = "true:APPROVAL_PENDING"
