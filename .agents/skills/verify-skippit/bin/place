@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# place ref <English name>      print the ref (place:<id>) of the first place with that English name, such as a seeded marina.
+# place greece                  print the ref (country:<id>) of the seeded, market-enabled Greece.
+# place stub-marina             link the Nausys stub's location 2001 to the seeded Alimos Marina through PUT /api/admin/places as
+#                               the verify-fixtures admin, once per run, wait until the sync gives both stub yachts that
+#                               departure, and print the marina's ref.
+set -euo pipefail
+: "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
+source "$VERIFY_SKILL/bin/env.sh"
+db() { "$VERIFY_SKILL/bin/db" "$1"; }
+q() { printf "'%s'" "${1//\'/\'\'}"; }
+case ${1:?place ref <name>|greece|stub-marina} in
+  ref)
+    id=$(db "select id from skp_place where name->>'textEN' = $(q "${2:?place ref <name>}") order by id limit 1")
+    [[ -n $id ]] || { echo "place: no place named $2" >&2; exit 1; }
+    echo "place:$id" ;;
+  greece)
+    echo "country:$(db "select id from skp_country where iso = 'GR'")" ;;
+  stub-marina)
+    id=$(db "select id from skp_place where name->>'textEN' = 'Alimos Marina' and kind = 'DEPARTURE_POINT'")
+    if [[ "$(db "select count(*) from skp_place_mapping where place_fk = $id and external_location_id = 2001")" == 0 ]]; then
+      "$VERIFY_SKILL/bin/account" verify-fixtures admin > /dev/null
+      body=$("$VERIFY_SKILL/bin/api" --as verify-fixtures GET /api/admin/places \
+        | jq -c --argjson id "$id" '.[] | select(.id == $id) | {status, kind, parent, nameTranslations, aliases, latitude, longitude, nausysLocationId: 2001}')
+      "$VERIFY_SKILL/bin/api" --as verify-fixtures --json "$body" PUT "/api/admin/places/$id" > /dev/null
+    fi
+    for _ in $(seq 60); do
+      [[ "$(db "select count(*) from skp_yacht where name like 'Stub %' and departure_fk = $id")" == 2 ]] && { echo "place:$id"; exit 0; }
+      sleep 1
+    done
+    echo "place: the stub yachts did not get Alimos Marina within 60 s" >&2
+    exit 1 ;;
+  *) echo "place: unknown command $1" >&2; exit 2 ;;
+esac

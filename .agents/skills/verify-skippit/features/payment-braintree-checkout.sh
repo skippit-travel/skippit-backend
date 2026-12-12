@@ -7,7 +7,6 @@
 # expects: the overview of a low-season stay is not high season and its refund dates come from the low-season windows (BookingService.java: overview, isHighSeason, cancellation) -> Overview
 # expects: a stay starting on the first day of the high season is high season with the high-season refund windows (BookingService.java: isHighSeason, cancellation) -> Overview
 # expects: the overview of dates with no availability answers 404 (BookingService.java: overview) -> Overview
-# expects: the overview with an unknown departure code answers without a departure location (BookingService.java: overview) -> Overview
 # expects: creating a booking stores it as active, approval pending and payment pending with its offer, season flag and refund dates, and answers bookingId, skipPayment and requireApproval (BookingService.java: create, isHighSeason, cancellation) -> Create bookings
 # expects: checkout of another user's booking answers 404, charges nothing and leaves the booking untouched (CheckoutService.java: checkout, lockedCustomerBooking) -> Refuse another user's booking
 # expects: checkout of a booking that waits for approval only authorizes the card, even when the client sends settle=true, for the booking's offer total under the booking id as order id, stores the transaction id, leaves the payment pending and answers nothing about the transaction (CheckoutService.java: checkout; BraintreePaymentGateway.java: sell; BrainTreeRest.java: checkOut; Booking.java: awaitsApproval) -> Authorize payment
@@ -87,8 +86,6 @@ jq -e '.isHighSeason == false and .requireApproval == true and .cancellation.ful
 high=$(api --as $customer GET "/api/bookings/overview?product=$product&from=2027-06-15&to=2027-06-17&guests=2")
 echo "$high" > "$EVIDENCE/overview-high.json"
 jq -e '.isHighSeason == true and .cancellation.fullRefundDate == "2027-04-05" and .cancellation.partialRefundDate == "2027-04-25"' <<< "$high" > /dev/null
-unknown=$(api --as $customer GET "/api/bookings/overview?product=$product&from=2027-06-07&to=2027-06-09&departure=verify-payment-no-such-code")
-jq -e '.requestParams.location == null' <<< "$unknown" > /dev/null
 api --as $customer --expect 404 GET "/api/bookings/overview?product=$product&from=2030-01-01&to=2030-01-03&guests=2" > /dev/null
 
 step "Create bookings" "The customer books several stays; each answers bookingId, and the rows are active, approval pending, payment pending with the season flag and refund dates of their start day."

@@ -4,8 +4,6 @@ import com.skippit.availability.Availability;
 import com.skippit.availability.AvailabilityDate;
 import com.skippit.availability.AvailabilityDateSpecification;
 import com.skippit.availability.AvailabilitySpecification;
-import com.skippit.location.Area;
-import com.skippit.location.AreaGroup;
 import com.skippit.product.Product;
 import com.skippit.reference.Language;
 import com.skippit.reference.LicenceType;
@@ -56,23 +54,6 @@ public class SearchProductSpecs {
             query.distinct(true);
             Join<Product, Language> join = root.join("languages", JoinType.LEFT);
             return join.<String>get("code").in(langs);
-        };
-    }
-
-    public static Specification<Product> worksInAreaGroup(List<String> areas) {
-        return (root, query, criteriaBuilder) -> {
-            query.distinct(true);
-            Join<Product, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
-            return areaGroupsJoin.<String>get("code").in(areas);
-        };
-    }
-
-    public static Specification<Product> worksInArea(List<String> areas) {
-        return (root, query, criteriaBuilder) -> {
-            query.distinct(true);
-            Join<Product, AreaGroup> areaGroupsJoin = root.join("areaGroups", JoinType.LEFT);
-            Join<Product, Area> areasJoin = areaGroupsJoin.join("areas", JoinType.LEFT);
-            return areasJoin.<String>get("code").in(areas);
         };
     }
 

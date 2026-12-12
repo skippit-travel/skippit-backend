@@ -73,8 +73,8 @@ step "Booking dates" "A booking request expires. Its customer, known only by a G
 account $own business > /dev/null
 sid=$(search-product skipper $own --region $p-reg --location $p-loc --days 2027-06-01..2027-06-30:100)
 db "update skp_availability set require_approval = true where product_fk = $sid" > /dev/null
-loc=$(db "select id from skp_location where code = '$p-loc'")
-booking=$(api --as $ca --expect 201 --json "$(jq -nc --argjson p "$sid" --argjson d "$loc" '{product: $p, from: "2027-06-01", to: "2027-06-03", guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId)
+loc=$(place ref $p-loc)
+booking=$(api --as $ca --expect 201 --json "$(jq -nc --argjson p "$sid" --arg d "$loc" '{product: $p, from: "2027-06-01", to: "2027-06-03", guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId)
 db "update skp_user set locale = 'el', google_email = email, email = null where email = '$ca@example.test'" > /dev/null
 db "update skp_user set email = '$ca@example.test' where email = '$plain'" > /dev/null
 db "update skp_booking set inserted_at = inserted_at - interval '25 hours' where id = $booking" > /dev/null
@@ -86,7 +86,7 @@ mail $own@example.test 'Booking request expired' > "$EVIDENCE/expired-english.js
 step "Instant bookings" "With an owner who reads Greek too, the customer pays one instant booking and leaves another unpaid for 31 minutes: the confirmed emails and the not-paid-in-time email are Greek."
 db "update skp_user set locale = 'el' where email = '$own@example.test'" > /dev/null
 db "update skp_availability set require_approval = false where product_fk = $sid" > /dev/null
-instant() { api --as $ca --expect 201 --json "$(jq -nc --argjson p "$sid" --arg f "$1" --arg t "$2" --argjson d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId; }
+instant() { api --as $ca --expect 201 --json "$(jq -nc --argjson p "$sid" --arg f "$1" --arg t "$2" --arg d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId; }
 paid=$(instant 2027-06-08 2027-06-10)
 api --as $ca POST "/api/payments/braintree/checkout?bookingId=$paid&nonce=stub-tx-$p-paid" > /dev/null
 mail $ca@example.test 'Η κράτησή σας επιβεβαιώθηκε' > "$EVIDENCE/instant-customer-greek.json"

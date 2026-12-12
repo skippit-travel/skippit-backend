@@ -33,8 +33,8 @@ push_owner="ExponentPushToken[$p-own]" push_customer="ExponentPushToken[$p-ca]"
 api --as $own --expect 204 --json "{\"token\":\"$push_owner\"}" POST /api/push-devices > /dev/null
 api --as $ca --expect 204 --json "{\"token\":\"$push_customer\"}" POST /api/push-devices > /dev/null
 sid=$(search-product skipper $own --region $p-reg --location $p-loc --days 2027-06-01..2027-06-30:100 --instant)
-loc=$(db "select id from skp_location where code = '$p-loc'")
-book() { api --as "$1" --expect 201 --json "$(jq -nc --argjson p "$sid" --arg f "$2" --arg t "$3" --argjson d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId; }
+loc=$(place ref $p-loc)
+book() { api --as "$1" --expect 201 --json "$(jq -nc --argjson p "$sid" --arg f "$2" --arg t "$3" --arg d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId; }
 pay() { api --as $ca --expect "$1" POST "/api/payments/braintree/checkout?bookingId=$2&nonce=$3"; }
 row() { db "select book_status, payment_status, coalesce(braintree_id, '') from skp_booking where id = $1"; }
 age() { db "update skp_booking set inserted_at = inserted_at - interval '$2' where id = $1" > /dev/null; }

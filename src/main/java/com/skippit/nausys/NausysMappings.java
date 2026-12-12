@@ -1,7 +1,7 @@
 package com.skippit.nausys;
 
 import com.skippit.common.BaseModel;
-import com.skippit.location.Location;
+import com.skippit.location.Place;
 import com.skippit.product.BookingManagerSource;
 import com.skippit.yacht.*;
 import jakarta.persistence.EntityManager;
@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 public class NausysMappings {
     public record Mapping<E extends BaseModel>(Class<E> type, String table, String entityColumn, String externalColumn) {}
 
-    public static final Mapping<Location> LOCATION = new Mapping<>(Location.class, "skp_location_mapping", "location_fk", "external_location_id");
+    public static final Mapping<Place> LOCATION = new Mapping<>(Place.class, "skp_place_mapping", "place_fk", "external_location_id");
     public static final Mapping<SailType> SAIL_TYPE = new Mapping<>(SailType.class, "ycht_sail_type_mapping", "sail_type_fk", "external_sail_type_id");
     public static final Mapping<SteeringType> STEERING_TYPE = new Mapping<>(SteeringType.class, "ycht_steering_type_mapping", "steering_type_fk", "external_steering_type_id");
     public static final Mapping<YachtCategory> YACHT_CATEGORY = new Mapping<>(YachtCategory.class, "ycht_category_mapping", "category_fk", "external_category_id");

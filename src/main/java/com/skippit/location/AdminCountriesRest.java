@@ -1,47 +1,36 @@
 package com.skippit.location;
 
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
 @RestController
 @RequestMapping(value = "/api/admin/countries")
 public class AdminCountriesRest {
-    private final LocationService locationService;
+    private final AdminGeographyService adminGeographyService;
 
-    public AdminCountriesRest(LocationService locationService) {
-        this.locationService = locationService;
+    public AdminCountriesRest(AdminGeographyService adminGeographyService) {
+        this.adminGeographyService = adminGeographyService;
     }
 
     @GetMapping
     public List<AdminCountryResponse> getCountries() {
-        return locationService.findAllCountries();
+        return adminGeographyService.findCountries();
     }
 
     @PostMapping
-    public AdminCountryResponse postCountry(@RequestBody @Valid AdminCountryDto adminCountry) {
-        var country = TransformLocation.fromDto(null, adminCountry);
-        country = locationService.saveCountry(country);
-
-        return AdminCountryResponse.from(country);
+    public AdminCountryResponse postCountry(@RequestBody @Valid AdminCountryDto dto) {
+        return adminGeographyService.saveCountry(null, dto);
     }
 
     @PutMapping("/{countryId}")
-    public AdminCountryResponse putCountry(@PathVariable Long countryId, @RequestBody @Valid AdminCountryDto adminCountry) {
-        var country = locationService.updateCountry(TransformLocation.fromDto(countryId, adminCountry));
-
-        return AdminCountryResponse.from(country);
+    public AdminCountryResponse putCountry(@PathVariable Long countryId, @RequestBody @Valid AdminCountryDto dto) {
+        return adminGeographyService.saveCountry(countryId, dto);
     }
 
     @DeleteMapping("/{countryId}")
     public void deleteCountry(@PathVariable Long countryId) {
-        if (locationService.hasRegionsForCountry(countryId)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT);
-        }
-
-        locationService.hardDeleteCountry(countryId);
+        adminGeographyService.deleteCountry(countryId);
     }
 }

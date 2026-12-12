@@ -1,7 +1,6 @@
 package com.skippit.booking;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.skippit.location.Location;
 import com.skippit.nausys.CharterCompanyResponse;
 import com.skippit.nausys.NausysReservation;
 import com.skippit.nausys.NausysReservationResponse;
@@ -61,18 +60,13 @@ public record AdminBookingResponse(
                 booking.getRefundAmount(),
                 booking.getRefundedAt(),
                 booking.getMessage(),
-                yacht != null ? marina(yacht) : null,
+                booking.getDeparture() != null ? booking.getDeparture().getName().getTextEN() : null,
                 yacht != null ? charterCompany(yacht, charterCompanies) : null,
                 booksAtNausys,
                 NausysReservationResponse.from(nausysReservation),
                 companion != null ? companion.getId() : null,
                 companion != null ? companion.getBookStatus() : null
         );
-    }
-
-    private static String marina(Yacht yacht) {
-        Location location = yacht.getLocation();
-        return location != null && location.getName() != null ? location.getName().getTextEN() : null;
     }
 
     private static CharterCompanyResponse charterCompany(Yacht yacht, Map<String, NssCharterCompany> charterCompanies) {

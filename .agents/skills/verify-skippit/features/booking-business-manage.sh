@@ -35,8 +35,8 @@ account $oth business > /dev/null
 account $adm admin > /dev/null
 account $cust user > /dev/null
 sid=$(search-product skipper $own --region $p-reg --location $p-loc --days 2027-06-01..2027-06-30:100)
-loc=$(db "select id from skp_location where code = '$p-loc'")
-book() { api --as $cust --expect 201 --json "$(jq -nc --argjson p "$sid" --arg f "$1" --arg t "$2" --argjson d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId; }
+loc=$(place ref $p-loc)
+book() { api --as $cust --expect 201 --json "$(jq -nc --argjson p "$sid" --arg f "$1" --arg t "$2" --arg d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId; }
 b1=$(book 2027-06-02 2027-06-04)
 b2=$(book 2027-06-06 2027-06-08)
 b3=$(book 2027-06-10 2027-06-12)

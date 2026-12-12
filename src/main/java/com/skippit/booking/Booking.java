@@ -1,7 +1,7 @@
 package com.skippit.booking;
 
 import com.skippit.common.BaseModel;
-import com.skippit.location.Location;
+import com.skippit.location.Place;
 import com.skippit.messaging.Conversation;
 import com.skippit.payment.Payout;
 import com.skippit.product.Product;
@@ -57,7 +57,7 @@ public class Booking extends BaseModel {
 
     @ManyToOne
     @JoinColumn(name = "departure_fk")
-    private Location departure;
+    private Place departure;
 
     @Embedded
     private Offer offer = new Offer();

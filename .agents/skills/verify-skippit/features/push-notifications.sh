@@ -61,10 +61,10 @@ db "select token from skp_push_device where token like '%$p-$$-%' order by token
 test "$(db "select count(*) from skp_push_device where token = '$tb'")" = 1
 
 sid=$(search-product skipper $own --region $p-reg --location $p-loc --days 2027-06-01..2027-06-30:100)
-loc=$(db "select id from skp_location where code = '$p-loc'")
+loc=$(place ref $p-loc)
 
 step "Booking request push" "The customer requests a booking; the owner's device gets a push with data {type: booking, bookingId, status: APPROVAL_PENDING}, the customer's none."
-book() { api --as $cust --expect 201 --json "$(jq -nc --argjson p "$sid" --argjson d "$loc" --arg f "$1" --arg t "$2" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId; }
+book() { api --as $cust --expect 201 --json "$(jq -nc --argjson p "$sid" --arg d "$loc" --arg f "$1" --arg t "$2" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId; }
 bid=$(book 2027-06-02 2027-06-04)
 wait_for 20 has_push "$town" "length == 1"
 sent_to "$town" > "$EVIDENCE/booking-request-push.json"

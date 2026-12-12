@@ -3,6 +3,7 @@ package com.skippit.booking;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.common.ActiveTimezones;
 import com.skippit.common.DateUtils;
+import com.skippit.location.PlaceResponse;
 import com.skippit.messaging.ConversationRefResponse;
 import com.skippit.product.ProductTeaserResponse;
 import com.skippit.product.ProductType;
@@ -30,6 +31,7 @@ public record BookingDetailsResponse(
         @NotNull LocalDate from,
         @NotNull LocalDate to,
         @NotNull Integer guests,
+        PlaceResponse departure,
         @NotNull OfferResponse offer,
         ConversationRefResponse conversation,
         CancellationResponse cancellation,
@@ -41,7 +43,7 @@ public record BookingDetailsResponse(
         LocalDateTime refundedAt,
         CompanionBookingResponse companion
 ) {
-    public static BookingDetailsResponse from(Booking booking, @Nullable Review review, MediaUrls mediaUrls) {
+    public static BookingDetailsResponse from(Booking booking, @Nullable PlaceResponse departure, @Nullable Review review, MediaUrls mediaUrls) {
         if (booking == null) return null;
         LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
         boolean customerCanCancel = booking.isCancelableByCustomer(today);
@@ -58,6 +60,7 @@ public record BookingDetailsResponse(
                 booking.getFrom(),
                 booking.getTo(),
                 booking.getGuests(),
+                departure,
                 OfferResponse.from(booking.getOffer()),
                 ConversationRefResponse.from(booking.getConversation()),
                 CancellationResponse.from(booking.getCancellation()),

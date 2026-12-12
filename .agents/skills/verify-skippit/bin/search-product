@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# search-product skipper <account> [--types A,B] [--licence A,B] [--lang code,code] [--region code [--location code]]
+# search-product skipper <account> [--types A,B] [--licence A,B] [--lang code,code] [--region name [--location name]]
 #                [--status S] [--days YYYY-MM-DD..YYYY-MM-DD:amount] [--min n] [--max n] [--instant]   -> prints the product id
-# search-product yacht <name> [--region code --location code] [--status S] [--days from..to:amount] [--instant] -> prints the product id
+# search-product yacht <name> [--region name --location name] [--status S] [--days from..to:amount] [--instant] -> prints the product id
 # search-product booking <product id> <account> <from> <to> <book status> [status] [payment status] -> prints the booking id
 # search-product --delete <product id>...      removes the products with their availability, bookings, reviews and links
-# search-product --delete-geo <code prefix>    removes the regions and locations whose code starts with the prefix
+# search-product --delete-geo <name prefix>    removes the places whose English name starts with the prefix, and the links to them
+# --region makes an active region of that English name in Greece, --location an active departure point under it (both reused
+# by name). A skipper departs from the location, else the region, else all of Greece; a yacht departs from the location,
+# else from the seeded Alimos Marina. `place ref <name>` prints a place's ref for a booking's departure.
 # Rows go straight into the database, with ids from the entity sequences (one id per sequence block, so the app never collides).
 set -euo pipefail
 : "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
@@ -15,12 +18,13 @@ case ${1:?search-product skipper|yacht|booking|--delete|--delete-geo} in
   --delete)
     shift
     for id in "$@"; do
-      db "delete from skp_crew_review_assoc where crew_fk = $id; delete from skp_review where booking_fk in (select id from skp_booking where product_fk = $id); delete from skp_booking where product_fk = $id; delete from skp_availability_date where availability_fk in (select id from skp_availability where product_fk = $id); delete from skp_availability where product_fk = $id; delete from skp_crew_type_assoc where crew_fk = $id; delete from skp_crew_licence_type_assoc where crew_fk = $id; delete from skp_crew_language_assoc where crew_fk = $id; delete from skp_crew_region_assoc where crew_fk = $id; delete from skp_crew where id = $id; delete from skp_yacht where id = $id; delete from skp_product where id = $id" > /dev/null
+      db "delete from skp_crew_review_assoc where crew_fk = $id; delete from skp_review where booking_fk in (select id from skp_booking where product_fk = $id); delete from skp_booking where product_fk = $id; delete from skp_availability_date where availability_fk in (select id from skp_availability where product_fk = $id); delete from skp_availability where product_fk = $id; delete from skp_crew_type_assoc where crew_fk = $id; delete from skp_crew_licence_type_assoc where crew_fk = $id; delete from skp_crew_language_assoc where crew_fk = $id; delete from skp_crew_area where crew_fk = $id; delete from skp_crew where id = $id; delete from skp_yacht where id = $id; delete from skp_product where id = $id" > /dev/null
     done
     exit 0 ;;
   --delete-geo)
     p=${2:?prefix}
-    db "delete from skp_crew_region_assoc where region_fk in (select id from skp_region where code like '$p%'); delete from skp_location where code like '$p%'; delete from skp_region where code like '$p%'" > /dev/null
+    places="select id from skp_place where name->>'textEN' like $(q "$p%")"
+    db "delete from skp_crew_area where place_fk in ($places); update skp_yacht set departure_fk = null where departure_fk in ($places); update skp_booking set departure_fk = null where departure_fk in ($places); delete from skp_place_mapping where place_fk in ($places); delete from skp_place where id in ($places)" > /dev/null
     exit 0 ;;
   booking)
     product=${2:?product id} account=${3:?account} from=${4:?from} to=${5:?to} book=${6:?book status} status=${7:-ACTIVE} payment=${8:-PAYMENT_CONFIRMED}
@@ -45,19 +49,16 @@ done
 [[ -z $location || -n $region ]] || { echo "search-product: --location needs --region" >&2; exit 2; }
 user=NULL
 [[ $kind == skipper ]] && user=$("$VERIFY_SKILL/bin/account" "$name")
+greece=$(db "select id from skp_country where iso = 'GR'")
+place() {
+  local id
+  id=$(db "select id from skp_place where name->>'textEN' = $(q "$1") order by id limit 1")
+  [[ -n $id ]] || id=$(db "insert into skp_place (id, inserted_at, updated_at, status, kind, country_fk, parent_fk, parent_kind, name) values (nextval('skp_place_seq'), now(), now(), 'ACTIVE', '$2', $greece, $3, $4, jsonb_build_object('textEN', $(q "$1"))) returning id" | head -1)
+  echo "$id"
+}
 rid=NULL lid=NULL
-if [[ -n $region ]]; then
-  rid=$(db "select id from skp_region where code = $(q "$region") order by id limit 1")
-  if [[ -z $rid ]]; then
-    rid=$(db "insert into skp_region (id, inserted_at, updated_at, code, status, name) values (nextval('skp_region_seq'), now(), now(), $(q "$region"), 'ACTIVE', '{\"textEN\":\"verify\"}') returning id" | head -1)
-  fi
-fi
-if [[ -n $location ]]; then
-  lid=$(db "select id from skp_location where code = $(q "$location") order by id limit 1")
-  if [[ -z $lid ]]; then
-    lid=$(db "insert into skp_location (id, inserted_at, updated_at, code, status, region_fk, name) values (nextval('skp_location_seq'), now(), now(), $(q "$location"), 'ACTIVE', $rid, '{\"textEN\":\"verify\"}') returning id" | head -1)
-  fi
-fi
+[[ -n $region ]] && rid=$(place "$region" REGION NULL NULL)
+[[ -n $location ]] && lid=$(place "$location" DEPARTURE_POINT "$rid" "'REGION'")
 disc=$(tr '[:lower:]' '[:upper:]' <<< "$kind")
 id=$(db "insert into skp_product (id, inserted_at, updated_at, discriminator, status, user_fk) values (nextval('skp_product_seq'), now(), now(), '$disc', '$status', $user) returning id" | head -1)
 if [[ $kind == skipper ]]; then
@@ -65,9 +66,11 @@ if [[ $kind == skipper ]]; then
   IFS=, read -ra t <<< "$types"; for x in "${t[@]}"; do [[ -n $x ]] && db "insert into skp_crew_type_assoc values ($id, '$x')" > /dev/null; done
   IFS=, read -ra l <<< "$licence"; for x in "${l[@]}"; do [[ -n $x ]] && db "insert into skp_crew_licence_type_assoc values ($id, '$x')" > /dev/null; done
   IFS=, read -ra g <<< "$lang"; for x in "${g[@]}"; do [[ -n $x ]] && db "insert into skp_crew_language_assoc select $id, id from skp_language where code = $(q "$x")" > /dev/null; done
-  [[ $rid == NULL ]] || db "insert into skp_crew_region_assoc values ($id, $rid)" > /dev/null
+  if [[ $lid != NULL ]]; then area="NULL, $lid"; elif [[ $rid != NULL ]]; then area="NULL, $rid"; else area="$greece, NULL"; fi
+  db "insert into skp_crew_area (id, crew_fk, purpose, country_fk, place_fk) values (nextval('skp_crew_area_seq'), $id, 'DEPARTURE', $area)" > /dev/null
 else
-  db "insert into skp_yacht (id, name, location_fk) values ($id, $(q "$name"), $lid)" > /dev/null
+  [[ $lid != NULL ]] || lid=$(db "select id from skp_place where name->>'textEN' = 'Alimos Marina' and kind = 'DEPARTURE_POINT'")
+  db "insert into skp_yacht (id, name, departure_fk) values ($id, $(q "$name"), $lid)" > /dev/null
 fi
 if [[ -n $days ]]; then
   range=${days%%:*} amount=${days##*:}

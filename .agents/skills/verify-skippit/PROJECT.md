@@ -57,17 +57,24 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
 - `verify-ready` (role user) exists in every run; `verify-fixtures` (admin) once `bin/country` ran. Check:
   `db "select email, status from skp_user where email like 'verify-%'"`.
 - Reference data from Flyway `V2__reference_data.sql`: roles 1 admin, 2 business, 3 user; 9 languages, 22
-  qualifications, 4 tags, 9 area groups, 104 areas, 18 email templates. Check: `db "select count(*) from skp_area"` → 104.
-- **No countries, regions or locations are seeded.** `GET /api/commons/countries` is `[]`. Create a country with
-  `bin/country` before anything that references one (a company, a region, a listing).
+  qualifications, 4 tags, 18 email templates.
+- **Greece is seeded** by `V28__shared_geography.sql` with its market open: ISO `GR`, 10 regions, about 80 destinations and
+  6 marinas (Kos, Rhodes, Alimos, Olympic, Lefkas, Gouvia), none with coordinates. Check:
+  `db "select count(*) from skp_place where kind = 'DEPARTURE_POINT'"` → 6 before any drive. Never change a seeded place
+  or Greece itself: every drive shares them. Give a recipe its own region or country for anything it disables, moves or
+  closes. Other countries are address countries made with `bin/country`, their market closed.
+- Places are found by ref (`place:<id>`, `country:<id>`); `bin/place ref <English name>` prints one. Crew search, yacht
+  search, overviews and bookings take refs, not names.
 - `bin/launch.sh` saves one baseline `skp_settings` row when the table is empty: VAT 24, commission 10 PERCENTAGE, high
   season 2027-07-01 to 2027-08-31, refund days 60/30/90/60. Without high-season dates `GET /api/bookings/overview` and
   `POST /api/bookings` answer 500 (`BookingService.isHighSeason`). Bookings in June 2027 are low season. Only recipes
   marked `# alone` change the row, through `PUT /api/admin/settings` (the app does not see a `bin/db` change), and
   restore it in their cleanup.
 - The Nausys scheduler fills two yachts (`Stub Breeze`, id 4001 at Nausys, of company 1001, and `Stub Gale`, id 4002, of
-  company 1002) and one location `Stub Marina` within 15 s of the app's start. Check:
-  `db "select count(*) from skp_yacht where name like 'Stub %'"` → 2.
+  company 1002) and one location `Stub Marina` (2001) within 15 s of the app's start. `bin/launch.sh` then links that
+  location to the seeded Alimos Marina (`bin/place stub-marina`), so both yachts depart from Alimos Marina and show in
+  searches of Athens, Attica and Greece. Check:
+  `db "select count(*) from skp_yacht where name like 'Stub %' and departure_fk is not null"` → 2.
 
 ## Timers
 
@@ -175,14 +182,20 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
   `{"command","headers"}`.
 - `conversation verify-x-a verify-x-b` → id of a new `msg_conversation` row between the two accounts;
   `conversation --delete <id>` removes it with its messages.
-- `skipper verify-x-own` → id of a skipper listing filled through every listing step (photos, company, one
-  qualification, its own country `verify-x-own-greece` and region `verify-x-own-region`), submitted with ID photos and
+- `skipper verify-x-own` → id of a skipper listing filled through every listing step (photos, a company in its own
+  country `verify-x-own-greece`, all of Greece as its departure area, one qualification), submitted with ID photos and
   approved ACTIVE by `verify-fixtures`; `--status PENDING` stops after the submit. Cached per owner per run; about 3 s.
 - `search-product skipper verify-x-s --types COOK --licence SAILBOAT --lang lang.greek --region verify-x-r --location verify-x-l --days 2028-05-01..2028-05-05:100 --min 2 --max 6 [--instant]`
   → id of an ACTIVE skipper inserted straight into the database with availability days; `search-product yacht <name>
   --days ...`; `search-product booking <product id> <account> <from> <to> APPROVED` → booking id; `--delete <ids>` and
   `--delete-geo <prefix>` clean up. Create the owner account with its role first, or it is made a plain user.
-- `country verify-x-greece` → id of a country created through the admin API (ISO = first two letters of the last word).
+  `--region` makes (or reuses, by English name, a seeded one too) a region in Greece, `--location` a departure point under
+  it. A skipper departs from the location, else the region, else all of Greece, and gets no crew type unless `--types`
+  gives one (a trip needs `SKIPPER`). A yacht departs from the location, else from Alimos Marina.
+- `place ref <English name>` → `place:<id>`; `place greece` → `country:<id>` of Greece; `place stub-marina` links the Nausys
+  stub's location to Alimos Marina once per run (launch does it).
+- `country verify-x-greece` → id of an address country created through the admin API, market closed. ISO codes are
+  unique: it takes the first two letters of the last word when free, else a free code from `XA` on.
 - `env-value SKIPPIT_API_URL` prints one run value (also `SKIPPIT_MAIL_UI_URL`, `SKIPPIT_MEDIA_URL`, `DB_PORT`, `*_STUB_PORT`).
 
 ## Focused checks
@@ -195,8 +208,8 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
 - An anonymous call to a protected route gets **403**, not 401: `SecurityConfig` uses `Http403ForbiddenEntryPoint`.
 - Every non-GET `/authentication/**` call needs an allowed `Origin` and `X-Skippit-Request: 1`; `bin/api` sends both.
   To check the guard, call `curl` yourself without them.
-- Ids come from global sequences and nothing is unique by name: posting the same company or country twice creates two
-  rows. Find your rows by your `verify-<feature>-` prefix or by the ids you saved, never by "the only one".
+- Ids come from global sequences and almost nothing is unique by name: posting the same company twice creates two
+  rows. Countries are unique by ISO (409), places by English name under one parent (409). Find your rows by your `verify-<feature>-` prefix or by the ids you saved, never by "the only one".
 - A record of another user answers 404 (`GET /api/companies/<other's id>`), and that user's list is empty.
 - An unknown id in a body answers 400. Where it still gives **500**, with a `DataIntegrityViolationException` in
   `server-errors.txt`, that is a product defect to report, not a recipe error.
@@ -219,12 +232,12 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
   listing `PUT` without `qualifications` drops them all, so resend them on every save.
 - Uploads declare `meta` (`/qualifications`) and `frontMeta`/`backMeta` (listing submit) optional, but a missing one
   gives 500, and logos refuse a missing `meta` with 400: always send `meta={"orientation":1}`. A USER upload to `/api/media` takes no `owner`.
-- Admin `POST` of countries, regions, locations, areas and tags needs `"status":"ACTIVE"`, or the status is null and no
-  public list shows the row. The status enum has no `INACTIVE`: use `HIDDEN` or `DISABLED`. Admin `PUT` replaces every
+- Admin `POST` of tags needs `"status":"ACTIVE"`, or the status is null and no public list shows the row; a country
+  without a status is ACTIVE, and a place takes only `ACTIVE` or `DISABLED`. The status enum has no `INACTIVE`: use `HIDDEN` or `DISABLED`. Admin `PUT` replaces every
   field, `status` included: send full bodies, and never change a seeded row.
-- Admin deletes of tags, languages, qualifications, areas and area groups are soft (status `DELETED`), and
-  `skp_tag.title` stays unique: give tag titles a per-drive suffix. A delete of a missing country, region or location
-  answers 2xx.
+- Admin deletes of tags, languages and qualifications are soft (status `DELETED`), and `skp_tag.title` stays unique:
+  give tag titles a per-drive suffix. Deletes of countries and places are hard, answer 404 for a missing one and 409
+  while anything uses it: delete child places first.
 - Every one of the 18 email events has a seeded active template; a recipe that creates one soft-deletes the seeded one
   and restores it, marked `# shares:`. Mailpit keeps mail across drives: count mail only to a fresh recipient per drive.
 - Rate limits (429) never reach a recipe's own calls: the run's calls come from a private address, which has no limits

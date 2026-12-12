@@ -8,9 +8,7 @@ import com.skippit.company.CompanyDetails;
 import com.skippit.company.TransformCompanyDetails;
 import com.skippit.listing.SkipperDraftDto;
 import com.skippit.listing.SkipperListingDto;
-import com.skippit.location.RegionDto;
-import com.skippit.location.TransformAreaGroup;
-import com.skippit.location.TransformLocation;
+import com.skippit.location.PlaceTree;
 import com.skippit.reference.TransformLanguage;
 import com.skippit.reference.TransformTag;
 import com.skippit.storage.MediaUrls;
@@ -34,7 +32,7 @@ public class TransformSkipper {
         return skipper;
     }
 
-    public static SkipperListingDto toListingDto(Skipper ent, MediaUrls mediaUrls) {
+    public static SkipperListingDto toListingDto(Skipper ent, MediaUrls mediaUrls, PlaceTree tree, Locale locale) {
         if ( ent == null ) return null;
         var dto = new SkipperListingDto();
         dto.setId(ent.getId());
@@ -73,26 +71,8 @@ public class TransformSkipper {
         if ( !ListUtils.isEmpty(ent.getLanguages()) ) {
             dto.setLanguages(new ArrayList<>(ent.getLanguages()));
         }
-        if ( !ListUtils.isEmpty(ent.getRegions()) ) {
-            dto.setRegions(
-                ent.getRegions()
-                    .stream()
-                    .<RegionDto>map(region -> RegionDto.builder()
-                        .id(region.getId())
-                        .code(region.getCode())
-                        .name(region.getName() != null ? region.getName().get(Locale.ENGLISH) : null)
-                        .build()
-                    )
-                    .toList()
-            );
-        }
-        if ( !ListUtils.isEmpty(ent.getAreaGroups()) ) {
-            dto.setAreaGroups(ent.getAreaGroups()
-                    .stream()
-                    .map(TransformAreaGroup::toDtoPublic)
-                    .toList()
-            );
-        }
+        dto.setDepartureAreas(ent.areas(AreaPurpose.DEPARTURE).stream().map(area -> tree.response(area.ref(), locale)).toList());
+        dto.setCruisingAreas(ent.areas(AreaPurpose.CRUISING).stream().map(area -> tree.response(area.ref(), locale)).toList());
         if ( !ListUtils.isEmpty(ent.getFiles()) ) {
             dto.setCv(ent.getFiles()
                     .stream()
@@ -125,8 +105,8 @@ public class TransformSkipper {
         return dto;
     }
 
-    public static SkipperListingDto toAdminListingDto(Skipper ent, MediaUrls mediaUrls) {
-        SkipperListingDto dto = TransformSkipper.toListingDto(ent, mediaUrls);
+    public static SkipperListingDto toAdminListingDto(Skipper ent, MediaUrls mediaUrls, PlaceTree tree, Locale locale) {
+        SkipperListingDto dto = TransformSkipper.toListingDto(ent, mediaUrls, tree, locale);
         if (!ListUtils.isEmpty(ent.getFiles())) {
             dto.setIdPhotos(ent.getFiles()
                     .stream()
@@ -173,26 +153,6 @@ public class TransformSkipper {
         }
         else {
             skipper.setQualifications(Collections.emptySet());
-        }
-
-        if ( !ListUtils.isEmpty(dto.regions()) ) {
-            skipper.setRegions(
-                dto.regions()
-                    .stream()
-                    .map(EntityRef::id)
-                    .map(TransformLocation::getRegion)
-                    .collect(Collectors.toSet())
-            );
-        }
-
-        if ( !ListUtils.isEmpty(dto.areaGroups()) ) {
-            skipper.setAreaGroups(
-                dto.areaGroups()
-                    .stream()
-                    .map(EntityRef::id)
-                    .map(TransformAreaGroup::get)
-                    .collect(Collectors.toSet())
-            );
         }
 
         if ( !ListUtils.isEmpty(dto.tags()) ) {

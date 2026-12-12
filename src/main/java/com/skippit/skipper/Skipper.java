@@ -4,8 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.skippit.common.Phone;
 import com.skippit.company.CompanyDetails;
-import com.skippit.location.AreaGroup;
-import com.skippit.location.Region;
+import com.skippit.location.GeoRef;
 import com.skippit.product.Product;
 import com.skippit.product.ProductType;
 import com.skippit.reference.Language;
@@ -17,8 +16,12 @@ import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Getter
 @Setter
@@ -77,24 +80,9 @@ public class Skipper extends Product {
     @Builder.Default
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = "skp_crew_area_group_assoc",
-            joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
-            inverseJoinColumns = @JoinColumn(name = "area_group_fk", referencedColumnName = "id")
-    )
-    private Set<AreaGroup> areaGroups = new HashSet<>();
-
-    @Builder.Default
-    @ToString.Exclude
-    @EqualsAndHashCode.Exclude
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = "skp_crew_region_assoc",
-            joinColumns = @JoinColumn(name = "crew_fk", referencedColumnName = "id"),
-            inverseJoinColumns = @JoinColumn(name = "region_fk", referencedColumnName = "id")
-    )
-    private Set<Region> regions = new HashSet<>();
+    @OneToMany(mappedBy = "skipper", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    private Set<CrewArea> areas = new LinkedHashSet<>();
 
     @Builder.Default
     @ToString.Exclude
@@ -134,6 +122,28 @@ public class Skipper extends Product {
 
     public String getName(boolean getFullName) {
         return getUser().getName(getFullName);
+    }
+
+    public List<CrewArea> areas(AreaPurpose purpose) {
+        return areas.stream()
+                .filter(area -> area.getPurpose() == purpose)
+                .sorted(Comparator.comparing(CrewArea::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+    }
+
+    public Set<GeoRef> departureScopes() {
+        return areaRefs(AreaPurpose.DEPARTURE);
+    }
+
+    public void replaceAreas(AreaPurpose purpose, List<CrewArea> wanted) {
+        Set<GeoRef> wantedRefs = wanted.stream().map(CrewArea::ref).collect(Collectors.toSet());
+        areas.removeIf(area -> area.getPurpose() == purpose && !wantedRefs.contains(area.ref()));
+        Set<GeoRef> keptRefs = areaRefs(purpose);
+        wanted.stream().filter(area -> !keptRefs.contains(area.ref())).forEach(areas::add);
+    }
+
+    private Set<GeoRef> areaRefs(AreaPurpose purpose) {
+        return areas(purpose).stream().map(CrewArea::ref).collect(Collectors.toSet());
     }
 
     public Skipper copy() {

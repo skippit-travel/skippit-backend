@@ -1,5 +1,5 @@
 # A visitor searches the skippers and crew that are active, free and priced on every day of a trip, narrowed by type, licence, language, place, price and trip length.
-# touches: src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/search/SearchProductPredicates.java src/main/java/com/skippit/availability/AvailabilityDate.java src/main/java/com/skippit/booking/Offer.java
+# touches: src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/location/PlaceTree.java src/main/java/com/skippit/search/SearchFilters.java src/main/java/com/skippit/search/SearchProductPredicates.java src/main/java/com/skippit/availability/AvailabilityDate.java src/main/java/com/skippit/booking/Offer.java
 # covers: GET /api/search/crew
 # expects: an anonymous visitor gets the active skippers that have a price on every day of the trip, each with the offer summed over those days (SearchRest.java: searchProfiles; SkipperService.java: search) -> Search by dates
 # expects: a skipper that is not active (a draft) is not listed (SkipperService.java: search) -> Search by dates
@@ -11,8 +11,11 @@
 # expects: the types filter keeps the skippers of any listed type (SkipperService.java: search) -> Filter by type
 # expects: the licence types filter keeps the skippers holding any listed licence (SkipperService.java: search) -> Filter by licence
 # expects: the languages filter keeps the skippers speaking any listed language (SkipperService.java: search) -> Filter by language
-# expects: the locations filter matches a region code (SkipperService.java: search) -> Filter by region
-# expects: the locations filter matches the code of a location inside a region (SkipperService.java: search) -> Filter by location
+# expects: without a place the search keeps only skippers who depart from somewhere open (SkipperService.java: search, departsFromAny; PlaceTree.java: scopesMatching) -> Search by dates
+# expects: a region keeps the skippers who depart from that region, from Greece above it, or from a point inside it (SkipperService.java: departsFromAny; PlaceTree.java: scopesMatching) -> Filter by region
+# expects: a skipper is not found under a place that is only one of their cruising areas (SkipperService.java: departsFromAny) -> Filter by region
+# expects: a departure point keeps the skippers who depart from it or from a place above it, and not those who depart only from its sibling (PlaceTree.java: scopesMatching) -> Filter by point
+# expects: an unknown place gives an empty page, and a malformed place ref is refused with 400 (SkipperService.java: search; GeoRef.java: parse) -> Filter by point
 # expects: several filters narrow the result together (SkipperService.java: search) -> Combine filters
 # expects: priceFrom and priceTo keep the skippers whose price on every day is inside the range (SkipperService.java: search) -> Filter by price
 # expects: the offer, the price filter and the price sort use each day's discounted price, the final amount the owner's calendar shows (SkipperService.java: search; SearchProductPredicates.java: isAvailableForDates, SearchProductPredicates.java: orderBy; Offer.java: forDates) -> Discounted prices
@@ -45,7 +48,7 @@ account verify-search-crew-owner user > /dev/null
 d=2028-04-01..2028-04-10
 today_from=$(date -d '-1 day' +%F)
 today_to=$(date -d '+1 day' +%F)
-s1=$(mk --types COOK --licence SAILBOAT --lang lang.greek --region verify-search-crew-r1 --location verify-search-crew-l1 --days "$d:100" --min 2 --max 6)
+s1=$(mk --types COOK --licence SAILBOAT --lang lang.greek --region verify-search-crew-r1 --days "$d:100" --min 2 --max 6)
 s2=$(mk --types SKIPPER --licence POWERBOAT --lang lang.english,lang.german --region verify-search-crew-r2 --location verify-search-crew-l2 --days "$d:300")
 s3=$(mk --types DECKHAND --licence SAILBOAT,POWERBOAT --lang lang.greek --days "$d:200")
 draft=$(mk --types COOK --status DRAFT --days "$d:100")
@@ -54,6 +57,17 @@ min5=$(mk --types HOSTESS --days "$d:150" --min 5)
 max2=$(mk --types HOSTESS --days "$d:150" --max 2)
 approved=$(mk --types OTHER --days "$d:100")
 pending=$(mk --types OTHER --days "$d:100")
+nowhere=$(mk --types COOK --days "$d:100")
+cruiser=$(mk --types COOK --region verify-search-crew-r2 --days "2028-06-01..2028-06-03:100")
+db "delete from skp_crew_area where crew_fk = $nowhere" > /dev/null
+account verify-search-crew-admin admin > /dev/null
+r1=$(place ref verify-search-crew-r1)
+r2=$(place ref verify-search-crew-r2)
+db "insert into skp_crew_area (id, crew_fk, purpose, country_fk, place_fk) values (nextval('skp_crew_area_seq'), $cruiser, 'CRUISING', null, ${r1#place:})" > /dev/null
+l2=$(place ref verify-search-crew-l2)
+point() { api --as verify-search-crew-admin --json "$(jq -nc --arg n "$1" --arg parent "$2" '{status: "ACTIVE", kind: "DEPARTURE_POINT", parent: $parent, nameTranslations: {textEN: $n}}')" POST /api/admin/places | jq -er .ref; }
+l1=$(point verify-search-crew-l1 "$r1")
+l2b=$(point verify-search-crew-l2b "$r2")
 today=$(mk --types CLIENT --days "$today_from..$today_to:111")
 half=$(mk --types CLIENT --days "2028-05-01..2028-05-02:400")
 db "update skp_availability_date set discount = 50 where availability_fk = (select id from skp_availability where product_fk = $half)" > /dev/null
@@ -69,10 +83,10 @@ search-product booking "$s2" verify-search-crew-owner 2028-04-04 2028-04-07 APPR
 search-product booking "$s1" verify-search-crew-owner 2026-01-01 2026-01-04 APPROVED ACTIVE PAYMENT_CONFIRMED > /dev/null
 search-product booking "$s1" verify-search-crew-owner 2026-02-01 2026-02-04 APPROVED ACTIVE PAYMENT_PENDING > /dev/null
 search-product booking "$s1" verify-search-crew-owner 2026-03-01 2026-03-04 REJECTED ACTIVE PAYMENT_CONFIRMED > /dev/null
-mine=$(jq -nc '[$ARGS.positional[]|tonumber]' --args "$s1" "$s2" "$s3" "$draft" "$gap" "$min5" "$max2" "$approved" "$pending" "$today" "$half" "$full" "$big" "$odd")
+mine=$(jq -nc '[$ARGS.positional[]|tonumber]' --args "$s1" "$s2" "$s3" "$nowhere" "$draft" "$gap" "$min5" "$max2" "$approved" "$pending" "$today" "$half" "$full" "$big" "$odd")
 window="from=2028-04-01&to=2028-04-04"
 
-step "Search by dates" "A visitor searches three days; the active skippers priced on every day come back with the summed offer, a draft and a skipper with a missing day do not, and completed trips count one finished paid booking."
+step "Search by dates" "A visitor searches three days anywhere; the active skippers priced on every day come back with the summed offer, a draft, a skipper with a missing day and a skipper with no departure area do not, and completed trips count one finished paid booking."
 check "$window" "$s1" "$s2" "$s3"
 jq -e --argjson s1 "$s1" --argjson s2 "$s2" --argjson s3 "$s3" '
   (.content | map(select(.id == $s1))[0]) as $a | (.content | map(select(.id == $s2))[0]) as $b | (.content | map(select(.id == $s3))[0]) as $c
@@ -105,11 +119,21 @@ check "$window&languages=lang.greek" "$s1" "$s3"
 check "$window&languages=lang.german" "$s2"
 check "$window&languages=lang.greek&languages=lang.german" "$s1" "$s2" "$s3"
 
-step "Filter by region" "A region code in locations keeps the skippers working in that region."
-check "$window&locations=verify-search-crew-r1" "$s1"
+step "Filter by region" "A region keeps the skipper who departs from it, the one who departs from all of Greece, and, for the other region, the one who departs from a point inside it; Greece keeps all three. A skipper who departs from the second region and only cruises the first is found under the second, not the first."
+check "$window&place=$r1" "$s1" "$s3"
+check "$window&place=$r2" "$s2" "$s3"
+api GET "/api/search/crew?from=2028-06-01&to=2028-06-03&place=$r1" > "$EVIDENCE/cruising-only.json"
+jq -e --argjson c "$cruiser" 'all(.content[]; .id != $c)' "$EVIDENCE/cruising-only.json" > /dev/null
+api GET "/api/search/crew?from=2028-06-01&to=2028-06-03&place=$r2" | jq -e --argjson c "$cruiser" 'any(.content[]; .id == $c)' > /dev/null
+check "$window&place=$(place greece)" "$s1" "$s2" "$s3"
 
-step "Filter by location" "A location code in locations keeps the skippers working in a region that holds that location."
-check "$window&locations=verify-search-crew-l2" "$s2"
+step "Filter by point" "A point inside the first region keeps that region's skipper and Greece's; the point the second skipper departs from keeps them, its sibling only Greece's; an unknown place gives an empty page and a malformed one 400."
+check "$window&place=$l1" "$s1" "$s3"
+check "$window&place=$l2" "$s2" "$s3"
+check "$window&place=$l2b" "$s3"
+cp "$EVIDENCE/last.json" "$EVIDENCE/sibling-point.json"
+api GET "/api/search/crew?$window&place=place:999999999" | jq -e '.content == [] and .page.totalElements == 0' > /dev/null
+api --expect 400 GET "/api/search/crew?$window&place=verify-search-crew-l2" > /dev/null
 
 step "Combine filters" "Two filters together keep only the skippers that satisfy both."
 check "$window&types=COOK&types=SKIPPER&languages=lang.greek" "$s1"

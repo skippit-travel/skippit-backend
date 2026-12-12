@@ -1,7 +1,9 @@
 package com.skippit.booking;
 
+import com.skippit.location.GeoRef;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -31,7 +33,8 @@ public class CreateBookingDto {
     private Integer guests;
 
     @NotNull(groups = { CreateBookingSkipperValidation.class })
-    private Long departure;
+    @Pattern(regexp = GeoRef.PATTERN, groups = { CreateBookingSkipperValidation.class, CreateBookingYachtValidation.class })
+    private String departure;
 
     private String message;
 }

@@ -27,8 +27,8 @@ signin $own > /dev/null
 signin $ca > /dev/null
 signin $cb > /dev/null
 sid=$(search-product skipper $own --region $p-reg --location $p-loc --days 2027-06-01..2027-06-30:100)
-loc=$(db "select id from skp_location where code = '$p-loc'")
-body() { jq -nc --argjson p "$sid" --arg f "$1" --arg t "$2" --argjson d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}'; }
+loc=$(place ref $p-loc)
+body() { jq -nc --argjson p "$sid" --arg f "$1" --arg t "$2" --arg d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}'; }
 book() { api --as "$1" --expect 201 --json "$(body "$2" "$3")" POST /api/bookings | jq -er .bookingId; }
 status_of() { db "select book_status from skp_booking where id = $1"; }
 

@@ -1,7 +1,7 @@
 package com.skippit.yacht;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.skippit.location.LocationResponse;
+import com.skippit.location.PlaceResponse;
 import com.skippit.product.ProductType;
 import com.skippit.storage.ImageResponse;
 import jakarta.validation.constraints.NotNull;
@@ -10,7 +10,6 @@ import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
-import java.util.Locale;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record YachtDetailsResponse(
@@ -34,10 +33,10 @@ public record YachtDetailsResponse(
         YachtModelResponse model,
         SailTypeResponse sailType,
         SteeringTypeResponse steeringType,
-        LocationResponse location,
+        @NotNull PlaceResponse departure,
         List<EquipmentResponse> equipment
 ) {
-    public static YachtDetailsResponse from(Yacht yacht, Locale locale) {
+    public static YachtDetailsResponse from(Yacht yacht, PlaceResponse departure) {
         return new YachtDetailsResponse(
                 yacht.getId(),
                 yacht.getInsertedAt(),
@@ -59,7 +58,7 @@ public record YachtDetailsResponse(
                 YachtModelResponse.from(yacht.getModel()),
                 SailTypeResponse.from(yacht.getSailType()),
                 SteeringTypeResponse.from(yacht.getSteeringType()),
-                LocationResponse.from(yacht.getLocation(), locale),
+                departure,
                 yacht.getEquipment().stream().map(EquipmentResponse::from).toList()
         );
     }
