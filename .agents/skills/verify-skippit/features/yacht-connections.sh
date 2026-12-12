@@ -7,6 +7,7 @@
 # expects: a new yacht with another boat's name and model is held as a suspected duplicate, kept out of sale, and never merged by itself (YachtImporter.java: create; Yacht.java: isSellable) -> Hold a look-alike
 # expects: an admin links the look-alike's reference to the boat, which absorbs the held listing, and the second connection then supplies only what it is selected for; a reference of a published boat is refused (AdminYachtsRest.java: link, put; YachtListingService.java: link, absorb, update) -> Link a second source
 # expects: the days the absorbed boat was blocked move to the boat that absorbs it (YachtListingService.java: absorb; VesselOccupancyRepository.java: moveToVessel) -> Link a second source
+# expects: only the booking source lifts the pause of a yacht it left out; another source listing it changes nothing (YachtImporter.java: update, withdrawMissing) -> Link a second source
 # expects: an admin's owner, capacity and suspension survive the next import, and a Skippit-managed listing has no owner (YachtListingService.java: update; ProviderConnectionService.java: owner; YachtImporter.java: update) -> Local edits stay
 # expects: a continuous import pauses the yachts it no longer lists, and lifts the pause when it lists them again (YachtImporter.java: withdrawMissing, update) -> Turn connections off
 # expects: an admin lists the connections with their switches; a connection that may no longer sync refuses a continuous import but takes a one-off one, a connection keeps its provider, and a disabled connection stops selling the yachts it books (AdminYachtConnectionsRest.java: get, put, delete; ProviderConnectionService.java: update, disable, importYachts; ProviderConnection.java: usableForBooking) -> Turn connections off
@@ -72,7 +73,7 @@ listing "$held" > "$EVIDENCE/held.json"
 jq -e '.status == "DRAFT" and .review == "SUSPECTED_DUPLICATE" and (.sellable | not)' "$EVIDENCE/held.json" > /dev/null
 listing "$alpha" | jq -e '.references | length == 1' > /dev/null
 
-step "Link a second source" "Linking B's k1 to Alpha is refused, since Beta is published. The admin links B's k2 to Alpha: the held listing is gone and Alpha has both references. The days the held boat was blocked now block Alpha's boat. With B as Alpha's presentation source, B's next import changes Alpha's photos and not its cabins."
+step "Link a second source" "Linking B's k1 to Alpha is refused, since Beta is published. The admin links B's k2 to Alpha: the held listing is gone and Alpha has both references. The days the held boat was blocked now block Alpha's boat. With B as Alpha's presentation source, B's next import changes Alpha's photos and not its cabins. When A leaves Alpha out, Alpha pauses; B listing it keeps the pause, and A listing it again lifts it."
 held_vessel=$(db "select vessel_fk from skp_yacht where id = $held") alpha_vessel=$(db "select vessel_fk from skp_yacht where id = $alpha")
 db "insert into skp_vessel_occupancy (id, vessel_fk, connection_fk, date_from, date_to) values (nextval('skp_vessel_occupancy_seq'), $held_vessel, $conn_b, '2027-08-10', '2027-08-17')" > /dev/null
 api --as $adm --expect 409 --json "$(jq -nc --argjson c "$conn_b" '{connection: $c, scope: "", key: "k1"}')" POST /api/admin/yachts/$alpha/references > /dev/null
@@ -85,6 +86,12 @@ edit "$alpha" ".presentationSource = $conn_b" | jq -e --argjson b "$conn_b" '.pr
 import $conn_b SYNC OWNER "$owner_id" "$(supplied k2 Alpha 9 https://images.example.test/b/alpha-new.jpg)" | jq -e '.[0].updated == 1' > /dev/null
 api GET /api/product/yachts/$alpha > "$EVIDENCE/alpha-details.json"
 jq -e '[.images[].original] == ["https://images.example.test/b/alpha-new.jpg"] and .cabins == 5' "$EVIDENCE/alpha-details.json" > /dev/null
+import $conn_a SYNC SKIPPIT null "$(supplied k9 Other 3 https://images.example.test/a/other.jpg)" | jq -e '.[0].withdrawn == 1' > /dev/null
+listing "$alpha" | jq -e '.paused == "WITHDRAWN_BY_SOURCE"' > /dev/null
+import $conn_b SYNC OWNER "$owner_id" "$(supplied k2 Alpha 9 https://images.example.test/b/alpha-new.jpg)" > /dev/null
+listing "$alpha" | jq -e '.paused == "WITHDRAWN_BY_SOURCE"' > /dev/null
+import $conn_a SYNC SKIPPIT null "$(supplied k1 Alpha 5 https://images.example.test/a/alpha.jpg),$(supplied k9 Other 3 https://images.example.test/a/other.jpg)" > /dev/null
+listing "$alpha" | jq -e '.paused == null' > /dev/null
 
 step "Local edits stay" "The admin hands Alpha to the owner, takes its specification local with eight guests and suspends it. Connection A imports it again with six guests: the owner, the eight guests and the suspension stay. A Skippit-managed listing with an owner is refused."
 edit "$alpha" ".manager = \"OWNER\" | .owner = $owner_id | .specsSource = null | .maxPersons = 8 | .status = \"DISABLED\"" > /dev/null
