@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -80,7 +81,8 @@ public class Skipper extends Product {
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     @OneToMany(mappedBy = "skipper", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<CrewArea> areas = new HashSet<>();
+    @OrderBy("id")
+    private Set<CrewArea> areas = new LinkedHashSet<>();
 
     @Builder.Default
     @ToString.Exclude
