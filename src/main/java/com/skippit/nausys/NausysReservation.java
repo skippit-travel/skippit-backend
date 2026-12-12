@@ -14,6 +14,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
+import java.util.Objects;
+
 @Getter
 @Setter
 @SuperBuilder(toBuilder = true)
@@ -63,7 +65,7 @@ public class NausysReservation extends BaseModel {
     }
 
     public SupplierState state() {
-        SupplierStatus status = switch (reservationStatus) {
+        SupplierStatus status = switch (Objects.requireNonNullElse(reservationStatus, "")) {
             case OPTION -> awaitsApproval() ? SupplierStatus.NEEDS_APPROVAL : SupplierStatus.HELD;
             case RESERVATION -> SupplierStatus.CONFIRMED;
             case "STORNO" -> SupplierStatus.RELEASED;
