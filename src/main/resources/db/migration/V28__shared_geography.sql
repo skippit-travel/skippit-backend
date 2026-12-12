@@ -21,6 +21,8 @@ DELETE FROM skp_country country
 WHERE coalesce(country.iso, '') = ''
   AND NOT EXISTS (SELECT FROM skp_company_details company WHERE company.country_fk = country.id);
 
+UPDATE skp_country SET iso = 'X' || id WHERE coalesce(iso, '') = '';
+
 ALTER TABLE skp_country
     ALTER COLUMN iso SET NOT NULL,
     ADD CONSTRAINT skp_country_iso_key UNIQUE (iso),
