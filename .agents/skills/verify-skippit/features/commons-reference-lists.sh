@@ -20,7 +20,6 @@ run=$(date +%s%N)
 q_on="" q_gen="" q_off="" l_on="" l_off="" t_on="" t_off="" c_on="" c_off=""
 
 cleanup() {
-  for id in $c_on $c_off; do api --as $admin DELETE /api/admin/countries/$id > /dev/null || true; done
   for id in $t_on $t_off; do api --as $admin DELETE /api/admin/tags/$id > /dev/null || true; done
   for id in $l_on $l_off; do api --as $admin DELETE /api/admin/languages/$id > /dev/null || true; done
   for id in $q_on $q_gen $q_off; do api --as $admin DELETE /api/admin/qualifications/$id > /dev/null || true; done
