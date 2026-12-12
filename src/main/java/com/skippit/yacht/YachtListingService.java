@@ -151,7 +151,8 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
                 .filter(connection -> !connection.readCalendarSince(pending.getSwitchedAt()))
                 .findFirst()
                 .ifPresent(connection -> {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Connection " + connection.getId() + " has not read its calendar since the switch");
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Connection " + connection.getId() + " has not read its calendar since the switch"
+                            + (connection.isCanSync() ? "" : ", and it does not sync"));
                 });
         if (external(target)) {
             requireBlockedBy(target, yacht.getVessel());
