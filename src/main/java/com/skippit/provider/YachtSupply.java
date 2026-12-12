@@ -24,9 +24,7 @@ public class YachtSupply {
     }
 
     public boolean books(ProviderConnection connection) {
-        return connection != null && Optional.ofNullable(providers.get(connection.getProvider()))
-                .filter(provider -> provider.books(connection))
-                .isPresent();
+        return provider(connection).isPresent();
     }
 
     public void hold(Booking booking) {
@@ -60,7 +58,10 @@ public class YachtSupply {
     }
 
     private Optional<BookingProvider> provider(Booking booking) {
-        ProviderConnection connection = booking.getBookingConnection();
+        return provider(booking.getBookingConnection());
+    }
+
+    private Optional<BookingProvider> provider(ProviderConnection connection) {
         if (connection == null) return Optional.empty();
         return Optional.ofNullable(providers.get(connection.getProvider()))
                 .filter(provider -> provider.books(connection));

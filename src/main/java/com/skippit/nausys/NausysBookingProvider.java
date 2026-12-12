@@ -58,7 +58,7 @@ public class NausysBookingProvider implements BookingProvider {
 
     @Override
     public boolean books(ProviderConnection connection) {
-        return enabled && connection.getProvider() == ProviderType.NAUSYS;
+        return enabled;
     }
 
     @Override
