@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # skipper <owner> [--status PENDING|ACTIVE]: create business account <owner> with one skipper listing filled through every
-# step of the listing API (photos, its own country and region named <owner>-*, a company, one qualification), submit it,
-# and approve it as admin (default ACTIVE; PENDING stops after the submit). Prints the skipper id, once per run per owner.
+# step of the listing API (photos, all of Greece as its departure area, a company in its own country <owner>-greece, one
+# qualification), submit it, and approve it as admin (default ACTIVE; PENDING stops after the submit). Prints the skipper id,
+# once per run per owner.
 # A user may own one skipper, and a deleted account keeps its row, so give <owner> a per-drive suffix when the recipe changes it.
 set -euo pipefail
 : "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
@@ -27,12 +28,11 @@ id=$("$api" --as "$owner" POST /api/business/listings/skippers | jq -er .id)
 photo=$("$api" --as "$owner" POST /api/media -F uploadType=USER -F "file=@$img;type=image/jpeg" -F "meta=$meta" | jq -er .id)
 gallery=$("$api" --as "$owner" POST /api/media -F uploadType=GALLERY -F "file=@$img;type=image/jpeg" -F "meta=$meta" -F "owner=$id" | jq -er .id)
 country=$("$VERIFY_SKILL/bin/country" "$owner-greece")
-region_body=$(jq -nc --arg code "$owner-region" --argjson country "$country" '{code: $code, status: "ACTIVE", country: {id: $country}, nameTranslations: {textEN: $code, textEL: $code}}')
-region=$("$api" --as verify-fixtures --json "$region_body" POST /api/admin/regions | jq -er .id)
-dto=$(jq -nc --arg owner "$owner" --argjson region "$region" --argjson country "$country" --argjson photo "$photo" --argjson gallery "$gallery" '{
+greece=$("$VERIFY_SKILL/bin/place" greece)
+dto=$(jq -nc --arg owner "$owner" --arg greece "$greece" --argjson country "$country" --argjson photo "$photo" --argjson gallery "$gallery" '{
   step: "STEP_4", types: ["SKIPPER"], firstName: "Verify", lastName: "Skipper",
   phone: {dialCode: "+30", rawValue: "6912345678", value: "+306912345678"}, birthday: "1985-05-05",
-  languages: [{id: 1}], bio: "Skipper fixture of \($owner)", regions: [{id: $region}], licenceTypes: ["SAILBOAT"],
+  languages: [{id: 1}], bio: "Skipper fixture of \($owner)", departureAreas: [$greece], licenceTypes: ["SAILBOAT"],
   userPhoto: {id: $photo}, galleryPhotos: [{id: $gallery}],
   company: {registeredName: "\($owner) company", brandName: "\($owner) brand", directorName: "Verify Director",
     country: {id: $country}, city: "Athens", zip: "10558", address: "Street 1", email: "\($owner)-co@example.test",

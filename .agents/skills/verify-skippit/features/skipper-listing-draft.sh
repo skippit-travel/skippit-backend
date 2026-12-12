@@ -8,6 +8,8 @@
 # expects: saving at STEP_1 returns the stored values and the violations of the types group and STEP_1 only, each with its message (SkippersListingRest.java: saveDraft, SkippersListingFacade.java: validate, SkippersListingFacade.java: putViolations) -> Step 1 violations
 # expects: saving at STEP_4 returns the violations of every step up to it with their messages: min, max, null, not.adult, invalid phone (SkippersListingFacade.java: validate, SkippersListingFacade.java: putViolations) -> All step violations
 # expects: a complete draft saves with an empty errors object, stores every field, creates the company as a draft and renames the user (SkippersListingRest.java: saveDraft, SkippersListingFacade.java: saveDraft, SkippersListingFacade.java: validate) -> Save full draft
+# expects: a draft stores its departure and cruising areas as place refs and reads them back with names in the requested locale; a later save without them keeps them (SkippersListingFacade.java: saveDraft, getListing; TransformSkipper.java: toListingDto) -> Save full draft, Step never goes back
+# expects: a draft with an unknown place is refused with 400 and changes nothing (SkippersListingFacade.java: saveDraft; GeographyService.java: validateSelection) -> Refuse unknown place
 # expects: the saved step never moves back to an earlier one (SkippersListingFacade.java: saveDraft) -> Step never goes back
 # expects: saving a draft company again by its id updates that company without creating another (SkippersListingFacade.java: saveDraft) -> Update draft company
 # expects: saving with an already active company of the user links it and leaves it unchanged (SkippersListingFacade.java: saveDraft) -> Keep active company
@@ -23,13 +25,10 @@ sfx=$(date +%s | tail -c 7)
 owner=verify-skipper-listing-draft-o$sfx
 other=verify-skipper-listing-draft-t$sfx
 base=/api/business/listings/skippers
-rid="" ocid="" acid="" qid=""
+ocid="" acid="" qid=""
 png=$EVIDENCE/p.png
 base64 -d > "$png" <<< iVBORw0KGgoAAAANSUhEUgAAAZAAAADIAQMAAAD82yWhAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGUExURf8AAP///0EdNBEAAAABYktHRAH/Ai3eAAAAB3RJTUUH6gwJBDIS2jO9KgAAACFJREFUaN7twTEBAAAAwqD1T20ND6AAAAAAAAAAAACAFwMn2AABnEBoEQAAAABJRU5ErkJggg==
 
-cleanup() {
-  [[ -z "$rid" ]] || api --as verify-fixtures DELETE "/api/admin/regions/$rid" > /dev/null || true
-}
 
 company_json() {
   jq -nc --argjson c "$country" --arg brand "$1" '{registeredName:"Verify Ltd", brandName:$brand, country:{id:$c}, state:"Attica", city:"Athens", zip:"10431",
@@ -79,7 +78,8 @@ jq -e '.values.step == "STEP_1" and .values.firstName == "A"
 uphoto=$(api --as "$owner" POST /api/media -F uploadType=USER -F 'meta={"orientation":1}' -F "file=@$png;type=image/png" | jq -er .id)
 gphoto=$(api --as "$owner" POST /api/media -F uploadType=GALLERY -F "owner=$id" -F 'meta={"orientation":1}' -F "file=@$png;type=image/png" | jq -er .id)
 qid=$(api --as "$owner" POST "$base/$id/qualifications" -F qualification=1 -F 'meta={"orientation":1}' -F "file=@$png;type=image/png" | jq -er '.[0].id')
-rid=$(api --as verify-fixtures --json "{\"code\":\"VD\",\"nameTranslations\":{\"textEN\":\"verify-skipper-listing-draft-region\"},\"country\":{\"id\":$country}}" POST /api/admin/regions | jq -er .id)
+rid=$(place ref Cyclades)
+cruise=$(place ref "Kos Marina")
 
 step "All step violations" "Saving STEP_4 with a too long bio, an under-age birthday and a bad phone returns every step's violations with the right messages."
 longbio=$(printf 'b%.0s' $(seq 1 1501))
@@ -88,20 +88,20 @@ jq -e '.values.step == "STEP_4"
   and (.errors | keys == ["STEP_1","STEP_2","STEP_3","STEP_4","types"])
   and .errors.types.types == "null"
   and .errors.STEP_1.birthday == "not.adult" and .errors.STEP_1.phone == "invalid" and .errors.STEP_1.firstName == "min" and .errors.STEP_1.languages == "null"
-  and .errors.STEP_2.bio == "max" and .errors.STEP_2.regions == "null" and (.errors.STEP_2 | has("userPhoto") | not) and (.errors.STEP_2 | has("galleryPhotos") | not)
+  and .errors.STEP_2.bio == "max" and .errors.STEP_2.departureAreas == "null" and (.errors.STEP_2 | has("userPhoto") | not) and (.errors.STEP_2 | has("galleryPhotos") | not)
   and .errors.STEP_3.licenceTypes == "null" and (.errors.STEP_3 | has("qualifications") | not)
   and .errors.STEP_4.company == "null"' <<< "$res" > /dev/null
 
 step "Save full draft" "Saving every field returns empty errors; the read-back and the stored rows show each value, the draft company and the new name."
-full=$(jq -nc --argjson r "$rid" --argjson company "$(company_json 'Verify Brand')" '{step:"STEP_4", firstName:"Probe", lastName:"Skipper", bio:"Sails the Aegean.", birthday:"1985-03-04",
+full=$(jq -nc --arg r "$rid" --arg c "$cruise" --argjson company "$(company_json 'Verify Brand')" '{step:"STEP_4", firstName:"Probe", lastName:"Skipper", bio:"Sails the Aegean.", birthday:"1985-03-04",
   phone:{dialCode:"+30", rawValue:"6912345678", value:"+306912345678"}, types:["SKIPPER"], licenceTypes:["SAILBOAT","POWERBOAT"], languages:[{id:1},{id:2}],
-  regions:[{id:$r}], company:$company}')
+  departureAreas:[$r], cruisingAreas:[$c], company:$company}')
 res=$(put_listing "$owner" "$id" "$full" | tee "$EVIDENCE/full.json")
-jq -e --argjson id "$id" --argjson r "$rid" --argjson q "$qid" --argjson up "$uphoto" --argjson gp "$gphoto" '.errors == {}
+jq -e --argjson id "$id" --arg r "$rid" --arg c "$cruise" --argjson q "$qid" --argjson up "$uphoto" --argjson gp "$gphoto" '.errors == {}
   and .values.id == $id and .values.status == "DRAFT" and .values.step == "STEP_4" and .values.firstName == "Probe" and .values.lastName == "Skipper"
   and .values.bio == "Sails the Aegean." and .values.birthday == "1985-03-04" and .values.phone.dialCode == "+30" and .values.phone.rawValue == "6912345678"
   and .values.types == ["SKIPPER"] and (.values.licenceTypes | sort) == ["POWERBOAT","SAILBOAT"] and ([.values.languages[].id] | sort) == [1,2]
-  and [.values.regions[].id] == [$r] and [.values.qualifications[].id] == [$q] and .values.userPhoto.id == $up and [.values.galleryPhotos[].id] == [$gp]
+  and [.values.departureAreas[].ref] == [$r] and .values.departureAreas[0].name == "Cyclades" and [.values.cruisingAreas[].ref] == [$c] and [.values.qualifications[].id] == [$q] and .values.userPhoto.id == $up and [.values.galleryPhotos[].id] == [$gp]
   and .values.company.status == "DRAFT" and .values.company.brandName == "Verify Brand" and .values.company.registeredName == "Verify Ltd" and .values.company.country.id == '"$country"'
   and .values.company.state == "Attica" and .values.company.city == "Athens" and .values.company.zip == "10431" and .values.company.address == "1 Harbour Road"
   and .values.company.address2 == "Floor 2" and .values.company.email == "company@example.test" and .values.company.vatCode == "EL" and .values.company.vatNumber == "123456789"
@@ -111,10 +111,15 @@ test "$(db "select bio || '|' || birthday::date || '|' || phone_dial_code || '|'
 test "$(db "select status || '|' || brand_name || '|' || user_fk || '|' || country_fk from skp_company_details where id = $cid")" = "DRAFT|Verify Brand|$uid|$country"
 test "$(db "select d.first_name || '|' || d.last_name from skp_user u join skp_user_details d on d.id = u.user_details_fk where u.id = $uid")" = "Probe|Skipper"
 
-step "Step never goes back" "Saving with step STEP_1 after STEP_4 keeps the stored step at STEP_4."
+step "Step never goes back" "Saving with step STEP_1 after STEP_4 keeps the stored step at STEP_4 and, sent without areas, keeps both area lists; read in Greek they carry Greek names."
 res=$(put_listing "$owner" "$id" '{"step":"STEP_1"}')
-jq -e '.values.step == "STEP_4"' <<< "$res" > /dev/null
+jq -e --arg r "$rid" --arg c "$cruise" '.values.step == "STEP_4" and [.values.departureAreas[].ref] == [$r] and [.values.cruisingAreas[].ref] == [$c]' <<< "$res" > /dev/null
 test "$(db "select step from skp_crew where id = $id")" = STEP_4
+api --as "$owner" GET "$base/$id?locale=el" | tee "$EVIDENCE/listing-el.json" | jq -e '.values.departureAreas[0].name == "Κυκλάδες" and .values.cruisingAreas[0].ancestors[0] == "Κως"' > /dev/null
+
+step "Refuse unknown place" "Saving the draft with an unknown departure area is refused with 400 and the stored areas stay."
+put_listing "$owner" "$id" '{"departureAreas":["place:999999999"]}' 400 > /dev/null
+test "$(db "select count(*) from skp_crew_area where crew_fk = $id")" = 2
 
 step "Update draft company" "Saving with the draft company's id and a new brand name changes that company; the user still has one draft company."
 res=$(put_listing "$owner" "$id" "$(jq -nc --argjson company "$(company_json 'Verify Brand Two')" --argjson cid "$cid" '{company: ($company + {id:$cid})}')")

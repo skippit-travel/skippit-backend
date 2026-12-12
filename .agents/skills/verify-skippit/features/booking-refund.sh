@@ -27,13 +27,13 @@ account $own business > /dev/null
 account $ca user > /dev/null
 account $adm admin > /dev/null
 sid=$(search-product skipper $own --region $p-reg --location $p-loc --days 2027-06-01..2027-06-30:20000 --instant)
-loc=$(db "select id from skp_location where code = '$p-loc'")
+loc=$(place ref $p-loc)
 today=$(TZ=Europe/Athens date +%F)
 day() { date -d "$today $1 days" +%F; }
 tx() { echo "$p-$1"; }
 paid() {
   local id
-  id=$(api --as $ca --expect 201 --json "$(jq -nc --argjson p "$sid" --arg f "2027-06-$1" --arg t "2027-06-$2" --argjson d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId)
+  id=$(api --as $ca --expect 201 --json "$(jq -nc --argjson p "$sid" --arg f "2027-06-$1" --arg t "2027-06-$2" --arg d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId)
   api --as $ca POST "/api/payments/braintree/checkout?bookingId=$id&nonce=stub-tx-$3" > /dev/null
   echo "$id"
 }

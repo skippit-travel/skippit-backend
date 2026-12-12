@@ -1,12 +1,16 @@
 # A customer previews the offer for a skipper or yacht on chosen dates, then submits a booking request.
-# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Offer.java src/main/java/com/skippit/availability/AvailabilityDate.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/security/model/AuthUser.java src/main/resources/db/migration/V10__booking_date_to_check_out.sql
+# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/location/GeographyService.java src/main/java/com/skippit/location/PlaceTree.java src/main/java/com/skippit/booking/CreateBookingDto.java src/main/java/com/skippit/booking/Offer.java src/main/java/com/skippit/availability/AvailabilityDate.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/security/model/AuthUser.java src/main/resources/db/migration/V10__booking_date_to_check_out.sql
 # covers: GET /api/bookings/overview, POST /api/bookings
 # expects: the overview of a skipper on free dates shows the product, the priced offer (amount, commission, VAT, total), the dates, guests and a low-season flag (BookingsRest.java: overview; BookingService.java: overview) -> Preview offer
 # expects: the overview shows the cancellation refund dates counted back from the first day (BookingService.java: overview) -> Preview offer
 # expects: the offer charges each day's discounted price, the same final amount the owner's calendar shows, with the discount rounded down to the cent (BookingService.java: overview; Offer.java: forDates; AvailabilityDate.java: finalAmount) -> Book discounted dates
 # expects: the overview carries the product's require-approval option (BookingService.java: overview) -> Preview offer
-# expects: a departure location code is resolved into the request parameters (BookingService.java: overview) -> Preview offer
-# expects: an unknown departure code is left out of the request parameters (BookingService.java: overview) -> Preview unknown departure
+# expects: a departure point inside the region the skipper departs from is resolved into the request parameters with its ancestors (BookingService.java: overview, departureFor; GeographyService.java: requireCoveredPoint; PlaceTree.java: covers) -> Preview offer
+# expects: a departure point added under that region after the skipper chose it is covered at once, in the overview and the booking (PlaceTree.java: scopesMatching) -> Book new point
+# expects: a sibling point of the one point a skipper departs from, a point outside their areas, and a point only in their cruising areas are refused with 400 in the overview and the booking (GeographyService.java: requireCoveredPoint; PlaceTree.java: covers) -> Refuse uncovered departure
+# expects: a region instead of a departure point, an unknown point and a malformed ref are refused with 400 (GeographyService.java: requireOpenPoint; GeoRef.java: parse) -> Refuse uncovered departure
+# expects: the overview of a yacht gives the yacht's own departure point (BookingService.java: overview, departureFor) -> Preview one day
+# expects: a yacht booking with a departure other than the yacht's own point is refused with 400 (BookingService.java: departureFor) -> Refuse booking
 # expects: a same-day request prices one day and answers the next day as its check-out (BookingService.java: overview) -> Preview one day
 # expects: dates that start in the high season are flagged as high season (BookingService.java: overview) -> Preview high season
 # expects: the overview of dates outside the availability answers 404 (BookingService.java: overview) -> Refuse preview
@@ -22,7 +26,7 @@
 # expects: the customer gets a booking-request-sent email and the skipper's owner a new-booking-request email (BookingService.java: create) -> Book skipper
 # expects: dates already booked are no longer offered by the overview (BookingService.java: overview) -> Refuse preview
 # expects: dates overlapping an existing booking are refused with 404 (BookingService.java: create) -> Refuse booking
-# expects: a yacht booking in the high season needs no departure, has no conversation, drops the message, is flagged high season and keeps the product's approval requirement (BookingService.java: create) -> Book yacht
+# expects: a yacht booking in the high season needs no departure and stores the yacht's own point, has no conversation, drops the message, is flagged high season and keeps the product's approval requirement (BookingService.java: create, departureFor) -> Book yacht
 # expects: a booking of a yacht without an owner sends no business email (BookingService.java: create) -> Book yacht
 # expects: the owner of a product cannot book it (403) (BookingService.java: create) -> Refuse booking
 # expects: a booking outside the availability answers 404 (BookingService.java: create) -> Refuse booking
@@ -32,35 +36,58 @@
 # expects: a booking of fewer than one guest is refused (400) (BookingService.java: create) -> Refuse booking
 
 p=verify-booking-request
-own=$p-own cust=$p-cust
-sid="" yid=""
+own=$p-own own2=$p-own2 cust=$p-cust
+sid="" sid2="" yid=""
 
 cleanup() {
-  convs=$(db "select conversation_fk from skp_booking where product_fk in (${sid:-0}, ${yid:-0}) and conversation_fk is not null" || true)
-  [[ -z "$sid$yid" ]] || search-product --delete ${sid:-} ${yid:-} || true
+  convs=$(db "select conversation_fk from skp_booking where product_fk in (${sid:-0}, ${sid2:-0}, ${yid:-0}) and conversation_fk is not null" || true)
+  [[ -z "$sid$sid2$yid" ]] || search-product --delete ${sid:-} ${sid2:-} ${yid:-} || true
   for c in $convs; do conversation --delete "$c" || true; done
   search-product --delete-geo "$p" || true
 }
 
 account $own business > /dev/null
+account $own2 business > /dev/null
 account $cust user > /dev/null
-sid=$(search-product skipper $own --region $p-reg --location $p-loc --days 2027-06-10..2027-07-20:100 --min 2 --max 10)
+account $p-admin admin > /dev/null
+point() { api --as $p-admin --json "$(jq -nc --arg n "$1" --arg parent "$2" '{status: "ACTIVE", kind: "DEPARTURE_POINT", parent: $parent, nameTranslations: {textEN: $n}}')" POST /api/admin/places | jq -er .ref; }
+sid=$(search-product skipper $own --region $p-reg --days 2027-06-10..2027-07-20:100 --min 2 --max 10)
+sid2=$(search-product skipper $own2 --region $p-reg --location $p-loc --days 2027-06-10..2027-07-20:100)
 yid=$(search-product yacht $p-yacht --days 2027-07-01..2027-07-31:50)
-loc=$(db "select id from skp_location where code = '$p-loc'")
+region=$(place ref $p-reg)
+loc=$(point $p-loc2 "$region")
+sibling=$(place ref $p-loc)
+alimos=$(place ref "Alimos Marina")
+kos=$(place ref "Kos Marina")
 
-step "Preview offer" "A customer opens the overview for the skipper on free low-season dates with guests and a departure; it shows the product, the priced offer, refund dates and the request parameters."
-ov=$(api --as $cust GET "/api/bookings/overview?product=$sid&from=2027-06-20&to=2027-06-22&guests=3&departure=$p-loc")
+step "Preview offer" "A customer opens the overview for the skipper on free low-season dates with guests and a departure point inside the skipper's region; it shows the product, the priced offer, refund dates and the request parameters with the point and its ancestors."
+ov=$(api --as $cust GET "/api/bookings/overview?product=$sid&from=2027-06-20&to=2027-06-22&guests=3&departure=$sibling")
 echo "$ov" > "$EVIDENCE/overview.json"
-jq -e --argjson sid "$sid" --arg loc "$p-loc" '.product.id == $sid and .product.type == "SKIPPER" and .offer.amount == 200
+jq -e --argjson sid "$sid" --arg loc "$sibling" --arg reg "$p-reg" '.product.id == $sid and .product.type == "SKIPPER" and .offer.amount == 200
   and .offer.total == (.offer.amount + .offer.commission + .offer.vat)
   and .requestParams.from == "2027-06-20" and .requestParams.to == "2027-06-22" and .requestParams.guests == 3
-  and .requestParams.departure.code == $loc and .isHighSeason == false and .requireApproval == true
+  and .requestParams.departure.ref == $loc and .requestParams.departure.kind == "DEPARTURE_POINT"
+  and .requestParams.departure.ancestors == [$reg, "Greece"] and .isHighSeason == false and .requireApproval == true
   and .cancellation.fullRefundDate < .cancellation.partialRefundDate and .cancellation.partialRefundDate < "2027-06-20"' <<< "$ov" > /dev/null
 
-step "Preview unknown departure" "An unknown departure code gives an overview without a departure in its request parameters."
-unk=$(api --as $cust GET "/api/bookings/overview?product=$sid&from=2027-06-20&to=2027-06-22&departure=$p-nowhere")
-echo "$unk" > "$EVIDENCE/overview-unknown-departure.json"
-jq -e '.requestParams.from == "2027-06-20" and (.requestParams | has("departure") | not)' <<< "$unk" > /dev/null
+step "Book new point" "An admin adds a departure point under the skipper's region after the skipper chose it; the overview and a booking there are accepted at once, and the booking stores that point."
+nov=$(api --as $cust GET "/api/bookings/overview?product=$sid&from=2027-06-24&to=2027-06-26&departure=$loc")
+echo "$nov" > "$EVIDENCE/overview-new-point.json"
+jq -e --arg loc "$loc" --arg n "$p-loc2" '.requestParams.departure.ref == $loc and .requestParams.departure.name == $n' <<< "$nov" > /dev/null
+nbk=$(api --as $cust --expect 201 --json "$(jq -nc --argjson p "$sid" --arg d "$loc" '{product: $p, from: "2027-06-24", to: "2027-06-26", guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId)
+test "place:$(db "select departure_fk from skp_booking where id = $nbk")" = "$loc"
+echo "booking $nbk departs from $loc" > "$EVIDENCE/booking-new-point.txt"
+
+step "Refuse uncovered departure" "The skipper who departs only from one point refuses its sibling point, a point outside their areas and a point only in their cruising areas, in the overview and the booking; a region, an unknown point and a malformed ref are refused too, and nothing is stored."
+api --as $own2 --json "$(jq -nc --arg kos "$kos" '{areas: [$kos]}')" PUT /api/business/listings/skippers/$sid2/cruising-areas > /dev/null
+test "$(db "select purpose from skp_crew_area where crew_fk = $sid2 order by purpose")" = "$(printf 'CRUISING\nDEPARTURE')"
+for d in "$loc" "$alimos" "$kos" "$region" place:999999999 nowhere; do
+  api --as $cust --expect 400 GET "/api/bookings/overview?product=$sid2&from=2027-06-20&to=2027-06-22&departure=$d" > "$EVIDENCE/overview-refused.json"
+  api --as $cust --expect 400 --json "$(jq -nc --argjson p "$sid2" --arg d "$d" '{product: $p, from: "2027-06-20", to: "2027-06-22", guests: 2, departure: $d}')" POST /api/bookings > /dev/null
+done
+ok=$(api --as $cust GET "/api/bookings/overview?product=$sid2&from=2027-06-20&to=2027-06-22&departure=$sibling")
+jq -e --arg d "$sibling" '.requestParams.departure.ref == $d' <<< "$ok" > /dev/null
+test "$(db "select count(*) from skp_booking where product_fk = $sid2")" = 0
 
 step "Preview high season" "Dates starting inside the high season are flagged as high season."
 hs=$(api --as $cust GET "/api/bookings/overview?product=$sid&from=2027-07-12&to=2027-07-14")
@@ -70,31 +97,32 @@ jq -e '.isHighSeason == true' <<< "$hs" > /dev/null
 step "Preview one day" "A same-day request for the yacht prices one day and answers the next day as check-out."
 one=$(api --as $cust GET "/api/bookings/overview?product=$yid&from=2027-07-05&to=2027-07-05")
 echo "$one" > "$EVIDENCE/overview-one-day.json"
-jq -e '.offer.amount == 50 and .requestParams.from == "2027-07-05" and .requestParams.to == "2027-07-06"' <<< "$one" > /dev/null
+jq -e --arg alimos "$alimos" '.offer.amount == 50 and .requestParams.from == "2027-07-05" and .requestParams.to == "2027-07-06"
+  and .requestParams.departure.ref == $alimos' <<< "$one" > /dev/null
 
-step "Book skipper" "The customer submits the skipper request with every field; the booking is stored pending, the message is saved, and both emails arrive."
-cr=$(api --as $cust --expect 201 --json "$(jq -nc --argjson p "$sid" --argjson d "$loc" '{product: $p, from: "2027-06-20", to: "2027-06-22", guests: 3, departure: $d, message: "verify-booking-request hello skipper"}')" POST /api/bookings)
+step "Book skipper" "The customer submits the skipper request with every field; the booking is stored pending with its departure point, the message is saved, and both emails arrive."
+cr=$(api --as $cust --expect 201 --json "$(jq -nc --argjson p "$sid" --arg d "$sibling" '{product: $p, from: "2027-06-20", to: "2027-06-22", guests: 3, departure: $d, message: "verify-booking-request hello skipper"}')" POST /api/bookings)
 echo "$cr" > "$EVIDENCE/booking-created.json"
 bid=$(jq -er .bookingId <<< "$cr")
 skip=$(db "select skip_payment from skp_settings order by id limit 1")
 jq -e --arg skip "$skip" '.requireApproval == true and .skipPayment == ($skip == "t")' <<< "$cr" > /dev/null
 row=$(db "select product_fk, user_fk, date_from::date, date_to::date, guests, status, book_status, payment_status, product, is_high_season, require_approval, departure_fk, conversation_fk is not null, amount from skp_booking where id = $bid")
 echo "$row" > "$EVIDENCE/booking-row.txt"
-test "$row" = "$sid|$(account $cust)|2027-06-20|2027-06-22|3|ACTIVE|APPROVAL_PENDING|PAYMENT_PENDING|SKIPPER|f|t|$loc|t|200"
+test "$row" = "$sid|$(account $cust)|2027-06-20|2027-06-22|3|ACTIVE|APPROVAL_PENDING|PAYMENT_PENDING|SKIPPER|f|t|${sibling#place:}|t|200"
 test "$(db "select full_refund_date::date < partial_refund_date::date from skp_booking where id = $bid")" = t
 test "$(db "select full_refund_date::date from skp_booking where id = $bid")" = "$(jq -r .cancellation.fullRefundDate <<< "$ov")"
 test "$(db "select content from msg_message where conversation_fk = (select conversation_fk from skp_booking where id = $bid)")" = "verify-booking-request hello skipper"
 mail $cust@example.test "Booking request sent" > "$EVIDENCE/mail-customer.json"
 mail $own@example.test "New Booking request" > "$EVIDENCE/mail-owner.json"
 
-step "Book yacht" "In the high season the customer books the yacht with no departure but a message; it is stored without a conversation and flagged high season, with approval required."
+step "Book yacht" "In the high season the customer books the yacht with no departure but a message; it is stored with the yacht's own departure point, without a conversation, and flagged high season, with approval required."
 yr=$(api --as $cust --expect 201 --json "$(jq -nc --argjson p "$yid" '{product: $p, from: "2027-07-10", to: "2027-07-13", guests: 2, message: "dropped message"}')" POST /api/bookings)
 echo "$yr" > "$EVIDENCE/yacht-booking.json"
 ybid=$(jq -er .bookingId <<< "$yr")
 jq -e '.requireApproval == true' <<< "$yr" > /dev/null
-yrow=$(db "select product, is_high_season, require_approval, departure_fk is null, conversation_fk is null, date_to::date, amount from skp_booking where id = $ybid")
+yrow=$(db "select product, is_high_season, require_approval, 'place:' || departure_fk, conversation_fk is null, date_to::date, amount from skp_booking where id = $ybid")
 echo "$yrow" > "$EVIDENCE/yacht-row.txt"
-test "$yrow" = "YACHT|t|t|t|t|2027-07-13|150"
+test "$yrow" = "YACHT|t|t|$alimos|t|2027-07-13|150"
 mail $cust@example.test "Booking request sent" > /dev/null
 test "$(db "select count(*) from msg_message where content = 'dropped message'")" = 0
 
@@ -105,10 +133,10 @@ api --as $own POST "$cal/dates?startDate=2027-06-13T00:00:00&endDate=2027-06-13T
 finals=$(api --as $own GET "$cal" | jq -c '[.dates[] | select(.date == "2027-06-12" or .date == "2027-06-13") | .amountFinal]')
 echo "$finals" > "$EVIDENCE/discount-calendar-finals.json"
 test "$finals" = "[90,67]"
-dov=$(api --as $cust GET "/api/bookings/overview?product=$sid&from=2027-06-12&to=2027-06-14&guests=2&departure=$p-loc")
+dov=$(api --as $cust GET "/api/bookings/overview?product=$sid&from=2027-06-12&to=2027-06-14&guests=2&departure=$sibling")
 echo "$dov" > "$EVIDENCE/discount-overview.json"
 jq -e '.offer.amount == 157 and .offer.total == (.offer.amount + .offer.commission + .offer.vat)' <<< "$dov" > /dev/null
-dbk=$(api --as $cust --expect 201 --json "$(jq -nc --argjson p "$sid" --argjson d "$loc" '{product: $p, from: "2027-06-12", to: "2027-06-14", guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId)
+dbk=$(api --as $cust --expect 201 --json "$(jq -nc --argjson p "$sid" --arg d "$sibling" '{product: $p, from: "2027-06-12", to: "2027-06-14", guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId)
 drow=$(db "select amount, commission, vat, total from skp_booking where id = $dbk")
 echo "$drow" > "$EVIDENCE/discount-booking-row.txt"
 test "$drow" = "$(jq -r '.offer | "\(.amount)|\(.commission)|\(.vat)|\(.total)"' <<< "$dov")"
@@ -122,14 +150,16 @@ api --as $cust --expect 404 GET "/api/bookings/overview?product=$sid&from=2027-0
 api --as $cust --expect 400 GET "/api/bookings/overview?product=$sid&from=2027-06-27" > /dev/null
 api --expect 403 GET "/api/bookings/overview?product=$sid&from=2027-06-27&to=2027-06-29" > /dev/null
 
-step "Refuse booking" "Booking refuses an overlapping range, the owner, an unavailable range, an unknown product, a missing departure, missing or zero guests, and an anonymous caller."
-body() { jq -nc --argjson p "$1" --arg from "$2" --arg to "$3" --argjson g "$4" --argjson d "$5" '{product: $p, from: $from, to: $to, guests: $g, departure: $d}'; }
+step "Refuse booking" "Booking refuses an overlapping range, the owner, an unavailable range, an unknown product, a missing departure, missing or zero guests, a yacht departure other than its own, and an anonymous caller."
+body() { jq -nc --argjson p "$1" --arg from "$2" --arg to "$3" --argjson g "$4" --arg d "$5" '{product: $p, from: $from, to: $to, guests: $g, departure: (if $d == "" then null else $d end)}'; }
+loc=$sibling
 api --as $cust --expect 404 --json "$(body "$sid" 2027-06-21 2027-06-23 1 "$loc")" POST /api/bookings > /dev/null
 api --as $own --expect 403 --json "$(body "$sid" 2027-06-27 2027-06-29 1 "$loc")" POST /api/bookings > /dev/null
 api --as $cust --expect 404 --json "$(body "$sid" 2027-01-12 2027-01-14 1 "$loc")" POST /api/bookings > /dev/null
 api --as $cust --expect 404 --json "$(body 999999999 2027-06-27 2027-06-29 1 "$loc")" POST /api/bookings > /dev/null
-api --as $cust --expect 400 --json "$(body "$sid" 2027-06-27 2027-06-29 1 null)" POST /api/bookings > /dev/null
+api --as $cust --expect 400 --json "$(body "$sid" 2027-06-27 2027-06-29 1 "")" POST /api/bookings > /dev/null
+api --as $cust --expect 400 --json "$(body "$yid" 2027-07-20 2027-07-22 1 "$kos")" POST /api/bookings > /dev/null
 api --as $cust --expect 400 --json "$(body "$sid" 2027-06-27 2027-06-29 null "$loc")" POST /api/bookings > /dev/null
 api --as $cust --expect 400 --json "$(body "$sid" 2027-06-27 2027-06-29 0 "$loc")" POST /api/bookings > /dev/null
 api --expect 403 --json "$(body "$sid" 2027-06-27 2027-06-29 1 "$loc")" POST /api/bookings > /dev/null
-test "$(db "select count(*) from skp_booking where product_fk in ($sid, $yid)")" = 3
+test "$(db "select count(*) from skp_booking where product_fk in ($sid, $yid)")" = 4

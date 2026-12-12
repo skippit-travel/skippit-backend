@@ -23,8 +23,8 @@ cleanup() {
 account $own business > /dev/null
 for c in $c1 $c2 $c3; do account $c user > /dev/null; done
 sid=$(search-product skipper $own --region $p-reg --location $p-loc --days 2027-06-01..2027-06-30:100)
-loc=$(db "select id from skp_location where code = '$p-loc'")
-book() { api --as "$1" --expect 201 --json "$(jq -nc --argjson p "$sid" --arg f "$2" --arg t "$3" --argjson d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId; }
+loc=$(place ref $p-loc)
+book() { api --as "$1" --expect 201 --json "$(jq -nc --argjson p "$sid" --arg f "$2" --arg t "$3" --arg d "$loc" '{product: $p, from: $f, to: $t, guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId; }
 b1=$(book $c1 2027-06-02 2027-06-04)
 b2=$(book $c1 2027-06-06 2027-06-08)
 b3=$(book $c1 2027-06-10 2027-06-12)
