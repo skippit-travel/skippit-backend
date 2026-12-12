@@ -23,6 +23,12 @@ public class YachtSupply {
         return provider(booking).isPresent();
     }
 
+    public boolean books(ProviderConnection connection) {
+        return connection != null && Optional.ofNullable(providers.get(connection.getProvider()))
+                .filter(provider -> provider.books(connection))
+                .isPresent();
+    }
+
     public void hold(Booking booking) {
         provider(booking).ifPresent(provider -> provider.hold(booking));
     }

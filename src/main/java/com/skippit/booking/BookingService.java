@@ -260,7 +260,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 CancellationResponse.from(cancellation(found.trip().from(), settings)),
                 new OverviewParams(found.trip().from(), found.trip().checkout(), guests, tree.response(point.getId(), locale)),
                 isHighSeason(found.trip().from(), settings),
-                found.yacht().getAvailability().getRequireApproval(),
+                found.yacht().getAvailability().getRequireApproval() || yachtSupply.books(found.yacht().getBookingConnection()),
                 QuoteResponse.from(quote)
         );
     }
@@ -379,7 +379,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         booking.setBookStatus(BookStatus.APPROVAL_PENDING);
         booking.setPaymentStatus(PaymentStatus.PAYMENT_PENDING);
         booking.setUser(user);
-        booking.setRequireApproval(alwaysRequireApproval || availabilityService.findByProductId(dto.getProduct())
+        booking.setRequireApproval(alwaysRequireApproval || yachtSupply.books(booking) || availabilityService.findByProductId(dto.getProduct())
                 .map(Availability::getRequireApproval)
                 .orElse(Boolean.TRUE));
         if (ProductType.SKIPPER.equals(type)) {
