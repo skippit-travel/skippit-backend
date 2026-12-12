@@ -16,6 +16,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -122,7 +123,10 @@ public class Skipper extends Product {
     }
 
     public List<CrewArea> areas(AreaPurpose purpose) {
-        return areas.stream().filter(area -> area.getPurpose() == purpose).toList();
+        return areas.stream()
+                .filter(area -> area.getPurpose() == purpose)
+                .sorted(Comparator.comparing(CrewArea::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
     }
 
     public Set<GeoRef> departureScopes() {
