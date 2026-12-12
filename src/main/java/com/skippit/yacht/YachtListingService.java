@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 @Service
 public class YachtListingService extends AbstractService<Yacht, YachtRepository> {
@@ -143,6 +144,7 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
     }
 
     private void absorb(Vessel vessel, Vessel duplicate) {
+        Stream.of(vessel.getId(), duplicate.getId()).sorted().forEach(vessels::lockById);
         List<Yacht> duplicateListings = repo.findAllByVesselId(duplicate.getId());
         boolean published = duplicateListings.stream()
                 .anyMatch(listing -> listing.getStatus() == Status.ACTIVE && Boolean.TRUE.equals(listing.getCurrent()) && listing.getReview() == null);
