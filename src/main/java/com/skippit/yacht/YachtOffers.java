@@ -42,6 +42,8 @@ public class YachtOffers {
         this.skippitSettingsService = skippitSettingsService;
     }
 
+    private static final int MAX_TRIP_DAYS = 90;
+
     public record Trip(LocalDate from, LocalDate checkout, List<LocalDate> days) {
         public static Trip of(LocalDate from, LocalDate to) {
             List<LocalDate> days = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
@@ -52,7 +54,7 @@ public class YachtOffers {
     public record YachtOffer(Yacht yacht, YachtSchedule schedule, Offer offer, Trip trip) {}
 
     public Optional<YachtOffer> find(Long yachtId, LocalDate from, LocalDate to, Integer guests, PlaceTree tree) {
-        if (from == null || to == null || from.isAfter(to)) return Optional.empty();
+        if (from == null || to == null || from.isAfter(to) || from.plusDays(MAX_TRIP_DAYS).isBefore(to)) return Optional.empty();
         List<Long> points = openPoints(tree);
         if (points.isEmpty()) return Optional.empty();
         Trip trip = Trip.of(from, to);
