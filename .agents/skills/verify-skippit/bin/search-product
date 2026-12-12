@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # search-product skipper <account> [--types A,B] [--licence A,B] [--lang code,code] [--region name [--location name]]
 #                [--status S] [--days YYYY-MM-DD..YYYY-MM-DD:amount] [--min n] [--max n] [--instant]   -> prints the product id
-# search-product yacht <name> [--region name --location name] [--status S] [--days from..to:amount] [--instant] -> prints the product id
+# search-product yacht <name> [--region name --location name] [--status S] [--days from..to:amount] [--instant] [--max-persons n] -> prints the product id
 # search-product booking <product id> <account> <from> <to> <book status> [status] [payment status] -> prints the booking id
 # search-product --delete <product id>...      removes the products with their availability, bookings, reviews and links
 # search-product --delete-geo <name prefix>    removes the places whose English name starts with the prefix, and the links to them
 # --region makes an active region of that English name in Greece, --location an active departure point under it (both reused
 # by name). A skipper departs from the location, else the region, else all of Greece; a yacht departs from the location,
-# else from the seeded Alimos Marina. `place ref <name>` prints a place's ref for a booking's departure.
+# else from the seeded Alimos Marina. A yacht is a local listing of a vessel of its own, with one undated round-trip schedule and any
+# check-in day. `place ref <name>` prints a place's ref for a booking's departure.
 # Rows go straight into the database, with ids from the entity sequences (one id per sequence block, so the app never collides).
 set -euo pipefail
 : "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
@@ -18,29 +19,32 @@ case ${1:?search-product skipper|yacht|booking|--delete|--delete-geo} in
   --delete)
     shift
     for id in "$@"; do
-      db "delete from skp_crew_review_assoc where crew_fk = $id; delete from skp_review where booking_fk in (select id from skp_booking where product_fk = $id); delete from skp_booking where product_fk = $id; delete from skp_availability_date where availability_fk in (select id from skp_availability where product_fk = $id); delete from skp_availability where product_fk = $id; delete from skp_crew_type_assoc where crew_fk = $id; delete from skp_crew_licence_type_assoc where crew_fk = $id; delete from skp_crew_language_assoc where crew_fk = $id; delete from skp_crew_area where crew_fk = $id; delete from skp_crew where id = $id; delete from skp_yacht where id = $id; delete from skp_product where id = $id" > /dev/null
+      vessel=$(db "select coalesce((select vessel_fk::text from skp_yacht where id = $id), 'NULL')")
+      db "delete from skp_crew_review_assoc where crew_fk = $id; delete from skp_review where booking_fk in (select id from skp_booking where product_fk = $id); delete from skp_booking where product_fk = $id; delete from skp_availability_date where availability_fk in (select id from skp_availability where product_fk = $id); delete from skp_availability where product_fk = $id; delete from skp_crew_type_assoc where crew_fk = $id; delete from skp_crew_licence_type_assoc where crew_fk = $id; delete from skp_crew_language_assoc where crew_fk = $id; delete from skp_crew_area where crew_fk = $id; delete from skp_crew where id = $id; delete from skp_quote where product_fk = $id; delete from skp_yacht_schedule where yacht_fk = $id; delete from skp_yacht where id = $id; delete from skp_product where id = $id; delete from skp_vessel v where v.id = $vessel and not exists (select 1 from skp_yacht y where y.vessel_fk = v.id)" > /dev/null
     done
     exit 0 ;;
   --delete-geo)
     p=${2:?prefix}
     places="select id from skp_place where name->>'textEN' like $(q "$p%")"
-    db "delete from skp_crew_area where place_fk in ($places); update skp_yacht set departure_fk = null where departure_fk in ($places); update skp_booking set departure_fk = null where departure_fk in ($places); delete from skp_place_mapping where place_fk in ($places); delete from skp_place where id in ($places)" > /dev/null
+    db "delete from skp_crew_area where place_fk in ($places); delete from skp_yacht_schedule where departure_fk in ($places); update skp_booking set departure_fk = null where departure_fk in ($places); delete from skp_place_mapping where place_fk in ($places); delete from skp_place where id in ($places)" > /dev/null
     exit 0 ;;
   booking)
     product=${2:?product id} account=${3:?account} from=${4:?from} to=${5:?to} book=${6:?book status} status=${7:-ACTIVE} payment=${8:-PAYMENT_CONFIRMED}
     user=$("$VERIFY_SKILL/bin/account" "$account")
     kind=$(db "select discriminator from skp_product where id = $product")
-    db "insert into skp_booking (id, inserted_at, updated_at, product_fk, user_fk, product, status, book_status, payment_status, date_from, date_to, guests, amount, commission, vat, total, is_high_season, require_approval) values (nextval('skp_booking_seq'), now(), now(), $product, $user, '$kind', '$status', '$book', '$payment', '$from', '$to', 1, 100, 10, 24, 134, false, true) returning id" | head -1
+    vessel=$(db "select coalesce((select vessel_fk::text from skp_yacht where id = $product), 'NULL')")
+    connection=$(db "select coalesce((select booking_connection_fk::text from skp_yacht where id = $product), 'NULL')")
+    db "insert into skp_booking (id, inserted_at, updated_at, product_fk, user_fk, product, status, book_status, payment_status, date_from, date_to, guests, amount, commission, vat, total, is_high_season, require_approval, vessel_fk, booking_connection_fk) values (nextval('skp_booking_seq'), now(), now(), $product, $user, '$kind', '$status', '$book', '$payment', '$from', '$to', 1, 100, 10, 24, 134, false, true, $vessel, $connection) returning id" | head -1
     exit 0 ;;
   skipper | yacht) kind=$1; shift ;;
   *) echo "search-product: unknown command $1" >&2; exit 2 ;;
 esac
 name=${1:?name}; shift
-types="" licence="" lang="" region="" location="" status=ACTIVE days="" min="" max="" approval=true
+types="" licence="" lang="" region="" location="" status=ACTIVE days="" min="" max="" approval=true persons=NULL
 while (($#)); do
   case $1 in
     --types) types=$2 ;; --licence) licence=$2 ;; --lang) lang=$2 ;; --region) region=$2 ;; --location) location=$2 ;;
-    --status) status=$2 ;; --days) days=$2 ;; --min) min=$2 ;; --max) max=$2 ;;
+    --status) status=$2 ;; --days) days=$2 ;; --min) min=$2 ;; --max) max=$2 ;; --max-persons) persons=$2 ;;
     --instant) approval=false; shift; continue ;;
     *) echo "search-product: unknown flag $1" >&2; exit 2 ;;
   esac
@@ -70,7 +74,9 @@ if [[ $kind == skipper ]]; then
   db "insert into skp_crew_area (id, crew_fk, purpose, country_fk, place_fk) values (nextval('skp_crew_area_seq'), $id, 'DEPARTURE', $area)" > /dev/null
 else
   [[ $lid != NULL ]] || lid=$(db "select id from skp_place where name->>'textEN' = 'Alimos Marina' and kind = 'DEPARTURE_POINT'")
-  db "insert into skp_yacht (id, name, departure_fk) values ($id, $(q "$name"), $lid)" > /dev/null
+  vessel=$(db "insert into skp_vessel (id, inserted_at, updated_at, status, name) values (nextval('skp_vessel_seq'), now(), now(), 'ACTIVE', $(q "$name")) returning id" | head -1)
+  db "insert into skp_yacht (id, vessel_fk, manager, max_persons) values ($id, $vessel, 'SKIPPIT', $persons)" > /dev/null
+  db "insert into skp_yacht_schedule (id, inserted_at, updated_at, status, yacht_fk, departure_fk, return_fk, time_zone) values (nextval('skp_yacht_schedule_seq'), now(), now(), 'ACTIVE', $id, $lid, $lid, 'Europe/Athens')" > /dev/null
 fi
 if [[ -n $days ]]; then
   range=${days%%:*} amount=${days##*:}

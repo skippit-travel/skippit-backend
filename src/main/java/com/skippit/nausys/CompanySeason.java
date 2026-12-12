@@ -1,4 +1,4 @@
-package com.skippit.availability;
+package com.skippit.nausys;
 
 import java.time.LocalDate;
 

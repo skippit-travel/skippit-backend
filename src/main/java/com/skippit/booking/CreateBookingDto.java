@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Data
 @Builder(toBuilder = true)
@@ -37,4 +38,7 @@ public class CreateBookingDto {
     private String departure;
 
     private String message;
+
+    @NotNull(groups = { CreateBookingYachtValidation.class })
+    private UUID quote;
 }

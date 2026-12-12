@@ -10,6 +10,7 @@ public record BookingOverviewResponse(
         @NotNull CancellationResponse cancellation,
         @NotNull OverviewParams requestParams,
         @NotNull Boolean isHighSeason,
-        @Nullable Boolean requireApproval
+        @Nullable Boolean requireApproval,
+        @Nullable QuoteResponse quote
 ) {
 }

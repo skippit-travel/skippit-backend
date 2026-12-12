@@ -1,7 +1,7 @@
 package com.skippit.nausys;
 
 import com.skippit.availability.AvailabilityService;
-import com.skippit.product.BookingManagerSource;
+import com.skippit.provider.ProviderType;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -40,6 +40,6 @@ public class NausysRest {
 
     @DeleteMapping("/availabilities")
     public void deleteAvailabilities() {
-        availabilityService.deleteDatesBySource(BookingManagerSource.NAUSYS);
+        availabilityService.deleteDatesBookedThrough(ProviderType.NAUSYS);
     }
 }

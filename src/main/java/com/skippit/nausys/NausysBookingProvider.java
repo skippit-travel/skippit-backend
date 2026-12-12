@@ -4,8 +4,12 @@ import com.skippit.booking.Booking;
 import com.skippit.config.SkippitProperties;
 import com.skippit.nausys.dto.NAUSYS_RestYachtReservation;
 import com.skippit.nausys.dto.NAUSYS_RestYachtReservationList;
-import com.skippit.product.BookingManagerSource;
-import com.skippit.product.Product;
+import com.skippit.provider.BookingProvider;
+import com.skippit.provider.ExternalRef;
+import com.skippit.provider.ExternalRefRepository;
+import com.skippit.provider.ProviderConnection;
+import com.skippit.provider.ProviderType;
+import com.skippit.provider.SupplierState;
 import com.skippit.user.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,40 +20,56 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Service
-public class NausysBookingService {
-    private static final Logger logger = LoggerFactory.getLogger(NausysBookingService.class);
+public class NausysBookingProvider implements BookingProvider {
+    private static final Logger logger = LoggerFactory.getLogger(NausysBookingProvider.class);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static final String CURRENCY = "EUR";
     private final NausysClient nausysClient;
     private final NausysReservationService reservationService;
+    private final ExternalRefRepository refs;
     private final boolean enabled;
 
-    public NausysBookingService(NausysClient nausysClient, NausysReservationService reservationService, SkippitProperties skippitProperties) {
+    public NausysBookingProvider(
+            NausysClient nausysClient,
+            NausysReservationService reservationService,
+            ExternalRefRepository refs,
+            SkippitProperties skippitProperties
+    ) {
         this.nausysClient = nausysClient;
         this.reservationService = reservationService;
+        this.refs = refs;
         this.enabled = skippitProperties.getNausys().getBookings().isEnabled();
     }
 
-    public boolean books(Booking booking) {
-        return enabled && Optional.ofNullable(booking.getProduct())
-                .map(Product::getExternalSource)
-                .filter(source -> source.getSource() == BookingManagerSource.NAUSYS)
-                .isPresent();
+    @Override
+    public ProviderType type() {
+        return ProviderType.NAUSYS;
     }
 
+    @Override
+    public boolean books(ProviderConnection connection) {
+        return enabled && connection.getProvider() == ProviderType.NAUSYS;
+    }
+
+    @Override
     public void hold(Booking booking) {
-        if (!books(booking) || findHeld(booking.getId()).isPresent()) {
+        Optional<NausysReservation> held = findHeld(booking.getId());
+        if (held.isPresent()) {
+            refuseIfUnapproved(held.get());
             return;
         }
-        NAUSYS_RestYachtReservation info = request("createInfo/", infoRequest(booking), "INFO");
+        String yachtId = yachtId(booking);
+        NAUSYS_RestYachtReservation info = request("createInfo/", infoRequest(booking, yachtId), "INFO");
         refuseIfDifferent(booking, info);
         // before the option is made: if its answer is lost, the saved id is the only way to find it
         reservationService.record(booking.getId(), info);
@@ -58,30 +78,60 @@ public class NausysBookingService {
                 Map.of("id", info.getId(), "uuid", info.getUuid(), "createWaitingOption", "false"),
                 NausysReservation.OPTION
         );
-        reservationService.record(booking.getId(), option);
+        refuseIfUnapproved(reservationService.record(booking.getId(), option));
     }
 
+    @Override
     public void holdAgain(Booking booking) {
-        if (books(booking) && reservationService.findById(booking.getId()).isPresent()) {
+        if (reservationService.findById(booking.getId()).isPresent()) {
             hold(booking);
         }
     }
 
-    public void confirm(Long bookingId) {
-        findOption(bookingId).ifPresent(option ->
-            reservationService.record(bookingId, request("createBooking", idOf(option), NausysReservation.RESERVATION)));
+    @Override
+    public void confirm(Booking booking) {
+        Optional<NausysReservation> option = reservationService.findById(booking.getId()).filter(NausysReservation::isOption);
+        if (option.isEmpty()) return;
+        refuseIfUnapproved(option.get());
+        reservationService.record(booking.getId(), request("createBooking", idOf(option.get()), NausysReservation.RESERVATION));
     }
 
-    public void release(Long bookingId) {
-        if (!enabled) {
-            return;
+    @Override
+    public void release(Booking booking) {
+        findHeld(booking.getId()).filter(NausysReservation::isOption).ifPresent(option ->
+            reservationService.record(booking.getId(), request("stornoOption", idOf(option), "STORNO")));
+    }
+
+    @Override
+    public Optional<SupplierState> check(Booking booking) {
+        Optional<NausysReservation> known = reservationService.findById(booking.getId());
+        if (known.isEmpty()) return Optional.empty();
+        return Optional.of(findHeld(booking.getId())
+                .or(() -> reservationService.findById(booking.getId()))
+                .orElse(known.get())
+                .state());
+    }
+
+    @Override
+    public Map<Long, SupplierState> states(Collection<Long> bookingIds) {
+        return reservationService.findAllById(bookingIds).stream()
+                .collect(Collectors.toMap(NausysReservation::getBookingId, NausysReservation::state));
+    }
+
+    private String yachtId(Booking booking) {
+        ProviderConnection connection = booking.getBookingConnection();
+        if (!NausysCatalogue.ACCOUNT.equals(connection.getAccount())) {
+            throw refused("createInfo/", "connection " + connection.getId() + " uses an account this server has no credentials for");
         }
-        findHeld(bookingId).filter(NausysReservation::isOption).ifPresent(option ->
-            reservationService.record(bookingId, request("stornoOption", idOf(option), "STORNO")));
+        return refs.findByConnectionIdAndVesselId(connection.getId(), booking.getVessel().getId())
+                .map(ExternalRef::getExternalKey)
+                .orElseThrow(() -> refused("createInfo/", "connection " + connection.getId() + " does not know vessel " + booking.getVessel().getId()));
     }
 
-    private Optional<NausysReservation> findOption(Long bookingId) {
-        return enabled ? reservationService.findById(bookingId).filter(NausysReservation::isOption) : Optional.empty();
+    private static void refuseIfUnapproved(NausysReservation option) {
+        if (option.awaitsApproval()) {
+            throw refused("createOption", "the charter company has not approved option " + option.getNausysId() + " yet");
+        }
     }
 
     private Optional<NausysReservation> findHeld(Long bookingId) {
@@ -146,7 +196,7 @@ public class NausysBookingService {
         return Map.of("id", reservation.getNausysId(), "uuid", reservation.getUuid());
     }
 
-    private static Map<String, Object> infoRequest(Booking booking) {
+    private static Map<String, Object> infoRequest(Booking booking, String yachtId) {
         User customer = booking.getUser();
         return Map.of(
                 "client", Map.of(
@@ -157,7 +207,7 @@ public class NausysBookingService {
                 ),
                 "periodFrom", DATE.format(booking.getFrom()),
                 "periodTo", DATE.format(booking.getTo()),
-                "yachtID", Long.valueOf(booking.getProduct().getExternalSource().getId())
+                "yachtID", Long.valueOf(yachtId)
         );
     }
 

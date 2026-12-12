@@ -1,5 +1,6 @@
 package com.skippit.booking;
 
+import com.skippit.provider.SupplierState;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,8 +19,13 @@ public class AdminBookingsRest {
         return bookingService.findAllForAdmin();
     }
 
-    @PostMapping("/{bookingId}/nausys-booking")
-    public void bookAtNausys(@PathVariable Long bookingId) {
-        bookingService.bookAtNausys(bookingId);
+    @PostMapping("/{bookingId}/supplier-booking")
+    public void bookWithSupplier(@PathVariable Long bookingId) {
+        bookingService.bookWithSupplier(bookingId);
+    }
+
+    @PostMapping("/{bookingId}/supplier-check")
+    public SupplierState checkWithSupplier(@PathVariable Long bookingId) {
+        return bookingService.checkWithSupplier(bookingId);
     }
 }

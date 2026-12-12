@@ -1,8 +1,6 @@
 package com.skippit.storage;
 
 import com.skippit.common.Status;
-import com.skippit.nausys.dto.NAUSYS_RestYachtPicture;
-import com.skippit.yacht.YachtImage;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
@@ -84,14 +82,5 @@ public class TransformFile {
 
     private static String getImageUrl(SkippitFile file, SkippitFile.SIZE size, MediaUrls mediaUrls) {
         return mediaUrls.url(MediaKeys.key(file.getFilename(), file.getContentType(), size));
-    }
-
-    public static YachtImage toYachtImage(NAUSYS_RestYachtPicture image) {
-        return com.skippit.yacht.YachtImage.builder()
-                .src(image.getSrc())
-                .catalogPhoto(image.getCatalogPhoto())
-                .layoutPicture(image.getLayoutPicture())
-                .mainPicture(image.getMainPicture())
-                .build();
     }
 }

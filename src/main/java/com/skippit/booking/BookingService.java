@@ -20,17 +20,14 @@ import com.skippit.location.PlaceResponse;
 import com.skippit.location.PlaceTree;
 import com.skippit.messaging.Conversation;
 import com.skippit.messaging.MessagingFacade;
-import com.skippit.nausys.NausysBookingService;
-import com.skippit.nausys.NausysReservation;
-import com.skippit.nausys.NausysReservationService;
-import com.skippit.nausys.NssCharterCompany;
-import com.skippit.nausys.NssCharterCompanyService;
 import com.skippit.payment.PaymentGateway;
 import com.skippit.payment.PaymentGatewayException;
 import com.skippit.product.Product;
 import com.skippit.product.ProductService;
 import com.skippit.product.ProductTeaserResponse;
 import com.skippit.product.ProductType;
+import com.skippit.provider.SupplierState;
+import com.skippit.provider.YachtSupply;
 import com.skippit.push.PushNotifier;
 import com.skippit.review.ReviewRepository;
 import com.skippit.security.model.AuthUser;
@@ -41,10 +38,15 @@ import com.skippit.skipper.Skipper;
 import com.skippit.storage.MediaUrls;
 import com.skippit.user.User;
 import com.skippit.user.UserService;
+import com.skippit.yacht.CharterType;
+import com.skippit.yacht.VesselRepository;
 import com.skippit.yacht.Yacht;
+import com.skippit.yacht.YachtOffers;
+import com.skippit.yacht.YachtRepository;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -70,15 +72,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Service
 public class BookingService extends AbstractService<Booking, BookingRepository> {
     // an expiry noticed later than this stays silent: the first run after a deploy or an outage would announce long-dead requests
     private static final Duration MAX_ANNOUNCED_EXPIRY_DELAY = Duration.ofDays(1);
+    private static final Duration QUOTE_LIFETIME = Duration.ofMinutes(30);
 
     private final Logger logger = LoggerFactory.getLogger(BookingService.class);
 
@@ -95,9 +97,11 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private final PushNotifier pushNotifier;
     private final UserService userService;
     private final ReviewRepository reviewRepository;
-    private final NssCharterCompanyService nssCharterCompanyService;
-    private final NausysReservationService nausysReservationService;
-    private final NausysBookingService nausysBookingService;
+    private final YachtSupply yachtSupply;
+    private final YachtOffers yachtOffers;
+    private final YachtRepository yachtRepository;
+    private final VesselRepository vesselRepository;
+    private final QuoteRepository quoteRepository;
     private final TransactionTemplate newTransaction;
 
     public BookingService(
@@ -115,9 +119,11 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             PushNotifier pushNotifier,
             UserService userService,
             ReviewRepository reviewRepository,
-            NssCharterCompanyService nssCharterCompanyService,
-            NausysReservationService nausysReservationService,
-            NausysBookingService nausysBookingService,
+            YachtSupply yachtSupply,
+            YachtOffers yachtOffers,
+            YachtRepository yachtRepository,
+            VesselRepository vesselRepository,
+            QuoteRepository quoteRepository,
             PlatformTransactionManager transactionManager
     ) {
         super(repo);
@@ -134,9 +140,11 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         this.pushNotifier = pushNotifier;
         this.userService = userService;
         this.reviewRepository = reviewRepository;
-        this.nssCharterCompanyService = nssCharterCompanyService;
-        this.nausysReservationService = nausysReservationService;
-        this.nausysBookingService = nausysBookingService;
+        this.yachtSupply = yachtSupply;
+        this.yachtOffers = yachtOffers;
+        this.yachtRepository = yachtRepository;
+        this.vesselRepository = vesselRepository;
+        this.quoteRepository = quoteRepository;
         this.newTransaction = new TransactionTemplate(transactionManager);
         this.newTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -169,20 +177,10 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 
     @Transactional(readOnly = true)
     public List<AdminBookingResponse> findAllForAdmin() {
-        Map<String, NssCharterCompany> charterCompanies = nssCharterCompanyService.findAll()
-                .stream()
-                .collect(Collectors.toMap(company -> company.getId().toString(), Function.identity()));
-        Map<Long, NausysReservation> nausysReservations = nausysReservationService.findAll()
-                .stream()
-                .collect(Collectors.toMap(NausysReservation::getBookingId, Function.identity()));
-        return repo.findAll()
-                .stream()
-                .map(booking -> AdminBookingResponse.from(
-                        booking,
-                        charterCompanies,
-                        nausysBookingService.books(booking),
-                        nausysReservations.get(booking.getId())
-                ))
+        List<Booking> bookings = repo.findAll();
+        Map<Long, SupplierState> states = yachtSupply.states(bookings);
+        return bookings.stream()
+                .map(booking -> AdminBookingResponse.from(booking, yachtSupply.books(booking), states.get(booking.getId())))
                 .toList();
     }
 
@@ -211,34 +209,88 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return BookingDetailsResponse.from(booking, departure, reviewRepository.findByBookingId(booking.getId()).orElse(null), mediaUrls);
     }
 
-    public Offer createOffer(Long productId, List<LocalDate> dates) {
+    public Offer createOffer(Long productId, LocalDate from, LocalDate to) {
+        if (productService.getType(productId) == ProductType.YACHT) {
+            return yachtOffers.find(productId, from, to, null, geographyService.tree()).map(YachtOffers.YachtOffer::offer).orElse(null);
+        }
+        List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
         return Offer.forDates(dates, genericAvailabilityService.check(productId, dates), skippitSettingsService.settings());
     }
 
     public BookingOverviewResponse overview(Long productId, LocalDate from, LocalDate to, Integer guests, String departure, Locale locale) {
+        if (productService.getType(productId) == ProductType.YACHT) {
+            return yachtOverview(productId, from, to, guests, departure, locale);
+        }
         List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
         Product product = productService.getAvailableProductForDates(productId, dates);
-        if (product == null) {
+        if (!(product instanceof Skipper skipper)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
 
         SkippitSettings settings = skippitSettingsService.settings();
-        var productDto = ProductTeaserResponse.from(product, mediaUrls);
-        var offer = createOffer(productId, dates);
-        var cancellation = cancellation(from, settings);
         PlaceTree tree = geographyService.tree();
-        PlaceResponse location = product instanceof Skipper && departure == null
+        PlaceResponse location = departure == null
                 ? null
-                : tree.response(departureFor(product, departure, tree), locale);
+                : tree.response(geographyService.requireCoveredPoint(tree, skipper.departureScopes(), departure), locale);
 
         return new BookingOverviewResponse(
-                productDto,
-                OfferResponse.from(offer),
-                CancellationResponse.from(cancellation),
+                ProductTeaserResponse.from(product, mediaUrls),
+                OfferResponse.from(createOffer(productId, from, to)),
+                CancellationResponse.from(cancellation(from, settings)),
                 new OverviewParams(from, Collections.max(dates).plusDays(1), guests, location),
                 isHighSeason(from, settings),
-                product.getAvailability().getRequireApproval()
+                product.getAvailability().getRequireApproval(),
+                null
         );
+    }
+
+    private BookingOverviewResponse yachtOverview(Long productId, LocalDate from, LocalDate to, Integer guests, String departure, Locale locale) {
+        PlaceTree tree = geographyService.tree();
+        YachtOffers.YachtOffer found = yachtOffers.find(productId, from, to, guests, tree)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Place point = requireDeparture(found, departure);
+        SkippitSettings settings = skippitSettingsService.settings();
+        Quote quote = guests == null ? null : quoteRepository.save(quote(found, guests, settings, LocalDateTime.now()));
+        return new BookingOverviewResponse(
+                ProductTeaserResponse.from(found.yacht(), mediaUrls),
+                OfferResponse.from(found.offer()),
+                CancellationResponse.from(cancellation(found.trip().from(), settings)),
+                new OverviewParams(found.trip().from(), found.trip().checkout(), guests, tree.response(point.getId(), locale)),
+                isHighSeason(found.trip().from(), settings),
+                found.yacht().getAvailability().getRequireApproval(),
+                QuoteResponse.from(quote)
+        );
+    }
+
+    private Quote quote(YachtOffers.YachtOffer found, Integer guests, SkippitSettings settings, LocalDateTime now) {
+        Yacht yacht = found.yacht();
+        LocalDate from = found.trip().from();
+        return Quote.builder()
+                .id(UUID.randomUUID())
+                .insertedAt(now)
+                .expiresAt(now.plus(QUOTE_LIFETIME))
+                .product(yacht)
+                .from(from)
+                .to(found.trip().checkout())
+                .guests(guests)
+                .departure(found.schedule().getDeparture())
+                .returnPoint(found.schedule().getReturnPoint())
+                .bookingConnection(yacht.getBookingConnection())
+                .bookingSourceVersion(yacht.getBookingSourceVersion())
+                .termsVersion(yacht.getTermsVersion())
+                .offer(found.offer())
+                .currency(Quote.CURRENCY)
+                .highSeason(isHighSeason(from, settings))
+                .cancellation(cancellation(from, settings))
+                .build();
+    }
+
+    private static Place requireDeparture(YachtOffers.YachtOffer found, String departure) {
+        Place point = found.schedule().getDeparture();
+        if (departure != null && !GeoRef.of(point).equals(GeoRef.parse(departure))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The yacht departs from " + GeoRef.of(point));
+        }
+        return point;
     }
 
     public CreatedBookingResponse create(AuthUser authUser, CreateBookingDto dto) {
@@ -259,7 +311,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     public CreatedTripResponse createTrip(AuthUser authUser, CreateTripDto dto) {
-        // in the same order for every trip, so two trips for the same products cannot wait for each other
+        // the boat first, then the products in id order, as every request does, so two requests cannot wait for each other
+        lockVesselOf(dto.yacht());
         Stream.of(dto.yacht(), dto.skipper()).sorted().forEach(productService::lockForBooking);
         Yacht yacht = productService.findById(dto.yacht())
                 .filter(Yacht.class::isInstance)
@@ -272,8 +325,13 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         if (!skipper.getTypes().contains(CrewType.SKIPPER)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The crew member is not a skipper");
         }
+        if (yacht.getCharterType() == CharterType.SKIPPERED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The yacht comes with its own skipper");
+        }
         PlaceTree tree = geographyService.tree();
-        String marina = GeoRef.of(departureFor(yacht, null, tree)).toString();
+        YachtOffers.YachtOffer found = yachtOffers.find(dto.yacht(), dto.from(), dto.to(), dto.guests(), tree)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        String marina = GeoRef.of(found.schedule().getDeparture()).toString();
         geographyService.requireCoveredPoint(tree, skipper.departureScopes(), marina);
 
         CreateBookingDto request = CreateBookingDto.builder()
@@ -283,7 +341,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .departure(marina)
                 .message(dto.message())
                 .build();
-        Booking yachtBooking = request(authUser, request.toBuilder().product(dto.yacht()).build(), true);
+        Booking yachtBooking = request(authUser, request.toBuilder().product(dto.yacht()).quote(dto.quote()).build(), true);
         Booking skipperBooking = request(authUser, request.toBuilder().product(dto.skipper()).build(), true);
         yachtBooking.setCompanion(skipperBooking);
         skipperBooking.setCompanion(yachtBooking);
@@ -295,16 +353,9 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 
     private Booking request(AuthUser authUser, CreateBookingDto dto, boolean alwaysRequireApproval) {
         ProductType type = productService.getType(dto.getProduct());
-        List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(dto.getFrom(), dto.getTo());
-        // the lock comes before the availability check, so a parallel request for this product waits and then sees this booking
-        productService.lockForBooking(dto.getProduct());
-        if (!productService.isProductAvailable(dto.getProduct(), dates)) {
+        if (type == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        if (productService.isSelf(dto.getProduct(), authUser.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        }
-
         Class<?> validationGroup = switch (type) {
             case SKIPPER -> CreateBookingSkipperValidation.class;
             case YACHT -> CreateBookingYachtValidation.class;
@@ -313,46 +364,28 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         if (!validator.validate(dto, validationGroup).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-
-        List<AvailabilityDate> availabilities = genericAvailabilityService.check(dto.getProduct(), dates);
-        if (ListUtils.isEmpty(availabilities)) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR);
+        Booking booking = type == ProductType.YACHT ? yachtTerms(dto) : skipperTerms(dto);
+        if (productService.isSelf(dto.getProduct(), authUser.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
 
-        SkippitSettings settings = skippitSettingsService.settings();
         User user = userService.findById(authUser.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        Product product = productService.findById(dto.getProduct())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        Place departure = departureFor(product, dto.getDeparture(), geographyService.tree());
-        LocalDate from = Collections.min(dates);
-        Booking booking = Booking.builder()
-                .status(Status.ACTIVE)
-                .productType(type)
-                .bookStatus(BookStatus.APPROVAL_PENDING)
-                .paymentStatus(PaymentStatus.PAYMENT_PENDING)
-                .user(user)
-                .product(product)
-                .from(from)
-                .to(Collections.max(dates).plusDays(1))
-                .guests(dto.getGuests())
-                .offer(Offer.forDates(dates, availabilities, settings))
-                .isHighSeason(isHighSeason(from, settings))
-                .requireApproval(
-                    alwaysRequireApproval || availabilityService.findByProductId(dto.getProduct())
-                        .map(Availability::getRequireApproval)
-                        .orElse(Boolean.TRUE)
-                )
-                .cancellation(cancellation(from, settings))
-                .departure(departure)
-                .build();
+        booking.setStatus(Status.ACTIVE);
+        booking.setProductType(type);
+        booking.setBookStatus(BookStatus.APPROVAL_PENDING);
+        booking.setPaymentStatus(PaymentStatus.PAYMENT_PENDING);
+        booking.setUser(user);
+        booking.setRequireApproval(alwaysRequireApproval || availabilityService.findByProductId(dto.getProduct())
+                .map(Availability::getRequireApproval)
+                .orElse(Boolean.TRUE));
         if (ProductType.SKIPPER.equals(type)) {
-            booking.setConversation(Conversation.create(user, product.getUser()));
+            booking.setConversation(Conversation.create(user, booking.getProduct().getUser()));
         }
         else {
             booking.setMessage(dto.getMessage());
         }
-        Booking saved = save(booking);
+        Booking saved = saveCommitment(booking);
 
         if (StringUtils.hasText(dto.getMessage()) && saved.getConversation() != null) {
             messagingFacade.saveMessage(authUser.getId(), saved.getConversation().getId(), dto.getMessage());
@@ -361,21 +394,84 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return saved;
     }
 
-    private Place departureFor(Product product, String departure, PlaceTree tree) {
-        if (product instanceof Skipper skipper) {
-            return geographyService.requireCoveredPoint(tree, skipper.departureScopes(), departure);
+    private Booking skipperTerms(CreateBookingDto dto) {
+        List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(dto.getFrom(), dto.getTo());
+        // the lock comes before the availability check, so a parallel request for this product waits and then sees this booking
+        productService.lockForBooking(dto.getProduct());
+        if (!productService.isProductAvailable(dto.getProduct(), dates)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        if (!(product instanceof Yacht yacht)) {
+        List<AvailabilityDate> availabilities = genericAvailabilityService.check(dto.getProduct(), dates);
+        if (ListUtils.isEmpty(availabilities)) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR);
         }
-        Place point = Optional.ofNullable(yacht.getDeparture())
-                .flatMap(marina -> tree.place(marina.getId()))
-                .filter(tree::isOpenPoint)
+        Skipper skipper = productService.findById(dto.getProduct())
+                .filter(Skipper.class::isInstance)
+                .map(Skipper.class::cast)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (departure != null && !GeoRef.of(point).equals(GeoRef.parse(departure))) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The yacht departs from " + GeoRef.of(point));
+        SkippitSettings settings = skippitSettingsService.settings();
+        LocalDate from = Collections.min(dates);
+        return Booking.builder()
+                .product(skipper)
+                .from(from)
+                .to(Collections.max(dates).plusDays(1))
+                .guests(dto.getGuests())
+                .offer(Offer.forDates(dates, availabilities, settings))
+                .isHighSeason(isHighSeason(from, settings))
+                .cancellation(cancellation(from, settings))
+                .departure(geographyService.requireCoveredPoint(geographyService.tree(), skipper.departureScopes(), dto.getDeparture()))
+                .build();
+    }
+
+    private Booking yachtTerms(CreateBookingDto dto) {
+        lockVesselOf(dto.getProduct());
+        productService.lockForBooking(dto.getProduct());
+        Quote quote = quoteRepository.findById(dto.getQuote())
+                .filter(found -> found.getProduct().getId().equals(dto.getProduct()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "quote.unknown"));
+        LocalDateTime now = LocalDateTime.now();
+        if (quote.isExpired(now)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "quote.expired");
         }
-        return point;
+        YachtOffers.YachtOffer found = yachtOffers.find(dto.getProduct(), dto.getFrom(), dto.getTo(), dto.getGuests(), geographyService.tree())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        requireDeparture(found, dto.getDeparture());
+        Quote current = quote(found, dto.getGuests(), skippitSettingsService.settings(), now);
+        if (!quote.isFor(dto.getProduct(), current.getFrom(), current.getTo(), dto.getGuests()) || !quote.sameTerms(current)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "quote.changed");
+        }
+        return Booking.builder()
+                .product(found.yacht())
+                .vessel(found.yacht().getVessel())
+                .quote(quote)
+                .from(current.getFrom())
+                .to(current.getTo())
+                .guests(current.getGuests())
+                .offer(current.getOffer())
+                .currency(current.getCurrency())
+                .isHighSeason(current.getHighSeason())
+                .cancellation(current.getCancellation())
+                .departure(current.getDeparture())
+                .returnPoint(current.getReturnPoint())
+                .bookingConnection(current.getBookingConnection())
+                .build();
+    }
+
+    private void lockVesselOf(Long yachtId) {
+        Long vesselId = yachtRepository.findVesselId(yachtId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        vesselRepository.lockById(vesselId);
+    }
+
+    private Booking saveCommitment(Booking booking) {
+        try {
+            return repo.saveAndFlush(booking);
+        }
+        catch (DataIntegrityViolationException e) {
+            String cause = String.valueOf(e.getMostSpecificCause().getMessage());
+            if (!cause.contains("no_overlap")) throw e;
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The dates were just taken");
+        }
     }
 
     private void announceRequest(Booking booking) {
@@ -405,7 +501,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     public void confirmYachtIfPaid(Booking booking) {
-        if (!booking.isPaid() || !nausysBookingService.books(booking)) {
+        if (!booking.isPaid() || !yachtSupply.books(booking)) {
             return;
         }
         afterCommit(() -> {
@@ -413,7 +509,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 newTransaction.executeWithoutResult(status -> confirmYacht(booking.getId()));
             }
             catch (RuntimeException e) {
-                logger.error("Could not turn the Nausys option of booking {} into a reservation", booking.getId(), e);
+                logger.error("Could not confirm the supplier hold of booking {}", booking.getId(), e);
             }
         });
     }
@@ -421,21 +517,31 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private void confirmYacht(Long bookingId) {
         repo.findForUpdateById(bookingId)
                 .filter(this::isApprovedAndPaid)
-                .ifPresent(booking -> nausysBookingService.confirm(bookingId));
+                .ifPresent(yachtSupply::confirm);
     }
 
     private boolean isApprovedAndPaid(Booking booking) {
         return booking.getBookStatus() == BookStatus.APPROVED && booking.isPaid();
     }
 
-    public void bookAtNausys(Long bookingId) {
+    public void bookWithSupplier(Long bookingId) {
         Booking booking = repo.findForUpdateById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (!isApprovedAndPaid(booking) || !nausysBookingService.books(booking)) {
+        if (!isApprovedAndPaid(booking) || !yachtSupply.books(booking)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
-        nausysBookingService.hold(booking);
-        nausysBookingService.confirm(bookingId);
+        yachtSupply.hold(booking);
+        yachtSupply.confirm(booking);
+    }
+
+    public SupplierState checkWithSupplier(Long bookingId) {
+        Booking booking = repo.findById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!yachtSupply.books(booking)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+        return yachtSupply.check(booking)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "The supplier holds nothing for this booking"));
     }
 
     private void settleApproval(Booking booking) {
@@ -445,7 +551,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             return;
         }
         if (companion.getBookStatus() == BookStatus.APPROVAL_PENDING) {
-            nausysBookingService.hold(booking);
+            yachtSupply.hold(booking);
             return;
         }
         Booking yacht = booking.getProductType() == ProductType.YACHT ? booking : companion;
@@ -455,7 +561,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
         else {
             // not released when the card fails: this side stays accepted
-            nausysBookingService.hold(yacht);
+            yachtSupply.hold(yacht);
             capturePayment(yacht);
         }
         try {
@@ -464,7 +570,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         catch (ResponseStatusException e) {
             if (!yacht.isPaid()) {
                 if (yacht == booking) {
-                    releaseYacht(yacht.getId());
+                    releaseYacht(yacht);
                 }
                 throw e;
             }
@@ -475,22 +581,22 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     private void holdYachtAndCapturePayment(Booking booking) {
-        nausysBookingService.hold(booking);
+        yachtSupply.hold(booking);
         try {
             capturePayment(booking);
         }
         catch (ResponseStatusException e) {
-            releaseYacht(booking.getId());
+            releaseYacht(booking);
             throw e;
         }
     }
 
-    private void releaseYacht(Long bookingId) {
+    private void releaseYacht(Booking booking) {
         try {
-            nausysBookingService.release(bookingId);
+            yachtSupply.release(booking);
         }
         catch (RuntimeException e) {
-            logger.error("Could not release the Nausys option of booking {}", bookingId, e);
+            logger.error("Could not release the supplier hold of booking {}", booking.getId(), e);
         }
     }
 
@@ -607,7 +713,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         settlePayment.accept(booking);
         booking.setBookStatus(status);
         if (status != BookStatus.APPROVED) {
-            afterCommit(() -> releaseYacht(booking.getId()));
+            afterCommit(() -> releaseYacht(booking));
         }
         if (endsTrip) {
             Booking companion = booking.getCompanion();

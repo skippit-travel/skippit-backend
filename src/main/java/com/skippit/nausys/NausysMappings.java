@@ -2,7 +2,6 @@ package com.skippit.nausys;
 
 import com.skippit.common.BaseModel;
 import com.skippit.location.Place;
-import com.skippit.product.BookingManagerSource;
 import com.skippit.yacht.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -27,7 +26,7 @@ public class NausysMappings {
     public static final Mapping<EquipmentCategory> EQUIPMENT_CATEGORY = new Mapping<>(EquipmentCategory.class, "ycht_equipment_category_mapping", "equipment_category_fk", "external_equipment_category_id");
     public static final Mapping<Equipment> EQUIPMENT = new Mapping<>(Equipment.class, "ycht_equipment_mapping", "equipment_fk", "external_equipment_id");
 
-    private static final String SOURCE = BookingManagerSource.NAUSYS.name();
+    private static final String SOURCE = "NAUSYS";
 
     @PersistenceContext
     private EntityManager entityManager;

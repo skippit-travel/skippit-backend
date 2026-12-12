@@ -28,7 +28,7 @@ public record ImageResponse(
         );
     }
 
-    public static ImageResponse fromNausys(String url) {
+    public static ImageResponse remote(String url) {
         return new ImageResponse(null, "", url, url, url, url, url, UploadType.GALLERY);
     }
 

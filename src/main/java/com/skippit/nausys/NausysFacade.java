@@ -1,11 +1,14 @@
 package com.skippit.nausys;
 
-import com.skippit.availability.AvailabilityService;
-import com.skippit.availability.CompanySeason;
 import com.skippit.common.ActiveTimezones;
 import com.skippit.common.DateUtils;
 import com.skippit.nausys.dto.*;
-import com.skippit.product.BookingManagerSource;
+import com.skippit.provider.ImportMode;
+import com.skippit.provider.ImportRequest;
+import com.skippit.provider.ProviderConnection;
+import com.skippit.provider.ProviderConnectionService;
+import com.skippit.provider.ProviderType;
+import com.skippit.yacht.ListingManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -24,42 +27,32 @@ public class NausysFacade {
     private final Logger logger = LoggerFactory.getLogger(NausysFacade.class);
 
     private final NausysClient nausysClient;
-    private final YachtSyncService yachtSyncService;
     private final NausysSyncService nausysSyncService;
     private final CatalogueSyncService catalogueSyncService;
-    private final NssCharterCompanyService nssCharterCompanyService;
-    private final AvailabilityService availabilityService;
+    private final NausysCatalogue nausysCatalogue;
+    private final ProviderConnectionService connectionService;
     private final ReservationSyncService reservationSyncService;
 
     public NausysFacade(
             NausysClient nausysClient,
-            YachtSyncService yachtSyncService,
             NausysSyncService nausysSyncService,
             CatalogueSyncService catalogueSyncService,
-            NssCharterCompanyService nssCharterCompanyService,
-            AvailabilityService availabilityService,
+            NausysCatalogue nausysCatalogue,
+            ProviderConnectionService connectionService,
             ReservationSyncService reservationSyncService
     ) {
         this.nausysClient = nausysClient;
-        this.yachtSyncService = yachtSyncService;
         this.nausysSyncService = nausysSyncService;
         this.catalogueSyncService = catalogueSyncService;
-        this.nssCharterCompanyService = nssCharterCompanyService;
-        this.availabilityService = availabilityService;
+        this.nausysCatalogue = nausysCatalogue;
+        this.connectionService = connectionService;
         this.reservationSyncService = reservationSyncService;
     }
 
     public synchronized NausysSync syncYachts() {
-        List<NAUSYS_RestCharterCompany> companies = fetch("charterCompanies", NAUSYS_RestCharterCompanyList.class, NAUSYS_RestCharterCompanyList::getCompanies);
-        nssCharterCompanyService.saveCompanies(companies);
-        for (NAUSYS_RestCharterCompany company : companies) {
-            NAUSYS_RestYachtList yachtList = nausysClient.read("/catalogue/v6/yachts/{charterCompanyId}", NAUSYS_RestYachtList.class, company.getId());
-            List<NAUSYS_RestYacht> yachts = yachtList == null || !"OK".equals(yachtList.getStatus()) ? null : yachtList.getYachts();
-            if (yachts == null || yachts.isEmpty()) {
-                logger.warn("Skipped charter company {}: Nausys returned no yachts for it", company.getId());
-                continue;
-            }
-            yachtSyncService.syncYachts(company.getId(), yachts);
+        for (ProviderConnection connection : connectionService.findSyncing(ProviderType.NAUSYS)) {
+            ListingManager manager = connection.getOwner() == null ? ListingManager.SKIPPIT : ListingManager.OWNER;
+            nausysCatalogue.importYachts(connection, new ImportRequest(ImportMode.SYNC, manager, connection.getOwner(), null));
         }
 
         logger.info("Finished yachts sync");
@@ -83,12 +76,22 @@ public class NausysFacade {
     public synchronized NausysSync syncReservations() {
         LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
         boolean failed = false;
-        for (CompanySeason season : availabilityService.findCompanySeasons(BookingManagerSource.NAUSYS, today)) {
-            try {
-                reservationSyncService.replaceReservations(season.companyId(), fetchOccupancy(season, today));
+        for (ProviderConnection connection : connectionService.findSyncing(ProviderType.NAUSYS)) {
+            String failure = null;
+            for (CompanySeason season : reservationSyncService.findSeasons(connection.getId(), today)) {
+                try {
+                    reservationSyncService.replaceReservations(connection, season.companyId(), fetchOccupancy(season, today));
+                }
+                catch (RuntimeException e) {
+                    logger.error("Could not read the reservations of charter company {} through connection {}", season.companyId(), connection.getId(), e);
+                    failure = "Could not read the reservations of charter company " + season.companyId();
+                }
             }
-            catch (RuntimeException e) {
-                logger.error("Could not read the reservations of charter company {}", season.companyId(), e);
+            if (failure == null) {
+                connectionService.recordSuccess(connection.getId());
+            }
+            else {
+                connectionService.recordFailure(connection.getId(), failure);
                 failed = true;
             }
         }

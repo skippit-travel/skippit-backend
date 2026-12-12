@@ -1,20 +1,15 @@
 package com.skippit.booking;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.skippit.nausys.CharterCompanyResponse;
-import com.skippit.nausys.NausysReservation;
-import com.skippit.nausys.NausysReservationResponse;
-import com.skippit.nausys.NssCharterCompany;
-import com.skippit.product.BookingManagerSource;
-import com.skippit.product.ExternalSource;
 import com.skippit.product.Product;
+import com.skippit.provider.SupplierState;
 import com.skippit.skipper.Skipper;
 import com.skippit.user.User;
+import com.skippit.yacht.OperatorResponse;
 import com.skippit.yacht.Yacht;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Map;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record AdminBookingResponse(
@@ -34,13 +29,13 @@ public record AdminBookingResponse(
         LocalDateTime refundedAt,
         String message,
         String marina,
-        CharterCompanyResponse charterCompany,
-        boolean booksAtNausys,
-        NausysReservationResponse nausysReservation,
+        OperatorResponse operator,
+        boolean booksWithSupplier,
+        SupplierState supplier,
         Long companionId,
         BookStatus companionStatus
 ) {
-    public static AdminBookingResponse from(Booking booking, Map<String, NssCharterCompany> charterCompanies, boolean booksAtNausys, NausysReservation nausysReservation) {
+    public static AdminBookingResponse from(Booking booking, boolean booksWithSupplier, SupplierState supplier) {
         Yacht yacht = booking.getProduct() instanceof Yacht bookedYacht ? bookedYacht : null;
         Booking companion = booking.getCompanion();
         User customer = booking.getUser();
@@ -61,18 +56,12 @@ public record AdminBookingResponse(
                 booking.getRefundedAt(),
                 booking.getMessage(),
                 booking.getDeparture() != null ? booking.getDeparture().getName().getTextEN() : null,
-                yacht != null ? charterCompany(yacht, charterCompanies) : null,
-                booksAtNausys,
-                NausysReservationResponse.from(nausysReservation),
+                yacht != null ? OperatorResponse.from(yacht.getOperator()) : null,
+                booksWithSupplier,
+                supplier,
                 companion != null ? companion.getId() : null,
                 companion != null ? companion.getBookStatus() : null
         );
-    }
-
-    private static CharterCompanyResponse charterCompany(Yacht yacht, Map<String, NssCharterCompany> charterCompanies) {
-        ExternalSource source = yacht.getExternalSource();
-        if (source == null || source.getSource() != BookingManagerSource.NAUSYS) return null;
-        return CharterCompanyResponse.from(charterCompanies.get(source.getCompanyId()));
     }
 
     public static String productName(Product product) {

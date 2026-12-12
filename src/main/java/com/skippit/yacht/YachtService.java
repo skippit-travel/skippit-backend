@@ -1,21 +1,16 @@
 package com.skippit.yacht;
 
 import com.querydsl.core.BooleanBuilder;
-import com.skippit.availability.ExternalReservationPredicates;
-import com.skippit.booking.BookingPredicates;
+import com.skippit.booking.OfferResponse;
 import com.skippit.common.AbstractService;
-import com.skippit.common.ActiveTimezones;
-import com.skippit.common.DateUtils;
 import com.skippit.common.PageFilters;
 import com.skippit.common.Status;
 import com.skippit.location.GeographyService;
 import com.skippit.location.Place;
 import com.skippit.location.PlaceTree;
-import com.skippit.product.BookingManagerSource;
 import com.skippit.search.SearchFilters;
 import com.skippit.search.SearchProductPredicates;
-import com.skippit.settings.SkippitSettings;
-import com.skippit.settings.SkippitSettingsService;
+import com.skippit.storage.MediaUrls;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.data.domain.Page;
@@ -27,74 +22,54 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 public class YachtService extends AbstractService<Yacht, YachtRepository> {
     @PersistenceContext
     private EntityManager entityManager;
 
-    private final YachtEquipmentAssocRepository yachtEquipmentAssocRepository;
-    private final SkippitSettingsService skippitSettingsService;
+    private final YachtOffers yachtOffers;
     private final GeographyService geographyService;
+    private final MediaUrls mediaUrls;
 
-    public YachtService(
-            YachtRepository yachtRepository,
-            YachtEquipmentAssocRepository yachtEquipmentAssocRepository,
-            SkippitSettingsService skippitSettingsService,
-            GeographyService geographyService
-    ) {
+    public YachtService(YachtRepository yachtRepository, YachtOffers yachtOffers, GeographyService geographyService, MediaUrls mediaUrls) {
         super(yachtRepository);
-        this.yachtEquipmentAssocRepository = yachtEquipmentAssocRepository;
-        this.skippitSettingsService = skippitSettingsService;
+        this.yachtOffers = yachtOffers;
         this.geographyService = geographyService;
+        this.mediaUrls = mediaUrls;
     }
 
     @Transactional(readOnly = true)
-    public Optional<YachtDetailsResponse> findDetails(Long id, Locale locale) {
+    public Optional<YachtDetailsResponse> findDetails(Long id, LocalDate from, LocalDate to, Locale locale) {
         PlaceTree tree = geographyService.tree();
+        Optional<YachtOffers.YachtOffer> offer = yachtOffers.find(id, from, to, null, tree);
+        if (offer.isPresent()) {
+            YachtOffers.YachtOffer found = offer.get();
+            return Optional.of(details(found.yacht(), found.schedule(), OfferResponse.from(found.offer()), tree, locale));
+        }
         return findById(id)
-                .flatMap(yacht -> Optional.ofNullable(yacht.getDeparture())
-                        .flatMap(departure -> tree.place(departure.getId()))
-                        .filter(tree::isOpenPoint)
-                        .map(departure -> YachtDetailsResponse.from(yacht, tree.response(departure, locale))));
+                .filter(yacht -> yacht.getStatus() == Status.ACTIVE && Boolean.TRUE.equals(yacht.getCurrent()) && yacht.getReview() == null)
+                .flatMap(yacht -> yachtOffers.nextDeparture(yacht, tree).map(schedule -> details(yacht, schedule, null, tree, locale)));
     }
 
-    public List<Yacht> findAllByExternalId(List<String> ids) {
-        return repo.findAllByExternalSourceIdIn(ids);
-    }
-
-    public List<Yacht> findAllActiveFromCompany(BookingManagerSource source, String companyId) {
-        return repo.findAllByExternalSourceSourceAndExternalSourceCompanyIdAndStatus(source, companyId, Status.ACTIVE);
-    }
-
-    public Yacht save(Yacht yacht) {
-        return repo.save(yacht);
-    }
-
-    public List<Yacht> saveAll(List<Yacht> yachts) {
-        return repo.saveAll(yachts);
+    private YachtDetailsResponse details(Yacht yacht, YachtSchedule schedule, OfferResponse offer, PlaceTree tree, Locale locale) {
+        return YachtDetailsResponse.from(yacht, schedule, tree.response(schedule.getDeparture(), locale), offer, mediaUrls);
     }
 
     public List<Long> findPublicIds() {
         return repo.findIdsByStatus(Status.ACTIVE);
     }
 
+    @Transactional(readOnly = true)
     public Page<YachtSearchResultResponse> search(SearchFilters searchFilters, PageFilters pageFilters, String[] sortArray) {
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
-        if (searchFilters.getFrom() != null && searchFilters.getTo() != null && searchFilters.getFrom().isAfter(searchFilters.getTo())) {
+        LocalDate from = searchFilters.getFrom();
+        LocalDate to = searchFilters.getTo();
+        if (from != null && to != null && from.isAfter(to)) {
             return Page.empty(pageable);
         }
-
-        List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)
-                ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
-                : List.of();
-
-        QYacht yacht = QYacht.yacht;
-        BooleanBuilder predicates = new BooleanBuilder();
-        predicates.and(yacht.status.eq(Status.ACTIVE));
+        YachtOffers.Trip trip = from != null && to != null ? YachtOffers.Trip.of(from, to) : null;
 
         List<Long> points = geographyService.tree()
                 .openPointsWithin(geographyService.parseOptional(searchFilters.getPlace()).orElse(null))
@@ -104,39 +79,16 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         if (points.isEmpty()) {
             return Page.empty(pageable);
         }
-        predicates.and(yacht.departure.id.in(points));
 
-        if (days.isEmpty()) {
-            LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
-            predicates.and(SearchProductPredicates.isAvailableFrom(yacht._super, today, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
-        }
-        else {
-            predicates.and(SearchProductPredicates.isAvailableForDates(yacht._super, days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
-            predicates.and(BookingPredicates.hasNotBookingForDates(yacht._super, days));
-            days.forEach(day -> predicates.and(ExternalReservationPredicates.isNotReservedOn(yacht._super, day)));
-        }
-
+        QYacht yacht = QYacht.yacht;
+        BooleanBuilder predicates = new BooleanBuilder(yachtOffers.searchable(yacht, points, trip, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
+        List<LocalDate> days = trip == null ? List.of() : trip.days();
         Page<Yacht> page = SearchProductPredicates.fetchPage(
                 entityManager, yacht, predicates, SearchProductPredicates.orderBy(yacht._super, sortArray, days), pageable);
-
-        SkippitSettings settings = skippitSettingsService.settings();
-        return page.map(product -> YachtSearchResultResponse.from(product, days, settings));
+        return page.map(listing -> YachtSearchResultResponse.from(listing, trip == null ? null : yachtOffers.offer(listing, trip), mediaUrls));
     }
 
-    public Map<Long, List<YachtEquipmentAssoc>> getEquipmentForYachtIds(List<Long> yachtIds) {
-        return yachtEquipmentAssocRepository.findAllByYachtIdIn(yachtIds)
-            .stream()
-            .collect(Collectors.groupingBy(
-                yachtEquipmentAssoc -> yachtEquipmentAssoc.getYacht().getId(),
-                Collectors.toList()
-            ));
-    }
-
-    public List<YachtEquipmentAssoc> saveEquipment(List<YachtEquipmentAssoc> equipment) {
-        return yachtEquipmentAssocRepository.saveAll(equipment);
-    }
-
-    public void deleteEquipment(List<YachtEquipmentAssoc> equipment) {
-        yachtEquipmentAssocRepository.deleteAll(equipment);
+    public List<LocalDate> freeDays(Long yachtId) {
+        return yachtOffers.freeDays(yachtId);
     }
 }

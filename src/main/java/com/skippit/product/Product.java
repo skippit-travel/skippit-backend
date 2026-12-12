@@ -31,8 +31,6 @@ public class Product extends BaseModel {
     @Column(insertable = false, updatable = false)
     private ProductType discriminator;
 
-    @Embedded
-    private ExternalSource externalSource;
 
     @ToString.Exclude
     @EqualsAndHashCode.Exclude

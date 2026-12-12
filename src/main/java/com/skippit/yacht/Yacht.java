@@ -1,19 +1,23 @@
 package com.skippit.yacht;
 
-import com.skippit.location.Place;
+import com.skippit.common.Status;
 import com.skippit.product.Product;
 import com.skippit.product.ProductType;
+import com.skippit.provider.ProviderConnection;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.Type;
 
-import java.time.DayOfWeek;
-import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 @Getter
 @Setter
@@ -23,59 +27,72 @@ import java.util.List;
 @Table(name = "skp_yacht")
 @DiscriminatorValue(ProductType.YACHT_DISCRIMINATOR)
 public class Yacht extends Product {
-    @Column
-    private String name;
+    @ManyToOne
+    @JoinColumn(name = "vessel_fk", updatable = false)
+    private Vessel vessel;
 
-    private Float draught;
-    private Float enginePower;
-    private Long genoaTypeId;
+    @Column(name = "is_current")
+    private Boolean current;
 
-    private Integer fuelTank;
-    private Integer waterTank;
-    private Integer wc;
-    private Integer cabins;
-    private Integer berths;
+    @Enumerated(EnumType.STRING)
+    private ListingManager manager;
+
+    @ManyToOne
+    @JoinColumn(name = "operator_fk")
+    private Operator operator;
+
+    @Enumerated(EnumType.STRING)
+    private CharterType charterType;
+
     private Integer maxPersons;
-
-    private LocalTime checkInTime;
-    private LocalTime checkOutTime;
-
-    @Type(JsonType.class)
-    @Column(columnDefinition = "jsonb")
-    private List<DayOfWeek> checkInDays;
-
-    @Type(JsonType.class)
-    @Column(columnDefinition = "jsonb")
-    private List<DayOfWeek> checkOutDays;
 
     private String mainImage;
 
+    @Builder.Default
     @Type(JsonType.class)
     @Column(columnDefinition = "jsonb")
     @Basic(fetch = FetchType.LAZY)
-    private List<YachtImage> images;
+    private List<YachtImage> images = new ArrayList<>();
 
     @ManyToOne
-    @JoinColumn(name = "model_fk")
-    private YachtModel model;
+    @JoinColumn(name = "specs_connection_fk")
+    private ProviderConnection specsConnection;
 
     @ManyToOne
-    @JoinColumn(name = "sail_type_fk")
-    private SailType sailType;
+    @JoinColumn(name = "presentation_connection_fk")
+    private ProviderConnection presentationConnection;
 
     @ManyToOne
-    @JoinColumn(name = "steering_type_fk")
-    private SteeringType steeringType;
+    @JoinColumn(name = "booking_connection_fk")
+    private ProviderConnection bookingConnection;
 
-    @ManyToMany(cascade = CascadeType.DETACH, fetch = FetchType.LAZY)
-    @JoinTable(
-        name = "skp_yacht_equipment_assoc",
-        joinColumns = @JoinColumn(name = "yacht_fk", referencedColumnName = "id"),
-        inverseJoinColumns = @JoinColumn(name = "equipment_fk", referencedColumnName = "id")
-    )
-    private List<Equipment> equipment;
+    private Integer bookingSourceVersion;
 
-    @ManyToOne
-    @JoinColumn(name = "departure_fk")
-    private Place departure;
+    private Integer termsVersion;
+
+    @Enumerated(EnumType.STRING)
+    private ListingPause paused;
+
+    @Enumerated(EnumType.STRING)
+    private ListingReview review;
+
+    @Builder.Default
+    @ToString.Exclude
+    @OneToMany(mappedBy = "yacht")
+    @OrderBy("validFrom ASC NULLS FIRST")
+    private List<YachtSchedule> schedules = new ArrayList<>();
+
+    public String getName() {
+        return vessel.getName();
+    }
+
+    public boolean isSellable() {
+        return getStatus() == Status.ACTIVE && Boolean.TRUE.equals(current) && paused == null && review == null
+                && (bookingConnection == null || bookingConnection.usableForBooking());
+    }
+
+    public boolean isSuppliedBy(ProviderConnection connection) {
+        return Stream.of(specsConnection, presentationConnection, bookingConnection)
+                .anyMatch(source -> source != null && Objects.equals(source.getId(), connection.getId()));
+    }
 }
