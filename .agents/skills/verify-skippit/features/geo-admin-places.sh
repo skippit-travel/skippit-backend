@@ -6,6 +6,7 @@
 # expects: a departure point may sit directly under a region (PlaceKind.java: allowedParents) -> Create places
 # expects: a departure point links to a Nausys location, stored as its mapping (AdminGeographyService.java: savePlace; PlaceRepository.java: insertNausysMapping) -> Create places
 # expects: an admin lists the places with their ref, parent, English ancestors, Nausys location, whether they are open, and what uses them (AdminPlacesRest.java: getPlaces; AdminGeographyService.java: findPlaces, placeResponse) -> List places
+# expects: a place moved under itself is refused with 400 (AdminGeographyService.java: savePlace) -> Refuse bad places
 # expects: a place under a parent its kind may not have, a country kind, a status other than ACTIVE or DISABLED, one coordinate alone and an unknown parent are refused with 400 (AdminGeographyService.java: savePlace) -> Refuse bad places
 # expects: a missing English name, a malformed parent, a blank alias and an out-of-range latitude are refused with their error codes (AdminPlaceDto.java: AdminPlaceDto) -> Refuse bad places
 # expects: a Nausys location on a place that is not a departure point is refused with 400 (AdminGeographyService.java: savePlace) -> Refuse bad places
@@ -74,7 +75,7 @@ echo "$all" > "$EVIDENCE/places.json"
 jq -e --arg p "$point" --arg d "$destination" '(map(select(.ref == $p))[0] | .parent == $d and .open == true and .impact == {places: 0, crew: 0, yachts: 0, upcomingBookings: 0})
   and any(.[]; .name == "Kos Marina" and .ancestors == ["Kos", "Dodecanese", "Greece"])' <<< "$all" > /dev/null
 
-step "Refuse bad places" "Wrong parent kinds, a country kind, a HIDDEN status, one coordinate, an unknown parent, a Nausys location on a region, and missing or malformed fields are refused, and nothing is stored."
+step "Refuse bad places" "An unused region moved under itself as a destination, wrong parent kinds, a country kind, a HIDDEN status, one coordinate, an unknown parent, a Nausys location on a region, and missing or malformed fields are refused, and nothing is stored."
 for bad in "$(body $p-bad REGION "$region")" "$(body $p-bad DESTINATION "$greece")" "$(body $p-bad DEPARTURE_POINT "$point")" \
   "$(body $p-bad COUNTRY "$greece")" "$(body $p-bad REGION "$greece" '{"status":"HIDDEN"}')" "$(body $p-bad REGION "$greece" '{"latitude":36.0}')" \
   "$(body $p-bad REGION place:999999999)" "$(body $p-bad REGION country:999999999)" "$(body $p-bad REGION "$greece" '{"nausysLocationId":1}')"; do
@@ -86,6 +87,9 @@ test "$(code "$(body $p-bad REGION greece)")" = place.parent.invalid
 test "$(code "$(body $p-bad REGION "$greece" '{"aliases":[" "]}')")" = place.aliases.blank
 test "$(code "$(body $p-bad REGION "$greece" '{"latitude":95,"longitude":20}')")" = place.latitude.invalid
 test "$(db "select count(*) from skp_place where name->>'textEN' = '$p-bad'")" = 0
+lone=$(api --as $admin --json "$(body $p-lone REGION "$greece")" POST /api/admin/places | jq -er .ref)
+api --as $admin --expect 400 --json "$(body $p-lone DESTINATION "$lone")" PUT /api/admin/places/${lone#place:} > "$EVIDENCE/own-parent.json"
+test "$(db "select kind || '|' || coalesce(parent_fk::text, '') from skp_place where id = ${lone#place:}")" = "REGION|"
 
 step "Refuse duplicates" "A second region with the same English name in another case, and a point linked to a Nausys location another point has, get 409."
 api --as $admin --expect 409 --json "$(body "$(tr a-z A-Z <<< $p-region)" REGION "$greece")" POST /api/admin/places > /dev/null

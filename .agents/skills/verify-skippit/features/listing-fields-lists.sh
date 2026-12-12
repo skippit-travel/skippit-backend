@@ -49,7 +49,7 @@ test "$(read_back languages)" = "[2,55]"
 test "$(rows skp_crew_language_assoc language_fk)" = "2,55"
 api --as $owner GET $base > "$EVIDENCE/listing-languages.json"
 
-step "Save areas" "The owner departs from Greece, the Cyclades and Kos Marina, and cruises around Rhodes; the listing shows both lists with kinds and ancestors, in the order they were added, and there is one crew-area row per choice."
+step "Save areas" "The owner departs from Greece, the Cyclades and Kos Marina, and cruises around Rhodes; the listing shows both lists with kinds and ancestors, in the order they were added, also when several new ones are saved at once in any order, and there is one crew-area row per choice."
 api --as $owner --json "$(areas "$greece" "$cyclades" "$kos")" PUT $base/departure-areas > /dev/null
 api --as $owner --json "$(areas "$rhodes")" PUT $base/cruising-areas > /dev/null
 api --as $owner GET $base > "$EVIDENCE/listing-areas.json"
@@ -59,6 +59,11 @@ jq -e '.values.departureAreas | any(.[]; .name == "Kos Marina" and .kind == "DEP
 test "$(areas_back cruisingAreas)" = "$(refs "$rhodes")"
 test "$(area_rows DEPARTURE)" = "$(sorted "$greece" "$cyclades" "$kos")"
 test "$(area_rows CRUISING)" = "$rhodes"
+for order in "$kos $cyclades $greece" "$cyclades $greece $kos" "$greece $kos $cyclades" "$greece $cyclades $kos"; do
+  api --as $owner --json "$(areas "$rhodes")" PUT $base/departure-areas > /dev/null
+  api --as $owner --json "$(areas $order)" PUT $base/departure-areas > /dev/null
+  test "$(api --as $owner GET $base | jq -c '.values.departureAreas | map(.ref)')" = "$(jq -nc '$ARGS.positional' --args $order)"
+done
 
 step "Save tags" "The owner saves two tags; the listing and the crew-tag rows show exactly those two."
 api --as $owner --json '{"tags":[{"id":1,"title":"Party"},{"id":4}]}' PUT $base/tags > /dev/null
