@@ -22,6 +22,14 @@ public class TransformLocalYacht {
 
     public static SuppliedYacht toSupplied(LocalYachtDto dto, Place departure, EntityManager entityManager) {
         List<String> photos = Objects.requireNonNullElse(dto.photos(), List.of());
+        List<LocalYachtDto.Equipment> equipment = Objects.requireNonNullElse(dto.equipment(), List.of());
+        if (equipment.stream().map(LocalYachtDto.Equipment::id).distinct().count() < equipment.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Yacht " + dto.key() + " lists the same equipment twice");
+        }
+        List<LocalYachtDto.Rate> rates = Objects.requireNonNullElse(dto.rates(), List.of());
+        if (rates.stream().anyMatch(rate -> !YachtImporter.CURRENCY.equals(rate.currency()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Yacht " + dto.key() + " has rates in another currency than " + YachtImporter.CURRENCY);
+        }
         return new SuppliedYacht(
                 dto.key(),
                 dto.operator() == null ? null : new SuppliedYacht.Operator(dto.operator().key(), dto.operator().name(), dto.operator().phone(), dto.operator().email()),
@@ -38,7 +46,7 @@ public class TransformLocalYacht {
                         dto.wc(),
                         dto.cabins(),
                         dto.berths(),
-                        Objects.requireNonNullElse(dto.equipment(), List.<LocalYachtDto.Equipment>of()).stream()
+                        equipment.stream()
                                 .map(item -> new VesselEquipment(find(entityManager, Equipment.class, item.id()), item.quantity()))
                                 .toList()
                 ),
@@ -52,7 +60,7 @@ public class TransformLocalYacht {
                         Objects.requireNonNullElse(dto.checkInDays(), Set.of()),
                         Objects.requireNonNullElse(dto.checkOutDays(), Set.of())
                 ),
-                Objects.requireNonNullElse(dto.rates(), List.<LocalYachtDto.Rate>of()).stream()
+                rates.stream()
                         .flatMap(rate -> DateUtils.getDateRangeInclusive(rate.from(), rate.to()).stream()
                                 .map(date -> new SuppliedYacht.Rate(date, rate.amount(), rate.currency())))
                         .toList(),
