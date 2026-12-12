@@ -1,6 +1,6 @@
 package com.skippit.yacht;
 
-import com.skippit.location.Location;
+import com.skippit.location.Place;
 import com.skippit.product.Product;
 import com.skippit.product.ProductType;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
@@ -76,6 +76,6 @@ public class Yacht extends Product {
     private List<Equipment> equipment;
 
     @ManyToOne
-    @JoinColumn(name = "location_fk")
-    private Location location;
+    @JoinColumn(name = "departure_fk")
+    private Place departure;
 }

@@ -11,20 +11,25 @@ import java.util.Locale;
 public record AdminCountryResponse(
         @NotNull Long id,
         @NotNull Status status,
-        String iso,
+        @NotNull String iso,
         String code,
         @NotNull String name,
-        @NotNull Translation nameTranslations
+        @NotNull Translation nameTranslations,
+        @NotNull @JsonInclude Boolean marketEnabled,
+        @NotNull GeoImpact impact,
+        @NotNull @JsonInclude Long companies
 ) {
-    public static AdminCountryResponse from(Country country) {
-        if (country == null) return null;
+    public static AdminCountryResponse from(Country country, GeoImpact impact, long companies) {
         return new AdminCountryResponse(
                 country.getId(),
                 country.getStatus(),
                 country.getIso(),
                 country.getCode(),
                 country.getName().get(Locale.ENGLISH),
-                country.getName()
+                country.getName(),
+                country.isMarketEnabled(),
+                impact,
+                companies
         );
     }
 }

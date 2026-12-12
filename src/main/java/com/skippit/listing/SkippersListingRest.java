@@ -22,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
@@ -56,8 +57,12 @@ public class SkippersListingRest {
     }
 
     @GetMapping("/{skipperId}")
-    public SkipperListingResponse get(@CurrentUser AuthUser user, @PathVariable Long skipperId) {
-        SkipperListingDto values = skippersListingFacade.getListing(user.getId(), skipperId);
+    public SkipperListingResponse get(
+            @CurrentUser AuthUser user,
+            @PathVariable Long skipperId,
+            @RequestParam(defaultValue = "en") Locale locale
+    ) {
+        SkipperListingDto values = skippersListingFacade.getListing(user.getId(), skipperId, locale);
         return new SkipperListingResponse(values, skippersListingFacade.validate(values));
     }
 
@@ -65,10 +70,11 @@ public class SkippersListingRest {
     public SkipperListingResponse saveDraft(
             @CurrentUser AuthUser authUser,
             @PathVariable Long skipperId,
-            @RequestBody SkipperDraftDto dto
+            @RequestBody SkipperDraftDto dto,
+            @RequestParam(defaultValue = "en") Locale locale
     ) {
         logger.info("Save profile, user id: {}", authUser.getId());
-        return skippersListingFacade.saveDraft(authUser.getId(), skipperId, dto)
+        return skippersListingFacade.saveDraft(authUser.getId(), skipperId, dto, locale)
             .map(values -> new SkipperListingResponse(values, skippersListingFacade.validate(values)))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }

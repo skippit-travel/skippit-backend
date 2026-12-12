@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Locale;
+
 @RestController
 @RequestMapping(value = "/api/business/bookings")
 public class BusinessBookingsRest {
@@ -32,8 +34,12 @@ public class BusinessBookingsRest {
     }
 
     @GetMapping("/{id}")
-    public BookingDetailsResponse get(@CurrentUser AuthUser user, @PathVariable Long id) {
-        return bookingService.findDetailsByIdAndProductUser(id, user.getId())
+    public BookingDetailsResponse get(
+            @CurrentUser AuthUser user,
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "en") Locale locale
+    ) {
+        return bookingService.findDetailsByIdAndProductUser(id, user.getId(), locale)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 }

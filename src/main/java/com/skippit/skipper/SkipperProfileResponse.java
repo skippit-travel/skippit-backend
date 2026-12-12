@@ -2,8 +2,8 @@ package com.skippit.skipper;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.common.Status;
-import com.skippit.location.AreaGroupResponse;
-import com.skippit.location.RegionResponse;
+import com.skippit.location.PlaceResponse;
+import com.skippit.location.PlaceTree;
 import com.skippit.product.ProductType;
 import com.skippit.reference.Language;
 import com.skippit.reference.LicenceType;
@@ -31,8 +31,8 @@ public record SkipperProfileResponse(
         String bio,
         List<CrewType> types,
         List<Language> languages,
-        List<RegionResponse> regions,
-        List<AreaGroupResponse> areaGroups,
+        List<PlaceResponse> departureAreas,
+        List<PlaceResponse> cruisingAreas,
         List<LicenceType> licenceTypes,
         List<SkipperProfileQualificationResponse> qualifications,
         List<TagResponse> tags,
@@ -41,7 +41,7 @@ public record SkipperProfileResponse(
         @NotNull Integer completedTrips,
         Boolean requireApproval
 ) {
-    public static SkipperProfileResponse from(Skipper skipper, Integer completedTrips, MediaUrls mediaUrls) {
+    public static SkipperProfileResponse from(Skipper skipper, Integer completedTrips, MediaUrls mediaUrls, PlaceTree tree, Locale locale) {
         return new SkipperProfileResponse(
                 skipper.getId(),
                 skipper.getStatus(),
@@ -52,8 +52,8 @@ public record SkipperProfileResponse(
                 skipper.getBio(),
                 List.copyOf(skipper.getTypes()),
                 List.copyOf(skipper.getLanguages()),
-                skipper.getRegions().stream().map(region -> RegionResponse.from(region, Locale.ENGLISH)).toList(),
-                skipper.getAreaGroups().stream().map(AreaGroupResponse::from).toList(),
+                openAreas(skipper, AreaPurpose.DEPARTURE, tree, locale),
+                openAreas(skipper, AreaPurpose.CRUISING, tree, locale),
                 List.copyOf(skipper.getLicenceTypes()),
                 skipper.getQualifications()
                         .stream()
@@ -75,5 +75,14 @@ public record SkipperProfileResponse(
                 completedTrips,
                 skipper.getAvailability() != null ? skipper.getAvailability().getRequireApproval() : null
         );
+    }
+
+    private static List<PlaceResponse> openAreas(Skipper skipper, AreaPurpose purpose, PlaceTree tree, Locale locale) {
+        return skipper.areas(purpose)
+                .stream()
+                .map(CrewArea::ref)
+                .filter(tree::isOpen)
+                .map(ref -> tree.response(ref, locale))
+                .toList();
     }
 }

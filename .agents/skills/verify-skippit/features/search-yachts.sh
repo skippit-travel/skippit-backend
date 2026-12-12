@@ -1,16 +1,18 @@
-# A visitor searches the active yachts that are free and priced on every day of a trip, narrowed by price and location.
-# touches: src/main/java/com/skippit/search/SearchProductPredicates.java src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/yacht/YachtService.java
+# A visitor searches the active yachts that are free and priced on every day of a trip, narrowed by price and place.
+# touches: src/main/java/com/skippit/search/SearchProductPredicates.java src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/yacht/YachtService.java src/main/java/com/skippit/location/PlaceTree.java
 # covers: GET /api/search/yachts
 # expects: an anonymous visitor gets the active yachts that have a price on every day of the trip, each with the offer summed over those days (SearchRest.java: searchYachts; YachtService.java: search) -> Search by dates
 # expects: a yacht that is not active (a draft) is not listed (YachtService.java: search) -> Search by dates
 # expects: a yacht missing a price on one day of the trip is not listed (YachtService.java: search) -> Search by dates
 # expects: without dates, or with a from but no to, the active yachts with a priced day from today on are listed, with no offer (YachtService.java: search; SearchProductPredicates.java: isAvailableFrom) -> Search without dates
-# expects: without dates, a price range keeps the yachts with a day ahead inside it, a location still narrows, and a sort by price is ignored (SearchProductPredicates.java: isAvailableFrom, orderBy) -> Search without dates
+# expects: without dates, a price range keeps the yachts with a day ahead inside it, a place still narrows, and a sort by price is ignored (SearchProductPredicates.java: isAvailableFrom, orderBy) -> Search without dates
 # expects: a to date before the from date is answered with an empty page, not a server error (YachtService.java: search) -> Refuse reversed range
 # expects: from and to on the same day search that one day (YachtService.java: search) -> One day trip
 # expects: priceFrom and priceTo keep the yachts whose price on every day is inside the range (YachtService.java: search) -> Filter by price
-# expects: the locations filter keeps only the yachts based at one of the given location codes (YachtService.java: search) -> Filter by location
-# expects: a yacht with no location is left out when a location is asked for (YachtService.java: search) -> Filter by location
+# expects: a place keeps the yachts whose departure point is that place or lies inside it: a point, its region, the country (YachtService.java: search; PlaceTree.java: openPointsWithin) -> Filter by place
+# expects: a yacht with no departure point is never listed, and neither is one whose point is disabled (YachtService.java: search; PlaceTree.java: isOpenPoint) -> Search without dates, Filter by place
+# expects: an unknown place gives an empty page (YachtService.java: search) -> Filter by place
+# expects: a disabled region drops the yachts below it from its country and from anywhere (YachtService.java: search; PlaceTree.java: isOpenPoint) -> Filter by place
 # expects: a yacht with an approved booking, or one waiting for approval, on a day of the trip is not listed (YachtService.java: search) -> Booked yachts
 # expects: a rejected booking, a deleted booking, and a booking starting on the last day of the trip do not hide a yacht (YachtService.java: search) -> Booked yachts
 # expects: results come in pages of the requested size and number, with the totals (SearchRest.java: searchYachts; YachtService.java: search) -> Paging
@@ -52,6 +54,7 @@ april=2028-04-01..2028-04-10
 at1=$(mk verify-search-yachts-at1 --region verify-search-yachts-reg --location verify-search-yachts-loc1 --days "$april:100")
 at2=$(mk verify-search-yachts-at2 --region verify-search-yachts-reg --location verify-search-yachts-loc2 --days "$april:100")
 nowhere=$(mk verify-search-yachts-nowhere --days "$april:100")
+db "update skp_yacht set departure_fk = null where id = $nowhere" > /dev/null
 search-product booking "$approved" verify-search-yachts-booker 2028-03-02 2028-03-03 APPROVED > /dev/null
 search-product booking "$pending" verify-search-yachts-booker 2028-03-03 2028-03-04 APPROVAL_PENDING > /dev/null
 search-product booking "$rejected" verify-search-yachts-booker 2028-03-02 2028-03-03 REJECTED > /dev/null
@@ -66,12 +69,12 @@ jq -e --argjson a "$a" --argjson b "$b" '
   (.content | map(select(.id == $a))[0]) as $x | (.content | map(select(.id == $b))[0]) as $y
   | $x.offer.amount == 300 and $y.offer.amount == 900 and $x.name == "verify-search-yachts-a"' "$EVIDENCE/last.json" > /dev/null
 
-step "Search without dates" "Without dates, and with a from but no to, every active yacht with a priced day ahead comes back without an offer; the draft and the yacht with only past days do not. A price range and a location still narrow it."
-check "" "$a" "$b" "$gap" "$approved" "$pending" "$rejected" "$deleted" "$edge" "$today" "$at1" "$at2" "$nowhere"
+step "Search without dates" "Without dates, and with a from but no to, every active yacht with a priced day ahead comes back without an offer; the draft, the yacht with only past days and the yacht with no departure point do not. A price range and a place still narrow it."
+check "" "$a" "$b" "$gap" "$approved" "$pending" "$rejected" "$deleted" "$edge" "$today" "$at1" "$at2"
 jq -e '[.content[] | select(has("offer"))] == []' "$EVIDENCE/last.json" > /dev/null
-check "from=2028-03-01" "$a" "$b" "$gap" "$approved" "$pending" "$rejected" "$deleted" "$edge" "$today" "$at1" "$at2" "$nowhere"
+check "from=2028-03-01" "$a" "$b" "$gap" "$approved" "$pending" "$rejected" "$deleted" "$edge" "$today" "$at1" "$at2"
 check "priceFrom=150" "$b" "$gap"
-check "locations=verify-search-yachts-loc1&sort=price:asc" "$at1"
+check "place=$(place ref verify-search-yachts-loc1)&sort=price:asc" "$at1"
 cp "$EVIDENCE/last.json" "$EVIDENCE/no-dates-loc1.json"
 
 step "One day trip" "From and to on the same day search that one day; the yacht booked that day is left out."
@@ -92,13 +95,23 @@ jq -e '.page.number == 1 and .page.size == 2 and .page.totalElements == 4 and .p
 api GET "/api/search/yachts?$window&size=50" > "$EVIDENCE/order.json"
 test "$(jq -c --argjson mine "$mine" '[.content[].id | select(. as $i | $mine | any(. == $i))]' "$EVIDENCE/order.json")" = "[$a,$b,$rejected,$deleted,$edge]"
 
-step "Filter by location" "Location codes in locations keep only the yachts based at one of them; a yacht with no location is left out."
+step "Filter by place" "A departure point keeps the yacht based there; its region and Greece keep both yachts of the region; a disabled point drops its yacht, and a disabled region drops both from Greece and from anywhere; an unknown place keeps none."
 april_window="from=2028-04-01&to=2028-04-04"
-check "$april_window" "$at1" "$at2" "$nowhere"
-check "$april_window&locations=verify-search-yachts-loc1" "$at1"
-cp "$EVIDENCE/last.json" "$EVIDENCE/location-loc1.json"
-check "$april_window&locations=verify-search-yachts-loc1&locations=verify-search-yachts-loc2" "$at1" "$at2"
-check "$april_window&locations=verify-search-yachts-loc-none"
+check "$april_window" "$at1" "$at2"
+check "$april_window&place=$(place ref verify-search-yachts-loc1)" "$at1"
+cp "$EVIDENCE/last.json" "$EVIDENCE/place-loc1.json"
+check "$april_window&place=$(place ref verify-search-yachts-reg)" "$at1" "$at2"
+cp "$EVIDENCE/last.json" "$EVIDENCE/place-region.json"
+check "$april_window&place=$(place greece)" "$at1" "$at2"
+check "$april_window&place=$(place ref Attica)"
+db "update skp_place set status = 'DISABLED' where name->>'textEN' = 'verify-search-yachts-loc2'" > /dev/null
+check "$april_window&place=$(place ref verify-search-yachts-reg)" "$at1"
+db "update skp_place set status = 'ACTIVE' where name->>'textEN' = 'verify-search-yachts-loc2'" > /dev/null
+db "update skp_place set status = 'DISABLED' where name->>'textEN' = 'verify-search-yachts-reg'" > /dev/null
+check "$april_window&place=$(place greece)"
+check "$april_window"
+db "update skp_place set status = 'ACTIVE' where name->>'textEN' = 'verify-search-yachts-reg'" > /dev/null
+check "$april_window&place=place:999999999"
 
 step "Refuse reversed range" "A to before the from returns an empty page instead of failing."
 api GET "/api/search/yachts?from=2028-03-04&to=2028-03-01" > "$EVIDENCE/reversed.json"

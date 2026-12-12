@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# country <name>: create a country through POST /api/admin/countries as the run's verify-fixtures admin, once per run per
-# name, and print its id. The run starts with no countries, and companies, regions and listings need one.
-# Name it verify-<feature>-<what>; its ISO code is the first two letters of the name's last word, upper-cased.
+# country <name>: create an address country through POST /api/admin/countries as the run's verify-fixtures admin, once per run
+# per name, and print its id. Its market stays closed. Name it verify-<feature>-<what>. ISO codes are unique: it takes the
+# first two letters of the name's last word, upper-cased, when no country has them yet, else a free code from XA on, and
+# tries again when another drive took the same code meanwhile.
 set -euo pipefail
 : "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
 source "$VERIFY_SKILL/bin/env.sh"
@@ -10,10 +11,18 @@ cache=$VERIFY_RUN_DIR/fixtures/country-$name.id
 [[ -s "$cache" ]] && { cat "$cache"; exit 0; }
 mkdir -p "$VERIFY_RUN_DIR/fixtures"
 "$VERIFY_SKILL/bin/account" verify-fixtures admin > /dev/null
-iso=$(tr '[:lower:]' '[:upper:]' <<< "${name##*-}")
-iso=${iso:0:2}
-body=$(jq -nc --arg name "$name" --arg iso "${iso:-VF}" '{iso: $iso, nameTranslations: {textEN: $name, textEL: $name}}')
-id=$("$VERIFY_SKILL/bin/api" --as verify-fixtures --json "$body" POST /api/admin/countries | jq -er .id)
+wanted=$(tr '[:lower:]' '[:upper:]' <<< "${name##*-}")
+wanted=${wanted:0:2}
+for attempt in 1 2 3 4 5; do
+  taken=$("$VERIFY_SKILL/bin/db" "select iso from skp_country")
+  iso=$wanted
+  if [[ ! $iso =~ ^[A-Z]{2}$ ]] || grep -qx "$iso" <<< "$taken"; then
+    iso=$(for a in X Q Z {A..W} Y; do for b in {A..Z}; do echo "$a$b"; done; done | grep -vxF -f <(echo "$taken") | head -20 | shuf -n 1)
+  fi
+  body=$(jq -nc --arg name "$name" --arg iso "$iso" '{iso: $iso, nameTranslations: {textEN: $name, textEL: $name}}')
+  id=$("$VERIFY_SKILL/bin/api" --as verify-fixtures --json "$body" POST /api/admin/countries 2> /dev/null | jq -er .id) && break
+  ((attempt < 5)) || { echo "country: could not create $name" >&2; exit 1; }
+done
 tmp=$(mktemp "$VERIFY_RUN_DIR/fixtures/.country.XXXXXX")
 echo "$id" > "$tmp"
 mv "$tmp" "$cache"

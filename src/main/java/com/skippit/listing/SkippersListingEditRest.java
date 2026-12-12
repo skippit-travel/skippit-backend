@@ -2,6 +2,7 @@ package com.skippit.listing;
 
 import com.skippit.security.model.AuthUser;
 import com.skippit.security.utils.CurrentUser;
+import com.skippit.skipper.AreaPurpose;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,15 +47,26 @@ public class SkippersListingEditRest {
         }
     }
 
-    @PutMapping("/regions")
-    public void editRegions(
+    @PutMapping("/departure-areas")
+    public void editDepartureAreas(
             @CurrentUser AuthUser authUser,
             @PathVariable Long id,
-            @RequestBody @Valid SkipperRegionsEditDto dto
+            @RequestBody @Valid SkipperAreasEditDto dto
     ) {
-        logger.info("Edit skipper working areas, user id: {}", authUser.getId());
-        boolean didSave = skippersListingFacade.editRegions(id, authUser.getId(), dto.regions());
-        if (!didSave) {
+        logger.info("Edit skipper departure areas, user id: {}", authUser.getId());
+        if (!skippersListingFacade.editAreas(id, authUser.getId(), AreaPurpose.DEPARTURE, dto.areas())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    @PutMapping("/cruising-areas")
+    public void editCruisingAreas(
+            @CurrentUser AuthUser authUser,
+            @PathVariable Long id,
+            @RequestBody @Valid SkipperAreasEditDto dto
+    ) {
+        logger.info("Edit skipper cruising areas, user id: {}", authUser.getId());
+        if (!skippersListingFacade.editAreas(id, authUser.getId(), AreaPurpose.CRUISING, dto.areas())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
     }

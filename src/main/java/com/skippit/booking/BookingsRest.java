@@ -50,8 +50,12 @@ public class BookingsRest {
     }
 
     @GetMapping("/{bookingId}")
-    public BookingDetailsResponse get(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return bookingService.findDetailsForUser(bookingId, user.getId())
+    public BookingDetailsResponse get(
+            @CurrentUser AuthUser user,
+            @PathVariable Long bookingId,
+            @RequestParam(defaultValue = "en") Locale locale
+    ) {
+        return bookingService.findDetailsForUser(bookingId, user.getId(), locale)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 

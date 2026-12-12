@@ -7,8 +7,7 @@ import com.skippit.common.IsAdult;
 import com.skippit.common.IsPhoneValid;
 import com.skippit.common.PhoneDto;
 import com.skippit.company.CompanyDetailsDto;
-import com.skippit.location.AreaGroupDto;
-import com.skippit.location.RegionDto;
+import com.skippit.location.PlaceResponse;
 import com.skippit.reference.Language;
 import com.skippit.reference.LicenceType;
 import com.skippit.reference.TagDto;
@@ -76,9 +75,9 @@ public class SkipperListingDto extends BaseModelDto {
     private List<Language> languages;
 
     @NotEmpty(message = "null", groups = { SkipperCreateStep2Validation.class })
-    private List<RegionDto> regions;
+    private List<PlaceResponse> departureAreas;
 
-    private List<AreaGroupDto> areaGroups;
+    private List<PlaceResponse> cruisingAreas;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private IFileDto cv;

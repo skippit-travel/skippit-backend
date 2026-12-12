@@ -2,6 +2,7 @@ package com.skippit.location;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.skippit.common.BaseModel;
+import com.skippit.common.Status;
 import com.skippit.common.Translation;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
@@ -36,9 +37,16 @@ public class Country extends BaseModel {
     @Basic(fetch = FetchType.LAZY)
     private Translation name;
 
+    @Column(name = "market_enabled")
+    private boolean marketEnabled;
+
     @Override
     @JsonIgnore
     public Long getId() {
         return id;
+    }
+
+    public boolean isOpenMarket() {
+        return marketEnabled && anyStatus(Status.ACTIVE);
     }
 }
