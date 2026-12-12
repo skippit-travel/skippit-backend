@@ -137,7 +137,7 @@ JOIN skp_yacht yacht ON yacht.id = assoc.yacht_fk;
 
 DROP TABLE skp_yacht_equipment_assoc;
 
--- an earlier sync could give two products one Nausys id: the oldest keeps the reference, the others stay local
+-- an earlier sync could give two products one Nausys id: the oldest keeps the reference, the others stay local and held for review
 INSERT INTO skp_external_ref (id, inserted_at, updated_at, status, connection_fk, kind, scope, external_key, vessel_fk)
 SELECT nextval('skp_external_ref_seq'), now(), now(), 'ACTIVE', connection_id, 'VESSEL', scope, external_key, vessel_fk
 FROM (
@@ -180,6 +180,14 @@ SET specs_connection_fk = known.connection_fk,
     booking_connection_fk = known.connection_fk
 FROM skp_external_ref known
 WHERE known.kind = 'VESSEL' AND known.vessel_fk = yacht.vessel_fk;
+
+UPDATE skp_yacht yacht
+SET review = 'SUSPECTED_DUPLICATE'
+FROM skp_product product
+WHERE product.id = yacht.id
+  AND product.external_source = 'NAUSYS'
+  AND coalesce(product.external_source_id, '') <> ''
+  AND yacht.booking_connection_fk IS NULL;
 
 UPDATE skp_yacht yacht
 SET operator_fk = company.operator_id
