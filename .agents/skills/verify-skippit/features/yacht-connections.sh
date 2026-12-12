@@ -3,7 +3,7 @@
 # covers: GET /api/admin/yacht-connections, PUT /api/admin/yacht-connections/{connectionId}, DELETE /api/admin/yacht-connections/{connectionId}, POST /api/admin/yacht-connections/{connectionId}/imports, GET /api/admin/yachts, PUT /api/admin/yachts/{yachtId}, POST /api/admin/yachts/{yachtId}/references
 # expects: a yacht is known by its connection, scope and key together, so the same key from two connections, or from two scopes of one connection, names two boats (AdminYachtConnectionsRest.java: importYachts; YachtImporter.java: apply; AdminYachtsRest.java: get, link; YachtListingService.java: link; V29__yacht_listings_and_providers.sql: skp_external_ref) -> Same key in two connections
 # expects: importing a yacht again updates its one listing from the sources it is selected for (YachtImporter.java: apply, update) -> Import again
-# expects: an owner-managed import that lists an equipment twice or prices in another currency than EUR answers 400 (TransformLocalYacht.java: toSupplied) -> Import again
+# expects: an owner-managed import that lists an equipment twice, prices in another currency than EUR, has a rate ending before it starts or more minimum than maximum days answers 400 (TransformLocalYacht.java: toSupplied) -> Import again
 # expects: a new yacht with another boat's name and model is held as a suspected duplicate, kept out of sale, and never merged by itself (YachtImporter.java: create; Yacht.java: isSellable) -> Hold a look-alike
 # expects: an admin links the look-alike's reference to the boat, which absorbs the held listing, and the second connection then supplies only what it is selected for; a reference of a published boat is refused (AdminYachtsRest.java: link, put; YachtListingService.java: link, absorb, update) -> Link a second source
 # expects: the days the absorbed boat was blocked move to the boat that absorbs it (YachtListingService.java: absorb; VesselOccupancyRepository.java: moveToVessel) -> Link a second source
@@ -52,7 +52,7 @@ db "select r.scope || ':' || coalesce(y.id::text, '-') from skp_external_ref r l
   where r.connection_fk = $nausys and r.kind = 'VESSEL' and r.external_key = '4001' order by r.scope" > "$EVIDENCE/nausys-4001.txt"
 test "$(paste -sd' ' "$EVIDENCE/nausys-4001.txt")" = "1001:$(yacht nausys 4001) 1002:$beta"
 
-step "Import again" "Connection A imports Alpha again with five cabins: the run updates one yacht and creates none, the boat has the new cabins and still one listing. An import listing an equipment twice, or priced in dollars, answers 400."
+step "Import again" "Connection A imports Alpha again with five cabins: the run updates one yacht and creates none, the boat has the new cabins and still one listing. An import listing an equipment twice, priced in dollars, with a rate ending before it starts or with more minimum than maximum days answers 400."
 import $conn_a SYNC SKIPPIT null "$(supplied k1 Alpha 5 https://images.example.test/a/alpha.jpg)" | tee "$EVIDENCE/reimport-a.json" | jq -e '.[0].created == 0 and .[0].updated == 1' > /dev/null
 test "$(db "select v.cabins || ':' || (select count(*) from skp_yacht y2 where y2.vessel_fk = v.id) from skp_vessel v join skp_yacht y on y.vessel_fk = v.id where y.id = $alpha")" = "5:1"
 equipment=$(db "select id from ycht_equipment order by id limit 1")
@@ -60,6 +60,10 @@ api --as $adm --expect 400 --json "$(jq -nc --argjson y "$(supplied k1 Alpha 5 h
   POST /api/admin/yacht-connections/$conn_a/imports > "$EVIDENCE/equipment-twice.json"
 api --as $adm --expect 400 --json "$(jq -nc --argjson y "$(supplied k1 Alpha 5 https://images.example.test/a/alpha.jpg | jq -c '.rates[0].currency = "USD"')" '{mode: "SYNC", manager: "SKIPPIT", yachts: [$y]}')" \
   POST /api/admin/yacht-connections/$conn_a/imports > "$EVIDENCE/dollars.json"
+for change in '.rates[0].from = "2027-09-01"' '.minDays = 8 | .maxDays = 7'; do
+  api --as $adm --expect 400 --json "$(jq -nc --argjson y "$(supplied k1 Alpha 5 https://images.example.test/a/alpha.jpg | jq -c "$change")" '{mode: "SYNC", manager: "SKIPPIT", yachts: [$y]}')" \
+    POST /api/admin/yacht-connections/$conn_a/imports | jq -r .message >> "$EVIDENCE/invalid-imports.txt"
+done
 
 step "Hold a look-alike" "Connection B imports a yacht under k2 with Alpha's name and model, once: it becomes a held draft that is not for sale, and Alpha's references are unchanged."
 import $conn_b ONCE OWNER "$owner_id" "$(supplied k2 Alpha 4 https://images.example.test/b/alpha.jpg)" | tee "$EVIDENCE/lookalike-import.json" | jq -e '.[0].created == 1 and .[0].held == 1' > /dev/null

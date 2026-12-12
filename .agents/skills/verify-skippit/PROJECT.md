@@ -111,7 +111,7 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
   (a path the web app accepts as a remote image). Stub Breeze takes check-in and check-out on any day, Stub Gale only on Saturdays. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`. `POST /stub/fail/<catalogue path>`
   (such as `yachts/1001` or `charterCompanies`) makes that call answer `"status":"ERROR"`, with its usual list still in
   the body; `POST /stub/empty/<path>` makes it answer `"status":"OK"` with an empty list. Each lasts until
-  `POST /stub/pass/<path>` or `POST /stub/reset`.
+  `POST /stub/pass/<path>` or `POST /stub/reset`. `POST /stub/unnamed/<yacht id>` lists that yacht with an empty name until `POST /stub/reset`.
   It also keeps reservations: the occupancy of a company and year, `createInfo/`, `createOption`, `createBooking`, `stornoOption`,
   `options` and `reservations` work on them. `curl -s localhost:$NAUSYS_STUB_PORT/stub/reservations` lists them,
   `POST /stub/reserve` with `{"yachtId", "from": "dd.MM.yyyy", "to", "type"}` adds one another agency made (`RESERVATION`,

@@ -8,6 +8,7 @@
 # expects: when Nausys refuses one company, a read answers 502, keeps that company's days taken and still reads the other companies' days (NausysFacade.java: syncReservations) -> One company refused
 # expects: a failed read marks its connection, the admin's connection list shows the failure, and no yacht booked through that connection is offered until a read succeeds (ProviderConnectionService.java: recordFailure, recordSuccess; YachtOffers.java: sellable; AdminConnectionResponse.java: from) -> One company refused, Freed at Nausys
 # expects: days freed at Nausys are free here after the next read (ReservationSyncService.java: replaceReservations) -> Freed at Nausys
+# expects: a reservation that starts and ends on the same day is skipped: the read succeeds and the yacht stays on sale (ReservationSyncService.java: replaceReservations) -> Same-day reservation
 # shares: nausys-data: the stub's reservations and switches, and the days of its yachts
 
 p=verify-nausys-taken
@@ -76,3 +77,10 @@ read_reservations > /dev/null
 test "$(failure)" = "null"
 finds "$breeze" 2027-06-05 2027-06-12
 finds "$gale" 2027-06-12 2027-06-19
+
+step "Same-day reservation" "Nausys reports a reservation of Stub Breeze that starts and ends on 15 June: the read succeeds, the connection shows no failure, and the yacht is still found for 14-16 June."
+post_stub reset
+post_stub reserve '{"yachtId": 4001, "from": "15.06.2027", "to": "15.06.2027"}'
+read_reservations > /dev/null
+test "$(failure)" = null
+finds "$breeze" 2027-06-14 2027-06-16

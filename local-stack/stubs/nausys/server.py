@@ -65,7 +65,7 @@ YACHT_LISTS = {
 path_modes = {}
 reservations = {}
 reservation_ids = itertools.count(70001)
-settings = {"price": None, "approved": True}
+settings = {"price": None, "approved": True, "unnamed": set()}
 calls = {}
 PHOTO_PATH = "/skippit-media/nausys/"
 
@@ -195,6 +195,8 @@ class Handler(BaseHTTPRequestHandler):
         mode = path_modes.get(path)
         if mode == "empty":
             answer = {key: [] for key in answer}
+        if path in YACHT_LISTS:
+            answer = {"yachts": [{**y, "name": ""} if y["id"] in settings["unnamed"] else y for y in answer["yachts"]]}
         self.reply(200, {"status": "ERROR" if mode == "fail" else "OK", **answer})
 
     def stub(self, body):
@@ -204,6 +206,7 @@ class Handler(BaseHTTPRequestHandler):
             reservations.clear()
             settings["price"] = None
             settings["approved"] = True
+            settings["unnamed"].clear()
         elif mode == "pass":
             path_modes.pop(target, None)
         elif mode in ("fail", "empty", "drop"):
@@ -214,6 +217,8 @@ class Handler(BaseHTTPRequestHandler):
             settings["price"] = target
         elif mode == "lapse":
             reservations[int(target)]["reservationStatus"] = "STORNO"
+        elif mode == "unnamed":
+            settings["unnamed"].add(int(target))
         elif mode == "unapproved":
             settings["approved"] = False
         elif mode == "approve":

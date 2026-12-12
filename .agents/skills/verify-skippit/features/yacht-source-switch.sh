@@ -5,6 +5,7 @@
 # expects: once resumed, a quote from before the switch answers 409 quote.changed, the nights of an earlier booking stay taken, and a new booking goes through the new source without a Nausys call (BookingService.java: yachtTerms; Quote.java: sameTerms; YachtSupply.java: provider) -> Resume on the local calendar
 # expects: a booking made before the switch still acts through Nausys: an admin's check reads its option there, and canceling it releases the option there (YachtSupply.java: provider, check, release; NausysBookingProvider.java: check, release) -> Earlier booking stays with Nausys
 # expects: switching back to Nausys may resume only once Nausys blocks every later booking made through another source (AdminYachtsRest.java: resume; YachtListingService.java: resume) -> Switch back
+# expects: a yacht Nausys books always needs approval, even when its listing still says instant booking from a local source (BookingService.java: yachtOverview, request; YachtSupply.java: books) -> Switch back
 # shares: nausys-data: Stub Breeze's source, its June 2027 days and the stub's reservations
 
 p=verify-yacht-switch-$$
@@ -17,6 +18,7 @@ mine="select b.id from skp_booking b join skp_user u on u.id = b.user_fk where u
 stub="http://localhost:$NAUSYS_STUB_PORT"
 
 cleanup() {
+  db "update skp_availability set require_approval = true where product_fk = $breeze" > /dev/null || true
   db "update skp_yacht set booking_connection_fk = $nausys, specs_connection_fk = $nausys, presentation_connection_fk = $nausys, paused = null where id = $breeze" > /dev/null || true
   curl -fsS -X POST "$stub/stub/reset" > /dev/null || true
   api --as $adm POST /api/admin/nausys/sync/reservations > /dev/null || true
@@ -70,9 +72,13 @@ api --as $adm POST /api/admin/bookings/$first/supplier-check | tee "$EVIDENCE/ol
 api --as $cust PUT /api/bookings/$first/cancel > /dev/null
 test "$(at_nausys 05.06.2027)" = '["STORNO"]'
 
-step "Switch back" "The admin makes Nausys the booking source again. Resuming answers 409 while the local 15-22 June booking is not blocked at Nausys; once that booking is canceled, sales resume through Nausys."
+step "Switch back" "The admin makes Nausys the booking source again. Resuming answers 409 while the local 15-22 June booking is not blocked at Nausys; once that booking is canceled, sales resume through Nausys. Although the listing still says instant booking, its overview and a new request need approval, since Nausys must hold the yacht first."
 source_to "$nausys" | jq -e '.paused == "SOURCE_SWITCH"' > /dev/null
 api --as $adm --expect 409 POST /api/admin/yachts/$breeze/resume | jq -c '{status, message}' > "$EVIDENCE/resume-refused.json"
 jq -e --arg b "$second" '.message | contains($b)' "$EVIDENCE/resume-refused.json" > /dev/null
 api --as $other PUT /api/bookings/$second/cancel > /dev/null
 api --as $adm POST /api/admin/yachts/$breeze/resume | jq -e --argjson n "$nausys" '.paused == null and .sellable and .bookingSource == $n' > /dev/null
+db "update skp_availability set require_approval = false where product_fk = $breeze" > /dev/null
+overview $cust 2027-06-15 2027-06-22 | jq -e '.requireApproval == true' > /dev/null
+third=$(api --as $cust --expect 201 --json "$(request 2027-06-15 2027-06-22 "$(yacht quote $cust "$breeze" 2027-06-15 2027-06-22 4)")" POST /api/bookings | jq -er .bookingId)
+test "$(db "select require_approval || ':' || book_status from skp_booking where id = $third")" = "true:APPROVAL_PENDING"

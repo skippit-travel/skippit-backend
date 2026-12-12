@@ -6,7 +6,7 @@
 # expects: the details list an uploaded photo before the remote ones, for a local and a Nausys yacht alike (YachtPhotos.java: all, main) -> Search and details
 # expects: the overview of a trip gives a quote with the same total, and the booking keeps the quote, the local connection, the boat and both ends of the trip (BookingService.java: yachtOverview, quote, yachtTerms) -> Book the local yacht
 # expects: a quote is checked again when the customer books: an expired one answers 409 quote.expired, one for other dates 409 quote.changed, an unknown one or another yacht's 404 quote.unknown, and a price the client sends is ignored (BookingService.java: yachtTerms; Quote.java: isExpired, isFor, sameTerms) -> Stale quotes, Book the local yacht
-# expects: an overview for no guests answers 400 and stores no quote (BookingService.java: yachtOverview) -> Stale quotes
+# expects: an overview for no guests answers 400 and stores no quote, and one for a trip over 90 days is not offered (BookingService.java: yachtOverview; YachtOffers.java: find) -> Stale quotes
 # expects: booking and paying for the local yacht makes no Nausys call, while the same steps for the Nausys yacht do, so the count is live (YachtSupply.java: provider; CheckoutService.java: pay) -> Book the local yacht, Book the Nausys yacht
 # shares: nausys-data: Stub Breeze's June 2027 days, the stub's reservations and its call counts
 
@@ -72,7 +72,7 @@ api GET "/api/product/yachts/$breeze?from=2027-06-19&to=2027-06-22" > "$EVIDENCE
 jq -e --arg u "$local_photo" '.offer.amount == 45000 and [.images[].original] == [$u, "https://images.example.test/local/aura/main.jpg"]' "$EVIDENCE/local-details.json" > /dev/null
 jq -e --arg u "$breeze_photo" --arg port "$NAUSYS_STUB_PORT" '.offer.amount == 60000 and [.images[].original] == [$u, "http://localhost:\($port)/skippit-media/nausys/4001/main.png", "http://localhost:\($port)/skippit-media/nausys/4001/deck.png"]' "$EVIDENCE/breeze-details.json" > /dev/null
 
-step "Stale quotes" "Booking Aura for 19-22 June with an expired quote answers 409 quote.expired, with a quote for 19-23 June 409 quote.changed, with an unknown quote or Stub Breeze's 404 quote.unknown; nothing is stored. An overview for no guests answers 400."
+step "Stale quotes" "Booking Aura for 19-22 June with an expired quote answers 409 quote.expired, with a quote for 19-23 June 409 quote.changed, with an unknown quote or Stub Breeze's 404 quote.unknown; nothing is stored. An overview for no guests answers 400, and one for six months 404."
 stale() { api --as $cust --expect "$1" --json "$(jq -nc --argjson p "$local" --arg q "$2" '{product: $p, from: "2027-06-19", to: "2027-06-22", guests: 4, quote: $q}')" POST /api/bookings | jq -r .message; }
 expired=$(yacht quote $cust "$local" 2027-06-19 2027-06-22 4)
 db "update skp_quote set expires_at = now() - interval '1 minute' where id = '$expired'" > /dev/null
@@ -87,6 +87,7 @@ test "$(db "select count(*) from skp_booking where product_fk = $local")" = 0
 quotes=$(db "select count(*) from skp_quote where product_fk = $local")
 api --as $cust --expect 400 GET "/api/bookings/overview?product=$local&from=2027-06-19&to=2027-06-22&guests=0" > "$EVIDENCE/no-guests.json"
 test "$(db "select count(*) from skp_quote where product_fk = $local")" = "$quotes"
+api --as $cust --expect 404 GET "/api/bookings/overview?product=$local&from=2027-06-01&to=2027-12-01&guests=4" > /dev/null
 
 step "Book the local yacht" "The customer's overview of Aura for 19-22 June gives a quote with the searched total. Booking with it, with a made-up price the server ignores, and paying settles at once: the booking keeps the quote, the local connection, the boat and Alimos Marina at both ends, and Nausys gets no booking call."
 before=$(booking_calls)

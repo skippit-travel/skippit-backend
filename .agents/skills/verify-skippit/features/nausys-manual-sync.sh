@@ -8,6 +8,7 @@
 # expects: after a sync the last sync time of its type is no older than the run just logged (NausysSyncService.java: getLastSync) -> Sync commons, Sync yachts
 # expects: a sync type that does not exist is refused with 400 (NausysRest.java: sync, parseType) -> Refuse unknown type
 # expects: a sync that Nausys refuses answers 502 and is not logged, and the next one works (NausysFacade.java: fetch) -> Refused by Nausys
+# expects: a Nausys yacht without a name is synced under a name made from its id, and gets its own name back when Nausys sends it (NausysCatalogue.java: importYachts) -> Unnamed yacht
 # expects: a Nausys connection of another account is skipped with a failure on it, while the configured account still syncs its yachts and reservations (NausysFacade.java: syncYachts, syncReservations, readableConnections) -> Another Nausys account
 # shares: nausys-data: the stub's switches, the nausys sync log and the catalogue rows every Nausys feature reads
 
@@ -78,3 +79,12 @@ api --as $a GET /api/admin/yacht-connections > "$EVIDENCE/connections.json"
 jq -e --argjson o "$other" '.[] | select(.id == $o) | .failure == "Only the configured Nausys account can be read"' "$EVIDENCE/connections.json" > /dev/null
 jq -e --argjson d "$default" '.[] | select(.id == $d) | has("failure") | not' "$EVIDENCE/connections.json" > /dev/null
 test "$(db "select count(*) from skp_external_ref where connection_fk = $other")" = 0
+
+step "Unnamed yacht" "Nausys lists Stub Gale without a name: the yachts sync still succeeds and names the boat Yacht 4002. Once Nausys names it again, the next sync gives it back its name."
+gale_name() { db "select v.name from skp_vessel v join skp_external_ref r on r.vessel_fk = v.id where r.connection_fk = $default and r.kind = 'VESSEL' and r.external_key = '4002'"; }
+curl -fsS -X POST "$stub/stub/unnamed/4002" > /dev/null
+api --as $a POST /api/admin/nausys/sync/yachts > /dev/null
+test "$(gale_name)" = "Yacht 4002"
+curl -fsS -X POST "$stub/stub/reset" > /dev/null
+api --as $a POST /api/admin/nausys/sync/yachts > /dev/null
+test "$(gale_name)" = "Stub Gale"
