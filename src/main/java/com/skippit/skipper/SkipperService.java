@@ -128,6 +128,7 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
         return tree.coveredPoints(skipper.departureScopes(), geographyService.parseOptional(within).orElse(null))
                 .stream()
                 .map(point -> tree.response(point, locale))
+                .sorted(Comparator.comparing(PlaceResponse::name))
                 .toList();
     }
 
