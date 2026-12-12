@@ -56,6 +56,8 @@ public class ReservationSyncService {
         occupancies.deleteFromConnection(connection.getId(), vessels.values().stream().map(Vessel::getId).toList());
         occupancies.saveAll(reservations.stream()
                 .filter(reservation -> vessels.containsKey(String.valueOf(reservation.getYachtId())))
+                .filter(reservation -> reservation.getPeriodFrom() != null && reservation.getPeriodTo() != null
+                        && reservation.getPeriodFrom().isBefore(reservation.getPeriodTo()))
                 .map(reservation -> VesselOccupancy.builder()
                         .vessel(vessels.get(String.valueOf(reservation.getYachtId())))
                         .connection(connection)

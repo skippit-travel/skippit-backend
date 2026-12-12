@@ -105,7 +105,7 @@ public class NausysCatalogue implements CatalogueProvider {
                 yacht.getId().toString(),
                 operator,
                 new SuppliedYacht.Specs(
-                        yacht.getName(),
+                        yacht.getName() == null || yacht.getName().isBlank() ? "Yacht " + yacht.getId() : yacht.getName(),
                         mappings.models().get(yacht.getYachtModelId()),
                         mappings.sailTypes().get(yacht.getSailTypeId()),
                         mappings.steeringTypes().get(yacht.getSteeringTypeId()),
