@@ -4,7 +4,9 @@ Proposed design for review · 12 December 2026
 
 **A guest chooses a departure, a boat and dates.** Skippit determines who supplies the boat, whether that trip can be sold and who must confirm it. A skipper can offer departures even where no supplier has yachts. Removing a supplier must leave places, crew profiles and booked trips intact.
 
-This is a pre-launch redesign. Start with a clean marketplace dataset. Keep the existing application, PostgreSQL and the useful booking machinery. No compatibility layer for test records, second search service or separate provider applications. Deliver Nausys first. Design the direct listing path now and defer the owner screens.
+This is a pre-launch redesign. Start with a clean marketplace dataset. Keep the existing application, PostgreSQL and the useful booking machinery. No compatibility layer for test records, second search service or separate provider applications. Nausys is the first external provider. Both Skippit and verified owners can import from any supported provider. Design for both now and defer the owner screens.
+
+**Agreed launch scope.** Enable Greece first and take payments in euros. Guests rent the entire yacht and return it to the pickup marina. Exclude individual cabin rentals and one-way charters. Show each physical boat once, even if several providers supply it.
 
 **First milestone.** A skipper can offer departures in Kos before a single boat is imported. When two companies supply boats at the same marina, a guest searching Kos finds both, sees one marina and can add that skipper to either eligible boat. The only routine admin choice is enabling Greece.
 
@@ -44,7 +46,7 @@ Give each place a stable Skippit ID, kind, parent, translated names, searchable 
 
 **Do not manufacture a destination.** A verified departure point may sit directly under a region until we know its destination. It remains searchable by point, region and country. If all we know is a broad area, allow discovery of that area, but require a resolved departure point before selling a yacht trip. A pin at an island's centre is misleading.
 
-Seed reviewed regions, destinations, aliases and known departure points independently of yacht supply, starting with Greece as the proposed first market. Use the existing area names and English and Greek translations as candidates. Check country membership and parentage individually. For example, the old data puts Athens and Lavrio under a disabled mainland group and marks Kos as a non-port. Do not copy those flags into the new model. Admins can add places for independent crew and future owners without any provider ID.
+Seed reviewed regions, destinations, aliases and known departure points independently of yacht supply, starting with Greece. Use the existing area names and English and Greek translations as candidates. Check country membership and parentage individually. For example, the old data puts Athens and Lavrio under a disabled mainland group and marks Kos as a non-port. Do not copy those flags into the new model. Admins can add places for independent crew and future owners without any provider ID.
 
 **Where can you start?** Each crew listing selects one or more enabled countries, regions, destinations or departure points. Store the selections, never an expanded list of today's marinas. A selected ancestor covers later additions. A broad search finds crew whose coverage intersects the requested subtree, including a skipper covering only one marina. Show the actual coverage. At checkout the guest selects a covered point or accepts the yacht's point. A region and a single marina within it are not interchangeable at checkout.
 
@@ -54,29 +56,43 @@ Disabling a market hides its subtree from new business immediately, including di
 
 ## 2. Separate the boat, the offer and the supplier
 
-Keep Product as the bookable listing shared by search, reviews and bookings. Turn today's Yacht subtype into a yacht listing backed by a separate vessel. Keep one product per crew listing. Separate who hosts the listing from which system manages it.
+Keep Product as the bookable listing shared by search, reviews and bookings. Turn today's Yacht subtype into a yacht listing backed by a separate vessel. Keep one product per crew listing. Record who manages the listing, where its details came from and which system controls new bookings independently.
 
 | Record | Responsibility and constraints |
 | --- | --- |
 | Vessel | Physical boat, model, builder, category, specifications and equipment. Stable local identity across supplier changes. |
-| Yacht listing | Product ID, vessel, provider connection, operator, optional local host, publication state, charter type, capacity, photos and terms. A direct listing requires an authorised host. |
-| Provider connection | Which integration and account own this feed. A charter company is an operator within a feed. Direct listings use the built-in provider without external credentials. |
+| Yacht listing | Product ID, vessel, operator, listing manager (Skippit or a verified owner), publication state, charter type, capacity, photos and terms. An owner can manage a listing while an external system handles reservations. |
+| Provider connection | A supported integration and an account authorised for a specific fleet. A charter company is an operator within a feed. Record who controls the connection and which boats and actions it permits. |
+| Listing sources | Retain import history separately from ongoing sync. Assign one source for specifications, one for presentation (description and photos) and one for the booking calendar, rates and reservations together. Each can be local or a permitted connection. |
 | External reference | Unique connection, record kind and supplier key pointing to one local record. Include the supplier's company scope where its IDs require it. Keep supplier keys opaque. Several keys can resolve to one place. |
 | Departure schedule | Listing, valid dates, departure and return points, applicable operator base, local times, time zone, permitted weekdays and minimum duration. Rates and restrictions retain their applicable dates and locations. |
-| Quote | Expiring offer for a listing, itinerary, dates, guests and price breakdown. Keep the supplier reference and terms version private. |
-| Booking | Listing, vessel where applicable, accepted itinerary and quote snapshot, host, booking status and payment status. Keep supplier actions and references separately. |
+| Quote | Expiring offer for a listing, itinerary, dates, guests and price breakdown. Bind the quote to the active booking source and terms version. Keep supplier references private. |
+| Booking | Listing, vessel where applicable, accepted itinerary and quote snapshot, host, original booking source, booking status and payment status. Keep supplier actions and references separately. |
 
 **One sellable listing per vessel at launch.** Enforce it in the database. Preserve the existing overlap protection for crew and enforce it by vessel for yacht requests, holds and confirmed bookings, even across listing replacements. Use arrival-inclusive, checkout-exclusive intervals. Lock resources in stable order for combined trips. Keep existing product IDs for public listing links throughout a listing's lifetime.
 
-Never merge boats by name or model. Agency access cannot rely on registration numbers (p. 260). Reuse known references. Flag likely cross-source duplicates for review before publication, including direct submissions. Require ownership evidence for claims. If a listing changes provider, stop new sales on the former listing, keep existing obligations with their original provider and block their dates on the replacement. Simultaneous distribution of one vessel through multiple active listings is deferred.
+Never merge boats by name or model. Agency access cannot rely on registration numbers (p. 260). Reuse known references. Flag likely cross-source duplicates for review before publication, including direct submissions. Require ownership evidence for claims. When a verified owner imports a boat Skippit already lists, link the new reference to the existing vessel and listing after review. Keep its public link, reviews and bookings. Import access alone never transfers management rights.
+
+### How a listing gets its data
+
+| Who manages the listing | How it starts | Who handles new reservations |
+| --- | --- | --- |
+| Skippit | Import from any supported provider | The selected provider, with staff handling manual steps |
+| Verified owner | Enter details manually | Skippit with owner approval |
+| Verified owner | Import once from a supported provider | Skippit after existing commitments and external sales are reconciled |
+| Verified owner | Import and keep syncing, or connect an existing listing | The selected provider, with owner or staff action where required |
+
+Use the same matching and review process for every import. Keep references from other feeds for duplicate detection. Only the selected sources can update the listing. For example, an owner can edit the description and photos while the connected system updates specifications, rates and availability. A one-time import copies permitted data into a draft and creates no continuing sync.
+
+**Changing the booking source.** Pause new sales, invalidate outstanding quotes, account for existing holds and bookings and verify that the old sales channel is closed or shares the same calendar. Resume only after the new source reflects all blocked dates. Keep earlier bookings with their original source for changes and cancellations. If access fails, pause affected sales and flag outstanding obligations for staff. Never switch to a local calendar automatically.
 
 ### Provider boundary
 
 A provider adapter is the code translating one supplier's data and actions into Skippit terms. Register it by connection type in the existing backend. No supplier types, IDs or status strings in guest APIs, payment logic or search queries.
 
-Each connection owns its listing terms, rates and calendar inputs. Only the designated source for a vessel can refresh its specifications. Skippit controls publication, reviewed identities, place names, coverage and existing bookings. Sync cannot undo an admin suspension or edit a direct listing.
+Skippit controls publication, reviewed identities, place names, coverage and booking history. A sync may change only the fields assigned to that connection. Removing a boat from one feed cannot erase another feed’s records, owner edits or an admin suspension.
 
-| Operation | Shared result | Direct path | Nausys path |
+| Operation | Shared result | Skippit-managed operation | Nausys example |
 | --- | --- | --- | --- |
 | Supply listings and occupied dates | Validated records with stable identities | Owner edits and calendar writes | Catalogue and occupancy imports |
 | Quote a trip | Available with terms, unavailable, changed or needs review | Local prices and rules | Live availability and price check |
@@ -84,7 +100,7 @@ Each connection owns its listing terms, rates and calendar inputs. Only the desi
 | Confirm and check status | Confirmed with reference, pending, refused or unknown | Host decision and local record | Fixed booking or operator action |
 | Cancel | Confirmed cancellation or manual action outstanding | Local policy | Operator follow-up for fixed bookings |
 
-Keep import separate from booking operations so direct inventory never needs a fake sync. Derive supported actions from the connection, listing rules and current response. If a provider cannot guarantee a hold or final price, use an explicit request with staff verification before charging. A missing capability must never be treated as success. A new provider supplies its translation, supported operations and configuration. It reuses the same catalogue, search and booking flows.
+Declare support for import, ongoing sync and booking operations separately. Offer only the modes the provider and account permit. Derive supported actions from the connection, listing rules and current response. If a provider cannot guarantee a hold or final price, use an explicit request with staff verification before charging. A missing capability must never be treated as success. A new provider supplies its translation, supported operations and configuration. It reuses the same catalogue, search and booking flows.
 
 Use shared media records for uploaded and remote photos, with source, ordering and primary image. Normalize supplier model and category IDs into Skippit's vocabulary. Boat type is a yacht attribute. Skipper licence class and sail equipment answer different questions. Do not infer a licence requirement from a category name.
 
@@ -120,13 +136,13 @@ The guide requires a local catalogue and sequential requests (pp. 5–6). Schedu
 
 **Discovery stays local.** Offer a localized place search with kind, parent names and stable IDs. Include an “Anywhere” option. Suggest places with relevant supply for the selected product. Crew setup and owner setup can choose any enabled place, even before there is supply. Searching a destination includes its departure points. Searching a marina matches that point alone. Without dates show listings with a future eligible departure, clearly labelling indicative prices. Do not invent a single current marina for a yacht that moves.
 
-**Use one eligibility rule** for results, detail, calendar, quote, skipper pairing and booking. Match the market, requested place, schedule, capacity, charter type, check-in and return days, duration, rates, occupied dates and existing commitments. Validate each full trip, including across rate changes. Initially support whole-yacht round trips. Send unsupported one-way trips, unclear base changes or unpriceable combinations to review. Respect included crew and never offer a second skipper on an already skippered charter. Require the selected person to offer the skipper role, cover the actual departure and be available. Do all checks on the server.
+**Use one eligibility rule** for results, detail, calendar, quote, skipper pairing and booking. Match the market, requested place, schedule, capacity, charter type, check-in and return days, duration, rates, occupied dates and existing commitments. Validate each full trip, including across rate changes. Exclude cabin-only offers and trips that end at another marina. Send unclear base changes or unpriceable combinations to review. Respect included crew and never offer a second skipper on an already skippered charter. Require the selected person to offer the skipper role, cover the actual departure and be available. Do all checks on the server.
 
 **Example.** A boat leaves Athens in May and Kos Marina in July. A July search for Kos returns it once. A July search for Athens does not. A skipper covering the Dodecanese can join in Kos. A skipper who lists the Dodecanese only as a cruising preference cannot. If the supplier later moves July departures, existing bookings still show their agreed marina and staff see the discrepancy.
 
 ### Final price
 
-Use a live Free yacht request for one selected yacht and period with availability and options respected. Request obligatory services and payment plans together. Obligatory services are omitted for multi-yacht or multi-period requests (pp. 80–81, 212–217). Compare returned departure and arrival with the selected trip. Never call the supplier once per search result.
+Quote through the selected booking source. For Nausys, use a live Free yacht request for one selected yacht and period with availability and options respected. Request obligatory services and payment plans together. Obligatory services are omitted for multi-yacht or multi-period requests (pp. 80–81, 212–217). Compare returned departure and arrival with the selected trip. Never call the supplier once per search result.
 
 Keep money in exact decimal or minor units with currency. Separate charter price, discounts, mandatory extras included, payable now or payable at base, refundable deposit, platform charges and supplier cost. The agency's advance amount is not the customer's total (pp. 213, 284, 301–303). Avoid adding included extras twice. Keep initial checkout in euros. Do not convert or relabel unsupported currencies. Show supplier payment obligations separately from customer charges. Require review if the marketplace cannot honour the terms.
 
@@ -143,7 +159,7 @@ Keep booking approval, supplier state and payment state separate. Persist the in
 5. Release eligible holds on refusal, expiry or failed payment. If capture succeeds but confirmation is uncertain, keep dates blocked, inform staff and show confirmation pending. Look up known IDs in reservations, options, infos and cancellations (pp. 68–73, 97, 304). Escalate ambiguous outcomes. Refund once on definitive failure. Never blindly create a second reservation or charge.
 6. Storno option cancels options and waiting options (p. 114). The guide documents no equivalent agency action for fixed bookings. Track manual cancellation through operator acknowledgement. Keep inventory blocked until release is verified. Record customer refunds independently.
 
-For manual providers show the required staff action, evidence, deadline and responsible operator. Direct inventory uses local holds, host approval and expiry. Neither path should fabricate an external reservation.
+For manual providers show the required staff action, evidence, deadline and responsible operator. Listings using the local calendar use local holds, host approval and expiry. Neither path should fabricate an external reservation.
 
 ## 5. Delivery order and acceptance
 
@@ -157,9 +173,9 @@ Introduce the shared directory, market control, place search, coverage and cruis
 
 ### B. Listings and provider operations
 
-Separate vessel and listing, provider references, schedules, quotes, occupancy and booking actions. Keep the existing approval, payment, refund and linked-trip behaviour behind the shared operations. Move supplier details out of checkout, public media responses and admin action names. Route the current integration through the new boundary. Use a locally managed listing as a fixture to exercise the direct path before investing in owner screens.
+Separate vessel, listing manager, import history, active sources, schedules, quotes, occupancy and booking actions. Keep the existing approval, payment, refund and linked-trip behaviour behind the shared operations. Move supplier details out of checkout, public media responses and admin action names. Route the current integration through the new boundary. Use a locally managed listing as a fixture to exercise the direct path before investing in owner screens.
 
-**Exit check.** Local and imported listings share one search, detail and booking contract. A local booking makes zero supplier calls. Importing the same external ID from another connection cannot overwrite it. Concurrent attempts to book one vessel yield at most one active commitment. A replacement listing still respects the earlier booking.
+**Exit check.** Local and imported listings share one search, detail and booking contract. A local booking makes zero supplier calls. Importing the same external ID from another connection cannot overwrite it. Concurrent attempts to book one vessel yield at most one active commitment. Reimport through a second provider leaves one public listing. Switching booking sources preserves blocked dates and routes older bookings to their original source.
 
 ### C. Complete the Nausys import and booking path
 
@@ -178,7 +194,9 @@ Expand the local simulator to represent the guide's country, region, base, seaso
 
 ### E. Direct owner publishing, when requested
 
-Add ownership checks, drafts, review, media, calendar, rates, departure selection, owner approvals, messages and payout routing. Verify that only the authorised business can edit its listing, imported fields remain provider-managed and a duplicate claim cannot create concurrent availability.
+Let owners create a listing manually or select any supported provider, authorise access, choose boats and preview matches before importing. Offer one-time import and continuous sync where supported. Show which fields remain editable and where to change synced values. Allow owners to connect existing listings later. Include ownership checks, drafts, review, media, calendar, rates, departure selection, approvals, messages and payout routing.
+
+**Exit check.** Import a boat already listed by Skippit through a different provider. Verify the claim, preserve the listing ID and confirm that a second sync leaves owner-managed photos untouched. Reject an unauthorised claim. Check that a one-time import stays unchanged, a connected listing receives calendar updates and loss of booking access prevents new sales.
 
 ## Cutover and remaining decisions
 
@@ -189,4 +207,4 @@ Before enabling real transactions, validate the following against authorised age
 - Confirm the scope of external IDs, location granularity, time zones, boundary dates, missing seasonal fields and empty rate location lists. The guide defines the empty-list rule for seasons explicitly. Do not assume it applies to every field.
 - Compare location and base identifiers across catalogue, Free yacht, INFO and occupancy responses. Some field descriptions refer to bases while the reservation object exposes both IDs. Verify how the supplier chooses the route, since the documented INFO request has no explicit base selector.
 - Confirm quote components, deposits, payment timing, operator approvals and fixed-booking cancellation procedures. Run in request-only mode for any unverified capability.
-- Review proposed launch choices before implementation. Greece first, euro checkout, whole-yacht round trips and one sellable listing per vessel keep the first release focused. These choices do not constrain the shared data model.
+- Before offering owner imports, verify how each provider authorises access to a fleet, which content can be copied and which operations the account permits. The Nausys agency guide alone does not establish a self-service owner connection flow.
