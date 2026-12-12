@@ -16,6 +16,10 @@ public interface VesselOccupancyRepository extends JpaRepository<VesselOccupancy
     @Query("DELETE FROM VesselOccupancy o WHERE o.connection.id = :connectionId AND o.vessel.id IN :vesselIds")
     void deleteFromConnection(@Param("connectionId") Long connectionId, @Param("vesselIds") Collection<Long> vesselIds);
 
+    @Modifying
+    @Query("UPDATE VesselOccupancy o SET o.vessel = :to WHERE o.vessel = :from")
+    void moveToVessel(@Param("from") Vessel from, @Param("to") Vessel to);
+
     @Query("SELECT o FROM VesselOccupancy o WHERE o.vessel.id = :vesselId AND o.connection.id = :connectionId AND o.to > :from")
     List<VesselOccupancy> findFromConnectionEndingAfter(@Param("vesselId") Long vesselId, @Param("connectionId") Long connectionId, @Param("from") LocalDate from);
 }

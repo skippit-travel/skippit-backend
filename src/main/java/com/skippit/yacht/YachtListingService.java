@@ -62,9 +62,9 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
         if (!LISTING_STATUSES.contains(dto.status())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A listing is active, hidden, disabled or a draft");
         }
-        ProviderConnection specs = source(yacht, dto.specsSource(), false);
-        ProviderConnection presentation = source(yacht, dto.presentationSource(), false);
-        ProviderConnection booking = source(yacht, dto.bookingSource(), true);
+        ProviderConnection specs = source(yacht, dto.specsSource(), yacht.getSpecsConnection(), false);
+        ProviderConnection presentation = source(yacht, dto.presentationSource(), yacht.getPresentationConnection(), false);
+        ProviderConnection booking = source(yacht, dto.bookingSource(), yacht.getBookingConnection(), true);
         if (!Objects.equals(id(yacht.getBookingConnection()), id(booking))) {
             yacht.setBookingConnection(booking);
             yacht.setBookingSourceVersion(yacht.getBookingSourceVersion() + 1);
@@ -161,11 +161,13 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
         });
         duplicate.setStatus(Status.DELETED);
         moved.forEach(ref -> ref.setVessel(vessel));
+        occupancies.moveToVessel(duplicate, vessel);
         vessels.save(duplicate);
     }
 
-    private ProviderConnection source(Yacht yacht, Long connectionId, boolean booking) {
+    private ProviderConnection source(Yacht yacht, Long connectionId, ProviderConnection current, boolean booking) {
         if (connectionId == null) return null;
+        if (connectionId.equals(id(current))) return current;
         ProviderConnection connection = connectionService.require(connectionId);
         if (connection.getStatus() != Status.ACTIVE || (booking && !connection.isCanBook())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Connection " + connectionId + " cannot supply this listing");
