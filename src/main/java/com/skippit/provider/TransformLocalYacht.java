@@ -27,6 +27,12 @@ public class TransformLocalYacht {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Yacht " + dto.key() + " lists the same equipment twice");
         }
         List<LocalYachtDto.Rate> rates = Objects.requireNonNullElse(dto.rates(), List.of());
+        if (rates.stream().anyMatch(rate -> rate.from().isAfter(rate.to()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Yacht " + dto.key() + " has a rate that ends before it starts");
+        }
+        if (dto.minDays() != null && dto.maxDays() != null && dto.minDays() > dto.maxDays()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Yacht " + dto.key() + " has more minimum days than maximum days");
+        }
         if (rates.stream().anyMatch(rate -> !YachtImporter.CURRENCY.equals(rate.currency()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Yacht " + dto.key() + " has rates in another currency than " + YachtImporter.CURRENCY);
         }
