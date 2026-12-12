@@ -1,11 +1,13 @@
 # Skippit imports yachts from several connections: the same key in two connections stays two boats, a repeated import updates the one listing, a look-alike waits for an admin, and an admin links a second source to a boat without a second listing.
 # touches: src/main/java/com/skippit/provider/YachtImporter.java src/main/java/com/skippit/provider/ProviderConnectionService.java src/main/java/com/skippit/provider/ExternalRef.java src/main/java/com/skippit/provider/ExternalRefRepository.java src/main/java/com/skippit/yacht/YachtListingService.java src/main/java/com/skippit/yacht/AdminYachtsRest.java src/main/java/com/skippit/yacht/AdminYachtResponse.java src/main/java/com/skippit/yacht/Yacht.java src/main/resources/db/migration/V29__yacht_listings_and_providers.sql
-# covers: POST /api/admin/yacht-connections/{connectionId}/imports, GET /api/admin/yachts, PUT /api/admin/yachts/{yachtId}, POST /api/admin/yachts/{yachtId}/references
-# expects: a yacht is known by its connection, scope and key together, so the same key from two connections, or from two scopes of one connection, names two boats (YachtImporter.java: apply; YachtListingService.java: link; V29__yacht_listings_and_providers.sql: skp_external_ref) -> Same key in two connections
+# covers: GET /api/admin/yacht-connections, PUT /api/admin/yacht-connections/{connectionId}, DELETE /api/admin/yacht-connections/{connectionId}, POST /api/admin/yacht-connections/{connectionId}/imports, GET /api/admin/yachts, PUT /api/admin/yachts/{yachtId}, POST /api/admin/yachts/{yachtId}/references
+# expects: a yacht is known by its connection, scope and key together, so the same key from two connections, or from two scopes of one connection, names two boats (AdminYachtConnectionsRest.java: importYachts; YachtImporter.java: apply; AdminYachtsRest.java: get, link; YachtListingService.java: link; V29__yacht_listings_and_providers.sql: skp_external_ref) -> Same key in two connections
 # expects: importing a yacht again updates its one listing from the sources it is selected for (YachtImporter.java: apply, update) -> Import again
 # expects: a new yacht with another boat's name and model is held as a suspected duplicate, kept out of sale, and never merged by itself (YachtImporter.java: create; Yacht.java: isSellable) -> Hold a look-alike
-# expects: an admin links the look-alike's reference to the boat, which absorbs the held listing, and the second connection then supplies only what it is selected for; a reference of a published boat is refused (YachtListingService.java: link, absorb, update) -> Link a second source
+# expects: an admin links the look-alike's reference to the boat, which absorbs the held listing, and the second connection then supplies only what it is selected for; a reference of a published boat is refused (AdminYachtsRest.java: link, put; YachtListingService.java: link, absorb, update) -> Link a second source
 # expects: an admin's owner, capacity and suspension survive the next import, and a Skippit-managed listing has no owner (YachtListingService.java: update; ProviderConnectionService.java: owner; YachtImporter.java: update) -> Local edits stay
+# expects: a continuous import pauses the yachts it no longer lists, and lifts the pause when it lists them again (YachtImporter.java: withdrawMissing, update) -> Turn connections off
+# expects: an admin lists the connections with their switches; a connection that may no longer sync refuses a continuous import but takes a one-off one, a connection keeps its provider, and a disabled connection stops selling the yachts it books (AdminYachtConnectionsRest.java: get, put, delete; ProviderConnectionService.java: update, disable, importYachts; ProviderConnection.java: usableForBooking) -> Turn connections off
 # expects: the database refuses a second current listing of one boat (V29__yacht_listings_and_providers.sql: skp_yacht_current_vessel_key) -> One listing per boat
 # shares: nausys-data: a reference of the default Nausys connection in company 1002
 
@@ -75,6 +77,22 @@ import $conn_a SYNC SKIPPIT null "$(supplied k1 Alpha 5 https://images.example.t
 listing "$alpha" > "$EVIDENCE/alpha-local-edits.json"
 jq -e --argjson o "$owner_id" '.manager == "OWNER" and .owner == $o and .maxPersons == 8 and .status == "DISABLED" and (.sellable | not)' "$EVIDENCE/alpha-local-edits.json" > /dev/null
 api --as $adm --expect 400 --json "$(listing "$alpha" | jq -c '{status, manager: "SKIPPIT", owner, charterType, maxPersons, specsSource, presentationSource, bookingSource}')" PUT /api/admin/yachts/$alpha > /dev/null
+
+step "Turn connections off" "The admin's list shows both connections and their switches. Connection A may no longer sync: a continuous import answers 409, a one-off one still runs, and it cannot become a Nausys connection. Beta, which B's last import left out, is paused until B lists it again. Then connection B is disabled, and Beta is no longer for sale."
+api --as $adm GET /api/admin/yacht-connections > "$EVIDENCE/connections.json"
+jq -e --argjson a "$conn_a" --argjson b "$conn_b" --argjson o "$owner_id" '[.[] | select(.id == $a or .id == $b) | {provider, canSync, canBook, status, owner}]
+  == [{provider: "LOCAL", canSync: true, canBook: true, status: "ACTIVE", owner: null}, {provider: "LOCAL", canSync: true, canBook: true, status: "ACTIVE", owner: $o}]' "$EVIDENCE/connections.json" > /dev/null
+switches() { jq -nc --arg prov "$1" --argjson sync "$2" --arg a "$p-a" '{provider: $prov, name: "verify A", account: $a, canImport: true, canSync: $sync, canBook: true, status: "ACTIVE"}'; }
+api --as $adm --json "$(switches LOCAL false)" PUT /api/admin/yacht-connections/$conn_a | jq -e '.canSync == false' > /dev/null
+api --as $adm --expect 409 --json "$(jq -nc --argjson y "[$(supplied k1 Alpha 5 https://images.example.test/a/alpha.jpg)]" '{mode: "SYNC", manager: "SKIPPIT", yachts: $y}')" POST /api/admin/yacht-connections/$conn_a/imports > /dev/null
+import $conn_a ONCE SKIPPIT null "$(supplied k1 Alpha 5 https://images.example.test/a/alpha.jpg)" | jq -e '.[0].mode == "ONCE" and .[0].skipped == 1' > /dev/null
+api --as $adm --expect 400 --json "$(switches NAUSYS true)" PUT /api/admin/yacht-connections/$conn_a > /dev/null
+listing "$beta" | jq -e '.sellable == false and .paused == "WITHDRAWN_BY_SOURCE"' > /dev/null
+import $conn_b SYNC OWNER "$owner_id" "$(supplied k1 Beta 4 https://images.example.test/b/beta.jpg),$(supplied k2 Alpha 9 https://images.example.test/b/alpha-new.jpg)" | jq -e '.[0].updated == 2 and .[0].withdrawn == 0' > /dev/null
+listing "$beta" | jq -e '.sellable and .paused == null' > /dev/null
+api --as $adm DELETE /api/admin/yacht-connections/$conn_b > /dev/null
+api --as $adm GET /api/admin/yacht-connections | jq -e --argjson b "$conn_b" '.[] | select(.id == $b) | .status == "DISABLED"' > /dev/null
+listing "$beta" | tee "$EVIDENCE/beta-disabled-connection.json" | jq -e '.sellable == false and .paused == null' > /dev/null
 
 step "One listing per boat" "A second current listing of Alpha's boat, written straight to the database, is refused."
 vessel=$(db "select vessel_fk from skp_yacht where id = $alpha")
