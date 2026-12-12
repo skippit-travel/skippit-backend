@@ -145,6 +145,9 @@ public class AdminGeographyService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown parent " + parentRef));
         Country country = parent != null ? tree.countryOf(parent) : tree.country(parentRef.id())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown parent " + parentRef));
+        if (parent != null && id != null && (parent.getId().equals(id) || tree.descendants(place).anyMatch(descendant -> descendant.getId().equals(parent.getId())))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A place cannot sit under itself");
+        }
         PlaceKind parentKind = parent == null ? PlaceKind.COUNTRY : parent.getKind();
         if (dto.kind() == PlaceKind.COUNTRY || !dto.kind().allowedParents().contains(parentKind)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A " + dto.kind() + " cannot sit under a " + parentKind);
