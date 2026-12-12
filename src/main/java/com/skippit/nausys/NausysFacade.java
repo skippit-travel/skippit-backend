@@ -50,7 +50,7 @@ public class NausysFacade {
     }
 
     public synchronized NausysSync syncYachts() {
-        for (ProviderConnection connection : connectionService.findSyncing(ProviderType.NAUSYS)) {
+        for (ProviderConnection connection : readableConnections()) {
             ListingManager manager = connection.getOwner() == null ? ListingManager.SKIPPIT : ListingManager.OWNER;
             nausysCatalogue.importYachts(connection, new ImportRequest(ImportMode.SYNC, manager, connection.getOwner(), null));
         }
@@ -76,7 +76,7 @@ public class NausysFacade {
     public synchronized NausysSync syncReservations() {
         LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
         boolean failed = false;
-        for (ProviderConnection connection : connectionService.findSyncing(ProviderType.NAUSYS)) {
+        for (ProviderConnection connection : readableConnections()) {
             String failure = null;
             for (CompanySeason season : reservationSyncService.findSeasons(connection.getId(), today)) {
                 try {
@@ -101,6 +101,19 @@ public class NausysFacade {
 
         logger.info("Finished reservations sync");
         return nausysSyncService.logReservationsSync();
+    }
+
+    private List<ProviderConnection> readableConnections() {
+        List<ProviderConnection> readable = new ArrayList<>();
+        for (ProviderConnection connection : connectionService.findSyncing(ProviderType.NAUSYS)) {
+            if (NausysCatalogue.ACCOUNT.equals(connection.getAccount())) {
+                readable.add(connection);
+            }
+            else {
+                connectionService.recordFailure(connection.getId(), "Only the configured Nausys account can be read");
+            }
+        }
+        return readable;
     }
 
     private List<NAUSYS_RestOccupancyReservation> fetchOccupancy(CompanySeason season, LocalDate today) {
