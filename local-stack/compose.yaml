@@ -77,6 +77,8 @@ services:
     <<: *stub
     profiles: [nausys-stub]
     build: stubs/nausys
+    environment:
+      PHOTO_URL: http://localhost:${NAUSYS_STUB_PORT}/skippit-media/nausys
     ports:
       - "127.0.0.1:${NAUSYS_STUB_PORT}:8080"
       - "${LOCAL_STACK_GATEWAY_IP}:${NAUSYS_STUB_PORT}:8080"

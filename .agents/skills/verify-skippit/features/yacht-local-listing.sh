@@ -69,7 +69,7 @@ jq -e --argjson l "$local" --argjson b "$breeze" '[.content[] | select(.id == $l
 api GET "/api/product/yachts/$local?from=2027-06-19&to=2027-06-22" > "$EVIDENCE/local-details.json"
 api GET "/api/product/yachts/$breeze?from=2027-06-19&to=2027-06-22" > "$EVIDENCE/breeze-details.json"
 jq -e --arg u "$local_photo" '.offer.amount == 45000 and [.images[].original] == [$u, "https://images.example.test/local/aura/main.jpg"]' "$EVIDENCE/local-details.json" > /dev/null
-jq -e --arg u "$breeze_photo" '.offer.amount == 60000 and [.images[].original] == [$u, "https://images.example.test/nausys/4001/main.jpg", "https://images.example.test/nausys/4001/deck.jpg"]' "$EVIDENCE/breeze-details.json" > /dev/null
+jq -e --arg u "$breeze_photo" --arg port "$NAUSYS_STUB_PORT" '.offer.amount == 60000 and [.images[].original] == [$u, "http://localhost:\($port)/skippit-media/nausys/4001/main.png", "http://localhost:\($port)/skippit-media/nausys/4001/deck.png"]' "$EVIDENCE/breeze-details.json" > /dev/null
 
 step "Stale quotes" "Booking Aura for 19-22 June with an expired quote answers 409 quote.expired, with a quote for 19-23 June 409 quote.changed, with an unknown quote or Stub Breeze's 404 quote.unknown; nothing is stored."
 stale() { api --as $cust --expect "$1" --json "$(jq -nc --argjson p "$local" --arg q "$2" '{product: $p, from: "2027-06-19", to: "2027-06-22", guests: 4, quote: $q}')" POST /api/bookings | jq -r .message; }

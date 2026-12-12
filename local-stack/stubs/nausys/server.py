@@ -1,5 +1,8 @@
 import itertools
 import json
+import os
+import struct
+import zlib
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -31,7 +34,7 @@ CATALOGUE = {
 }
 
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-
+PHOTO_URL = os.environ.get("PHOTO_URL", "http://localhost:8080/skippit-media/nausys")
 
 
 def yacht(yacht_id, name, company_id, check_in_days):
@@ -40,9 +43,9 @@ def yacht(yacht_id, name, company_id, check_in_days):
         "draft": 2.0, "cabins": 3, "berthsTotal": 8, "maxPersons": 8, "wc": 2, "enginePower": 40.0,
         "steeringTypeId": 3101, "sailTypeId": 3001, "genoaTypeId": 1, "fuelTank": 150, "waterTank": 300,
         "standardYachtEquipment": [{"id": 1, "quantity": 1, "equipmentId": 3601}],
-        "mainPictureUrl": f"https://images.example.test/nausys/{yacht_id}/main.jpg",
-        "pictures": [{"src": f"https://images.example.test/nausys/{yacht_id}/main.jpg", "mainPicture": True},
-                     {"src": f"https://images.example.test/nausys/{yacht_id}/deck.jpg"}],
+        "mainPictureUrl": f"{PHOTO_URL}/{yacht_id}/main.png",
+        "pictures": [{"src": f"{PHOTO_URL}/{yacht_id}/main.png", "mainPicture": True},
+                     {"src": f"{PHOTO_URL}/{yacht_id}/deck.png"}],
         "checkInPeriods": [{
             "dateFrom": "01.01.2027", "dateTo": "31.12.2027", "checkInTime": "17:00:00", "checkOutTime": "09:00:00",
             **{f"checkIn{day}": day in check_in_days for day in DAYS},
@@ -64,6 +67,18 @@ reservations = {}
 reservation_ids = itertools.count(70001)
 settings = {"price": None, "approved": True}
 calls = {}
+PHOTO_PATH = "/skippit-media/nausys/"
+
+
+def png(size, rgb):
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+    rows = b"".join(b"\x00" + rgb * size for _ in range(size))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+PHOTO = png(64, bytes.fromhex("2a6f97"))
 
 
 def day(text):
@@ -159,6 +174,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, list(reservations.values()))
         if self.path == "/stub/calls":
             return self.reply(200, calls)
+        if self.path.startswith(PHOTO_PATH):
+            return self.photo()
         self.reply(404, {"status": "ERROR"})
 
     def do_POST(self):
@@ -213,6 +230,13 @@ class Handler(BaseHTTPRequestHandler):
         if mode == "drop":
             return self.reply(504, {})
         self.reply(200, answer)
+
+    def photo(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Length", str(len(PHOTO)))
+        self.end_headers()
+        self.wfile.write(PHOTO)
 
     def reply(self, status, body):
         data = json.dumps(body).encode()

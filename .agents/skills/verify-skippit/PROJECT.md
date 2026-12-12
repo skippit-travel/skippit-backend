@@ -107,7 +107,8 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
 
 - **nausys**: the ten catalogue calls with two companies, `Stub Charter` (1001, yacht `Stub Breeze` 4001) and `Stub Fleet`
   (1002, yacht `Stub Gale` 4002), one location and one model; both yachts are priced 5–25 June 2027 and have two remote
-  photos at `images.example.test`. Stub Breeze takes check-in and check-out on any day, Stub Gale only on Saturdays. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`. `POST /stub/fail/<catalogue path>`
+  photos, `main.png` and `deck.png`, that the stub itself serves at `http://localhost:$NAUSYS_STUB_PORT/skippit-media/nausys/<yacht id>/`
+  (a path the web app accepts as a remote image). Stub Breeze takes check-in and check-out on any day, Stub Gale only on Saturdays. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`. `POST /stub/fail/<catalogue path>`
   (such as `yachts/1001` or `charterCompanies`) makes that call answer `"status":"ERROR"`, with its usual list still in
   the body; `POST /stub/empty/<path>` makes it answer `"status":"OK"` with an empty list. Each lasts until
   `POST /stub/pass/<path>` or `POST /stub/reset`.

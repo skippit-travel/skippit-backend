@@ -26,10 +26,10 @@ status_of() { curl -s -o /dev/null -w '%{http_code}' -H 'X-Skippit-Request: 1' "
 step "Read details" "An anonymous caller opens the Nausys stub yacht and sees its name, dimensions, times, model, sail type, steering type and equipment."
 body=$(api GET /api/product/yachts/$yacht)
 echo "$body" > "$EVIDENCE/yacht.json"
-jq -e --argjson id "$yacht" '.id == $id and .type == "YACHT" and .name == "Stub Breeze" and .draught == 2.0 and .enginePower == 40.0
+jq -e --argjson id "$yacht" --arg port "$NAUSYS_STUB_PORT" '.id == $id and .type == "YACHT" and .name == "Stub Breeze" and .draught == 2.0 and .enginePower == 40.0
   and .fuelTank == 150 and .waterTank == 300 and .wc == 2 and .cabins == 3 and .berths == 8 and .maxPersons == 8
   and .checkInTime == "17:00:00" and .checkOutTime == "09:00:00" and (.checkInDays | length) == 7 and (.checkOutDays | length) == 7
-  and ([.images[].original] == ["https://images.example.test/nausys/4001/main.jpg", "https://images.example.test/nausys/4001/deck.jpg"])
+  and ([.images[].original] == ["http://localhost:\($port)/skippit-media/nausys/4001/main.png", "http://localhost:\($port)/skippit-media/nausys/4001/deck.png"])
   and .model.name == "Stub 40" and .model.builder.name == "Stub Yachts" and .model.category.name == "Sailing yacht"
   and .sailType.name == "Full batten" and .steeringType.name == "Wheel" and .equipment[0].name == "GPS"
   and .departure.name == "Alimos Marina" and .departure.kind == "DEPARTURE_POINT" and .departure.ancestors == ["Athens", "Attica", "Greece"]' <<< "$body" > /dev/null
