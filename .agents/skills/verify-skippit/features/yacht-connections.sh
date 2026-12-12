@@ -5,6 +5,7 @@
 # expects: importing a yacht again updates its one listing from the sources it is selected for (YachtImporter.java: apply, update) -> Import again
 # expects: an owner-managed import that lists an equipment twice, prices in another currency than EUR, has a rate ending before it starts or more minimum than maximum days answers 400 (TransformLocalYacht.java: toSupplied) -> Import again
 # expects: a new yacht with another boat's name and model is held as a suspected duplicate, kept out of sale, and never merged by itself (YachtImporter.java: create; Yacht.java: isSellable) -> Hold a look-alike
+# expects: a held yacht is a draft also from a continuous import, and an edit that does not publish it keeps it held (YachtImporter.java: create; YachtListingService.java: update) -> Hold a look-alike
 # expects: an admin links the look-alike's reference to the boat, which absorbs the held listing, and the second connection then supplies only what it is selected for; a reference of a published boat is refused (AdminYachtsRest.java: link, put; YachtListingService.java: link, absorb, update) -> Link a second source
 # expects: the days the absorbed boat was blocked move to the boat that absorbs it (YachtListingService.java: absorb; VesselOccupancyRepository.java: moveToVessel) -> Link a second source
 # expects: only the booking source lifts the pause of a yacht it left out; another source listing it changes nothing (YachtImporter.java: update, withdrawMissing) -> Link a second source
@@ -17,7 +18,7 @@
 
 p=verify-yacht-connections-$$
 adm=$p-adm own=$p-own
-conn_a="" conn_b=""
+conn_a="" conn_b="" conn_c=""
 
 cleanup() {
   local listings
@@ -25,6 +26,7 @@ cleanup() {
   [[ -z "$listings" ]] || search-product --delete $listings || true
   [[ -z "$conn_a" ]] || yacht forget "$conn_a" || true
   [[ -z "$conn_b" ]] || yacht forget "$conn_b" || true
+  [[ -z "$conn_c" ]] || yacht forget "$conn_c" || true
 }
 
 account $adm admin > /dev/null
@@ -66,12 +68,16 @@ for change in '.rates[0].from = "2027-09-01"' '.minDays = 8 | .maxDays = 7'; do
     POST /api/admin/yacht-connections/$conn_a/imports | jq -r .message >> "$EVIDENCE/invalid-imports.txt"
 done
 
-step "Hold a look-alike" "Connection B imports a yacht under k2 with Alpha's name and model, once: it becomes a held draft that is not for sale, and Alpha's references are unchanged."
+step "Hold a look-alike" "Connection B imports a yacht under k2 with Alpha's name and model, once: it becomes a held draft that is not for sale, and Alpha's references are unchanged. A third connection's continuous import of another look-alike is held as a draft too, and stays held after the admin edits it."
 import $conn_b ONCE OWNER "$owner_id" "$(supplied k2 Alpha 4 https://images.example.test/b/alpha.jpg)" | tee "$EVIDENCE/lookalike-import.json" | jq -e '.[0].created == 1 and .[0].held == 1' > /dev/null
 held=$(yacht named "$p Alpha" | grep -vx "$alpha")
 listing "$held" > "$EVIDENCE/held.json"
 jq -e '.status == "DRAFT" and .review == "SUSPECTED_DUPLICATE" and (.sellable | not)' "$EVIDENCE/held.json" > /dev/null
 listing "$alpha" | jq -e '.references | length == 1' > /dev/null
+conn_c=$(yacht connection $adm LOCAL "$p-c")
+import $conn_c SYNC SKIPPIT null "$(supplied k1 Alpha 4 https://images.example.test/c/alpha.jpg)" | jq -e '.[0].held == 1' > /dev/null
+held_c=$(yacht named "$p Alpha" | grep -vx -e "$alpha" -e "$held")
+edit "$held_c" '.maxPersons = 5' | jq -e '.status == "DRAFT" and .review == "SUSPECTED_DUPLICATE" and (.sellable | not)' > /dev/null
 
 step "Link a second source" "Linking B's k1 to Alpha is refused, since Beta is published. The admin links B's k2 to Alpha: the held listing is gone and Alpha has both references. The days the held boat was blocked now block Alpha's boat. With B as Alpha's presentation source, B's next import changes Alpha's photos and not its cabins. When A leaves Alpha out, Alpha pauses; B listing it keeps the pause, and A listing it again lifts it."
 held_vessel=$(db "select vessel_fk from skp_yacht where id = $held") alpha_vessel=$(db "select vessel_fk from skp_yacht where id = $alpha")
@@ -81,7 +87,7 @@ api --as $adm --json "$(jq -nc --argjson c "$conn_b" '{connection: $c, scope: ""
 jq -e --argjson a "$conn_a" --argjson b "$conn_b" '[.references[] | {connection, key}] == [{connection: $a, key: "k1"}, {connection: $b, key: "k2"}]' "$EVIDENCE/linked.json" > /dev/null
 test "$(db "select status || ':' || is_current from skp_yacht y join skp_product p on p.id = y.id where y.id = $held")" = "DELETED:false"
 test "$(db "select vessel_fk || ' ' || date_from::date from skp_vessel_occupancy where connection_fk = $conn_b")" = "$alpha_vessel 2027-08-10"
-test "$(db "select string_agg(y.id::text, ' ') from skp_yacht y join skp_vessel v on v.id = y.vessel_fk where v.name = '$p Alpha' and y.is_current")" = "$alpha"
+test "$(db "select string_agg(y.id::text, ' ') from skp_yacht y join skp_vessel v on v.id = y.vessel_fk where v.name = '$p Alpha' and y.is_current and y.id <> $held_c")" = "$alpha"
 edit "$alpha" ".presentationSource = $conn_b" | jq -e --argjson b "$conn_b" '.presentationSource == $b' > /dev/null
 import $conn_b SYNC OWNER "$owner_id" "$(supplied k2 Alpha 9 https://images.example.test/b/alpha-new.jpg)" | jq -e '.[0].updated == 1' > /dev/null
 api GET /api/product/yachts/$alpha > "$EVIDENCE/alpha-details.json"
