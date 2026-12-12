@@ -1,6 +1,5 @@
 package com.skippit.search;
 
-import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.types.Order;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Predicate;
@@ -55,7 +54,7 @@ public class SearchProductPredicates {
                 .exists();
     }
 
-    public static OrderSpecifier<?>[] orderBy(QProduct product, String[] sortArray, List<LocalDate> days) {
+    public static OrderSpecifier<?>[] orderBy(QProduct product, String[] sortArray, LocalDate from, LocalDate checkout) {
         List<OrderSpecifier<?>> orderSpecifiers = new ArrayList<>();
         for (String sort : sortArray) {
             String[] parts = sort.split(":");
@@ -69,21 +68,17 @@ public class SearchProductPredicates {
             if (property.equals("insertedAt")) {
                 orderSpecifiers.add(new OrderSpecifier<>(direction, product.insertedAt));
             }
-            else if (property.equals("price") && !days.isEmpty()) {
+            else if (property.equals("price") && from != null) {
                 QAvailabilityDate qAvailabilityDate = QAvailabilityDate.availabilityDate;
-
-                BooleanBuilder wherePredicates = new BooleanBuilder();
-                wherePredicates.and(qAvailabilityDate.availability.product.id.eq(product.id));
-                wherePredicates.and(
-                    days.stream()
-                        .map(qAvailabilityDate.date::eq)
-                        .reduce(new BooleanBuilder(), BooleanBuilder::or, BooleanBuilder::or)
-                );
 
                 SubQueryExpression<Long> totalPriceSubquery = JPAExpressions
                         .select(AvailabilityDate.finalAmount(qAvailabilityDate).sum())
                         .from(qAvailabilityDate)
-                        .where(wherePredicates);
+                        .where(
+                                qAvailabilityDate.availability.product.id.eq(product.id),
+                                qAvailabilityDate.date.goe(from),
+                                qAvailabilityDate.date.lt(checkout)
+                        );
 
                 orderSpecifiers.add(new OrderSpecifier<>(
                         direction,

@@ -6,7 +6,7 @@
 # expects: the details list an uploaded photo before the remote ones, for a local and a Nausys yacht alike (YachtPhotos.java: all, main) -> Search and details
 # expects: the overview of a trip gives a quote with the same total, and the booking keeps the quote, the local connection, the boat and both ends of the trip (BookingService.java: yachtOverview, quote, yachtTerms) -> Book the local yacht
 # expects: a quote is checked again when the customer books: an expired one answers 409 quote.expired, one for other dates 409 quote.changed, an unknown one or another yacht's 404 quote.unknown, and a price the client sends is ignored (BookingService.java: yachtTerms; Quote.java: isExpired, isFor, sameTerms) -> Stale quotes, Book the local yacht
-# expects: an overview for no guests answers 400 and stores no quote, and one for a trip over 90 days is not offered (BookingService.java: yachtOverview; YachtOffers.java: find) -> Stale quotes
+# expects: an overview for no guests answers 400 and stores no quote, and one for a trip past the priced days is not offered (BookingService.java: yachtOverview; YachtOffers.java: find) -> Stale quotes
 # expects: booking and paying for the local yacht makes no Nausys call, while the same steps for the Nausys yacht do, so the count is live (YachtSupply.java: provider; CheckoutService.java: pay) -> Book the local yacht, Book the Nausys yacht
 # shares: nausys-data: Stub Breeze's June 2027 days, the stub's reservations and its call counts
 

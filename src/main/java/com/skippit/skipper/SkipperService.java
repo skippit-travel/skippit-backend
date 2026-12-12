@@ -208,7 +208,7 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
         }
 
         Page<Skipper> page = SearchProductPredicates.fetchPage(
-                entityManager, skipper, predicate, SearchProductPredicates.orderBy(skipper._super, sortArray, days), pageable);
+                entityManager, skipper, predicate, SearchProductPredicates.orderBy(skipper._super, sortArray, days.getFirst(), days.getLast().plusDays(1)), pageable);
 
         List<Long> skipperIds = page.getContent().stream().map(Skipper::getId).toList();
         Map<Long, Integer> completedBookings = getCompletedBookingCountsForSkippers(skipperIds);

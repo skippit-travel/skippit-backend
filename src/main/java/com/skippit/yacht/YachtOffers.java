@@ -25,9 +25,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -42,22 +43,24 @@ public class YachtOffers {
         this.skippitSettingsService = skippitSettingsService;
     }
 
-    private static final int MAX_TRIP_DAYS = 90;
+    public record Trip(LocalDate from, LocalDate checkout) {
+        public static Optional<Trip> of(LocalDate from, LocalDate to) {
+            if (from == null || to == null || from.isAfter(to)) return Optional.empty();
+            return Optional.of(new Trip(from, from.equals(to) ? to.plusDays(1) : to));
+        }
 
-    public record Trip(LocalDate from, LocalDate checkout, List<LocalDate> days) {
-        public static Trip of(LocalDate from, LocalDate to) {
-            List<LocalDate> days = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
-            return new Trip(from, Collections.max(days).plusDays(1), days);
+        public long nights() {
+            return ChronoUnit.DAYS.between(from, checkout);
         }
     }
 
     public record YachtOffer(Yacht yacht, YachtSchedule schedule, Offer offer, Trip trip) {}
 
     public Optional<YachtOffer> find(Long yachtId, LocalDate from, LocalDate to, Integer guests, PlaceTree tree) {
-        if (from == null || to == null || from.isAfter(to) || from.plusDays(MAX_TRIP_DAYS).isBefore(to)) return Optional.empty();
+        Optional<Trip> requested = Trip.of(from, to);
         List<Long> points = openPoints(tree);
-        if (points.isEmpty()) return Optional.empty();
-        Trip trip = Trip.of(from, to);
+        if (requested.isEmpty() || points.isEmpty()) return Optional.empty();
+        Trip trip = requested.get();
         QYacht yacht = QYacht.yacht;
         QYachtSchedule schedule = QYachtSchedule.yachtSchedule;
         Tuple found = new JPAQuery<>(entityManager)
@@ -95,8 +98,12 @@ public class YachtOffers {
 
     public Offer offer(Yacht listing, Trip trip) {
         SkippitSettings settings = skippitSettingsService.settings();
-        List<AvailabilityDate> dates = listing.getAvailability() == null ? null : listing.getAvailability().getDates();
-        return Offer.forDates(trip.days(), dates, settings);
+        List<AvailabilityDate> dates = listing.getAvailability() == null ? List.of() : listing.getAvailability().getDates();
+        if (dates.isEmpty()) return null;
+        return Offer.of(dates.stream()
+                .filter(date -> !date.getDate().isBefore(trip.from()) && date.getDate().isBefore(trip.checkout()))
+                .mapToInt(AvailabilityDate::finalAmount)
+                .sum(), settings);
     }
 
     public List<LocalDate> freeDays(Long yachtId) {
@@ -148,11 +155,21 @@ public class YachtOffers {
 
     private static BooleanExpression eligible(QYacht yacht, Trip trip, Integer guests, Integer priceFrom, Integer priceTo) {
         QAvailability availability = new QAvailability("tripAvailability");
+        QAvailabilityDate priced = new QAvailabilityDate("pricedNight");
         QBooking booking = new QBooking("vesselBooking");
         QVesselOccupancy occupancy = new QVesselOccupancy("vesselOccupancy");
-        int nights = trip.days().size();
+        long nights = trip.nights();
+        BooleanExpression priceInRange = AvailabilityDate.finalAmount(priced).goe(Objects.requireNonNullElse(priceFrom, 0));
+        if (priceTo != null) {
+            priceInRange = priceInRange.and(AvailabilityDate.finalAmount(priced).loe(priceTo));
+        }
         BooleanExpression eligible = sellable(yacht)
-                .and(SearchProductPredicates.isAvailableForDates(yacht._super, trip.days(), priceFrom, priceTo))
+                .and(JPAExpressions.select(priced.date.countDistinct()).from(priced).where(
+                        priced.availability.product.id.eq(yacht.id),
+                        priced.date.goe(trip.from()),
+                        priced.date.lt(trip.checkout()),
+                        priceInRange
+                ).eq(nights))
                 .and(JPAExpressions.selectOne().from(availability).where(
                         availability.product.id.eq(yacht.id),
                         availability.minDays.gt(nights).or(availability.maxDays.lt(nights))

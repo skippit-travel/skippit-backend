@@ -69,7 +69,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         if (from != null && to != null && from.isAfter(to)) {
             return Page.empty(pageable);
         }
-        YachtOffers.Trip trip = from != null && to != null ? YachtOffers.Trip.of(from, to) : null;
+        YachtOffers.Trip trip = YachtOffers.Trip.of(from, to).orElse(null);
 
         List<Long> points = geographyService.tree()
                 .openPointsWithin(geographyService.parseOptional(searchFilters.getPlace()).orElse(null))
@@ -82,9 +82,8 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
 
         QYacht yacht = QYacht.yacht;
         BooleanBuilder predicates = new BooleanBuilder(yachtOffers.searchable(yacht, points, trip, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
-        List<LocalDate> days = trip == null ? List.of() : trip.days();
-        Page<Yacht> page = SearchProductPredicates.fetchPage(
-                entityManager, yacht, predicates, SearchProductPredicates.orderBy(yacht._super, sortArray, days), pageable);
+        Page<Yacht> page = SearchProductPredicates.fetchPage(entityManager, yacht, predicates,
+                SearchProductPredicates.orderBy(yacht._super, sortArray, trip == null ? null : trip.from(), trip == null ? null : trip.checkout()), pageable);
         return page.map(listing -> YachtSearchResultResponse.from(listing, trip == null ? null : yachtOffers.offer(listing, trip), mediaUrls));
     }
 
