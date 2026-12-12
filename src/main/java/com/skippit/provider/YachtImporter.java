@@ -136,9 +136,9 @@ public class YachtImporter {
         if (isSource(listing.getBookingConnection(), connection)) {
             listing.setOperator(operator(connection, supplied.operator()));
             applyCalendar(listing, supplied);
-        }
-        if (listing.getPaused() == ListingPause.WITHDRAWN_BY_SOURCE) {
-            listing.setPaused(null);
+            if (listing.getPaused() == ListingPause.WITHDRAWN_BY_SOURCE) {
+                listing.setPaused(null);
+            }
         }
     }
 
