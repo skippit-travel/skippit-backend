@@ -188,6 +188,13 @@ WHERE product.id = yacht.id
   AND coalesce(product.external_source_id, '') <> ''
   AND yacht.booking_connection_fk IS NULL;
 
+UPDATE skp_product product
+SET status = 'DRAFT'
+FROM skp_yacht yacht
+WHERE yacht.id = product.id
+  AND yacht.review = 'SUSPECTED_DUPLICATE'
+  AND product.status = 'ACTIVE';
+
 UPDATE skp_yacht yacht
 SET operator_fk = company.operator_id
 FROM skp_product product

@@ -104,7 +104,7 @@ public class YachtImporter {
 
         ProviderConnection source = request.mode() == ImportMode.SYNC ? connection : null;
         Yacht listing = Yacht.builder()
-                .status(request.mode() == ImportMode.SYNC ? Status.ACTIVE : Status.DRAFT)
+                .status(request.mode() == ImportMode.SYNC && !duplicate ? Status.ACTIVE : Status.DRAFT)
                 .user(request.owner())
                 .vessel(vessel)
                 .current(true)

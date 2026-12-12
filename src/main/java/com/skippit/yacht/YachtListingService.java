@@ -86,7 +86,7 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
         }
         yacht.setManager(dto.manager());
         yacht.setUser(connectionService.owner(dto.manager(), dto.owner()));
-        if (dto.status() == Status.ACTIVE) {
+        if (dto.status() == Status.ACTIVE && yacht.getStatus() != Status.ACTIVE) {
             yacht.setReview(null);
         }
         yacht.setStatus(dto.status());
@@ -94,7 +94,7 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
     }
 
     public AdminYachtResponse link(Long id, AdminYachtReferenceDto dto) {
-        Yacht yacht = require(id);
+        Yacht yacht = requireLocked(id);
         Vessel vessel = yacht.getVessel();
         ProviderConnection connection = connectionService.require(dto.connection());
         Optional<ExternalRef> known = refs.findByConnectionIdAndKindAndScopeAndExternalKey(connection.getId(), ExternalRefKind.VESSEL, dto.scope(), dto.key());
