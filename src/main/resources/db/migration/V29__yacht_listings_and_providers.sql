@@ -105,7 +105,6 @@ CREATE TABLE skp_import_run (
 
 CREATE INDEX skp_import_run_connection_idx ON skp_import_run (connection_fk, inserted_at);
 
--- the operator id is kept beside each Nausys company until its listings point at it
 ALTER TABLE nss_charter_company ADD COLUMN operator_id bigint;
 UPDATE nss_charter_company SET operator_id = nextval('skp_operator_seq');
 
@@ -229,7 +228,6 @@ CREATE TABLE skp_yacht_schedule_check_out_day (
     PRIMARY KEY (schedule_fk, day)
 );
 
--- the schedule id is kept beside each yacht until its weekdays are copied
 ALTER TABLE skp_yacht ADD COLUMN schedule_id bigint;
 UPDATE skp_yacht SET schedule_id = nextval('skp_yacht_schedule_seq') WHERE departure_fk IS NOT NULL;
 
