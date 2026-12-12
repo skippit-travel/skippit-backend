@@ -3,7 +3,8 @@
 #                [--status S] [--days YYYY-MM-DD..YYYY-MM-DD:amount] [--min n] [--max n] [--instant]   -> prints the product id
 # search-product yacht <name> [--region name --location name] [--status S] [--days from..to:amount] [--instant] [--max-persons n] -> prints the product id
 # search-product booking <product id> <account> <from> <to> <book status> [status] [payment status] -> prints the booking id
-# search-product --delete <product id>...      removes the products with their availability, bookings, reviews and links
+# search-product --delete <product id>...      removes the products with their availability, bookings, reviews, files and links, and
+#                                              a yacht's vessel with its references once no listing has it
 # search-product --delete-geo <name prefix>    removes the places whose English name starts with the prefix, and the links to them
 # --region makes an active region of that English name in Greece, --location an active departure point under it (both reused
 # by name). A skipper departs from the location, else the region, else all of Greece; a yacht departs from the location,
@@ -20,7 +21,7 @@ case ${1:?search-product skipper|yacht|booking|--delete|--delete-geo} in
     shift
     for id in "$@"; do
       vessel=$(db "select coalesce((select vessel_fk::text from skp_yacht where id = $id), 'NULL')")
-      db "delete from skp_crew_review_assoc where crew_fk = $id; delete from skp_review where booking_fk in (select id from skp_booking where product_fk = $id); delete from skp_booking where product_fk = $id; delete from skp_availability_date where availability_fk in (select id from skp_availability where product_fk = $id); delete from skp_availability where product_fk = $id; delete from skp_crew_type_assoc where crew_fk = $id; delete from skp_crew_licence_type_assoc where crew_fk = $id; delete from skp_crew_language_assoc where crew_fk = $id; delete from skp_crew_area where crew_fk = $id; delete from skp_crew where id = $id; delete from skp_quote where product_fk = $id; delete from skp_yacht_schedule where yacht_fk = $id; delete from skp_yacht where id = $id; delete from skp_product where id = $id; delete from skp_vessel v where v.id = $vessel and not exists (select 1 from skp_yacht y where y.vessel_fk = v.id)" > /dev/null
+      db "delete from skp_crew_review_assoc where crew_fk = $id; delete from skp_review where booking_fk in (select id from skp_booking where product_fk = $id); delete from skp_booking where product_fk = $id; delete from skp_availability_date where availability_fk in (select id from skp_availability where product_fk = $id); delete from skp_availability where product_fk = $id; delete from skp_crew_type_assoc where crew_fk = $id; delete from skp_crew_licence_type_assoc where crew_fk = $id; delete from skp_crew_language_assoc where crew_fk = $id; delete from skp_crew_area where crew_fk = $id; delete from skp_crew where id = $id; delete from skp_file where product_fk = $id; delete from skp_quote where product_fk = $id; delete from skp_yacht_schedule where yacht_fk = $id; delete from skp_yacht where id = $id; delete from skp_product where id = $id; delete from skp_external_ref r where r.vessel_fk = $vessel and not exists (select 1 from skp_yacht y where y.vessel_fk = r.vessel_fk); delete from skp_vessel_equipment e where e.vessel_fk = $vessel and not exists (select 1 from skp_yacht y where y.vessel_fk = e.vessel_fk); delete from skp_vessel_occupancy o where o.vessel_fk = $vessel and not exists (select 1 from skp_yacht y where y.vessel_fk = o.vessel_fk); delete from skp_vessel v where v.id = $vessel and not exists (select 1 from skp_yacht y where y.vessel_fk = v.id)" > /dev/null
     done
     exit 0 ;;
   --delete-geo)

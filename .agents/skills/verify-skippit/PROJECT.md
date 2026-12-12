@@ -77,8 +77,10 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
 - Yachts: a listing (`skp_yacht`, the product) sells one boat (`skp_vessel`), departs from its schedule
   (`skp_yacht_schedule`), and books through its booking connection (`skp_provider_connection`; none means a local listing).
   The migration seeds one Nausys connection with account `default`; a boat's Nausys id is an `skp_external_ref`.
-  `bin/yacht` finds and moves listings; `bin/search-product yacht` makes a local one. Yacht requests and trips need the
-  `quote.id` of `GET /api/bookings/overview` with `guests`.
+  `bin/yacht` finds and moves listings, creates connections (`yacht connection`) and removes them with what they imported
+  (`yacht forget`); `bin/search-product yacht` makes a local listing with no connection. Yacht requests and trips need the
+  `quote.id` of `GET /api/bookings/overview` with `guests`. A recipe that changes Stub Breeze's or Stub Gale's sources, or
+  adds a Nausys reference, shares `nausys-data` and puts them back in its cleanup.
 
 ## Timers
 

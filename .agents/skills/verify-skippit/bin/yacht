@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# yacht nausys <Nausys yacht id>      print the current listing of the boat the default Nausys connection knows by that id
+# yacht nausys <Nausys yacht id>      print the current listing of the boat the default Nausys connection first knew by that id
+#                                     (the stub's own yacht, not a reference a recipe adds in another company)
 # yacht named <SQL like pattern>      print the ids of the listings whose boat name matches, one per line
 # yacht departure <listing id> <place id|none>
 #                                     make the listing depart from and return to that place, or give it no schedule
@@ -7,15 +8,19 @@
 # yacht nausys-connection             print the id of the default Nausys connection
 # yacht quote <account> <listing id> <from> <to> <guests>
 #                                     print the id of the quote the account's overview of that trip gives
+# yacht connection <admin> <LOCAL|NAUSYS> <account> [owner user id]
+#                                     create an active connection that imports, syncs and books, and print its id
+# yacht forget <connection id>        remove a connection with its references, import runs, occupancy and the operators only it
+#                                     knew; listings it supplied keep their rows but lose it as a source
 set -euo pipefail
 : "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
 db() { "$VERIFY_SKILL/bin/db" "$1"; }
 q() { printf "'%s'" "${1//\'/\'\'}"; }
 nausys="select id from skp_provider_connection where provider = 'NAUSYS' and account = 'default' order by id limit 1"
-case ${1:?yacht nausys|named|departure|marina|nausys-connection|quote} in
+case ${1:?yacht nausys|named|departure|marina|nausys-connection|quote|connection|forget} in
   nausys)
     db "select y.id from skp_external_ref r join skp_yacht y on y.vessel_fk = r.vessel_fk and y.is_current
-        where r.kind = 'VESSEL' and r.connection_fk = ($nausys) and r.external_key = $(q "${2:?Nausys yacht id}")" ;;
+        where r.kind = 'VESSEL' and r.connection_fk = ($nausys) and r.external_key = $(q "${2:?Nausys yacht id}") order by r.id limit 1" ;;
   named)
     db "select y.id from skp_yacht y join skp_vessel v on v.id = y.vessel_fk where v.name like $(q "${2:?pattern}") order by y.id" ;;
   departure)
@@ -35,5 +40,24 @@ case ${1:?yacht nausys|named|departure|marina|nausys-connection|quote} in
   quote)
     "$VERIFY_SKILL/bin/api" --as "${2:?account}" GET "/api/bookings/overview?product=${3:?listing id}&from=${4:?from}&to=${5:?to}&guests=${6:?guests}" \
       | jq -er .quote.id ;;
+  connection)
+    "$VERIFY_SKILL/bin/api" --as "${2:?admin}" --expect 201 --json "$(jq -nc --arg p "${3:?provider}" --arg a "${4:?account}" --argjson o "${5:-null}" \
+      '{provider: $p, name: ("verify " + $a), account: $a, owner: $o, canImport: true, canSync: true, canBook: true, status: "ACTIVE"}')" \
+      POST /api/admin/yacht-connections | jq -er .id ;;
+  forget)
+    c=${2:?connection id}
+    operators="select operator_fk from skp_external_ref where connection_fk = $c and kind = 'OPERATOR'"
+    db "create temp table gone as $operators;
+        update skp_yacht set specs_connection_fk = null where specs_connection_fk = $c;
+        update skp_yacht set presentation_connection_fk = null where presentation_connection_fk = $c;
+        update skp_yacht set booking_connection_fk = null where booking_connection_fk = $c;
+        update skp_booking set booking_connection_fk = null where booking_connection_fk = $c;
+        update skp_quote set booking_connection_fk = null where booking_connection_fk = $c;
+        delete from skp_vessel_occupancy where connection_fk = $c;
+        delete from skp_external_ref where connection_fk = $c;
+        delete from skp_import_run where connection_fk = $c;
+        update skp_yacht set operator_fk = null where operator_fk in (select operator_fk from gone);
+        delete from skp_operator where id in (select operator_fk from gone);
+        delete from skp_provider_connection where id = $c" > /dev/null ;;
   *) echo "yacht: unknown command $1" >&2; exit 2 ;;
 esac
