@@ -76,7 +76,7 @@ if [[ $kind == skipper ]]; then
 else
   [[ $lid != NULL ]] || lid=$(db "select id from skp_place where name->>'textEN' = 'Alimos Marina' and kind = 'DEPARTURE_POINT'")
   vessel=$(db "insert into skp_vessel (id, inserted_at, updated_at, status, name) values (nextval('skp_vessel_seq'), now(), now(), 'ACTIVE', $(q "$name")) returning id" | head -1)
-  db "insert into skp_yacht (id, vessel_fk, manager, max_persons) values ($id, $vessel, 'SKIPPIT', $persons)" > /dev/null
+  db "insert into skp_yacht (id, vessel_fk, manager, max_persons, images) values ($id, $vessel, 'SKIPPIT', $persons, '[]')" > /dev/null
   db "insert into skp_yacht_schedule (id, inserted_at, updated_at, status, yacht_fk, departure_fk, return_fk, time_zone) values (nextval('skp_yacht_schedule_seq'), now(), now(), 'ACTIVE', $id, $lid, $lid, 'Europe/Athens')" > /dev/null
 fi
 if [[ -n $days ]]; then

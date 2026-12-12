@@ -44,8 +44,11 @@ public class YachtOffers {
     }
 
     public record Trip(LocalDate from, LocalDate checkout) {
+        // the database's timestamp columns end a day later, which a same-day trip's checkout reaches
+        private static final LocalDate LAST_STORED_DAY = LocalDate.of(294276, 12, 30);
+
         public static Optional<Trip> of(LocalDate from, LocalDate to) {
-            if (from == null || to == null || from.isAfter(to)) return Optional.empty();
+            if (from == null || to == null || from.isAfter(to) || to.isAfter(LAST_STORED_DAY)) return Optional.empty();
             return Optional.of(new Trip(from, from.equals(to) ? to.plusDays(1) : to));
         }
 

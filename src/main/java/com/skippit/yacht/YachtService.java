@@ -66,10 +66,10 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
         LocalDate from = searchFilters.getFrom();
         LocalDate to = searchFilters.getTo();
-        if (from != null && to != null && from.isAfter(to)) {
+        YachtOffers.Trip trip = YachtOffers.Trip.of(from, to).orElse(null);
+        if (from != null && to != null && trip == null) {
             return Page.empty(pageable);
         }
-        YachtOffers.Trip trip = YachtOffers.Trip.of(from, to).orElse(null);
 
         List<Long> points = geographyService.tree()
                 .openPointsWithin(geographyService.parseOptional(searchFilters.getPlace()).orElse(null))

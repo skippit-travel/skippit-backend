@@ -3,9 +3,8 @@
 # covers: GET /api/search/yachts, GET /api/product/yachts/{productId}, GET /api/availability/check/{id}, GET /api/bookings/overview, POST /api/bookings, POST /api/bookings/trips, PUT /api/bookings/{bookingId}/cancel
 # expects: a yacht priced for the whole trip with no longest trip is offered for 90 and 91 nights by every path, at the price of its nights, and both trips can be booked alone or with a skipper (YachtOffers.java: Trip, find, searchable, offer; YachtService.java: search, findDetails; BookingService.java: createOffer, yachtOverview, yachtTerms, createTrip) -> Long trips
 # expects: a yacht whose longest trip is 90 nights is offered for 90 and refused for 91 by every path, and a disabled yacht for neither (YachtOffers.java: eligible, sellable) -> Longest trip and disabled yacht
-# expects: a span far past the priced days, up to the last date the database holds, is refused by every path without a server error, and a search sorted by price still answers (YachtOffers.java: Trip, eligible; SearchProductPredicates.java: orderBy) -> Excessive spans
+# expects: a span far past the priced days, up to the last date Java knows, is refused by every path without a server error, and a search sorted by price still answers (YachtOffers.java: Trip, eligible; SearchProductPredicates.java: orderBy) -> Excessive spans
 # expects: a same-day trip is one night and a two-night trip two, by every path (YachtOffers.java: Trip) -> Short trips
-# shares: none
 
 p=verify-trip-length-$$
 adm=$p-adm cust=$p-cust own=$p-own
@@ -88,16 +87,17 @@ off 91: search=- detail=- check=- overview=404 booking=404 trip=404
 EOF
 ) "$EVIDENCE/longest-and-disabled.txt"
 
-step "Excessive spans" "Trips from 5 June 2027 to 5 June 2127, to 31 December 9999 and to 31 December 5874897, the last date the database holds, are refused by every path with a quote for two nights at hand, quickly and without a server error, also by a search sorted by price."
+step "Excessive spans" "Trips from 5 June 2027 to 5 June 2127, to 31 December 9999, to 30 December 294276, the last day the database stores, and to the last date Java knows are refused by every path with a quote for two nights at hand, quickly and without a server error, also by a search sorted by price."
 quote=$(yacht quote $cust "$open" 2027-06-10 2027-06-12 4)
 start=$(date +%s)
 {
   echo "century: $(offers "$open" 2027-06-05 2127-06-05 "$quote")"
   echo "year 9999: $(offers "$open" 2027-06-05 9999-12-31 "$quote")"
-  echo "last date: $(offers "$open" 2027-06-05 +5874897-12-31 "$quote")"
+  echo "last stored day: $(offers "$open" 2027-06-05 +294276-12-30 "$quote")"
+  echo "last date: $(offers "$open" 2027-06-05 +999999999-12-31 "$quote")"
 } | tee "$EVIDENCE/excessive.txt"
 echo "took $(( $(date +%s) - start )) s" | tee -a "$EVIDENCE/excessive.txt"
-test "$(grep -c 'search=- detail=- check=- overview=404 booking=404 trip=404' "$EVIDENCE/excessive.txt")" = 3
+test "$(grep -c 'search=- detail=- check=- overview=404 booking=404 trip=404' "$EVIDENCE/excessive.txt")" = 4
 (( $(date +%s) - start < 30 ))
 
 step "Short trips" "A same-day trip on 10 June is one night at 100 and 10 to 12 June two nights at 200, by every path, booked alone and with a skipper."
