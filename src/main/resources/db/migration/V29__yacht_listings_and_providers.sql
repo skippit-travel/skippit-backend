@@ -273,7 +273,8 @@ INSERT INTO skp_vessel_occupancy (id, vessel_fk, connection_fk, date_from, date_
 SELECT nextval('skp_vessel_occupancy_seq'), yacht.vessel_fk, yacht.booking_connection_fk, reservation.date_from, reservation.date_to
 FROM skp_external_reservation reservation
 JOIN skp_yacht yacht ON yacht.id = reservation.product_fk
-WHERE reservation.date_from::date < reservation.date_to::date;
+WHERE reservation.date_from::date < reservation.date_to::date
+  AND yacht.booking_connection_fk IS NOT NULL;
 
 DROP TABLE skp_external_reservation;
 DROP SEQUENCE skp_external_reservation_seq;
