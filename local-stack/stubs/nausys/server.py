@@ -34,31 +34,36 @@ DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sun
 
 
 
-def yacht(yacht_id, name, company_id):
+def yacht(yacht_id, name, company_id, check_in_days):
     return {
         "id": yacht_id, "name": name, "companyId": company_id, "locationId": 2001, "yachtModelId": 3401,
         "draft": 2.0, "cabins": 3, "berthsTotal": 8, "maxPersons": 8, "wc": 2, "enginePower": 40.0,
         "steeringTypeId": 3101, "sailTypeId": 3001, "genoaTypeId": 1, "fuelTank": 150, "waterTank": 300,
         "standardYachtEquipment": [{"id": 1, "quantity": 1, "equipmentId": 3601}],
-        "pictures": [],
+        "mainPictureUrl": f"https://images.example.test/nausys/{yacht_id}/main.jpg",
+        "pictures": [{"src": f"https://images.example.test/nausys/{yacht_id}/main.jpg", "mainPicture": True},
+                     {"src": f"https://images.example.test/nausys/{yacht_id}/deck.jpg"}],
         "checkInPeriods": [{
             "dateFrom": "01.01.2027", "dateTo": "31.12.2027", "checkInTime": "17:00:00", "checkOutTime": "09:00:00",
-            **{f"checkIn{day}": day == "Saturday" for day in DAYS},
-            **{f"checkOut{day}": day == "Saturday" for day in DAYS}}],
+            **{f"checkIn{day}": day in check_in_days for day in DAYS},
+            **{f"checkOut{day}": day in check_in_days for day in DAYS}}],
         "seasonSpecificData": [{"seasonId": 1, "prices": [
             {"id": 1, "dateFrom": "05.06.2027", "dateTo": "25.06.2027", "price": 1400.0, "currency": "EUR", "type": "WEEKLY"}]}],
     }
 
 
+CHECK_IN_DAYS = {4001: DAYS, 4002: ["Saturday"]}
+
 YACHT_LISTS = {
-    f"yachts/{company_id}": {"yachts": [yacht(yacht_id, yacht_name, company_id)]}
+    f"yachts/{company_id}": {"yachts": [yacht(yacht_id, yacht_name, company_id, CHECK_IN_DAYS[yacht_id])]}
     for company_id, (_, yacht_id, yacht_name) in COMPANIES.items()}
 
 
 path_modes = {}
 reservations = {}
 reservation_ids = itertools.count(70001)
-settings = {"price": None}
+settings = {"price": None, "approved": True}
+calls = {}
 
 
 def day(text):
@@ -88,7 +93,7 @@ def shown(r):
         "id": r["id"], "uuid": f"stub-{r['id']}-{r['version']}", "reservationStatus": r["reservationStatus"], "yachtId": r["yachtId"],
         "periodFrom": f"{r['from']} 17:00", "periodTo": f"{r['to']} 09:00", "agency": "Stub Agency", "client": r.get("client"),
         **({"optionTill": "01.06.2027 23:59"} if r["reservationStatus"] == "OPTION" else {}),
-        "priceListPrice": price, "agencyPrice": price, "clientPrice": price, "paymentCurrency": "EUR", "approved": True}
+        "priceListPrice": price, "agencyPrice": price, "clientPrice": price, "paymentCurrency": "EUR", "approved": r.get("approved", True)}
 
 
 def occupancy(path):
@@ -116,6 +121,8 @@ def change(body, before, after):
         return refused("OPERATION_NOT_ALLOWED", 101)
     if after == "OPTION" and is_taken(r["yachtId"], r["from"], r["to"], r["id"]):
         return refused("OPERATION_NOT_ALLOWED", 101)
+    if after == "OPTION":
+        r["approved"] = settings["approved"]
     r["reservationStatus"] = after
     r["version"] += 1
     return shown(r)
@@ -150,6 +157,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"status": "OK"})
         if self.path == "/stub/reservations":
             return self.reply(200, list(reservations.values()))
+        if self.path == "/stub/calls":
+            return self.reply(200, calls)
         self.reply(404, {"status": "ERROR"})
 
     def do_POST(self):
@@ -157,6 +166,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/stub/"):
             return self.stub(body)
         path = self.path.removeprefix(REST) if self.path.startswith(REST) else ""
+        calls[path] = calls.get(path, 0) + 1
         if path in BOOKING_CALLS:
             return self.book(path, body)
         if path.startswith(OCCUPANCY_PATH):
@@ -176,6 +186,7 @@ class Handler(BaseHTTPRequestHandler):
             path_modes.clear()
             reservations.clear()
             settings["price"] = None
+            settings["approved"] = True
         elif mode == "pass":
             path_modes.pop(target, None)
         elif mode in ("fail", "empty", "drop"):
@@ -186,6 +197,10 @@ class Handler(BaseHTTPRequestHandler):
             settings["price"] = target
         elif mode == "lapse":
             reservations[int(target)]["reservationStatus"] = "STORNO"
+        elif mode == "unapproved":
+            settings["approved"] = False
+        elif mode == "approve":
+            reservations[int(target)]["approved"] = True
         else:
             return self.reply(404, {"status": "ERROR", "errorCode": 404})
         self.reply(200, path_modes)

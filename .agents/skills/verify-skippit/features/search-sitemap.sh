@@ -7,7 +7,7 @@
 cleanup() {
   local ids
   ids=$(db "select p.id from skp_product p join skp_user u on u.id = p.user_fk where u.email = 'verify-search-sitemap-owner@example.test'")
-  ids+=" $(db "select id from skp_yacht where name like 'verify-search-sitemap-%'")"
+  ids+=" $(yacht named 'verify-search-sitemap-%')"
   [[ -z "${ids// /}" ]] || search-product --delete $ids
 }
 cleanup

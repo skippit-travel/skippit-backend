@@ -22,7 +22,7 @@ public class YachtPhotos {
     public static ImageResponse main(Yacht yacht, MediaUrls mediaUrls) {
         return uploaded(yacht).findFirst()
                 .map(file -> ImageResponse.from(file, mediaUrls))
-                .orElseGet(() -> ImageResponse.remote(yacht.getMainImage()));
+                .orElseGet(() -> yacht.getMainImage() == null ? null : ImageResponse.remote(yacht.getMainImage()));
     }
 
     private static Stream<SkippitFile> uploaded(Yacht yacht) {

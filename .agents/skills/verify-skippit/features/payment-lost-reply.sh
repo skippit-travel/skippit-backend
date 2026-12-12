@@ -24,8 +24,9 @@ account $customer user > /dev/null
 account $admin admin > /dev/null
 yacht=$(search-product yacht $p-yacht --days 2027-06-01..2027-07-31:100)
 book() {
-  local id
-  id=$(api --as $customer --expect 201 --json "{\"product\":$yacht,\"from\":\"$(date -d "2027-06-01 +$1 days" +%F)\",\"to\":\"$(date -d "2027-06-01 +$(($1 + 2)) days" +%F)\",\"guests\":2}" POST /api/bookings | jq -er .bookingId)
+  local id from to
+  from=$(date -d "2027-06-01 +$1 days" +%F) to=$(date -d "2027-06-01 +$(($1 + 2)) days" +%F)
+  id=$(api --as $customer --expect 201 --json "{\"product\":$yacht,\"from\":\"$from\",\"to\":\"$to\",\"guests\":2,\"quote\":\"$(yacht quote $customer $yacht "$from" "$to" 2)\"}" POST /api/bookings | jq -er .bookingId)
   db "update skp_booking set require_approval = $2 where id = $id" > /dev/null
   echo "$id"
 }

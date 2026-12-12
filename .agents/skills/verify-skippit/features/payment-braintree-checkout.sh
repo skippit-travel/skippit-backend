@@ -89,7 +89,7 @@ jq -e '.isHighSeason == true and .cancellation.fullRefundDate == "2027-04-05" an
 api --as $customer --expect 404 GET "/api/bookings/overview?product=$product&from=2030-01-01&to=2030-01-03&guests=2" > /dev/null
 
 step "Create bookings" "The customer books several stays; each answers bookingId, and the rows are active, approval pending, payment pending with the season flag and refund dates of their start day."
-create() { api --as $customer --expect 201 --json "{\"product\":$product,\"from\":\"$1\",\"to\":\"$2\",\"guests\":3}" POST /api/bookings; }
+create() { api --as $customer --expect 201 --json "{\"product\":$product,\"from\":\"$1\",\"to\":\"$2\",\"guests\":3,\"quote\":\"$(yacht quote $customer $product "$1" "$2" 3)\"}" POST /api/bookings; }
 low_created=$(create 2027-06-07 2027-06-09)
 echo "$low_created" > "$EVIDENCE/booking-low.json"
 jq -e '.bookingId != null and .skipPayment == false and .requireApproval == true' <<< "$low_created" > /dev/null
@@ -172,7 +172,7 @@ wait_for 20 voided "$(tx approve)"
 
 step "Pay and settle" "Checkout of a booking that skips approval, and of a booking approved before payment, settles the booking's total at once and confirms the payment; both end approved."
 own_yacht=$(search-product yacht $prefix-own --days 2027-06-01..2027-06-30:100 --instant)
-direct_id=$(api --as $customer --expect 201 --json "{\"product\":$own_yacht,\"from\":\"2027-06-07\",\"to\":\"2027-06-09\",\"guests\":2}" POST /api/bookings | jq -r .bookingId)
+direct_id=$(api --as $customer --expect 201 --json "{\"product\":$own_yacht,\"from\":\"2027-06-07\",\"to\":\"2027-06-09\",\"guests\":2,\"quote\":\"$(yacht quote $customer $own_yacht 2027-06-07 2027-06-09 2)\"}" POST /api/bookings | jq -r .bookingId)
 test "$(db "select require_approval from skp_booking where id = $direct_id")" = "f"
 n=$(nonce direct)
 checkout $customer 200 "$direct_id" "$n" > /dev/null
@@ -187,7 +187,7 @@ test "$(row_sql "$high_id")" = "APPROVED|PAYMENT_CONFIRMED|$(tx late)|t|ACTIVE"
 
 step "Skip payment" "While the settings skip payment, the customer books the yacht that needs no approval; the booking is approved at once and stays unpaid."
 api --as $admin --json "$(jq -c '.skipPayment = true' <<< "$settings")" PUT /api/admin/settings > /dev/null
-skipped=$(api --as $customer --expect 201 --json "{\"product\":$own_yacht,\"from\":\"2027-06-10\",\"to\":\"2027-06-12\",\"guests\":2}" POST /api/bookings)
+skipped=$(api --as $customer --expect 201 --json "{\"product\":$own_yacht,\"from\":\"2027-06-10\",\"to\":\"2027-06-12\",\"guests\":2,\"quote\":\"$(yacht quote $customer $own_yacht 2027-06-10 2027-06-12 2)\"}" POST /api/bookings)
 echo "$skipped" > "$EVIDENCE/skip-payment.json"
 jq -e '.skipPayment == true' <<< "$skipped" > /dev/null
 test "$(row_sql "$(jq -r .bookingId <<< "$skipped")")" = "APPROVED|PAYMENT_PENDING||f|ACTIVE"

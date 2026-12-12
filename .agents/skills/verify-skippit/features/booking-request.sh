@@ -5,12 +5,12 @@
 # expects: the overview shows the cancellation refund dates counted back from the first day (BookingService.java: overview) -> Preview offer
 # expects: the offer charges each day's discounted price, the same final amount the owner's calendar shows, with the discount rounded down to the cent (BookingService.java: overview; Offer.java: forDates; AvailabilityDate.java: finalAmount) -> Book discounted dates
 # expects: the overview carries the product's require-approval option (BookingService.java: overview) -> Preview offer
-# expects: a departure point inside the region the skipper departs from is resolved into the request parameters with its ancestors (BookingService.java: overview, departureFor; GeographyService.java: requireCoveredPoint; PlaceTree.java: covers) -> Preview offer
+# expects: a departure point inside the region the skipper departs from is resolved into the request parameters with its ancestors (BookingService.java: overview, skipperTerms; GeographyService.java: requireCoveredPoint; PlaceTree.java: covers) -> Preview offer
 # expects: a departure point added under that region after the skipper chose it is covered at once, in the overview and the booking (PlaceTree.java: scopesMatching) -> Book new point
 # expects: a sibling point of the one point a skipper departs from, a point outside their areas, and a point only in their cruising areas are refused with 400 in the overview and the booking (GeographyService.java: requireCoveredPoint; PlaceTree.java: covers) -> Refuse uncovered departure
 # expects: a region instead of a departure point, an unknown point and a malformed ref are refused with 400 (GeographyService.java: requireOpenPoint; GeoRef.java: parse) -> Refuse uncovered departure
-# expects: the overview of a yacht gives the yacht's own departure point (BookingService.java: overview, departureFor) -> Preview one day
-# expects: a yacht booking with a departure other than the yacht's own point is refused with 400 (BookingService.java: departureFor) -> Refuse booking
+# expects: the overview of a yacht gives the departure point of its schedule (BookingService.java: yachtOverview, requireDeparture) -> Preview one day
+# expects: a yacht booking with a departure other than its schedule's point is refused with 400 (BookingService.java: yachtTerms, requireDeparture) -> Refuse booking
 # expects: a same-day request prices one day and answers the next day as its check-out (BookingService.java: overview) -> Preview one day
 # expects: dates that start in the high season are flagged as high season (BookingService.java: overview) -> Preview high season
 # expects: the overview of dates outside the availability answers 404 (BookingService.java: overview) -> Refuse preview
@@ -26,7 +26,7 @@
 # expects: the customer gets a booking-request-sent email and the skipper's owner a new-booking-request email (BookingService.java: create) -> Book skipper
 # expects: dates already booked are no longer offered by the overview (BookingService.java: overview) -> Refuse preview
 # expects: dates overlapping an existing booking are refused with 404 (BookingService.java: create) -> Refuse booking
-# expects: a yacht booking in the high season needs no departure and stores the yacht's own point, has no conversation, drops the message, is flagged high season and keeps the product's approval requirement (BookingService.java: create, departureFor) -> Book yacht
+# expects: a yacht booking in the high season needs no departure and stores the yacht's own point, has no conversation, drops the message, is flagged high season and keeps the product's approval requirement (BookingService.java: create, yachtTerms) -> Book yacht
 # expects: a booking of a yacht without an owner sends no business email (BookingService.java: create) -> Book yacht
 # expects: the owner of a product cannot book it (403) (BookingService.java: create) -> Refuse booking
 # expects: a booking outside the availability answers 404 (BookingService.java: create) -> Refuse booking
@@ -34,7 +34,7 @@
 # expects: a skipper booking without a departure is refused (400) (BookingService.java: create) -> Refuse booking
 # expects: a booking without guests is refused (400) (BookingService.java: create) -> Refuse booking
 # expects: a booking of fewer than one guest is refused (400) (BookingService.java: create) -> Refuse booking
-# expects: a yacht whose departure region is disabled is not offered: the overview and a booking answer 404 and nothing is stored (BookingService.java: departureFor) -> Refuse booking
+# expects: a yacht whose departure region is disabled is not offered: the overview and a booking with a quote taken before answer 404 and nothing is stored (BookingService.java: yachtOverview, yachtTerms; YachtOffers.java: find) -> Refuse booking
 
 p=verify-booking-request
 own=$p-own own2=$p-own2 cust=$p-cust
@@ -117,7 +117,7 @@ mail $cust@example.test "Booking request sent" > "$EVIDENCE/mail-customer.json"
 mail $own@example.test "New Booking request" > "$EVIDENCE/mail-owner.json"
 
 step "Book yacht" "In the high season the customer books the yacht with no departure but a message; it is stored with the yacht's own departure point, without a conversation, and flagged high season, with approval required."
-yr=$(api --as $cust --expect 201 --json "$(jq -nc --argjson p "$yid" '{product: $p, from: "2027-07-10", to: "2027-07-13", guests: 2, message: "dropped message"}')" POST /api/bookings)
+yr=$(api --as $cust --expect 201 --json "$(jq -nc --argjson p "$yid" --arg q "$(yacht quote $cust "$yid" 2027-07-10 2027-07-13 2)" '{product: $p, from: "2027-07-10", to: "2027-07-13", guests: 2, quote: $q, message: "dropped message"}')" POST /api/bookings)
 echo "$yr" > "$EVIDENCE/yacht-booking.json"
 ybid=$(jq -er .bookingId <<< "$yr")
 jq -e '.requireApproval == true' <<< "$yr" > /dev/null
@@ -152,22 +152,23 @@ api --as $cust --expect 400 GET "/api/bookings/overview?product=$sid&from=2027-0
 api --expect 403 GET "/api/bookings/overview?product=$sid&from=2027-06-27&to=2027-06-29" > /dev/null
 
 step "Refuse booking" "Booking refuses an overlapping range, the owner, an unavailable range, an unknown product, a missing departure, missing or zero guests, a yacht departure other than its own, and an anonymous caller; a yacht whose region is disabled is not offered in the overview or the booking."
-body() { jq -nc --argjson p "$1" --arg from "$2" --arg to "$3" --argjson g "$4" --arg d "$5" '{product: $p, from: $from, to: $to, guests: $g, departure: (if $d == "" then null else $d end)}'; }
+body() { jq -nc --argjson p "$1" --arg from "$2" --arg to "$3" --argjson g "$4" --arg d "$5" --arg q "${6:-}" '{product: $p, from: $from, to: $to, guests: $g, departure: (if $d == "" then null else $d end), quote: (if $q == "" then null else $q end)}'; }
 loc=$sibling
 api --as $cust --expect 404 --json "$(body "$sid" 2027-06-21 2027-06-23 1 "$loc")" POST /api/bookings > /dev/null
 api --as $own --expect 403 --json "$(body "$sid" 2027-06-27 2027-06-29 1 "$loc")" POST /api/bookings > /dev/null
 api --as $cust --expect 404 --json "$(body "$sid" 2027-01-12 2027-01-14 1 "$loc")" POST /api/bookings > /dev/null
 api --as $cust --expect 404 --json "$(body 999999999 2027-06-27 2027-06-29 1 "$loc")" POST /api/bookings > /dev/null
 api --as $cust --expect 400 --json "$(body "$sid" 2027-06-27 2027-06-29 1 "")" POST /api/bookings > /dev/null
-api --as $cust --expect 400 --json "$(body "$yid" 2027-07-20 2027-07-22 1 "$kos")" POST /api/bookings > /dev/null
+api --as $cust --expect 400 --json "$(body "$yid" 2027-07-20 2027-07-22 1 "$kos" "$(yacht quote $cust "$yid" 2027-07-20 2027-07-22 1)")" POST /api/bookings > /dev/null
 api --as $cust --expect 400 --json "$(body "$sid" 2027-06-27 2027-06-29 null "$loc")" POST /api/bookings > /dev/null
 api --as $cust --expect 400 --json "$(body "$sid" 2027-06-27 2027-06-29 0 "$loc")" POST /api/bookings > /dev/null
 api --expect 403 --json "$(body "$sid" 2027-06-27 2027-06-29 1 "$loc")" POST /api/bookings > /dev/null
 test "$(db "select count(*) from skp_booking where product_fk in ($sid, $yid)")" = 4
 yid2=$(search-product yacht $p-yacht2 --region $p-reg2 --location $p-loc3 --days 2027-07-01..2027-07-31:50)
+closed_quote=$(yacht quote $cust "$yid2" 2027-07-20 2027-07-22 1)
 db "update skp_place set status = 'DISABLED' where name->>'textEN' = '$p-reg2'" > /dev/null
 api --as $cust --expect 404 GET "/api/bookings/overview?product=$yid2&from=2027-07-20&to=2027-07-22&guests=1" > "$EVIDENCE/yacht-closed-overview.json"
-api --as $cust --expect 404 --json "$(body "$yid2" 2027-07-20 2027-07-22 1 "")" POST /api/bookings > "$EVIDENCE/yacht-closed-booking.json"
+api --as $cust --expect 404 --json "$(body "$yid2" 2027-07-20 2027-07-22 1 "" "$closed_quote")" POST /api/bookings > "$EVIDENCE/yacht-closed-booking.json"
 db "update skp_place set status = 'ACTIVE' where name->>'textEN' = '$p-reg2'" > /dev/null
 api --as $cust GET "/api/bookings/overview?product=$yid2&from=2027-07-20&to=2027-07-22&guests=1" > /dev/null
 test "$(db "select count(*) from skp_booking where product_fk = $yid2")" = 0

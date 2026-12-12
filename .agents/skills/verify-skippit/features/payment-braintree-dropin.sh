@@ -11,7 +11,7 @@ prefix=verify-payment-braintree-dropin
 cleanup() {
   local yachts
   db "delete from skp_booking where user_fk in (select id from skp_user where email like '$prefix-%')" > /dev/null || true
-  yachts=$(db "select id from skp_yacht where name = '$prefix-yacht'")
+  yachts=$(yacht named "$prefix-yacht")
   [[ -z "$yachts" ]] || search-product --delete $yachts || true
 }
 
@@ -20,8 +20,8 @@ customer=$prefix-cu
 account $customer user > /dev/null
 host=stub.braintreegateway.com
 client_api() { curl -sfk --resolve "$host:$BRAINTREE_STUB_CLIENT_API_PORT:127.0.0.1" "$@"; }
-yacht=$(search-product yacht $prefix-yacht --days 2027-06-01..2027-06-30:100)
-create() { api --as $customer --expect 201 --json "{\"product\":$yacht,\"from\":\"$1\",\"to\":\"$2\",\"guests\":2}" POST /api/bookings | jq -r .bookingId; }
+yacht=$(search-product yacht $prefix-yacht --days 2027-06-01..2027-06-30:100 --instant)
+create() { api --as $customer --expect 201 --json "{\"product\":$yacht,\"from\":\"$1\",\"to\":\"$2\",\"guests\":2,\"quote\":\"$(yacht quote $customer $yacht "$1" "$2" 2)\"}" POST /api/bookings | jq -r .bookingId; }
 tokenize() {
   client_api -X POST -H 'Content-Type: application/json' "$api_url/v1/payment_methods/credit_cards" \
     --data "{\"creditCard\":{\"number\":\"$1\",\"expirationDate\":\"12/30\",\"cvv\":\"123\",\"cardholderName\":\"Ann Lee\"}}"

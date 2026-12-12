@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# yacht nausys <Nausys yacht id>      print the current listing of the boat the default Nausys connection knows by that id
+# yacht named <SQL like pattern>      print the ids of the listings whose boat name matches, one per line
+# yacht departure <listing id> <place id|none>
+#                                     make the listing depart from and return to that place, or give it no schedule
+# yacht marina <listing id>           print the place id the listing departs from
+# yacht nausys-connection             print the id of the default Nausys connection
+# yacht quote <account> <listing id> <from> <to> <guests>
+#                                     print the id of the quote the account's overview of that trip gives
+set -euo pipefail
+: "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
+db() { "$VERIFY_SKILL/bin/db" "$1"; }
+q() { printf "'%s'" "${1//\'/\'\'}"; }
+nausys="select id from skp_provider_connection where provider = 'NAUSYS' and account = 'default' order by id limit 1"
+case ${1:?yacht nausys|named|departure|marina|nausys-connection|quote} in
+  nausys)
+    db "select y.id from skp_external_ref r join skp_yacht y on y.vessel_fk = r.vessel_fk and y.is_current
+        where r.kind = 'VESSEL' and r.connection_fk = ($nausys) and r.external_key = $(q "${2:?Nausys yacht id}")" ;;
+  named)
+    db "select y.id from skp_yacht y join skp_vessel v on v.id = y.vessel_fk where v.name like $(q "${2:?pattern}") order by y.id" ;;
+  departure)
+    id=${2:?listing id} place=${3:?place id or none}
+    if [[ $place == none ]]; then
+      db "delete from skp_yacht_schedule where yacht_fk = $id" > /dev/null
+    elif [[ "$(db "select count(*) from skp_yacht_schedule where yacht_fk = $id")" == 0 ]]; then
+      db "insert into skp_yacht_schedule (id, inserted_at, updated_at, status, yacht_fk, departure_fk, return_fk, time_zone)
+          values (nextval('skp_yacht_schedule_seq'), now(), now(), 'ACTIVE', $id, $place, $place, 'Europe/Athens')" > /dev/null
+    else
+      db "update skp_yacht_schedule set departure_fk = $place, return_fk = $place where yacht_fk = $id" > /dev/null
+    fi ;;
+  marina)
+    db "select departure_fk from skp_yacht_schedule where yacht_fk = ${2:?listing id} order by valid_from nulls first limit 1" ;;
+  nausys-connection)
+    db "$nausys" ;;
+  quote)
+    "$VERIFY_SKILL/bin/api" --as "${2:?account}" GET "/api/bookings/overview?product=${3:?listing id}&from=${4:?from}&to=${5:?to}&guests=${6:?guests}" \
+      | jq -er .quote.id ;;
+  *) echo "yacht: unknown command $1" >&2; exit 2 ;;
+esac

@@ -41,7 +41,7 @@ quiet=$(new_place $p-quiet REGION country:$land DISABLED)
 below_quiet=$(new_place $p-below-quiet DEPARTURE_POINT "$quiet")
 elsewhere=$(new_place $p-elsewhere REGION country:$closed)
 yacht=$(search-product yacht $p-yacht)
-db "update skp_yacht set departure_fk = ${port_a#place:} where id = $yacht" > /dev/null
+yacht departure "$yacht" "${port_a#place:}"
 skipper=$(search-product skipper $p-owner)
 db "update skp_crew_area set country_fk = null, place_fk = ${port_a#place:} where crew_fk = $skipper" > /dev/null
 refs() { jq -c '[.[].ref]' "$EVIDENCE/last.json"; }

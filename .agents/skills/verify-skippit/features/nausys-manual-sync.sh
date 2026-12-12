@@ -44,7 +44,7 @@ res=$(api --as $a POST /api/admin/nausys/sync/YACHTS)
 echo "$res" > "$EVIDENCE/sync-yachts.json"
 id=$(jq -er .id <<< "$res")
 test "$(db "select type from skp_nausys_sync where id = $id")" = "YACHTS"
-test "$(db "select count(*) from skp_product where external_source = 'NAUSYS' and external_source_id = '4001'")" = "1"
+test "$(db "select count(*) from skp_external_ref r join skp_yacht y on y.vessel_fk = r.vessel_fk where r.kind = 'VESSEL' and r.external_key = '4001'")" = "1"
 last=$(api --as $a GET /api/admin/nausys/sync)
 echo "$last" > "$EVIDENCE/last-sync-yachts.json"
 jq -e --arg t "$(jq -r .insertedAt <<< "$res")" '.yachts >= $t' <<< "$last" > /dev/null

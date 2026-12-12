@@ -48,7 +48,8 @@ public class NausysMappings {
         Map<Long, E> entities = entityManager
                 .createQuery("select e from %s e where e.id in :ids".formatted(mapping.type().getSimpleName()), mapping.type())
                 .setParameter("ids", entityIds.values())
-                .getResultStream()
+                .getResultList()
+                .stream()
                 .collect(Collectors.toMap(BaseModel::getId, Function.identity()));
         return entityIds.entrySet().stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, entry -> entities.get(entry.getValue())));
