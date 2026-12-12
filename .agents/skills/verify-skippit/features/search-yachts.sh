@@ -12,6 +12,7 @@
 # expects: a place keeps the yachts whose departure point is that place or lies inside it: a point, its region, the country (YachtService.java: search; PlaceTree.java: openPointsWithin) -> Filter by place
 # expects: a yacht with no departure point is never listed, and neither is one whose point is disabled (YachtService.java: search; PlaceTree.java: isOpenPoint) -> Search without dates, Filter by place
 # expects: an unknown place gives an empty page (YachtService.java: search) -> Filter by place
+# expects: a disabled region drops the yachts below it from its country and from anywhere (YachtService.java: search; PlaceTree.java: isOpenPoint) -> Filter by place
 # expects: a yacht with an approved booking, or one waiting for approval, on a day of the trip is not listed (YachtService.java: search) -> Booked yachts
 # expects: a rejected booking, a deleted booking, and a booking starting on the last day of the trip do not hide a yacht (YachtService.java: search) -> Booked yachts
 # expects: results come in pages of the requested size and number, with the totals (SearchRest.java: searchYachts; YachtService.java: search) -> Paging
@@ -94,7 +95,7 @@ jq -e '.page.number == 1 and .page.size == 2 and .page.totalElements == 4 and .p
 api GET "/api/search/yachts?$window&size=50" > "$EVIDENCE/order.json"
 test "$(jq -c --argjson mine "$mine" '[.content[].id | select(. as $i | $mine | any(. == $i))]' "$EVIDENCE/order.json")" = "[$a,$b,$rejected,$deleted,$edge]"
 
-step "Filter by place" "A departure point keeps the yacht based there; its region and Greece keep both yachts of the region; a disabled point drops its yacht; an unknown place keeps none."
+step "Filter by place" "A departure point keeps the yacht based there; its region and Greece keep both yachts of the region; a disabled point drops its yacht, and a disabled region drops both from Greece and from anywhere; an unknown place keeps none."
 april_window="from=2028-04-01&to=2028-04-04"
 check "$april_window" "$at1" "$at2"
 check "$april_window&place=$(place ref verify-search-yachts-loc1)" "$at1"
@@ -106,6 +107,10 @@ check "$april_window&place=$(place ref Attica)"
 db "update skp_place set status = 'DISABLED' where name->>'textEN' = 'verify-search-yachts-loc2'" > /dev/null
 check "$april_window&place=$(place ref verify-search-yachts-reg)" "$at1"
 db "update skp_place set status = 'ACTIVE' where name->>'textEN' = 'verify-search-yachts-loc2'" > /dev/null
+db "update skp_place set status = 'DISABLED' where name->>'textEN' = 'verify-search-yachts-reg'" > /dev/null
+check "$april_window&place=$(place greece)"
+check "$april_window"
+db "update skp_place set status = 'ACTIVE' where name->>'textEN' = 'verify-search-yachts-reg'" > /dev/null
 check "$april_window&place=place:999999999"
 
 step "Refuse reversed range" "A to before the from returns an empty page instead of failing."

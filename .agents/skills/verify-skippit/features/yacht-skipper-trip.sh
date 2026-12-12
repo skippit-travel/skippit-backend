@@ -14,14 +14,14 @@
 # expects: one side left unanswered for 24 hours cancels both, also when the other side accepted (BookingService.java: expireRequest, changeStatus) -> Unanswered
 # expects: once both accepted, canceling one side leaves the other (Booking.java: isUndecidedTrip) -> Cancel after both accepted
 # expects: a trip needs a yacht with a marina and a skipper, both free on its dates, and someone who is not the skipper; a refused one books neither (BookingService.java: createTrip) -> Refuse
-# expects: a trip whose skipper does not depart from the yacht's point, or whose crew member is not a skipper, answers 400 and books neither, also when the yacht's point is beside the skipper's area (BookingService.java: createTrip; GeographyService.java: requireCoveredPoint) -> Refuse
+# expects: a trip whose skipper does not depart from the yacht's point, or whose crew member is not a skipper, answers 400 and books neither, also when the yacht's point is beside the skipper's area, when the skipper departs only from a sibling marina in the yacht's region, or when the skipper only cruises around it (BookingService.java: createTrip; GeographyService.java: requireCoveredPoint) -> Refuse
 # expects: a trip without guests answers 400 (CreateTripDto.java: CreateTripDto) -> Refuse
 # shares: nausys-data: Stub Breeze's June 2027 days and the stub's reservations
 
 p=verify-trip-$$
 adm=$p-adm cust=$p-cust own=$p-own
 stub="http://localhost:$NAUSYS_STUB_PORT"
-sid="" yid="" far="" deck=""
+sid="" yid="" far="" deck="" sib="" cruise=""
 mine="select b.id from skp_booking b join skp_user u on u.id = b.user_fk where u.email = '$cust@example.test'"
 
 breeze=$(db "select id from skp_product where external_source = 'NAUSYS' and external_source_id = '4001'")
@@ -33,7 +33,7 @@ cleanup() {
   convs=$(db "select conversation_fk from skp_booking where product_fk = ${sid:-0} and conversation_fk is not null" || true)
   db "delete from skp_nausys_reservation where booking_id in ($mine)" > /dev/null || true
   db "delete from skp_booking where id in ($mine)" > /dev/null || true
-  for id in $sid $yid $far $deck; do search-product --delete "$id" || true; done
+  for id in $sid $yid $far $deck $sib $cruise; do search-product --delete "$id" || true; done
   for c in $convs; do conversation --delete "$c" || true; done
   search-product --delete-geo "$p" || true
 }
@@ -199,10 +199,15 @@ db "update skp_booking set inserted_at = inserted_at - interval '25 hours' where
 wait_for 20 eval 'test "$(stored "$y" "$s")" = "$canceled $canceled"'
 ended "$y" "$s"
 
-step "Refuse" "Trips with the two products swapped, an unknown yacht, a yacht without a marina or a side that is taken answer 404, the skipper's own trip 403; one without guests, one with a yacht outside the skipper's departure area and one with a deckhand answer 400. None of them books anything."
+step "Refuse" "Trips with the two products swapped, an unknown yacht, a yacht without a marina or a side that is taken answer 404, the skipper's own trip 403; one without guests, one with a yacht outside the skipper's departure area, one with a skipper who departs only from a sibling marina in the yacht's region, one with a skipper who only cruises around the yacht's region and one with a deckhand answer 400. None of them books anything."
 far=$(search-product yacht $p-far --region $p-reg --location $p-far-marina --days 2027-06-01..2027-06-30:200)
 deck=$(search-product skipper $p-deck --types DECKHAND --region Attica --days 2027-06-01..2027-06-30:100)
-count() { db "select count(*) from skp_booking where product_fk in ($breeze, $yid, $sid, $far, $deck)"; }
+account $p-sib business > /dev/null
+account $p-cruise business > /dev/null
+sib=$(search-product skipper $p-sib --types SKIPPER --region Attica --location $p-sib-marina --days 2027-06-01..2027-06-30:100)
+cruise=$(search-product skipper $p-cruise --types SKIPPER --region $p-reg --location $p-far-marina --days 2027-06-01..2027-06-30:100)
+api --as $p-cruise --json "$(jq -nc --arg a "$(place ref Attica)" '{areas: [$a]}')" PUT /api/business/listings/skippers/$cruise/cruising-areas > /dev/null
+count() { db "select count(*) from skp_booking where product_fk in ($breeze, $yid, $sid, $far, $deck, $sib, $cruise)"; }
 before=$(count)
 ask() { api --as "$1" --expect "$2" --json "$3" POST /api/bookings/trips > /dev/null; }
 ask $cust 404 "$(trip_body "$sid" "$yid" 2027-06-20 2027-06-22)"
@@ -213,6 +218,8 @@ ask $own 403 "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22)"
 ask $cust 400 "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22 | jq -c 'del(.guests)')"
 ask $cust 400 "$(trip_body "$far" "$sid" 2027-06-20 2027-06-22)"
 ask $cust 400 "$(trip_body "$yid" "$deck" 2027-06-20 2027-06-22)"
+api --as $cust --expect 400 --json "$(trip_body "$yid" "$sib" 2027-06-20 2027-06-22)" POST /api/bookings/trips > "$EVIDENCE/trip-sibling.json"
+api --as $cust --expect 400 --json "$(trip_body "$yid" "$cruise" 2027-06-20 2027-06-22)" POST /api/bookings/trips > "$EVIDENCE/trip-cruising-only.json"
 api --as $cust --expect 400 --json "$(trip_body "$far" "$sid" 2027-06-20 2027-06-22)" POST /api/bookings/trips > "$EVIDENCE/trip-uncovered.json"
 db "update skp_yacht set departure_fk = null where id = $yid" > /dev/null
 ask $cust 404 "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22)"

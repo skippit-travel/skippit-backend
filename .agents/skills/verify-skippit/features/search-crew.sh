@@ -13,6 +13,7 @@
 # expects: the languages filter keeps the skippers speaking any listed language (SkipperService.java: search) -> Filter by language
 # expects: without a place the search keeps only skippers who depart from somewhere open (SkipperService.java: search, departsFromAny; PlaceTree.java: scopesMatching) -> Search by dates
 # expects: a region keeps the skippers who depart from that region, from Greece above it, or from a point inside it (SkipperService.java: departsFromAny; PlaceTree.java: scopesMatching) -> Filter by region
+# expects: a skipper is not found under a place that is only one of their cruising areas (SkipperService.java: departsFromAny) -> Filter by region
 # expects: a departure point keeps the skippers who depart from it or from a place above it, and not those who depart only from its sibling (PlaceTree.java: scopesMatching) -> Filter by point
 # expects: an unknown place gives an empty page, and a malformed place ref is refused with 400 (SkipperService.java: search; GeoRef.java: parse) -> Filter by point
 # expects: several filters narrow the result together (SkipperService.java: search) -> Combine filters
@@ -57,10 +58,12 @@ max2=$(mk --types HOSTESS --days "$d:150" --max 2)
 approved=$(mk --types OTHER --days "$d:100")
 pending=$(mk --types OTHER --days "$d:100")
 nowhere=$(mk --types COOK --days "$d:100")
+cruiser=$(mk --types COOK --region verify-search-crew-r2 --days "2028-06-01..2028-06-03:100")
 db "delete from skp_crew_area where crew_fk = $nowhere" > /dev/null
 account verify-search-crew-admin admin > /dev/null
 r1=$(place ref verify-search-crew-r1)
 r2=$(place ref verify-search-crew-r2)
+db "insert into skp_crew_area (id, crew_fk, purpose, country_fk, place_fk) values (nextval('skp_crew_area_seq'), $cruiser, 'CRUISING', null, ${r1#place:})" > /dev/null
 l2=$(place ref verify-search-crew-l2)
 point() { api --as verify-search-crew-admin --json "$(jq -nc --arg n "$1" --arg parent "$2" '{status: "ACTIVE", kind: "DEPARTURE_POINT", parent: $parent, nameTranslations: {textEN: $n}}')" POST /api/admin/places | jq -er .ref; }
 l1=$(point verify-search-crew-l1 "$r1")
@@ -116,9 +119,12 @@ check "$window&languages=lang.greek" "$s1" "$s3"
 check "$window&languages=lang.german" "$s2"
 check "$window&languages=lang.greek&languages=lang.german" "$s1" "$s2" "$s3"
 
-step "Filter by region" "A region keeps the skipper who departs from it, the one who departs from all of Greece, and, for the other region, the one who departs from a point inside it; Greece keeps all three."
+step "Filter by region" "A region keeps the skipper who departs from it, the one who departs from all of Greece, and, for the other region, the one who departs from a point inside it; Greece keeps all three. A skipper who departs from the second region and only cruises the first is found under the second, not the first."
 check "$window&place=$r1" "$s1" "$s3"
 check "$window&place=$r2" "$s2" "$s3"
+api GET "/api/search/crew?from=2028-06-01&to=2028-06-03&place=$r1" > "$EVIDENCE/cruising-only.json"
+jq -e --argjson c "$cruiser" 'all(.content[]; .id != $c)' "$EVIDENCE/cruising-only.json" > /dev/null
+api GET "/api/search/crew?from=2028-06-01&to=2028-06-03&place=$r2" | jq -e --argjson c "$cruiser" 'any(.content[]; .id == $c)' > /dev/null
 check "$window&place=$(place greece)" "$s1" "$s2" "$s3"
 
 step "Filter by point" "A point inside the first region keeps that region's skipper and Greece's; the point the second skipper departs from keeps them, its sibling only Greece's; an unknown place gives an empty page and a malformed one 400."

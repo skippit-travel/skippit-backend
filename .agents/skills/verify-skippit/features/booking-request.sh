@@ -34,14 +34,15 @@
 # expects: a skipper booking without a departure is refused (400) (BookingService.java: create) -> Refuse booking
 # expects: a booking without guests is refused (400) (BookingService.java: create) -> Refuse booking
 # expects: a booking of fewer than one guest is refused (400) (BookingService.java: create) -> Refuse booking
+# expects: a yacht whose departure region is disabled is not offered: the overview and a booking answer 404 and nothing is stored (BookingService.java: departureFor) -> Refuse booking
 
 p=verify-booking-request
 own=$p-own own2=$p-own2 cust=$p-cust
-sid="" sid2="" yid=""
+sid="" sid2="" yid="" yid2=""
 
 cleanup() {
-  convs=$(db "select conversation_fk from skp_booking where product_fk in (${sid:-0}, ${sid2:-0}, ${yid:-0}) and conversation_fk is not null" || true)
-  [[ -z "$sid$sid2$yid" ]] || search-product --delete ${sid:-} ${sid2:-} ${yid:-} || true
+  convs=$(db "select conversation_fk from skp_booking where product_fk in (${sid:-0}, ${sid2:-0}, ${yid:-0}, ${yid2:-0}) and conversation_fk is not null" || true)
+  [[ -z "$sid$sid2$yid$yid2" ]] || search-product --delete ${sid:-} ${sid2:-} ${yid:-} ${yid2:-} || true
   for c in $convs; do conversation --delete "$c" || true; done
   search-product --delete-geo "$p" || true
 }
@@ -150,7 +151,7 @@ api --as $cust --expect 404 GET "/api/bookings/overview?product=$sid&from=2027-0
 api --as $cust --expect 400 GET "/api/bookings/overview?product=$sid&from=2027-06-27" > /dev/null
 api --expect 403 GET "/api/bookings/overview?product=$sid&from=2027-06-27&to=2027-06-29" > /dev/null
 
-step "Refuse booking" "Booking refuses an overlapping range, the owner, an unavailable range, an unknown product, a missing departure, missing or zero guests, a yacht departure other than its own, and an anonymous caller."
+step "Refuse booking" "Booking refuses an overlapping range, the owner, an unavailable range, an unknown product, a missing departure, missing or zero guests, a yacht departure other than its own, and an anonymous caller; a yacht whose region is disabled is not offered in the overview or the booking."
 body() { jq -nc --argjson p "$1" --arg from "$2" --arg to "$3" --argjson g "$4" --arg d "$5" '{product: $p, from: $from, to: $to, guests: $g, departure: (if $d == "" then null else $d end)}'; }
 loc=$sibling
 api --as $cust --expect 404 --json "$(body "$sid" 2027-06-21 2027-06-23 1 "$loc")" POST /api/bookings > /dev/null
@@ -163,3 +164,10 @@ api --as $cust --expect 400 --json "$(body "$sid" 2027-06-27 2027-06-29 null "$l
 api --as $cust --expect 400 --json "$(body "$sid" 2027-06-27 2027-06-29 0 "$loc")" POST /api/bookings > /dev/null
 api --expect 403 --json "$(body "$sid" 2027-06-27 2027-06-29 1 "$loc")" POST /api/bookings > /dev/null
 test "$(db "select count(*) from skp_booking where product_fk in ($sid, $yid)")" = 4
+yid2=$(search-product yacht $p-yacht2 --region $p-reg2 --location $p-loc3 --days 2027-07-01..2027-07-31:50)
+db "update skp_place set status = 'DISABLED' where name->>'textEN' = '$p-reg2'" > /dev/null
+api --as $cust --expect 404 GET "/api/bookings/overview?product=$yid2&from=2027-07-20&to=2027-07-22&guests=1" > "$EVIDENCE/yacht-closed-overview.json"
+api --as $cust --expect 404 --json "$(body "$yid2" 2027-07-20 2027-07-22 1 "")" POST /api/bookings > "$EVIDENCE/yacht-closed-booking.json"
+db "update skp_place set status = 'ACTIVE' where name->>'textEN' = '$p-reg2'" > /dev/null
+api --as $cust GET "/api/bookings/overview?product=$yid2&from=2027-07-20&to=2027-07-22&guests=1" > /dev/null
+test "$(db "select count(*) from skp_booking where product_fk = $yid2")" = 0

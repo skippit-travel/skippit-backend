@@ -75,7 +75,7 @@ echo "$all" > "$EVIDENCE/places.json"
 jq -e --arg p "$point" --arg d "$destination" '(map(select(.ref == $p))[0] | .parent == $d and .open == true and .impact == {places: 0, crew: 0, yachts: 0, upcomingBookings: 0})
   and any(.[]; .name == "Kos Marina" and .ancestors == ["Kos", "Dodecanese", "Greece"])' <<< "$all" > /dev/null
 
-step "Refuse bad places" "An unused region moved under itself as a destination, wrong parent kinds, a country kind, a HIDDEN status, one coordinate, an unknown parent, a Nausys location on a region, and missing or malformed fields are refused, and nothing is stored."
+step "Refuse bad places" "An unused region moved under itself or under its own destination, wrong parent kinds, a country kind, a HIDDEN status, one coordinate, an unknown parent, a Nausys location on a region, and missing or malformed fields are refused, and nothing is stored."
 for bad in "$(body $p-bad REGION "$region")" "$(body $p-bad DESTINATION "$greece")" "$(body $p-bad DEPARTURE_POINT "$point")" \
   "$(body $p-bad COUNTRY "$greece")" "$(body $p-bad REGION "$greece" '{"status":"HIDDEN"}')" "$(body $p-bad REGION "$greece" '{"latitude":36.0}')" \
   "$(body $p-bad REGION place:999999999)" "$(body $p-bad REGION country:999999999)" "$(body $p-bad REGION "$greece" '{"nausysLocationId":1}')"; do
@@ -89,6 +89,9 @@ test "$(code "$(body $p-bad REGION "$greece" '{"latitude":95,"longitude":20}')")
 test "$(db "select count(*) from skp_place where name->>'textEN' = '$p-bad'")" = 0
 lone=$(api --as $admin --json "$(body $p-lone REGION "$greece")" POST /api/admin/places | jq -er .ref)
 api --as $admin --expect 400 --json "$(body $p-lone DESTINATION "$lone")" PUT /api/admin/places/${lone#place:} > "$EVIDENCE/own-parent.json"
+lone_child=$(api --as $admin --json "$(body $p-lone-child DESTINATION "$lone")" POST /api/admin/places | jq -er .ref)
+api --as $admin --expect 400 --json "$(body $p-lone DESTINATION "$lone_child")" PUT /api/admin/places/${lone#place:} > "$EVIDENCE/cycle.json"
+jq -e '.message == "A place cannot sit under itself"' "$EVIDENCE/cycle.json" > /dev/null
 test "$(db "select kind || '|' || coalesce(parent_fk::text, '') from skp_place where id = ${lone#place:}")" = "REGION|"
 
 step "Refuse duplicates" "A second region with the same English name in another case, and a point linked to a Nausys location another point has, get 409."
