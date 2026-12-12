@@ -58,7 +58,7 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
     }
 
     public List<Long> findPublicIds() {
-        return repo.findIdsByStatus(Status.ACTIVE);
+        return repo.findPublishedIds(Status.ACTIVE);
     }
 
     @Transactional(readOnly = true)
