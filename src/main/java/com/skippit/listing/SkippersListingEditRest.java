@@ -1,8 +1,8 @@
 package com.skippit.listing;
 
 import com.skippit.security.model.AuthUser;
-import com.skippit.skipper.AreaPurpose;
 import com.skippit.security.utils.CurrentUser;
+import com.skippit.skipper.AreaPurpose;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
