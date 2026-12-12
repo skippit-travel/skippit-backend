@@ -42,6 +42,8 @@ confirm() { jq -nc --argjson v "$1" --arg o "${2:-CLOSED}" --argjson r "${3:-tru
 resume() { api --as $adm "${@:2}" --json "$1" POST /api/admin/yachts/$breeze/resume; }
 switch_row() { db "select coalesce(from_connection_fk::text, 'local') || '>' || coalesce(to_connection_fk::text, 'local') || ' v' || version || ' ' || coalesce(old_channel, '-') || ' ' || coalesce((select email from skp_user where id = acknowledged_by_fk), '-') || ' ' || (acknowledged_at is not null)
   from skp_booking_source_switch where yacht_fk = $breeze order by id desc limit 1"; }
+pending() { db "select switched_at from skp_booking_source_switch where yacht_fk = $breeze and acknowledged_at is null"; }
+move_switch() { db "update skp_booking_source_switch set switched_at = '$1' where yacht_fk = $breeze and acknowledged_at is null" > /dev/null; }
 booking_calls() { curl -fsS "$stub/stub/calls" | jq '[to_entries[] | select(.key | startswith("booking/")) | .value] | add // 0'; }
 at_nausys() { curl -fsS "$stub/stub/reservations" | jq -c --arg from "$1" '[.[] | select(.from == $from) | .reservationStatus]'; }
 listing() { api --as $adm GET /api/admin/yachts | jq --argjson id "$breeze" '.[] | select(.id == $id)'; }
@@ -67,16 +69,22 @@ api GET "/api/search/yachts?size=100&place=$(place ref Athens)" | jq -e --argjso
 overview $other 2027-06-15 2027-06-22 --expect 404 > /dev/null
 api --as $other --expect 404 --json "$(request 2027-06-15 2027-06-22 "$early")" POST /api/bookings > /dev/null
 
-step "Resume needs a confirmation" "Resuming with no confirmation, with commitments not reconciled, or with the version from before the switch is refused. A proper confirmation is refused too while Nausys, which still reads Stub Breeze's calendar, has not read it since the switch. The listing stays paused and nothing is recorded as confirmed."
+step "Resume needs a confirmation" "Resuming with no confirmation, with commitments not reconciled, with an unknown state of the old channel, or with the version from before the switch is refused. A proper confirmation is refused too while Nausys, which still reads Stub Breeze's calendar, has not read it since the switch: the stack reads it every few seconds, so the recorded switch is moved an hour ahead of every read. The listing stays paused and nothing is recorded as confirmed."
 version=$(listing | jq .bookingSourceVersion)
+switched=$(pending)
+move_switch "$(db "select timestamp '$switched' + interval '1 hour'")"
 {
-  api --as $adm --expect 400 POST /api/admin/yachts/$breeze/resume | jq -c '{status}'
-  resume "$(confirm "$version" CLOSED false)" --expect 400 | jq -c '{status}'
-  resume "$(jq -nc --argjson v "$version" '{bookingSourceVersion: $v, oldChannel: "OPEN", commitmentsReconciled: true}')" --expect 400 | jq -c '{status}'
+  api --as $adm --expect 400 POST /api/admin/yachts/$breeze/resume | jq -c 'del(.trace, .timestamp)'
+  resume "$(confirm "$version" CLOSED false)" --expect 400 | jq -c 'del(.trace, .timestamp)'
+  resume "$(jq -nc --argjson v "$version" '{bookingSourceVersion: $v, oldChannel: "OPEN", commitmentsReconciled: true}')" --expect 400 | jq -c 'del(.trace, .timestamp)'
   resume "$(confirm "$before")" --expect 409 | jq -c '{status, message}'
   resume "$(confirm "$version")" --expect 409 | jq -c '{status, message}'
 } | tee "$EVIDENCE/resume-refusals.txt" > /dev/null
-grep -q "booking source version $version" "$EVIDENCE/resume-refusals.txt"
+move_switch "$switched"
+grep -q '"message":"Required request body is missing' "$EVIDENCE/resume-refusals.txt"
+grep -q '"code":"must be true"' "$EVIDENCE/resume-refusals.txt"
+grep -q 'from String \\"OPEN\\": not one of the values' "$EVIDENCE/resume-refusals.txt"
+grep -q "booking source version $version\"" "$EVIDENCE/resume-refusals.txt"
 grep -q "Connection $nausys has not read its calendar since the switch" "$EVIDENCE/resume-refusals.txt"
 listing | jq -e '.paused == "SOURCE_SWITCH" and (.sellable | not)' > /dev/null
 test "$(switch_row)" = "$nausys>$conn v$version - - false"
@@ -103,15 +111,18 @@ api --as $adm POST /api/admin/bookings/$first/supplier-check | tee "$EVIDENCE/ol
 api --as $cust PUT /api/bookings/$first/cancel > /dev/null
 test "$(at_nausys 05.06.2027)" = '["STORNO"]'
 
-step "Switch back" "The admin makes Nausys the booking source again, changes it once more to the local connection and back while sales stay paused, so a confirmation of the first change is stale. Nausys must read its calendar since the last change, and a failed read keeps it from taking the sales back. Resuming answers 409 while Nausys does not block the local 15-22 June booking, also once it blocks only 15-18 June; once Nausys also blocks 18-22 June, the admin confirms that Nausys shares the calendar and sales resume through Nausys. Although the listing still says instant booking, its overview, a new request and the answer to it need approval, since Nausys must hold the yacht first."
+step "Switch back" "The admin makes Nausys the booking source again, changes it once more to the local connection and back while sales stay paused, so a confirmation of the first change is stale. Nausys must have read its calendar since the last change (the recorded switch is moved ahead of the stack's frequent reads to show it), and a failed read keeps it from taking the sales back. Resuming answers 409 while Nausys does not block the local 15-22 June booking, also once it blocks only 15-18 June; once Nausys also blocks 18-22 June, the admin confirms that Nausys shares the calendar and sales resume through Nausys. Although the listing still says instant booking, its overview, a new request and the answer to it need approval, since Nausys must hold the yacht first."
 stale=$(source_to "$nausys" | jq -e 'select(.paused == "SOURCE_SWITCH") | .bookingSourceVersion')
 source_to "$conn" > /dev/null
 version=$(source_to "$nausys" | jq -e 'select(.paused == "SOURCE_SWITCH") | .bookingSourceVersion')
 test "$version" = $((stale + 2))
 test "$(switch_row)" = "$conn>$nausys v$version - - false"
+switched=$(pending)
+move_switch "$(db "select timestamp '$switched' + interval '1 hour'")"
 {
   resume "$(confirm "$stale" SHARES_CALENDAR)" --expect 409 | jq -c '{status, message}'
   resume "$(confirm "$version" SHARES_CALENDAR)" --expect 409 | jq -c '{status, message}'
+  move_switch "$switched"
   curl -fsS -X POST "$stub/stub/fail/yachtReservation/v6/occupancy/1001" > /dev/null
   sync --expect 502
   resume "$(confirm "$version" SHARES_CALENDAR)" --expect 409 | jq -c '{status, message}'
