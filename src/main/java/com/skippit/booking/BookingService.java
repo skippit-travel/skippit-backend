@@ -245,6 +245,9 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     private BookingOverviewResponse yachtOverview(Long productId, LocalDate from, LocalDate to, Integer guests, String departure, Locale locale) {
+        if (guests != null && guests < 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A trip needs at least one guest");
+        }
         PlaceTree tree = geographyService.tree();
         YachtOffers.YachtOffer found = yachtOffers.find(productId, from, to, guests, tree)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
