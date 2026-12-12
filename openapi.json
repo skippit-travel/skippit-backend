@@ -8849,7 +8849,7 @@
             "$ref" : "#/components/schemas/OfferResponse"
           }
         },
-        "required" : [ "id", "image", "insertedAt", "name" ]
+        "required" : [ "id", "insertedAt", "name" ]
       },
       "YachtTeaserResponse" : {
         "type" : "object",
@@ -8873,7 +8873,7 @@
             "const" : "YACHT"
           }
         },
-        "required" : [ "id", "image", "insertedAt", "name", "type" ]
+        "required" : [ "id", "insertedAt", "name", "type" ]
       }
     }
   }

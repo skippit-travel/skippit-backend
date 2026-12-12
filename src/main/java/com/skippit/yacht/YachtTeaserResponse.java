@@ -15,7 +15,7 @@ public record YachtTeaserResponse(
         @NotNull LocalDateTime insertedAt,
         @NotNull ProductType type,
         @NotNull String name,
-        @NotNull ImageResponse image
+        ImageResponse image
 ) implements ProductTeaserResponse {
     public static YachtTeaserResponse from(Yacht yacht, MediaUrls mediaUrls) {
         return new YachtTeaserResponse(

@@ -14,7 +14,7 @@ public record YachtSearchResultResponse(
         @NotNull Long id,
         @NotNull LocalDateTime insertedAt,
         @NotNull String name,
-        @NotNull ImageResponse image,
+        ImageResponse image,
         OfferResponse offer
 ) {
     public static YachtSearchResultResponse from(Yacht yacht, Offer offer, MediaUrls mediaUrls) {
