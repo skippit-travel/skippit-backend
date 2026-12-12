@@ -61,9 +61,9 @@ jq -e --argjson id "$id" --arg p "$prefix" '(map(select(.id == $id)) | length ==
   and any(.[]; .iso == "GR" and .marketEnabled == true and .impact.places > 50)' <<< "$listed" > /dev/null
 
 step "Refuse bad country" "A country without an iso, with a blank, three-letter or taken iso, or without an English name is refused, and nothing more is stored."
-code() { api --as $admin --expect 400 --json "$1" POST /api/admin/countries | jq -r '.errors[0].code'; }
+code() { api --as $admin --expect 400 --json "$1" POST /api/admin/countries | jq -r '[.errors[].code] | sort | join(" ")'; }
 test "$(code "{\"nameTranslations\":{\"textEN\":\"${prefix}noiso\"}}")" = country.iso.null
-test "$(code "{\"iso\":\"  \",\"nameTranslations\":{\"textEN\":\"${prefix}blankiso\"}}")" = country.iso.null
+test "$(code "{\"iso\":\"  \",\"nameTranslations\":{\"textEN\":\"${prefix}blankiso\"}}")" = "country.iso.invalid country.iso.null"
 test "$(code "{\"iso\":\"GRC\",\"nameTranslations\":{\"textEN\":\"${prefix}longiso\"}}")" = country.iso.invalid
 bad=$(api --as $admin --expect 400 --json "{\"iso\":\"$(free_iso)\",\"nameTranslations\":{\"textEL\":\"${prefix}noen\"}}" POST /api/admin/countries)
 echo "$bad" > "$EVIDENCE/country-refused.json"
@@ -90,7 +90,7 @@ marina=$(api --as $admin --json "{\"status\":\"ACTIVE\",\"kind\":\"DEPARTURE_POI
 skipper=$(search-product skipper $p-owner --days 2027-06-01..2027-06-30:100)
 db "update skp_crew_area set country_fk = $id where crew_fk = $skipper" > /dev/null
 booking=$(api --as $cust --expect 201 --json "$(jq -nc --argjson s "$skipper" --arg d "$marina" '{product: $s, from: "2027-06-10", to: "2027-06-12", guests: 2, departure: $d}')" POST /api/bookings | jq -er .bookingId)
-api GET "/api/search/crew?size=100&from=2027-06-10&to=2027-06-12&place=$region" | jq -e --argjson s "$skipper" 'any(.content[]; .id == $s)' > /dev/null
+api GET "/api/search/crew?size=100&from=2027-06-14&to=2027-06-16&place=$region" | jq -e --argjson s "$skipper" 'any(.content[]; .id == $s)' > /dev/null
 closed=$(market false)
 echo "$closed" > "$EVIDENCE/market-closed.json"
 jq -e '.marketEnabled == false and .impact == {places: 2, crew: 1, yachts: 0, upcomingBookings: 1}' <<< "$closed" > /dev/null

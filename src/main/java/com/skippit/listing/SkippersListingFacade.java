@@ -391,6 +391,7 @@ public class SkippersListingFacade {
                 .isPresent();
     }
 
+    @Transactional
     public boolean editAreas(Long skipperId, Long userId, AreaPurpose purpose, List<String> areas) {
         if (purpose == AreaPurpose.DEPARTURE && areas.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one departure area is required");

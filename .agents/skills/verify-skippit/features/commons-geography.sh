@@ -19,7 +19,6 @@ land="" hidden="" yacht="" skipper=""
 cleanup() {
   [[ -z "$yacht$skipper" ]] || search-product --delete $yacht $skipper || true
   for id in $(db "select id from skp_place where name->>'textEN' like '$p-%' order by parent_fk is null, id desc"); do api --as $admin DELETE /api/admin/places/$id > /dev/null || true; done
-  for id in $land $hidden; do api --as $admin DELETE /api/admin/countries/$id > /dev/null || true; done
 }
 
 account $admin admin > /dev/null
@@ -64,7 +63,7 @@ jq -e '.[0].name == "Kos" and .[0].kind == "DESTINATION" and .[0].ancestors == [
   and any(.[]; .name == "Kos Marina" and .kind == "DEPARTURE_POINT" and .ancestors == ["Kos", "Dodecanese", "Greece"] and (.ref | test("^place:[0-9]+$")))' "$EVIDENCE/last.json" > /dev/null
 search "q=Kalimnos"
 jq -e '.[0].name == "Kalymnos"' "$EVIDENCE/last.json" > /dev/null
-search "q=καλυμνος"
+search "q=%CE%BA%CE%B1%CE%BB%CF%85%CE%BC%CE%BD%CE%BF%CF%82"
 jq -e '.[0].name == "Kalymnos"' "$EVIDENCE/last.json" > /dev/null
 search "q=marina%20dodecanese"
 jq -e 'any(.[]; .name == "Kos Marina") and any(.[]; .name == "Rhodes Marina") and all(.[]; .kind == "DEPARTURE_POINT")' "$EVIDENCE/last.json" > /dev/null
