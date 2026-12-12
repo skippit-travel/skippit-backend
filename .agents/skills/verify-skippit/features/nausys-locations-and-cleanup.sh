@@ -9,6 +9,8 @@
 account verify-nausys-clean-admin admin > /dev/null
 account verify-nausys-clean-business business > /dev/null
 a=verify-nausys-clean-admin
+local=""
+cleanup() { [[ -z "$local" ]] || search-product --delete "$local" || true; }
 
 step "List locations" "An admin lists the Nausys locations; Stub Marina with Nausys id 2001 is there."
 list=$(api --as $a GET /api/admin/nausys/locations)
@@ -22,10 +24,10 @@ api --expect 403 GET /api/admin/nausys/locations > /dev/null
 api --expect 403 DELETE /api/admin/nausys/availabilities > /dev/null
 test "$(db "select count(*) from skp_availability_date d join skp_availability a on a.id = d.availability_fk join skp_yacht y on y.id = a.product_fk join skp_provider_connection c on c.id = y.booking_connection_fk where c.provider = 'NAUSYS'")" -gt 0
 
-step "Delete Nausys availabilities" "An admin deletes the Nausys availabilities; no Nausys-sourced date remains and the dates of other sources are unchanged."
-other=$(db "select count(*) from skp_availability_date d join skp_availability a on a.id = d.availability_fk where a.product_fk not in (select y.id from skp_yacht y join skp_provider_connection c on c.id = y.booking_connection_fk where c.provider = 'NAUSYS')")
+step "Delete Nausys availabilities" "An admin deletes the Nausys availabilities; no Nausys-sourced date remains, and the seven days of a local yacht stay."
+local=$(search-product yacht verify-nausys-clean-local --days 2027-08-01..2027-08-07:10000)
 api --as $a DELETE /api/admin/nausys/availabilities > /dev/null
 nausys=$(db "select count(*) from skp_availability_date d join skp_availability a on a.id = d.availability_fk join skp_yacht y on y.id = a.product_fk join skp_provider_connection c on c.id = y.booking_connection_fk where c.provider = 'NAUSYS'")
-echo "nausys=$nausys other=$other" > "$EVIDENCE/after-delete.txt"
+echo "nausys=$nausys" > "$EVIDENCE/after-delete.txt"
 test "$nausys" = "0"
-test "$(db "select count(*) from skp_availability_date d join skp_availability a on a.id = d.availability_fk where a.product_fk not in (select y.id from skp_yacht y join skp_provider_connection c on c.id = y.booking_connection_fk where c.provider = 'NAUSYS')")" -ge "$other"
+test "$(db "select count(*) from skp_availability_date d join skp_availability a on a.id = d.availability_fk where a.product_fk = $local")" = 7
