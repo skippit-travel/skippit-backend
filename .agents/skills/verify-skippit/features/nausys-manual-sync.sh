@@ -8,10 +8,15 @@
 # expects: after a sync the last sync time of its type is no older than the run just logged (NausysSyncService.java: getLastSync) -> Sync commons, Sync yachts
 # expects: a sync type that does not exist is refused with 400 (NausysRest.java: sync, parseType) -> Refuse unknown type
 # expects: a sync that Nausys refuses answers 502 and is not logged, and the next one works (NausysFacade.java: fetch) -> Refused by Nausys
+# expects: a Nausys connection of another account is skipped with a failure on it, while the configured account still syncs its yachts and reservations (NausysFacade.java: syncYachts, syncReservations, readableConnections) -> Another Nausys account
 # shares: nausys-data: the stub's switches, the nausys sync log and the catalogue rows every Nausys feature reads
 
 stub="http://localhost:$NAUSYS_STUB_PORT"
-cleanup() { curl -fsS -X POST "$stub/stub/reset" > /dev/null || true; }
+other=""
+cleanup() {
+  curl -fsS -X POST "$stub/stub/reset" > /dev/null || true
+  [[ -z "$other" ]] || yacht forget "$other" || true
+}
 
 account verify-nausys-manual-sync-admin admin > /dev/null
 account verify-nausys-manual-sync-business business > /dev/null
@@ -63,3 +68,13 @@ api --as $a --expect 502 POST /api/admin/nausys/sync/yachts > /dev/null
 test "$(last_run)" = "$before"
 curl -fsS -X POST "$stub/stub/reset" > /dev/null
 api --as $a POST /api/admin/nausys/sync/yachts > /dev/null
+
+step "Another Nausys account" "An admin adds a Nausys connection for another account. Both syncs still succeed: the new connection gets a failure saying only the configured account can be read and no yachts, and the configured connection has none."
+other=$(yacht connection $a NAUSYS verify-nausys-manual-sync-other)
+default=$(yacht nausys-connection)
+api --as $a POST /api/admin/nausys/sync/yachts > /dev/null
+api --as $a POST /api/admin/nausys/sync/reservations > /dev/null
+api --as $a GET /api/admin/yacht-connections > "$EVIDENCE/connections.json"
+jq -e --argjson o "$other" '.[] | select(.id == $o) | .failure == "Only the configured Nausys account can be read"' "$EVIDENCE/connections.json" > /dev/null
+jq -e --argjson d "$default" '.[] | select(.id == $d) | has("failure") | not' "$EVIDENCE/connections.json" > /dev/null
+test "$(db "select count(*) from skp_external_ref where connection_fk = $other")" = 0
