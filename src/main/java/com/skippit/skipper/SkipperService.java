@@ -11,6 +11,10 @@ import com.skippit.common.PageFilters;
 import com.skippit.common.Status;
 import com.skippit.listing.SkipperListingDto;
 import com.skippit.listing.SkipperListingSummaryResponse;
+import com.skippit.location.GeoRef;
+import com.skippit.location.GeographyService;
+import com.skippit.location.PlaceResponse;
+import com.skippit.location.PlaceTree;
 import com.skippit.search.SearchFilters;
 import com.skippit.search.SearchProductPredicates;
 import com.skippit.security.model.AuthUser;
@@ -19,6 +23,7 @@ import com.skippit.settings.SkippitSettingsService;
 import com.skippit.storage.MediaUrls;
 
 import com.querydsl.core.BooleanBuilder;
+import com.querydsl.jpa.JPAExpressions;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.data.domain.Page;
@@ -43,16 +48,19 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
 
     private final BookingRepository bookingRepository;
     private final SkippitSettingsService skippitSettingsService;
+    private final GeographyService geographyService;
 
     public SkipperService(
             SkipperRepository repo,
             BookingRepository bookingRepository,
             MediaUrls mediaUrls,
-            SkippitSettingsService skippitSettingsService) {
+            SkippitSettingsService skippitSettingsService,
+            GeographyService geographyService) {
         super(repo);
         this.mediaUrls = mediaUrls;
         this.bookingRepository = bookingRepository;
         this.skippitSettingsService = skippitSettingsService;
+        this.geographyService = geographyService;
     }
 
     public Map<Long, Integer> getCompletedBookingCountsForSkippers(List<Long> skipperIds) {
@@ -89,12 +97,13 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
     }
 
     @Transactional(readOnly = true)
-    public Optional<SkipperProfileResponse> findProfileVisibleTo(AuthUser user, Long skipperId) {
+    public Optional<SkipperProfileResponse> findProfileVisibleTo(AuthUser user, Long skipperId, Locale locale) {
+        PlaceTree tree = geographyService.tree();
         return findById(skipperId)
                 .filter(skipper -> skipper.anyStatus(Status.ACTIVE)
                         || (skipper.anyStatus(Status.PENDING, Status.DRAFT, Status.HIDDEN, Status.REJECTED) && isOwner(user, skipperId)))
                 .map(skipper -> SkipperProfileResponse.from(
-                        skipper, getCompletedBookingCountsForSkippers(List.of(skipper.getId())).get(skipper.getId()), mediaUrls));
+                        skipper, getCompletedBookingCountsForSkippers(List.of(skipper.getId())).get(skipper.getId()), mediaUrls, tree, locale));
     }
 
     @Transactional(readOnly = true)
@@ -107,7 +116,28 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
 
     @Transactional(readOnly = true)
     public Optional<SkipperListingDto> findAdminListing(Long skipperId) {
-        return findById(skipperId).map(skipper -> TransformSkipper.toAdminListingDto(skipper, mediaUrls));
+        return findById(skipperId).map(skipper -> TransformSkipper.toAdminListingDto(skipper, mediaUrls, geographyService.tree(), Locale.ENGLISH));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PlaceResponse> findDepartures(Long skipperId, String within, Locale locale) {
+        Skipper skipper = findById(skipperId)
+                .filter(found -> found.anyStatus(Status.ACTIVE))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        PlaceTree tree = geographyService.tree();
+        return tree.coveredPoints(skipper.departureScopes(), geographyService.parseOptional(within).orElse(null))
+                .stream()
+                .map(point -> tree.response(point, locale))
+                .toList();
+    }
+
+    public void replaceAreas(Skipper skipper, AreaPurpose purpose, List<String> refs) {
+        PlaceTree tree = geographyService.tree();
+        Set<GeoRef> stored = skipper.areas(purpose).stream().map(CrewArea::ref).collect(Collectors.toSet());
+        skipper.replaceAreas(purpose, geographyService.validateSelection(tree, refs, stored)
+                .stream()
+                .map(ref -> CrewArea.of(skipper, purpose, ref, tree))
+                .toList());
     }
 
     public Optional<SkipperListingSummaryResponse> changeStatus(Long skipperId, Status status) {
@@ -165,12 +195,11 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
         if (!ListUtils.isEmpty(searchFilters.getLanguages())) {
             predicate.and(skipper.languages.any().code.in(searchFilters.getLanguages()));
         }
-        if (!ListUtils.isEmpty(searchFilters.getLocations())) {
-            BooleanBuilder regionFilters = new BooleanBuilder()
-                .or(skipper.regions.any().code.in(searchFilters.getLocations()))
-                .or(skipper.regions.any().locations.any().code.in(searchFilters.getLocations()));
-            predicate.and(regionFilters);
+        Set<GeoRef> scopes = geographyService.tree().scopesMatching(geographyService.parseOptional(searchFilters.getPlace()).orElse(null));
+        if (scopes.isEmpty()) {
+            return Page.empty(pageable);
         }
+        predicate.and(departsFromAny(skipper, scopes));
         if (!days.isEmpty()) {
             predicate.and(AvailabilityPredicates.validateMinMaxDays(skipper.availability, days.size()));
             predicate.and(SearchProductPredicates.isAvailableForDates(skipper._super, days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
@@ -185,5 +214,18 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
 
         SkippitSettings settings = skippitSettingsService.settings();
         return page.map(product -> SkipperSearchResultResponse.from(product, days, settings, completedBookings.get(product.getId()), mediaUrls));
+    }
+
+    private static BooleanBuilder departsFromAny(QSkipper skipper, Set<GeoRef> scopes) {
+        QCrewArea area = QCrewArea.crewArea;
+        List<Long> countryIds = scopes.stream().filter(GeoRef::country).map(GeoRef::id).toList();
+        List<Long> placeIds = scopes.stream().filter(scope -> !scope.country()).map(GeoRef::id).toList();
+        BooleanBuilder inScope = new BooleanBuilder();
+        if (!countryIds.isEmpty()) inScope.or(area.country.id.in(countryIds));
+        if (!placeIds.isEmpty()) inScope.or(area.place.id.in(placeIds));
+        return new BooleanBuilder(JPAExpressions.selectOne()
+                .from(area)
+                .where(area.skipper.id.eq(skipper.id), area.purpose.eq(AreaPurpose.DEPARTURE), inScope)
+                .exists());
     }
 }

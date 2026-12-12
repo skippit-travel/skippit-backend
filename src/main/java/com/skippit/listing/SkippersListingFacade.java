@@ -15,11 +15,12 @@ import com.skippit.common.TransformPhone;
 import com.skippit.company.CompanyDetails;
 import com.skippit.company.CompanyDetailsService;
 import com.skippit.company.TransformCompanyDetails;
-import com.skippit.location.TransformLocation;
+import com.skippit.location.GeographyService;
 import com.skippit.reference.TransformLanguage;
 import com.skippit.reference.TransformQualification;
 import com.skippit.reference.TransformTag;
 import com.skippit.security.model.AuthUser;
+import com.skippit.skipper.AreaPurpose;
 import com.skippit.skipper.Skipper;
 import com.skippit.skipper.SkipperQualificationAssoc;
 import com.skippit.skipper.SkipperQualificationResponse;
@@ -73,6 +74,7 @@ public class SkippersListingFacade {
     private final SkippitFileService skippitFileService;
     private final AvailabilityService availabilityService;
     private final CompanyDetailsService companyDetailsService;
+    private final GeographyService geographyService;
     private final JsonMapper jsonMapper;
     private final TransactionTemplate transaction;
 
@@ -84,6 +86,7 @@ public class SkippersListingFacade {
             SkippitFileService skippitFileService,
             AvailabilityService availabilityService,
             CompanyDetailsService companyDetailsService,
+            GeographyService geographyService,
             MediaUrls mediaUrls,
             JsonMapper jsonMapper,
             TransactionTemplate transaction
@@ -98,6 +101,7 @@ public class SkippersListingFacade {
         this.skippitFileService = skippitFileService;
         this.availabilityService = availabilityService;
         this.companyDetailsService = companyDetailsService;
+        this.geographyService = geographyService;
     }
 
     public boolean isOwner(AuthUser user, Long skipperId) {
@@ -118,10 +122,10 @@ public class SkippersListingFacade {
     }
 
     @Transactional(readOnly = true)
-    public SkipperListingDto getListing(Long userId, Long skipperId) {
+    public SkipperListingDto getListing(Long userId, Long skipperId, Locale locale) {
         Skipper skipper = skipperService.findByUserAndSkipper(userId, skipperId)
                 .orElseGet(() -> TransformSkipper.getNew(userFacade.getUser(userId)));
-        return TransformSkipper.toListingDto(skipper, mediaUrls);
+        return TransformSkipper.toListingDto(skipper, mediaUrls, geographyService.tree(), locale);
     }
 
     @Transactional(readOnly = true)
@@ -171,7 +175,7 @@ public class SkippersListingFacade {
     }
 
     @Transactional
-    public Optional<SkipperListingDto> saveDraft(Long userId, Long skipperId, SkipperDraftDto dto) {
+    public Optional<SkipperListingDto> saveDraft(Long userId, Long skipperId, SkipperDraftDto dto, Locale locale) {
         var skipperOld = findEditable(userId, skipperId)
                 .orElse(null);
 
@@ -203,9 +207,11 @@ public class SkippersListingFacade {
 
         var skipper = TransformSkipper.copyFromDto(dto, skipperOld, company);
         skipper = skipperService.save(skipper);
+        if (dto.departureAreas() != null) skipperService.replaceAreas(skipper, AreaPurpose.DEPARTURE, dto.departureAreas());
+        if (dto.cruisingAreas() != null) skipperService.replaceAreas(skipper, AreaPurpose.CRUISING, dto.cruisingAreas());
         logger.info("Update skipper with id: {}", skipper.getId());
 
-        return Optional.of(TransformSkipper.toListingDto(skipper, mediaUrls));
+        return Optional.of(TransformSkipper.toListingDto(skipper, mediaUrls, geographyService.tree(), locale));
     }
 
     public ObjectNode submitForReview(
@@ -217,7 +223,7 @@ public class SkippersListingFacade {
             String backMeta
     ) throws IOException {
         SkipperListingDto values = transaction.execute(status -> findEditable(userId, skipperId)
-                .map(skipper -> TransformSkipper.toListingDto(skipper, mediaUrls))
+                .map(skipper -> TransformSkipper.toListingDto(skipper, mediaUrls, geographyService.tree(), Locale.ENGLISH))
                 .orElse(null));
 
         if (values == null) {
@@ -385,16 +391,13 @@ public class SkippersListingFacade {
                 .isPresent();
     }
 
-    public boolean editRegions(Long skipperId, Long userId, List<EntityRef> regions) {
+    public boolean editAreas(Long skipperId, Long userId, AreaPurpose purpose, List<String> areas) {
+        if (purpose == AreaPurpose.DEPARTURE && areas.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one departure area is required");
+        }
         return skipperService.findByUserAndSkipper(userId, skipperId)
                 .map(skipper -> {
-                    skipper.setRegions(
-                        regions
-                            .stream()
-                            .map(EntityRef::id)
-                            .map(TransformLocation::getRegion)
-                            .collect(Collectors.toSet())
-                    );
+                    skipperService.replaceAreas(skipper, purpose, areas);
                     return skipperService.save(skipper);
                 })
                 .isPresent();

@@ -4,7 +4,7 @@ import com.skippit.availability.Availability;
 import com.skippit.availability.AvailabilityDate;
 import com.skippit.availability.TransformAvailabilityDate;
 import com.skippit.common.Status;
-import com.skippit.location.Location;
+import com.skippit.location.Place;
 import com.skippit.nausys.dto.NAUSYS_RestYacht;
 import com.skippit.nausys.dto.NAUSYS_RestYachtCheckInPeriod;
 import com.skippit.product.BookingManagerSource;
@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
 public class TransformMigrateYacht {
     private TransformMigrateYacht() {}
 
-    public static Yacht toYacht(NAUSYS_RestYacht nausysYacht, Long companyId, Long productId, YachtModel model, SailType sailType, SteeringType steeringType, Location location) {
+    public static Yacht toYacht(NAUSYS_RestYacht nausysYacht, Long companyId, Long productId, YachtModel model, SailType sailType, SteeringType steeringType, Place departure) {
         Optional<NAUSYS_RestYachtCheckInPeriod> checkInPeriod = nausysYacht.getCheckInPeriods()
                 .stream()
                 .findFirst();
@@ -66,7 +66,7 @@ public class TransformMigrateYacht {
                 .model(model)
                 .sailType(sailType)
                 .steeringType(steeringType)
-                .location(location)
+                .departure(departure)
                 .externalSource(new ExternalSource(nausysYacht.getId().toString(), BookingManagerSource.NAUSYS, companyId.toString()))
                 .build();
     }

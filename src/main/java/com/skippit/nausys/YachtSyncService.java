@@ -6,7 +6,7 @@ import com.skippit.availability.AvailabilityService;
 import com.skippit.availability.TransformAvailability;
 import com.skippit.common.DateUtils;
 import com.skippit.common.Status;
-import com.skippit.location.Location;
+import com.skippit.location.Place;
 import com.skippit.nausys.dto.NAUSYS_RestYacht;
 import com.skippit.product.BookingManagerSource;
 import com.skippit.yacht.*;
@@ -44,7 +44,7 @@ public class YachtSyncService {
         Map<Long, YachtModel> modelMappings = mappings.find(NausysMappings.YACHT_MODEL);
         Map<Long, SailType> sailTypeMappings = mappings.find(NausysMappings.SAIL_TYPE);
         Map<Long, SteeringType> steeringTypeMappings = mappings.find(NausysMappings.STEERING_TYPE);
-        Map<Long, Location> locationMappings = mappings.find(NausysMappings.LOCATION);
+        Map<Long, Place> locationMappings = mappings.find(NausysMappings.LOCATION);
 
         List<Yacht> yachts = restYachts
                 .stream()

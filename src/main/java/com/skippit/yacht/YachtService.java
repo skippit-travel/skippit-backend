@@ -6,9 +6,11 @@ import com.skippit.booking.BookingPredicates;
 import com.skippit.common.AbstractService;
 import com.skippit.common.ActiveTimezones;
 import com.skippit.common.DateUtils;
-import com.skippit.common.ListUtils;
 import com.skippit.common.PageFilters;
 import com.skippit.common.Status;
+import com.skippit.location.GeographyService;
+import com.skippit.location.Place;
+import com.skippit.location.PlaceTree;
 import com.skippit.product.BookingManagerSource;
 import com.skippit.search.SearchFilters;
 import com.skippit.search.SearchProductPredicates;
@@ -36,16 +38,28 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
 
     private final YachtEquipmentAssocRepository yachtEquipmentAssocRepository;
     private final SkippitSettingsService skippitSettingsService;
+    private final GeographyService geographyService;
 
-    public YachtService(YachtRepository yachtRepository, YachtEquipmentAssocRepository yachtEquipmentAssocRepository, SkippitSettingsService skippitSettingsService) {
+    public YachtService(
+            YachtRepository yachtRepository,
+            YachtEquipmentAssocRepository yachtEquipmentAssocRepository,
+            SkippitSettingsService skippitSettingsService,
+            GeographyService geographyService
+    ) {
         super(yachtRepository);
         this.yachtEquipmentAssocRepository = yachtEquipmentAssocRepository;
         this.skippitSettingsService = skippitSettingsService;
+        this.geographyService = geographyService;
     }
 
     @Transactional(readOnly = true)
     public Optional<YachtDetailsResponse> findDetails(Long id, Locale locale) {
-        return findById(id).map(yacht -> YachtDetailsResponse.from(yacht, locale));
+        PlaceTree tree = geographyService.tree();
+        return findById(id)
+                .flatMap(yacht -> Optional.ofNullable(yacht.getDeparture())
+                        .flatMap(departure -> tree.place(departure.getId()))
+                        .filter(tree::isOpenPoint)
+                        .map(departure -> YachtDetailsResponse.from(yacht, tree.response(departure, locale))));
     }
 
     public List<Yacht> findAllByExternalId(List<String> ids) {
@@ -82,9 +96,15 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         BooleanBuilder predicates = new BooleanBuilder();
         predicates.and(yacht.status.eq(Status.ACTIVE));
 
-        if (!ListUtils.isEmpty(searchFilters.getLocations())) {
-            predicates.and(yacht.location.code.in(searchFilters.getLocations()));
+        List<Long> points = geographyService.tree()
+                .openPointsWithin(geographyService.parseOptional(searchFilters.getPlace()).orElse(null))
+                .stream()
+                .map(Place::getId)
+                .toList();
+        if (points.isEmpty()) {
+            return Page.empty(pageable);
         }
+        predicates.and(yacht.departure.id.in(points));
 
         if (days.isEmpty()) {
             LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);

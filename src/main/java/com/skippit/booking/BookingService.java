@@ -13,10 +13,11 @@ import com.skippit.common.RepositoryUtils;
 import com.skippit.common.Status;
 import com.skippit.email.EmailFacade;
 import com.skippit.email.Recipient;
-import com.skippit.location.Location;
-import com.skippit.location.LocationResponse;
-import com.skippit.location.LocationService;
-import com.skippit.location.TransformLocation;
+import com.skippit.location.GeoRef;
+import com.skippit.location.GeographyService;
+import com.skippit.location.Place;
+import com.skippit.location.PlaceResponse;
+import com.skippit.location.PlaceTree;
 import com.skippit.messaging.Conversation;
 import com.skippit.messaging.MessagingFacade;
 import com.skippit.nausys.NausysBookingService;
@@ -34,6 +35,8 @@ import com.skippit.push.PushNotifier;
 import com.skippit.review.ReviewRepository;
 import com.skippit.security.model.AuthUser;
 import com.skippit.settings.SkippitSettings;
+import com.skippit.skipper.CrewType;
+import com.skippit.skipper.Skipper;
 import com.skippit.settings.SkippitSettingsService;
 import com.skippit.storage.MediaUrls;
 import com.skippit.user.User;
@@ -85,7 +88,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private final EmailFacade emailFacade;
     private final ProductService productService;
     private final MessagingFacade messagingFacade;
-    private final LocationService locationService;
+    private final GeographyService geographyService;
     private final AvailabilityService availabilityService;
     private final SkippitSettingsService skippitSettingsService;
     private final GenericAvailabilityService genericAvailabilityService;
@@ -105,7 +108,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             EmailFacade emailFacade,
             ProductService productService,
             MessagingFacade messagingFacade,
-            LocationService locationService,
+            GeographyService geographyService,
             AvailabilityService availabilityService,
             SkippitSettingsService skippitSettingsService,
             GenericAvailabilityService genericAvailabilityService,
@@ -124,7 +127,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         this.emailFacade = emailFacade;
         this.productService = productService;
         this.messagingFacade = messagingFacade;
-        this.locationService = locationService;
+        this.geographyService = geographyService;
         this.availabilityService = availabilityService;
         this.skippitSettingsService = skippitSettingsService;
         this.genericAvailabilityService = genericAvailabilityService;
@@ -192,19 +195,20 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     @Transactional(readOnly = true)
-    public Optional<BookingDetailsResponse> findDetailsByIdAndProductUser(Long id, Long productUserId) {
+    public Optional<BookingDetailsResponse> findDetailsByIdAndProductUser(Long id, Long productUserId, Locale locale) {
         return repo.findByIdAndProductUserId(id, productUserId)
-                .map(this::toDetails);
+                .map(booking -> toDetails(booking, locale));
     }
 
     @Transactional(readOnly = true)
-    public Optional<BookingDetailsResponse> findDetailsForUser(Long id, Long userId) {
+    public Optional<BookingDetailsResponse> findDetailsForUser(Long id, Long userId, Locale locale) {
         return repo.findOneByIdAndUserId(id, userId)
-                .map(this::toDetails);
+                .map(booking -> toDetails(booking, locale));
     }
 
-    private BookingDetailsResponse toDetails(Booking booking) {
-        return BookingDetailsResponse.from(booking, reviewRepository.findByBookingId(booking.getId()).orElse(null), mediaUrls);
+    private BookingDetailsResponse toDetails(Booking booking, Locale locale) {
+        PlaceResponse departure = booking.getDeparture() == null ? null : geographyService.tree().response(booking.getDeparture().getId(), locale);
+        return BookingDetailsResponse.from(booking, departure, reviewRepository.findByBookingId(booking.getId()).orElse(null), mediaUrls);
     }
 
     public Offer createOffer(Long productId, List<LocalDate> dates) {
@@ -222,12 +226,10 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         var productDto = ProductTeaserResponse.from(product, mediaUrls);
         var offer = createOffer(productId, dates);
         var cancellation = cancellation(from, settings);
-        LocationResponse location = null;
-        if (departure != null) {
-            location = locationService.findLocationByCode(departure)
-                    .map(loc -> LocationResponse.from(loc, locale))
-                    .orElse(null);
-        }
+        PlaceTree tree = geographyService.tree();
+        PlaceResponse location = product instanceof Skipper && departure == null
+                ? null
+                : tree.response(departureFor(product, departure, tree), locale);
 
         return new BookingOverviewResponse(
                 productDto,
@@ -259,30 +261,36 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     public CreatedTripResponse createTrip(AuthUser authUser, CreateTripDto dto) {
         // in the same order for every trip, so two trips for the same products cannot wait for each other
         Stream.of(dto.yacht(), dto.skipper()).sorted().forEach(productService::lockForBooking);
-        Location marina = productService.findById(dto.yacht())
+        Yacht yacht = productService.findById(dto.yacht())
                 .filter(Yacht.class::isInstance)
                 .map(Yacht.class::cast)
-                .map(Yacht::getLocation)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (productService.getType(dto.skipper()) != ProductType.SKIPPER) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        Skipper skipper = productService.findById(dto.skipper())
+                .filter(Skipper.class::isInstance)
+                .map(Skipper.class::cast)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!skipper.getTypes().contains(CrewType.SKIPPER)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The crew member is not a skipper");
         }
+        PlaceTree tree = geographyService.tree();
+        String marina = GeoRef.of(departureFor(yacht, null, tree)).toString();
+        geographyService.requireCoveredPoint(tree, skipper.departureScopes(), marina);
 
         CreateBookingDto request = CreateBookingDto.builder()
                 .from(dto.from())
                 .to(dto.to())
                 .guests(dto.guests())
-                .departure(marina.getId())
+                .departure(marina)
                 .message(dto.message())
                 .build();
-        Booking yacht = request(authUser, request.toBuilder().product(dto.yacht()).build(), true);
-        Booking skipper = request(authUser, request.toBuilder().product(dto.skipper()).build(), true);
-        yacht.setCompanion(skipper);
-        skipper.setCompanion(yacht);
-        emailAfterCommit(yacht.getUser(), emailFacade::sendBookingRequestUser);
-        announceRequest(yacht);
-        announceRequest(skipper);
-        return new CreatedTripResponse(yacht.getId(), skipper.getId(), skippitSettingsService.settings().getSkipPayment());
+        Booking yachtBooking = request(authUser, request.toBuilder().product(dto.yacht()).build(), true);
+        Booking skipperBooking = request(authUser, request.toBuilder().product(dto.skipper()).build(), true);
+        yachtBooking.setCompanion(skipperBooking);
+        skipperBooking.setCompanion(yachtBooking);
+        emailAfterCommit(yachtBooking.getUser(), emailFacade::sendBookingRequestUser);
+        announceRequest(yachtBooking);
+        announceRequest(skipperBooking);
+        return new CreatedTripResponse(yachtBooking.getId(), skipperBooking.getId(), skippitSettingsService.settings().getSkipPayment());
     }
 
     private Booking request(AuthUser authUser, CreateBookingDto dto, boolean alwaysRequireApproval) {
@@ -316,6 +324,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Product product = productService.findById(dto.getProduct())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Place departure = departureFor(product, dto.getDeparture(), geographyService.tree());
         LocalDate from = Collections.min(dates);
         Booking booking = Booking.builder()
                 .status(Status.ACTIVE)
@@ -335,9 +344,9 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                         .orElse(Boolean.TRUE)
                 )
                 .cancellation(cancellation(from, settings))
+                .departure(departure)
                 .build();
         if (ProductType.SKIPPER.equals(type)) {
-            booking.setDeparture(TransformLocation.getLocation(dto.getDeparture()));
             booking.setConversation(Conversation.create(user, product.getUser()));
         }
         else {
@@ -350,6 +359,23 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
 
         return saved;
+    }
+
+    private Place departureFor(Product product, String departure, PlaceTree tree) {
+        if (product instanceof Skipper skipper) {
+            return geographyService.requireCoveredPoint(tree, skipper.departureScopes(), departure);
+        }
+        if (!(product instanceof Yacht yacht)) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+        Place point = Optional.ofNullable(yacht.getDeparture())
+                .flatMap(marina -> tree.place(marina.getId()))
+                .filter(tree::isOpenPoint)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (departure != null && !GeoRef.of(point).equals(GeoRef.parse(departure))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The yacht departs from " + GeoRef.of(point));
+        }
+        return point;
     }
 
     private void announceRequest(Booking booking) {
