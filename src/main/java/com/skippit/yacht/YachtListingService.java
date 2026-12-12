@@ -11,12 +11,14 @@ import com.skippit.provider.ExternalRefRepository;
 import com.skippit.provider.ProviderConnection;
 import com.skippit.provider.ProviderConnectionService;
 import com.skippit.provider.ProviderType;
+import com.skippit.user.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -33,6 +35,8 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
     private final VesselOccupancyRepository occupancies;
     private final BookingRepository bookings;
     private final ProviderConnectionService connectionService;
+    private final BookingSourceSwitchRepository switches;
+    private final UserRepository users;
 
     public YachtListingService(
             YachtRepository repo,
@@ -40,7 +44,9 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
             VesselRepository vessels,
             VesselOccupancyRepository occupancies,
             BookingRepository bookings,
-            ProviderConnectionService connectionService
+            ProviderConnectionService connectionService,
+            BookingSourceSwitchRepository switches,
+            UserRepository users
     ) {
         super(repo);
         this.refs = refs;
@@ -48,6 +54,8 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
         this.occupancies = occupancies;
         this.bookings = bookings;
         this.connectionService = connectionService;
+        this.switches = switches;
+        this.users = users;
     }
 
     @Transactional(readOnly = true)
@@ -67,9 +75,15 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
         ProviderConnection presentation = source(yacht, dto.presentationSource(), yacht.getPresentationConnection(), false);
         ProviderConnection booking = source(yacht, dto.bookingSource(), yacht.getBookingConnection(), true);
         if (!Objects.equals(id(yacht.getBookingConnection()), id(booking))) {
+            BookingSourceSwitch pending = switches.findByYachtIdAndAcknowledgedAtIsNull(id)
+                    .orElseGet(() -> BookingSourceSwitch.builder().yacht(yacht).from(yacht.getBookingConnection()).build());
             yacht.setBookingConnection(booking);
             yacht.setBookingSourceVersion(yacht.getBookingSourceVersion() + 1);
             yacht.setPaused(ListingPause.SOURCE_SWITCH);
+            pending.setTo(booking);
+            pending.setVersion(yacht.getBookingSourceVersion());
+            pending.setSwitchedAt(LocalDateTime.now());
+            switches.save(pending);
         }
         if (yacht.getCharterType() != dto.charterType()) {
             yacht.setCharterType(dto.charterType());
@@ -119,28 +133,69 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
         return response(yacht);
     }
 
-    public AdminYachtResponse resume(Long id) {
+    public AdminYachtResponse resume(Long id, ResumeYachtDto dto, Long adminId) {
         Yacht yacht = requireLocked(id);
-        if (yacht.getPaused() != ListingPause.SOURCE_SWITCH) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "The listing is not waiting for a booking source switch");
+        BookingSourceSwitch pending = switches.findByYachtIdAndAcknowledgedAtIsNull(id)
+                .filter(found -> yacht.getPaused() == ListingPause.SOURCE_SWITCH)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "The listing is not waiting for a booking source switch"));
+        if (!pending.getVersion().equals(dto.bookingSourceVersion())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The switch waiting for confirmation is booking source version " + pending.getVersion());
         }
-        ProviderConnection source = yacht.getBookingConnection();
-        if (source != null && !source.usableForBooking()) {
+        ProviderConnection target = yacht.getBookingConnection();
+        if (target != null && !target.usableForBooking()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The new booking source cannot take bookings");
         }
-        if (source != null && source.getProvider() != ProviderType.LOCAL) {
-            LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
-            List<VesselOccupancy> blocked = occupancies.findFromConnectionEndingAfter(yacht.getVessel().getId(), source.getId(), today);
-            bookings.findCommitmentsOfVesselEndingAfter(yacht.getVessel().getId(), today).stream()
-                    .filter(booking -> !Objects.equals(id(booking.getBookingConnection()), source.getId()))
-                    .filter(booking -> blocked.stream().noneMatch(block -> !block.getFrom().isAfter(booking.getFrom()) && !block.getTo().isBefore(booking.getTo())))
-                    .findFirst()
-                    .ifPresent(booking -> {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT, "The new booking source does not block booking " + booking.getId() + " yet");
-                    });
+        Stream.of(target, pending.getFrom())
+                .filter(YachtListingService::external)
+                .filter(connection -> connection.getId().equals(id(target)) || (connection.getStatus() == Status.ACTIVE && connection.isCanSync()))
+                .filter(connection -> !connection.readCalendarSince(pending.getSwitchedAt()))
+                .findFirst()
+                .ifPresent(connection -> {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Connection " + connection.getId() + " has not read its calendar since the switch");
+                });
+        if (external(target)) {
+            requireBlockedBy(target, yacht.getVessel());
         }
+        pending.setOldChannel(dto.oldChannel());
+        pending.setAcknowledgedBy(users.getReferenceById(adminId));
+        pending.setAcknowledgedAt(LocalDateTime.now());
         yacht.setPaused(null);
         return response(yacht);
+    }
+
+    private record Commitment(String name, LocalDate from, LocalDate to) {}
+
+    private void requireBlockedBy(ProviderConnection target, Vessel vessel) {
+        LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
+        List<VesselOccupancy> blocks = occupancies.findOfVesselEndingAfter(vessel.getId(), today);
+        List<VesselOccupancy> targetBlocks = blocks.stream()
+                .filter(block -> target.getId().equals(id(block.getConnection())))
+                .toList();
+        Stream.concat(
+                        bookings.findCommitmentsOfVesselEndingAfter(vessel.getId(), today).stream()
+                                .filter(booking -> !target.getId().equals(id(booking.getBookingConnection())))
+                                .map(booking -> new Commitment("booking " + booking.getId(), booking.getFrom(), booking.getTo())),
+                        blocks.stream()
+                                .filter(block -> !target.getId().equals(id(block.getConnection())))
+                                .map(block -> new Commitment("the dates from " + block.getFrom() + " to " + block.getTo(), block.getFrom(), block.getTo())))
+                .filter(commitment -> !covers(targetBlocks, commitment.from().isBefore(today) ? today : commitment.from(), commitment.to()))
+                .findFirst()
+                .ifPresent(commitment -> {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "The new booking source does not block " + commitment.name() + " yet");
+                });
+    }
+
+    private static boolean covers(List<VesselOccupancy> blocksByStart, LocalDate from, LocalDate to) {
+        LocalDate reached = from;
+        for (VesselOccupancy block : blocksByStart) {
+            if (block.getFrom().isAfter(reached)) break;
+            if (block.getTo().isAfter(reached)) reached = block.getTo();
+        }
+        return !reached.isBefore(to);
+    }
+
+    private static boolean external(ProviderConnection connection) {
+        return connection != null && connection.getProvider() != ProviderType.LOCAL;
     }
 
     private void absorb(Vessel vessel, Vessel duplicate) {

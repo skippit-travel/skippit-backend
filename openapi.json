@@ -1321,6 +1321,16 @@
             "format" : "int64"
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResumeYachtDto"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "200" : {
             "content" : {
@@ -6994,6 +7004,10 @@
         },
         "required" : [ "amount", "commission", "total", "vat" ]
       },
+      "OldChannel" : {
+        "type" : "string",
+        "enum" : [ "CLOSED", "SHARES_CALENDAR" ]
+      },
       "Operator" : {
         "type" : "object",
         "properties" : {
@@ -7519,6 +7533,22 @@
           }
         },
         "required" : [ "email", "firstName", "lastName", "password", "passwordRepeat" ]
+      },
+      "ResumeYachtDto" : {
+        "type" : "object",
+        "properties" : {
+          "bookingSourceVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "commitmentsReconciled" : {
+            "type" : "boolean"
+          },
+          "oldChannel" : {
+            "$ref" : "#/components/schemas/OldChannel"
+          }
+        },
+        "required" : [ "bookingSourceVersion", "commitmentsReconciled", "oldChannel" ]
       },
       "ReviewDto" : {
         "type" : "object",

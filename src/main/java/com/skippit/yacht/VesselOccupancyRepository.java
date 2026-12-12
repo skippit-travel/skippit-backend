@@ -20,6 +20,6 @@ public interface VesselOccupancyRepository extends JpaRepository<VesselOccupancy
     @Query("UPDATE VesselOccupancy o SET o.vessel = :to WHERE o.vessel = :from")
     void moveToVessel(@Param("from") Vessel from, @Param("to") Vessel to);
 
-    @Query("SELECT o FROM VesselOccupancy o WHERE o.vessel.id = :vesselId AND o.connection.id = :connectionId AND o.to > :from")
-    List<VesselOccupancy> findFromConnectionEndingAfter(@Param("vesselId") Long vesselId, @Param("connectionId") Long connectionId, @Param("from") LocalDate from);
+    @Query("SELECT o FROM VesselOccupancy o WHERE o.vessel.id = :vesselId AND o.to > :date ORDER BY o.from")
+    List<VesselOccupancy> findOfVesselEndingAfter(@Param("vesselId") Long vesselId, @Param("date") LocalDate date);
 }

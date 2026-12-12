@@ -14,6 +14,7 @@ CREATE TABLE skp_provider_connection (
     can_book boolean NOT NULL,
     failure text,
     failed_at timestamp(6) without time zone,
+    read_at timestamp(6) without time zone,
     CONSTRAINT skp_provider_connection_failure_check CHECK ((failure IS NULL) = (failed_at IS NULL))
 );
 
@@ -364,3 +365,21 @@ ALTER TABLE skp_product
     DROP COLUMN external_company_id;
 
 DROP TABLE nss_charter_company;
+
+CREATE SEQUENCE skp_booking_source_switch_seq START WITH 1 INCREMENT BY 50;
+
+CREATE TABLE skp_booking_source_switch (
+    id bigint PRIMARY KEY,
+    yacht_fk bigint NOT NULL REFERENCES skp_yacht (id),
+    version integer NOT NULL,
+    from_connection_fk bigint REFERENCES skp_provider_connection (id),
+    to_connection_fk bigint REFERENCES skp_provider_connection (id),
+    switched_at timestamp(6) without time zone NOT NULL,
+    old_channel varchar(255) CHECK (old_channel IN ('CLOSED', 'SHARES_CALENDAR')),
+    acknowledged_by_fk bigint REFERENCES skp_user (id),
+    acknowledged_at timestamp(6) without time zone,
+    CONSTRAINT skp_booking_source_switch_acknowledged_check
+        CHECK ((acknowledged_at IS NULL) = (acknowledged_by_fk IS NULL) AND (acknowledged_at IS NULL) = (old_channel IS NULL))
+);
+
+CREATE UNIQUE INDEX skp_booking_source_switch_pending_idx ON skp_booking_source_switch (yacht_fk) WHERE acknowledged_at IS NULL;

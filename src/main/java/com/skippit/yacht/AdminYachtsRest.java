@@ -1,5 +1,7 @@
 package com.skippit.yacht;
 
+import com.skippit.security.utils.CurrentUser;
+import com.skippit.security.model.AuthUser;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,7 +32,7 @@ public class AdminYachtsRest {
     }
 
     @PostMapping("/{yachtId}/resume")
-    public AdminYachtResponse resume(@PathVariable Long yachtId) {
-        return listingService.resume(yachtId);
+    public AdminYachtResponse resume(@CurrentUser AuthUser authUser, @PathVariable Long yachtId, @RequestBody @Valid ResumeYachtDto dto) {
+        return listingService.resume(yachtId, dto, authUser.getId());
     }
 }

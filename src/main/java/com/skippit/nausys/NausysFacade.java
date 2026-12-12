@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -77,6 +78,7 @@ public class NausysFacade {
         LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
         boolean failed = false;
         for (ProviderConnection connection : readableConnections()) {
+            LocalDateTime readAt = LocalDateTime.now();
             String failure = null;
             for (CompanySeason season : reservationSyncService.findSeasons(connection.getId(), today)) {
                 try {
@@ -88,7 +90,7 @@ public class NausysFacade {
                 }
             }
             if (failure == null) {
-                connectionService.recordSuccess(connection.getId());
+                connectionService.recordSuccess(connection.getId(), readAt);
             }
             else {
                 connectionService.recordFailure(connection.getId(), failure);

@@ -85,10 +85,11 @@ public class ProviderConnectionService extends AbstractService<ProviderConnectio
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void recordSuccess(Long id) {
+    public void recordSuccess(Long id, LocalDateTime readAt) {
         repo.findById(id).ifPresent(connection -> {
             connection.setFailure(null);
             connection.setFailedAt(null);
+            connection.setReadAt(readAt);
         });
     }
 
