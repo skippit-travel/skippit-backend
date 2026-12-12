@@ -3,6 +3,7 @@
 # covers: PUT /api/business/listings/skippers/{id}/languages, PUT /api/business/listings/skippers/{id}/departure-areas, PUT /api/business/listings/skippers/{id}/cruising-areas, PUT /api/business/listings/skippers/{id}/tags
 # expects: the owner saves languages and reading the listing back shows them, stored in the crew-language rows (SkippersListingEditRest.java: editLanguages; SkippersListingFacade.java: editLanguages) -> Save languages
 # expects: the owner saves departure areas at any level (country, region, marina) and reading the listing back shows them with their kind and ancestors, stored as one crew-area row each and not expanded to the places below (SkippersListingEditRest.java: editDepartureAreas; SkippersListingFacade.java: editAreas; SkipperService.java: replaceAreas) -> Save areas
+# expects: reading the listing back lists the areas in the order they were added (Skipper.java: areas) -> Save areas
 # expects: the owner saves cruising areas, kept apart from the departure areas (SkippersListingEditRest.java: editCruisingAreas; Skipper.java: replaceAreas) -> Save areas
 # expects: the owner saves tags and reading the listing back shows them, stored in the crew-tag rows (SkippersListingEditRest.java: editTags; SkippersListingFacade.java: editTags) -> Save tags
 # expects: a second save replaces the whole list instead of adding to it, for languages, both area lists and tags, and an area saved again keeps its row (SkippersListingFacade.java: editLanguages, editAreas, editTags; Skipper.java: replaceAreas) -> Replace lists
@@ -48,11 +49,11 @@ test "$(read_back languages)" = "[2,55]"
 test "$(rows skp_crew_language_assoc language_fk)" = "2,55"
 api --as $owner GET $base > "$EVIDENCE/listing-languages.json"
 
-step "Save areas" "The owner departs from Greece, the Cyclades and Kos Marina, and cruises around Rhodes; the listing shows both lists with kinds and ancestors, and there is one crew-area row per choice."
+step "Save areas" "The owner departs from Greece, the Cyclades and Kos Marina, and cruises around Rhodes; the listing shows both lists with kinds and ancestors, in the order they were added, and there is one crew-area row per choice."
 api --as $owner --json "$(areas "$greece" "$cyclades" "$kos")" PUT $base/departure-areas > /dev/null
 api --as $owner --json "$(areas "$rhodes")" PUT $base/cruising-areas > /dev/null
 api --as $owner GET $base > "$EVIDENCE/listing-areas.json"
-test "$(jq -c '.values.departureAreas | map(.ref) | sort' "$EVIDENCE/listing-areas.json")" = "$(refs "$greece" "$cyclades" "$kos")"
+test "$(jq -c '.values.departureAreas | map(.ref)' "$EVIDENCE/listing-areas.json")" = "$(jq -nc '$ARGS.positional' --args "$greece" "$cyclades" "$kos")"
 jq -e '.values.departureAreas | any(.[]; .name == "Kos Marina" and .kind == "DEPARTURE_POINT" and .ancestors == ["Kos", "Dodecanese", "Greece"])
   and any(.[]; .kind == "COUNTRY" and .name == "Greece")' "$EVIDENCE/listing-areas.json" > /dev/null
 test "$(areas_back cruisingAreas)" = "$(refs "$rhodes")"
