@@ -58,6 +58,12 @@ public class GeographyService {
         return tree.search(query, open.toList(), locale, SEARCH_LIMIT);
     }
 
+    public Optional<PlaceResponse> findOpen(String ref, Locale locale) {
+        PlaceTree tree = tree();
+        GeoRef parsed = GeoRef.parse(ref);
+        return tree.exists(parsed) && tree.isOpen(parsed) ? Optional.of(tree.response(parsed, locale)) : Optional.empty();
+    }
+
     public Optional<GeoRef> parseOptional(String ref) {
         return ref == null || ref.isBlank() ? Optional.empty() : Optional.of(GeoRef.parse(ref));
     }

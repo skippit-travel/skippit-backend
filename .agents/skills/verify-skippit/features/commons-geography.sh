@@ -1,6 +1,6 @@
 # Anyone reads the address countries and searches the open places by name in English or Greek, without signing in.
 # touches: src/main/java/com/skippit/reference/CommonsRest.java src/main/java/com/skippit/location/PlacesRest.java src/main/java/com/skippit/location/GeographyService.java src/main/java/com/skippit/location/PlaceTree.java src/main/java/com/skippit/location/PlaceRepository.java src/main/resources/db/migration/V28__shared_geography.sql
-# covers: GET /api/commons/countries, GET /api/places
+# covers: GET /api/commons/countries, GET /api/places, GET /api/places/{ref}
 # expects: the address countries are the active ones, a market-closed country among them, and a hidden one is left out (CommonsRest.java: getCountries; GeographyService.java: findAddressCountries) -> Countries
 # expects: countries are named in the requested locale, and in English without a locale or with one the app has no translation for (GeographyService.java: findAddressCountries) -> Countries
 # expects: Greece is seeded with its regions, destinations and marinas, and a name search finds a destination and its marina with their ancestors (V28__shared_geography.sql; PlaceTree.java: search) -> Search names
@@ -10,7 +10,8 @@
 # expects: product=YACHT keeps the country and the places that hold an active yacht's departure point (GeographyService.java: search; PlaceRepository.java: findActiveYachtDepartureIds) -> Only where products are
 # expects: product=SKIPPER keeps the places a skipper's departure area contains or lies in, and not a sibling point of the one the skipper departs from (GeographyService.java: search; PlaceRepository.java: findActiveCrewDepartureScopes; PlaceTree.java: scopesMatching) -> Only where products are
 # expects: setup=true lists every open place whatever the products (GeographyService.java: search) -> Only where products are
-# expects: both lists answer without a token (CommonsRest.java: getCountries; PlacesRest.java: search) -> Read without signing in
+# expects: one open place or country is read by its ref with its kind and ancestors, in Greek with locale=el; a disabled, closed or unknown ref answers 404 and a malformed one 400 (PlacesRest.java: get; GeographyService.java: findOpen) -> Read one place
+# expects: both lists and a single place answer without a token (CommonsRest.java: getCountries; PlacesRest.java: search, get) -> Read without signing in
 
 p=verify-commons-geography
 admin=$p-admin
@@ -89,7 +90,15 @@ test "$(refs | jq -c 'sort')" = "$(jq -nc --args '$ARGS.positional | sort' "coun
 search "q=$p&product=YACHT&setup=true"
 test "$(refs | jq -c 'length')" = 4
 
-step "Read without signing in" "Both lists answer 200 without a token."
-for path in /api/commons/countries "/api/places?q=Kos"; do
+step "Read one place" "Kos Marina is read by its ref with its ancestors, in Greek with locale=el, and so is an open country; the disabled point, the region of the closed market and an unknown ref answer 404, and a malformed ref 400."
+kos=$(api GET "/api/places?q=Kos%20Marina" | jq -er '.[0].ref')
+api GET "/api/places/$kos" | tee "$EVIDENCE/place-kos.json" | jq -e --arg r "$kos" '.ref == $r and .name == "Kos Marina" and .kind == "DEPARTURE_POINT" and .ancestors == ["Kos", "Dodecanese", "Greece"]' > /dev/null
+api GET "/api/places/$kos?locale=el" | jq -e '.name == "Μαρίνα Κω"' > /dev/null
+api GET "/api/places/country:$land" | jq -e --arg n "$p-land" '.name == $n and .ancestors == []' > /dev/null
+for ref in "$port_off" "$below_quiet" "$elsewhere" place:999999999; do api --expect 404 GET "/api/places/$ref" > /dev/null; done
+api --expect 400 GET /api/places/nowhere > /dev/null
+
+step "Read without signing in" "Both lists and a single place answer 200 without a token."
+for path in /api/commons/countries "/api/places?q=Kos" "/api/places/$kos"; do
   api --expect 200 GET "$path" > /dev/null
 done

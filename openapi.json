@@ -3042,6 +3042,39 @@
         "tags" : [ "places-rest" ]
       }
     },
+    "/api/places/{ref}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "ref",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlaceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "places-rest" ]
+      }
+    },
     "/api/product/crew/{id}" : {
       "get" : {
         "parameters" : [ {

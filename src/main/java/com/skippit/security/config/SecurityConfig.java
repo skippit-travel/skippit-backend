@@ -141,7 +141,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/product/yachts/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/media/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/commons/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/places").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/places", "/api/places/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/availability/**").permitAll()
 
