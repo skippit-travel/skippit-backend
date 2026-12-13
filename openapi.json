@@ -6706,7 +6706,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "departure", "from", "guests", "quote", "skipper", "to", "yacht" ]
+        "required" : [ "from", "guests", "quote", "skipper", "to", "yacht" ]
       },
       "CreatedBookingResponse" : {
         "type" : "object",

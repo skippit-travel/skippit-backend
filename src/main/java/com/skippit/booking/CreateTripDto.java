@@ -14,7 +14,7 @@ public record CreateTripDto(
         @NotNull LocalDate from,
         @NotNull LocalDate to,
         @NotNull @Min(1) Integer guests,
-        @NotNull @Pattern(regexp = GeoRef.PATTERN) String departure,
+        @Pattern(regexp = GeoRef.PATTERN) String departure,
         @NotNull UUID quote,
         String message
 ) {

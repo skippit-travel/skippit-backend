@@ -232,10 +232,9 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         YachtService.requireGuests(guests);
         Trip trip = upcomingTrip(from, to);
         PlaceTree tree = geographyService.tree();
-        Place point = geographyService.requireOpenPoint(tree, departure);
         boolean live = guests != null && yachtRepository.findById(productId).map(Yacht::getBookingConnection).map(yachtSupply::books).orElse(false);
-        YachtOffers.YachtOffer found = yachtOffers.find(productId, point, trip, guests, live)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "trip.unavailable"));
+        YachtOffers.YachtOffer found = chosenOffer(productId, departure, trip, guests, live);
+        Place point = found.schedule().getDeparture();
         SkippitSettings settings = skippitSettingsService.settings();
         Quote quote = guests == null ? null : quoteRepository.save(quote(found, guests, settings, LocalDateTime.now()));
         return new BookingOverviewResponse(
@@ -331,7 +330,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The yacht comes with its own skipper");
         }
         PlaceTree tree = geographyService.tree();
-        Place marina = geographyService.requireCoveredPoint(tree, skipper.departureScopes(), dto.departure());
+        Place marina = geographyService.requireCoveredPoint(tree, skipper.departureScopes(), GeoRef.of(fresh.getDeparture()).toString());
 
         CreateBookingDto request = CreateBookingDto.builder()
                 .from(dto.from())
@@ -357,12 +356,30 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         if (!validator.validate(dto, CreateBookingYachtValidation.class).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
+        Quote accepted = acceptedQuote(dto);
+        if (dto.getDeparture() == null) {
+            dto.setDeparture(GeoRef.of(accepted.getDeparture()).toString());
+        }
         boolean live = yachtRepository.findById(dto.getProduct()).map(Yacht::getBookingConnection).map(yachtSupply::books).orElse(false);
-        Trip trip = upcomingTrip(dto.getFrom(), dto.getTo());
-        Place point = geographyService.requireOpenPoint(geographyService.tree(), dto.getDeparture());
-        return yachtOffers.find(dto.getProduct(), point, trip, dto.getGuests(), live)
-                .map(found -> quote(found, dto.getGuests(), skippitSettingsService.settings(), LocalDateTime.now()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "trip.unavailable"));
+        YachtOffers.YachtOffer found = chosenOffer(dto.getProduct(), dto.getDeparture(), upcomingTrip(dto.getFrom(), dto.getTo()), dto.getGuests(), live);
+        return quote(found, dto.getGuests(), skippitSettingsService.settings(), LocalDateTime.now());
+    }
+
+    private Quote acceptedQuote(CreateBookingDto dto) {
+        return quoteRepository.findById(dto.getQuote())
+                .filter(found -> found.getProduct().getId().equals(dto.getProduct()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "quote.unknown"));
+    }
+
+    private YachtOffers.YachtOffer chosenOffer(Long yachtId, String departure, Trip trip, Integer guests, boolean live) {
+        PlaceTree tree = geographyService.tree();
+        List<YachtOffers.YachtOffer> offers = departure == null
+                ? yachtOffers.matches(yachtId, YachtOffers.openPoints(tree), trip, guests, live)
+                : yachtOffers.find(yachtId, geographyService.requireOpenPoint(tree, departure), trip, guests, live).stream().toList();
+        if (offers.size() > 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "departure.required");
+        }
+        return offers.stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "trip.unavailable"));
     }
 
     private Booking request(AuthUser authUser, CreateBookingDto dto, boolean alwaysRequireApproval, Quote fresh) {
@@ -435,19 +452,14 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private Booking yachtTerms(CreateBookingDto dto, Quote fresh) {
         lockVesselOf(dto.getProduct());
         productService.lockForBooking(dto.getProduct());
-        Quote quote = quoteRepository.findById(dto.getQuote())
-                .filter(found -> found.getProduct().getId().equals(dto.getProduct()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "quote.unknown"));
+        Quote quote = acceptedQuote(dto);
         LocalDateTime now = LocalDateTime.now();
         if (quote.isExpired(now)) {
             throw new QuoteConflictException("quote.expired");
         }
-        Place point = geographyService.requireOpenPoint(geographyService.tree(), dto.getDeparture());
-        YachtOffers.YachtOffer found = yachtOffers.find(dto.getProduct(), point, upcomingTrip(dto.getFrom(), dto.getTo()), dto.getGuests(), fresh != null && fresh.isLive())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "trip.unavailable"));
+        YachtOffers.YachtOffer found = chosenOffer(dto.getProduct(), dto.getDeparture(), upcomingTrip(dto.getFrom(), dto.getTo()), dto.getGuests(), fresh != null && fresh.isLive());
         Quote current = Objects.requireNonNull(fresh);
-        if (!quote.isFor(dto.getProduct(), current.getFrom(), current.getTo(), dto.getGuests()) || !quote.sameTerms(current)
-                || !found.schedule().getDeparture().getId().equals(current.getDeparture().getId())) {
+        if (!quote.isFor(dto.getProduct(), current.getFrom(), current.getTo(), dto.getGuests()) || !quote.sameTerms(current)) {
             throw new QuoteConflictException("quote.changed");
         }
         return Booking.builder()
