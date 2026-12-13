@@ -1,112 +1,50 @@
 package com.skippit.search;
 
-import com.querydsl.core.types.Order;
-import com.querydsl.core.types.OrderSpecifier;
-import com.querydsl.core.types.Predicate;
-import com.querydsl.core.types.SubQueryExpression;
+import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.dsl.BooleanExpression;
-import com.querydsl.core.types.dsl.EntityPathBase;
-import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.JPAExpressions;
-import com.querydsl.jpa.impl.JPAQuery;
 import com.skippit.availability.AvailabilityDate;
+import com.skippit.availability.QAvailability;
 import com.skippit.availability.QAvailabilityDate;
+import com.skippit.booking.BookingPredicates;
+import com.skippit.booking.QBooking;
+import com.skippit.common.Trip;
 import com.skippit.product.QProduct;
-import jakarta.persistence.EntityManager;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
 
 public class SearchProductPredicates {
     private SearchProductPredicates() {}
 
-    public static BooleanExpression isAvailableForDates(QProduct product, List<LocalDate> days, Integer priceFrom, Integer priceTo) {
-        BooleanExpression overallPredicate = null;
-
-        for (LocalDate date : days) {
-            BooleanExpression dateSubquery = hasPricedDate(product, QAvailabilityDate.availabilityDate.date.eq(date), priceFrom, priceTo);
-            overallPredicate = (overallPredicate == null) ? dateSubquery : overallPredicate.and(dateSubquery);
-        }
-
-        return overallPredicate;
+    public static BooleanExpression availableFor(QProduct product, Trip trip) {
+        QAvailabilityDate night = new QAvailabilityDate("tripNight");
+        QAvailability limits = new QAvailability("stayLimits");
+        long nights = trip.nights();
+        return JPAExpressions.select(night.date.countDistinct()).from(night)
+                .where(night.availability.product.id.eq(product.id), night.date.goe(trip.from()), night.date.lt(trip.checkout()))
+                .eq(nights)
+                .and(JPAExpressions.selectOne().from(limits)
+                        .where(limits.product.id.eq(product.id), limits.minDays.gt(nights).or(limits.maxDays.lt(nights)))
+                        .notExists())
+                .and(BookingPredicates.hasNoBookingDuring(product, trip));
     }
 
-    public static BooleanExpression isAvailableFrom(QProduct product, LocalDate day, Integer priceFrom, Integer priceTo) {
-        return hasPricedDate(product, QAvailabilityDate.availabilityDate.date.goe(day), priceFrom, priceTo);
+    public static Expression<Long> tripAmount(QProduct product, Trip trip) {
+        QAvailabilityDate night = new QAvailabilityDate("pricedNight");
+        return JPAExpressions.select(AvailabilityDate.finalAmount(night).sum()).from(night)
+                .where(night.availability.product.id.eq(product.id), night.date.goe(trip.from()), night.date.lt(trip.checkout()));
     }
 
-    private static BooleanExpression hasPricedDate(QProduct product, BooleanExpression datePredicate, Integer priceFrom, Integer priceTo) {
-        QAvailabilityDate dateRoot = QAvailabilityDate.availabilityDate;
-        BooleanExpression amountPredicate = AvailabilityDate.finalAmount(dateRoot).goe(Objects.requireNonNullElse(priceFrom, 0));
-        if (priceTo != null) {
-            amountPredicate = amountPredicate.and(AvailabilityDate.finalAmount(dateRoot).loe(priceTo));
-        }
-        return JPAExpressions.selectOne()
-                .from(dateRoot)
-                .where(dateRoot.availability.product.id.eq(product.id), datePredicate, amountPredicate)
-                .exists();
-    }
-
-    public static OrderSpecifier<?>[] orderBy(QProduct product, String[] sortArray, LocalDate from, LocalDate checkout) {
-        List<OrderSpecifier<?>> orderSpecifiers = new ArrayList<>();
-        for (String sort : sortArray) {
-            String[] parts = sort.split(":");
-            if (parts.length == 0) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-            }
-
-            String property = parts[0].trim();
-            Order direction = parts.length > 1 && parts[1].trim().equalsIgnoreCase("ASC") ? Order.ASC : Order.DESC;
-
-            if (property.equals("insertedAt")) {
-                orderSpecifiers.add(new OrderSpecifier<>(direction, product.insertedAt));
-            }
-            else if (property.equals("price") && from != null) {
-                QAvailabilityDate qAvailabilityDate = QAvailabilityDate.availabilityDate;
-
-                SubQueryExpression<Long> totalPriceSubquery = JPAExpressions
-                        .select(AvailabilityDate.finalAmount(qAvailabilityDate).sum())
-                        .from(qAvailabilityDate)
-                        .where(
-                                qAvailabilityDate.availability.product.id.eq(product.id),
-                                qAvailabilityDate.date.goe(from),
-                                qAvailabilityDate.date.lt(checkout)
-                        );
-
-                orderSpecifiers.add(new OrderSpecifier<>(
-                        direction,
-                        Expressions.numberTemplate(Long.class, "({0})", totalPriceSubquery),
-                        OrderSpecifier.NullHandling.NullsLast
-                ));
-            }
-        }
-        orderSpecifiers.add(product.id.asc());
-        return orderSpecifiers.toArray(new OrderSpecifier[0]);
-    }
-
-    public static <T> Page<T> fetchPage(EntityManager entityManager, EntityPathBase<T> root, Predicate predicate, OrderSpecifier<?>[] orderBy, Pageable pageable) {
-        Long total = new JPAQuery<>(entityManager)
-                .select(root.count())
-                .from(root)
-                .where(predicate)
-                .fetchOne();
-
-        List<T> content = new JPAQuery<>(entityManager)
-                .select(root)
-                .from(root)
-                .where(predicate)
-                .orderBy(orderBy)
-                .offset(pageable.getOffset())
-                .limit(pageable.getPageSize())
-                .fetch();
-
-        return new PageImpl<>(content, pageable, total);
+    public static Expression<Long> lowestFreePrice(QProduct product, LocalDate from) {
+        QAvailabilityDate day = new QAvailabilityDate("freeDay");
+        QBooking booking = new QBooking("dayBooking");
+        return JPAExpressions.select(AvailabilityDate.finalAmount(day).min()).from(day)
+                .where(
+                        day.availability.product.id.eq(product.id),
+                        day.date.goe(from),
+                        JPAExpressions.selectOne().from(booking)
+                                .where(BookingPredicates.holds(booking), booking.product.id.eq(product.id), booking.from.loe(day.date), booking.to.gt(day.date))
+                                .notExists()
+                );
     }
 }

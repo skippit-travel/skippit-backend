@@ -1,10 +1,10 @@
 package com.skippit.availability;
 
+import com.skippit.common.Trip;
 import com.skippit.product.ProductType;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 
@@ -28,12 +28,7 @@ public class GenericAvailabilityService implements ProductAvailabilityService {
     }
 
     @Override
-    public List<AvailabilityDate> check(Long skipper, List<LocalDate> days) {
-        Specification<AvailabilityDate> specs = AvailabilityDateSpecification.forProduct(skipper)
-                .and(AvailabilityDateSpecification.validateMinMaxDays(days.size()))
-                .and(AvailabilityDateSpecification.isAvailableForDates(days))
-                .and(AvailabilityDateSpecification.hasNotBookingForDates(days));
-
-        return availabilityService.findAllDates(specs);
+    public List<AvailabilityDate> pricedDates(Long product, Trip trip) {
+        return availabilityService.findAllDates(AvailabilityDateSpecification.forProduct(product).and(AvailabilityDateSpecification.within(trip)));
     }
 }

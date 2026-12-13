@@ -1,19 +1,14 @@
 package com.skippit.yacht;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.skippit.booking.OfferResponse;
-import com.skippit.location.PlaceResponse;
 import com.skippit.product.ProductType;
 import com.skippit.storage.ImageResponse;
 import com.skippit.storage.MediaUrls;
 import jakarta.validation.constraints.NotNull;
 
-import java.time.DayOfWeek;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
+import java.util.Locale;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record YachtDetailsResponse(
@@ -29,19 +24,17 @@ public record YachtDetailsResponse(
         Integer cabins,
         Integer berths,
         Integer maxPersons,
-        LocalTime checkInTime,
-        LocalTime checkOutTime,
-        List<DayOfWeek> checkInDays,
-        List<DayOfWeek> checkOutDays,
+        @NotNull CharterType charterType,
+        YachtCategoryResponse category,
         List<ImageResponse> images,
         YachtModelResponse model,
         SailTypeResponse sailType,
         SteeringTypeResponse steeringType,
-        @NotNull PlaceResponse departure,
         List<EquipmentResponse> equipment,
-        OfferResponse offer
+        @NotNull List<YachtDepartureResponse> departures,
+        List<YachtTripResponse> trips
 ) {
-    public static YachtDetailsResponse from(Yacht yacht, YachtSchedule schedule, PlaceResponse departure, OfferResponse offer, MediaUrls mediaUrls) {
+    public static YachtDetailsResponse from(Yacht yacht, List<YachtDepartureResponse> departures, List<YachtTripResponse> trips, MediaUrls mediaUrls, Locale locale) {
         Vessel vessel = yacht.getVessel();
         return new YachtDetailsResponse(
                 yacht.getId(),
@@ -56,21 +49,15 @@ public record YachtDetailsResponse(
                 vessel.getCabins(),
                 vessel.getBerths(),
                 yacht.getMaxPersons(),
-                schedule.getCheckInTime(),
-                schedule.getCheckOutTime(),
-                sorted(schedule.getCheckInDays()),
-                sorted(schedule.getCheckOutDays()),
+                yacht.getCharterType(),
+                vessel.getModel() == null ? null : YachtCategoryResponse.from(vessel.getModel().getCategory(), locale),
                 YachtPhotos.all(yacht, mediaUrls),
-                vessel.getModel() == null ? null : YachtModelResponse.from(vessel.getModel()),
+                vessel.getModel() == null ? null : YachtModelResponse.from(vessel.getModel(), locale),
                 vessel.getSailType() == null ? null : SailTypeResponse.from(vessel.getSailType()),
                 vessel.getSteeringType() == null ? null : SteeringTypeResponse.from(vessel.getSteeringType()),
-                departure,
                 vessel.getEquipment().stream().map(item -> EquipmentResponse.from(item.getEquipment())).toList(),
-                offer
+                departures,
+                trips
         );
-    }
-
-    private static List<DayOfWeek> sorted(Set<DayOfWeek> days) {
-        return days.stream().sorted(Comparator.naturalOrder()).toList();
     }
 }

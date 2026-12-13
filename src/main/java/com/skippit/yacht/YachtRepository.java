@@ -19,6 +19,9 @@ public interface YachtRepository extends AbstractRepository<Yacht>, QuerydslPred
     @Query("SELECT e.vessel.id FROM #{#entityName} e WHERE e.id = :id")
     Optional<Long> findVesselId(@Param("id") Long id);
 
+    @Query("SELECT DISTINCT c FROM #{#entityName} e JOIN e.vessel v JOIN v.model m JOIN m.category c WHERE e.status = :status AND e.current = true AND e.review IS NULL")
+    List<YachtCategory> findPublishedCategories(@Param("status") Status status);
+
     @Query("SELECT e.id FROM #{#entityName} e WHERE e.status = :status AND e.current = true AND e.review IS NULL ORDER BY e.id")
     List<Long> findPublishedIds(@Param("status") Status status);
 }

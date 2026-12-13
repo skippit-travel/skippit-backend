@@ -33,7 +33,7 @@ public class CreateBookingDto {
     @Min(value = 1, groups = { CreateBookingSkipperValidation.class, CreateBookingYachtValidation.class })
     private Integer guests;
 
-    @NotNull(groups = { CreateBookingSkipperValidation.class })
+    @NotNull(groups = { CreateBookingSkipperValidation.class, CreateBookingYachtValidation.class })
     @Pattern(regexp = GeoRef.PATTERN, groups = { CreateBookingSkipperValidation.class, CreateBookingYachtValidation.class })
     private String departure;
 
