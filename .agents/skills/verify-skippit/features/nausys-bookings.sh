@@ -140,7 +140,7 @@ pay "$c"
 wait_for 10 reaches "$c" "APPROVED|PAYMENT_CONFIRMED|CONFIRMED"
 settled "nb$$x$c"
 settled "stubnosettle$$x$c"
-curl -sf "localhost:$BRAINTREE_STUB_PORT/voids" | jq -e --arg declined "stubnosettle$$x$c" --arg paid "nb$$x$c" 'index($declined) != null and index($paid) == null' > /dev/null
+curl -sf "localhost:$BRAINTREE_STUB_PORT/voids" | jq -e --arg declined "stubnosettle$$x$c" --arg paid "nb$$x$c" '([.[] | select(. == $declined)] | length) == 1 and index($paid) == null' > /dev/null
 f=$(book 2027-07-24 2027-07-31)
 pay "$f" "stubflaky$$x$f"
 approve "$f"
