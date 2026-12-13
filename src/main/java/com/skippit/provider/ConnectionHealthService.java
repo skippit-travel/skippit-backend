@@ -83,7 +83,7 @@ public class ConnectionHealthService {
                 .forEach(scope -> warnings.add(scope.getKind() + " " + scope.getScope() + " failed: " + scope.getFailure()));
         if (!yachts.isEmpty() && searchable == 0) warnings.add("No listing from this connection is searchable");
         if (staleListings > 0) warnings.add(staleListings + " listings hide dated availability until occupancy refreshes");
-        if (openReviews > 0) warnings.add(openReviews + " place reviews are waiting");
+        if (openReviews > 0) warnings.add(openReviews == 1 ? "1 place review is waiting" : openReviews + " place reviews are waiting");
 
         Long hoursSinceComplete = complete.map(ImportRun::getFinishedAt).map(finished -> Duration.between(finished, now).toHours()).orElse(null);
         return new ConnectionHealthResponse(

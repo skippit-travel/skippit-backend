@@ -8,6 +8,7 @@ import com.skippit.yacht.Yacht;
 import com.skippit.yacht.YachtSchedule;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
@@ -234,7 +235,15 @@ public class NausysBookingProvider implements BookingProvider {
     }
 
     private JsonNode write(String path, Map<String, ?> body) {
-        JsonNode answer = unknownOnFailure(() -> client.write("/booking/v6/" + path, body, JsonNode.class));
+        JsonNode answer = unknownOnFailure(() -> {
+            try {
+                return client.write("/booking/v6/" + path, body, JsonNode.class);
+            }
+            catch (HttpClientErrorException e) {
+                if (e.getStatusCode().value() == 408 || e.getStatusCode().value() == 429) throw e;
+                throw SupplierException.refused("Nausys refused " + path + " with HTTP " + e.getStatusCode().value());
+            }
+        });
         if (answer == null) throw SupplierException.unknown("Nausys gave no answer to " + path);
         return answer;
     }

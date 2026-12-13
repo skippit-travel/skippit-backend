@@ -176,7 +176,7 @@ public class BraintreePaymentGateway implements PaymentGateway {
 
     private PaymentGatewayException failure(String action, String paymentId, String reason, BraintreeException cause) {
         logger.warn("Could not {} Braintree transaction {}: {}", action, paymentId, reason);
-        return new PaymentGatewayException("Could not " + action + " the payment", cause);
+        return new PaymentGatewayException("Could not " + action + " the payment", cause, cause == null);
     }
 
     private BigDecimal euros(int cents) {

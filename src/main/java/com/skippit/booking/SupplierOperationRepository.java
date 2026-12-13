@@ -12,5 +12,7 @@ import java.util.UUID;
 public interface SupplierOperationRepository extends JpaRepository<SupplierOperation, UUID> {
     Optional<SupplierOperation> findFirstByBookingIdAndStateInOrderByInsertedAtDesc(Long bookingId, Collection<SupplierOperation.State> states);
 
+    Optional<SupplierOperation> findFirstByBookingIdOrderByInsertedAtDesc(Long bookingId);
+
     List<SupplierOperation> findAllByBookingIdOrderByInsertedAt(Long bookingId);
 }

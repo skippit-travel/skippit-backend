@@ -16,6 +16,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Getter
 @Setter
@@ -90,7 +91,7 @@ public class NausysReservation extends BaseModel {
     }
 
     public SupplierState state() {
-        SupplierStatus status = switch (reservationStatus) {
+        SupplierStatus status = switch (Objects.requireNonNullElse(reservationStatus, "")) {
             case OPTION -> awaitsApproval() ? SupplierStatus.NEEDS_APPROVAL : SupplierStatus.HELD;
             case RESERVATION -> SupplierStatus.CONFIRMED;
             case "STORNO" -> SupplierStatus.RELEASED;

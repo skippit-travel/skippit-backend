@@ -392,6 +392,8 @@ class Handler(BaseHTTPRequestHandler):
             return 200, refused("ERROR", 999)
         if mode == "down":
             return 503, {}
+        if mode == "reject":
+            return 400, {"status": "ERROR"}
         if path in BOOKING_CALLS:
             answer = BOOKING_CALLS[path](body)
         elif path.startswith(OCCUPANCY_PATH):
@@ -434,7 +436,7 @@ class Handler(BaseHTTPRequestHandler):
             traffic["max"] = traffic["current"]
         elif mode == "pass":
             path_modes.pop(target, None)
-        elif mode in ("fail", "empty", "drop", "down", "shrink", "malformed"):
+        elif mode in ("fail", "empty", "drop", "down", "reject", "shrink", "malformed"):
             path_modes[target] = mode
         elif mode == "reserve":
             r = add_reservation(body["yachtId"], body["from"], body["to"], body.get("type", "RESERVATION"))

@@ -368,8 +368,11 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     private Quote freshQuote(CreateBookingDto dto) {
-        if (dto.getProduct() == null || productService.getType(dto.getProduct()) != ProductType.YACHT || dto.getGuests() == null) {
+        if (dto.getProduct() == null || productService.getType(dto.getProduct()) != ProductType.YACHT) {
             return null;
+        }
+        if (!validator.validate(dto, CreateBookingYachtValidation.class).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         boolean live = yachtRepository.findById(dto.getProduct()).map(Yacht::getBookingConnection).map(yachtSupply::books).orElse(false);
         return yachtOffers.find(dto.getProduct(), dto.getFrom(), dto.getTo(), dto.getGuests(), geographyService.tree(), live)
@@ -607,7 +610,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 
     @Transactional(readOnly = true)
     public List<Long> findOpenSupplierWork() {
-        return repo.findIdsBySupplierStatusIn(SupplierProgress.OPEN);
+        return repo.findIdsWithSupplierWork(SupplierProgress.OPEN);
     }
 
     public void releaseAuthorization(Booking booking) {

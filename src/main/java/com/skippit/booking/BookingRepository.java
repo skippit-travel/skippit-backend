@@ -31,8 +31,10 @@ public interface BookingRepository extends AbstractRepository<Booking> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Booking> findForUpdateById(Long id);
 
-    @Query("SELECT b.id FROM Booking b WHERE b.supplierStatus IN :statuses ORDER BY b.id")
-    List<Long> findIdsBySupplierStatusIn(@Param("statuses") Collection<SupplierProgress> statuses);
+    @Query("SELECT b.id FROM Booking b LEFT JOIN b.companion c WHERE b.supplierStatus IN :statuses " +
+            "OR b.supplierStatus = com.skippit.booking.SupplierProgress.CONFIRMED AND c.bookStatus = com.skippit.booking.BookStatus.APPROVED " +
+            "AND c.braintreeId IS NOT NULL AND c.paymentStatus = com.skippit.booking.PaymentStatus.PAYMENT_PENDING ORDER BY b.id")
+    List<Long> findIdsWithSupplierWork(@Param("statuses") Collection<SupplierProgress> statuses);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Booking> findForUpdateByIdAndProductUserId(Long id, Long userId);

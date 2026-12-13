@@ -3,6 +3,7 @@ package com.skippit.booking;
 import com.skippit.booking.SupplierOperation.Kind;
 import com.skippit.booking.SupplierOperation.State;
 import com.skippit.payment.PaymentGateway;
+import com.skippit.payment.PaymentGatewayException;
 import com.skippit.payment.PaymentState;
 import com.skippit.provider.SupplierException;
 import com.skippit.provider.SupplierReply;
@@ -68,7 +69,9 @@ public class SupplierWorkflow {
 
     private record Plan(Action action, UUID operation, Kind reconciled) {}
 
-    private record Outcome(SupplierReply reply, SupplierException failure, PaymentState payment) {
+    private enum Charge { CAPTURED, DECLINED, PENDING }
+
+    private record Outcome(SupplierReply reply, SupplierException failure, Charge payment) {
         static Outcome of(SupplierReply reply) {
             return new Outcome(reply, null, null);
         }
@@ -77,7 +80,7 @@ public class SupplierWorkflow {
             return new Outcome(null, failure, null);
         }
 
-        static Outcome paid(PaymentState payment) {
+        static Outcome paid(Charge payment) {
             return new Outcome(null, null, payment);
         }
     }
@@ -91,15 +94,15 @@ public class SupplierWorkflow {
         boolean checkDue = force;
         for (int step = 0; step < MAX_STEPS; step++) {
             boolean forced = checkDue;
-            Plan plan = transaction.execute(status -> plan(bookingId, forced));
-            if (plan == null) return;
             checkDue = false;
             try {
+                Plan plan = transaction.execute(status -> plan(bookingId, forced));
+                if (plan == null) return;
                 Outcome outcome = execute(bookingId, plan);
                 transaction.executeWithoutResult(status -> record(bookingId, plan, outcome));
             }
             catch (RuntimeException e) {
-                logger.error("Supplier step {} of booking {} failed", plan.action(), bookingId, e);
+                logger.error("Supplier work on booking {} failed", bookingId, e);
                 return;
             }
         }
@@ -133,39 +136,39 @@ public class SupplierWorkflow {
         boolean active = booking.getBookStatus() == BookStatus.APPROVED;
         boolean checkDue = force || booking.getSupplierCheckedAt() == null || booking.getSupplierCheckedAt().isBefore(now.minus(checkEvery));
         return switch (booking.getSupplierStatus()) {
-            case HOLDING -> active ? start(booking, Kind.HOLD, Action.HOLD) : null;
-            case RELEASING -> start(booking, Kind.RELEASE, Action.RELEASE);
-            case CONFIRMING -> !active ? release(booking)
-                    : booking.isPaid() ? start(booking, Kind.CONFIRM, Action.CONFIRM)
-                    : chargeable(booking) ? start(booking, Kind.CAPTURE, Action.CAPTURE)
+            case HOLDING -> active ? start(booking, Kind.HOLD, Action.HOLD, force) : null;
+            case RELEASING -> start(booking, Kind.RELEASE, Action.RELEASE, force);
+            case CONFIRMING -> !active ? release(booking, force)
+                    : booking.isPaid() ? start(booking, Kind.CONFIRM, Action.CONFIRM, force)
+                    : chargeable(booking) ? start(booking, Kind.CAPTURE, Action.CAPTURE, force)
                     : checkDue ? new Plan(Action.CHECK, null, null) : null;
-            case HELD -> !active ? release(booking)
-                    : expired(booking, now) ? expire(booking)
-                    : chargeable(booking) ? start(booking, Kind.CAPTURE, Action.CAPTURE)
+            case HELD -> !active ? release(booking, force)
+                    : expired(booking, now) ? expire(booking, force)
+                    : chargeable(booking) ? start(booking, Kind.CAPTURE, Action.CAPTURE, force)
                     : checkDue ? new Plan(Action.CHECK, null, null) : null;
-            case AWAITING_APPROVAL, AWAITING_OPERATOR -> !active ? release(booking)
-                    : expired(booking, now) ? expire(booking)
+            case AWAITING_APPROVAL, AWAITING_OPERATOR -> !active ? release(booking, force)
+                    : expired(booking, now) ? expire(booking, force)
                     : checkDue ? new Plan(Action.CHECK, null, null) : null;
             case UNCERTAIN, CANCELLATION_REQUESTED -> checkDue ? new Plan(Action.CHECK, null, null) : null;
-            case CONFIRMED -> companionCapture(booking);
+            case CONFIRMED -> companionCapture(booking, force);
             case RELEASED, FAILED -> null;
         };
     }
 
-    private Plan release(Booking booking) {
+    private Plan release(Booking booking, boolean force) {
         booking.setSupplierStatus(SupplierProgress.RELEASING);
-        return start(booking, Kind.RELEASE, Action.RELEASE);
+        return start(booking, Kind.RELEASE, Action.RELEASE, force);
     }
 
-    private Plan expire(Booking booking) {
+    private Plan expire(Booking booking, boolean force) {
         booking.setSupplierTask("The supplier's hold expired before the booking was confirmed");
-        return start(booking, Kind.RELEASE, Action.RELEASE);
+        return start(booking, Kind.RELEASE, Action.RELEASE, force);
     }
 
-    private Plan companionCapture(Booking booking) {
+    private Plan companionCapture(Booking booking, boolean force) {
         Booking companion = booking.getCompanion();
         if (companion == null || companion.getBookStatus() != BookStatus.APPROVED || !companion.holdsAuthorizedPayment()) return null;
-        return start(booking, Kind.COMPANION_CAPTURE, Action.COMPANION_CAPTURE);
+        return start(booking, Kind.COMPANION_CAPTURE, Action.COMPANION_CAPTURE, force);
     }
 
     private static boolean chargeable(Booking booking) {
@@ -180,8 +183,12 @@ public class SupplierWorkflow {
         return booking.getSupplierDeadline() != null && booking.getSupplierDeadline().isBefore(now);
     }
 
-    private Plan start(Booking booking, Kind kind, Action action) {
+    private Plan start(Booking booking, Kind kind, Action action, boolean force) {
         LocalDateTime now = LocalDateTime.now();
+        boolean justFailed = operations.findFirstByBookingIdOrderByInsertedAtDesc(booking.getId())
+                .filter(last -> last.getKind() == kind && last.getState() == State.FAILED && last.getUpdatedAt().isAfter(now.minus(checkEvery)))
+                .isPresent();
+        if (justFailed && !force) return null;
         SupplierOperation operation = operations.save(SupplierOperation.builder()
                 .id(UUID.randomUUID())
                 .insertedAt(now)
@@ -206,8 +213,8 @@ public class SupplierWorkflow {
                     case CHECK -> Outcome.of(supply.lookup(booking));
                     case CAPTURE -> capture(booking);
                     case COMPANION_CAPTURE -> Outcome.paid(captureOnce(booking.getCompanion().getBraintreeId()));
-                    case RECONCILE -> kind == Kind.CAPTURE ? Outcome.paid(payments.state(booking.getBraintreeId()))
-                            : kind == Kind.COMPANION_CAPTURE ? Outcome.paid(payments.state(booking.getCompanion().getBraintreeId()))
+                    case RECONCILE -> kind == Kind.CAPTURE ? Outcome.paid(charge(payments.state(booking.getBraintreeId())))
+                            : kind == Kind.COMPANION_CAPTURE ? Outcome.paid(charge(payments.state(booking.getCompanion().getBraintreeId())))
                             : Outcome.of(supply.lookup(booking));
                 };
             }
@@ -229,15 +236,25 @@ public class SupplierWorkflow {
         return Outcome.paid(captureOnce(booking.getBraintreeId()));
     }
 
-    private PaymentState captureOnce(String paymentId) {
+    private Charge captureOnce(String paymentId) {
         try {
             payments.chargeHeld(paymentId);
-            return PaymentState.CAPTURED;
+            return Charge.CAPTURED;
         }
         catch (RuntimeException e) {
             logger.warn("Capture of payment {} failed, reading its state", paymentId, e);
-            return payments.state(paymentId);
+            Charge charge = charge(payments.state(paymentId));
+            boolean refused = e instanceof PaymentGatewayException failure && failure.refused();
+            return charge == Charge.PENDING && refused ? Charge.DECLINED : charge;
         }
+    }
+
+    private static Charge charge(PaymentState state) {
+        return switch (state) {
+            case CAPTURED -> Charge.CAPTURED;
+            case UNPAID -> Charge.DECLINED;
+            case AUTHORIZED -> Charge.PENDING;
+        };
     }
 
     private void record(Long bookingId, Plan plan, Outcome outcome) {
@@ -274,7 +291,7 @@ public class SupplierWorkflow {
                     observe(booking, outcome.reply());
                     return;
                 }
-                captured(booking, operation, outcome.payment(), plan.action() == Action.RECONCILE);
+                captured(booking, operation, outcome.payment());
             }
             case CONFIRM -> {
                 SupplierStatus status = outcome.reply().status();
@@ -284,7 +301,7 @@ public class SupplierWorkflow {
                 }
                 else if (outcome.reply().holds()) {
                     operation.setState(State.FAILED);
-                    booking.setSupplierStatus(SupplierProgress.CONFIRMING);
+                    observe(booking, outcome.reply());
                 }
                 else {
                     operation.setState(State.FAILED);
@@ -309,9 +326,12 @@ public class SupplierWorkflow {
             }
             case COMPANION_CAPTURE -> {
                 Booking companion = booking.getCompanion();
-                operation.setState(outcome.payment() == PaymentState.CAPTURED ? State.SUCCEEDED : State.FAILED);
-                if (outcome.payment() == PaymentState.CAPTURED) {
+                operation.setState(outcome.payment() == Charge.CAPTURED ? State.SUCCEEDED : State.FAILED);
+                if (outcome.payment() == Charge.CAPTURED) {
                     companion.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
+                }
+                else if (outcome.payment() == Charge.PENDING) {
+                    operation.setDetail("The skipper's payment is still authorized; recovery retries the capture");
                 }
                 else {
                     bookingService.releaseAuthorization(companion);
@@ -320,16 +340,17 @@ public class SupplierWorkflow {
         }
     }
 
-    private void captured(Booking booking, SupplierOperation operation, PaymentState payment, boolean reconciling) {
-        if (payment == PaymentState.CAPTURED) {
+    private void captured(Booking booking, SupplierOperation operation, Charge payment) {
+        if (payment == Charge.CAPTURED) {
             operation.setState(State.SUCCEEDED);
             booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
             booking.setSupplierStatus(SupplierProgress.CONFIRMING);
             return;
         }
-        if (payment == PaymentState.AUTHORIZED && reconciling) {
+        if (payment == Charge.PENDING) {
             operation.setState(State.FAILED);
-            operation.setDetail("The capture never reached the payment provider");
+            operation.setDetail("The payment is still authorized; recovery retries the capture");
+            booking.setSupplierTask("The card could not be charged yet; recovery retries while the authorization lasts");
             return;
         }
         operation.setState(State.FAILED);
@@ -388,9 +409,7 @@ public class SupplierWorkflow {
                     booking.setSupplierTask(task("The supplier does not let agencies confirm this boat: ask %s to turn option %s into a booking before %s", booking, reply));
                     return;
                 }
-                if (booking.getSupplierStatus() != SupplierProgress.CONFIRMING) {
-                    booking.setSupplierStatus(SupplierProgress.HELD);
-                }
+                booking.setSupplierStatus(booking.isPaid() ? SupplierProgress.CONFIRMING : SupplierProgress.HELD);
                 booking.setSupplierTask(!tripAccepted(booking) ? task("Waiting for the skipper's answer; option %2$s holds the boat until %3$s", booking, reply)
                         : booking.isPaid() || booking.holdsAuthorizedPayment() ? null
                         : task("Waiting for the customer's payment; option %2$s holds the boat until %3$s", booking, reply));

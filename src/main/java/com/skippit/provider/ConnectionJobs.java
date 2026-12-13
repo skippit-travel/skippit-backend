@@ -41,7 +41,12 @@ public class ConnectionJobs {
 
     @TransactionalEventListener
     public void reprocessAfterReview(SupplierGeographyChanged event) {
-        connections.reprocess(event.connectionId());
+        try {
+            connections.reprocess(event.connectionId());
+        }
+        catch (RuntimeException e) {
+            logger.error("Reprocessing connection {} after a place review failed", event.connectionId(), e);
+        }
     }
 
     @TransactionalEventListener

@@ -6,10 +6,10 @@
 # expects: approving a paid request holds the yacht with Nausys, captures the authorized card once and books it, and the customer and the admin see it confirmed (SupplierWorkflow.java: advance, plan, record; NausysBookingProvider.java: hold, confirm; CheckoutService.java: pay) -> Approve a paid request
 # expects: an option the charter company must approve waits, uncharged, with a task naming the operator; once approved, a check captures and books it (SupplierWorkflow.java: observe; NausysBookingProvider.java: reply) -> Awaiting the charter company
 # expects: a hold or booking whose answer was lost is found again by lookup and finished without a second write or charge (SupplierWorkflow.java: failed, plan; NausysBookingProvider.java: lookup, hold; SupplierRecovery.java: recover) -> Lost answers
-# expects: a card that cannot be captured is voided while the option stays, and the customer pays again (SupplierWorkflow.java: captured; BookingService.java: releaseAuthorization) -> Card not captured
+# expects: a card that cannot be captured is voided while the option stays, and the customer pays again; a capture that fails without an answer keeps the authorization and is retried once (SupplierWorkflow.java: captured, captureOnce, start; BookingService.java: releaseAuthorization; PaymentGatewayException.java: refused) -> Card not captured
 # expects: a boat agencies may not book fixed stays held with a task for the operator, and its card is not charged (SupplierWorkflow.java: observe, capture) -> Operator confirms
 # expects: an unpaid hold that passes its deadline is released and the booking closes (SupplierWorkflow.java: expire; NausysBookingProvider.java: release; BookingService.java: closeForSupplier) -> Hold expires
-# expects: Nausys refusing the hold closes the booking and voids the authorization (SupplierWorkflow.java: failed; BookingService.java: closeForSupplier) -> Refused by Nausys
+# expects: Nausys refusing the hold, in its answer or with an HTTP 400, closes the booking and voids the authorization (SupplierWorkflow.java: failed; NausysBookingProvider.java: write; BookingService.java: closeForSupplier) -> Refused by Nausys
 # expects: canceling a fixed booking asks the admin to have the operator cancel it, the admin acknowledges, and it is released only once Nausys shows it released (BookingService.java: markSupplierRelease, acknowledgeSupplierCancellation; SupplierWorkflow.java: observe) -> Fixed cancellation
 # expects: only an admin checks a booking with the supplier or acknowledges a cancellation, and an acknowledgement without a requested cancellation answers 409 (AdminBookingsRest.java: checkWithSupplier, acknowledgeSupplierCancellation) -> Refuse others
 # shares: nausys-data: the stub's reservations and switches, and the days of its yachts
@@ -125,7 +125,7 @@ echo "createOption $options -> $(calls booking/v6/createOption), createBooking $
 test "$(calls booking/v6/createOption)" = $((options + 1))
 test "$(calls booking/v6/createBooking)" = $((bookings + 1))
 
-step "Card not captured" "The customer's card for 26 June - 3 July authorizes but cannot be captured: the authorization is voided, the option stays held, and the admin sees that the customer can pay again. A second card is captured once and the booking is confirmed."
+step "Card not captured" "The customer's card for 26 June - 3 July authorizes but cannot be captured: the authorization is voided, the option stays held, and the admin sees that the customer can pay again. A second card is captured once and the booking is confirmed. For 24-31 July the first capture gets no answer (HTTP 500): the authorization is kept, the recovery job captures it on its next pass, and the booking is confirmed without a void."
 c=$(book 2027-06-26 2027-07-03)
 pay "$c" "stubnosettle$$x$c"
 approve "$c"
@@ -135,6 +135,13 @@ wait_for 10 shows 26.06.2027 '["OPTION"]'
 pay "$c"
 wait_for 10 reaches "$c" "APPROVED|PAYMENT_CONFIRMED|CONFIRMED"
 settled "nb$$x$c"
+f=$(book 2027-07-24 2027-07-31)
+pay "$f" "stubflaky$$x$f"
+approve "$f"
+wait_for 20 reaches "$f" "APPROVED|PAYMENT_CONFIRMED|CONFIRMED"
+db "select kind || ' ' || state from skp_supplier_operation where booking_fk = $f order by inserted_at" | tee "$EVIDENCE/flaky-capture-operations.txt"
+test "$(curl -sf "localhost:$BRAINTREE_STUB_PORT/settles" | jq --arg id "stubflaky$$x$f" '[.[] | select(. == $id)] | length')" = 2
+curl -sf "localhost:$BRAINTREE_STUB_PORT/voids" | jq -e --arg id "stubflaky$$x$f" 'index($id) == null' > /dev/null
 
 step "Operator confirms" "Agencies may not book Stub Kos fixed. A paid request for 5-12 June is held with a task asking Stub Charter to turn the option into a booking, and the card is not charged. Canceling releases the option."
 k=$(book 2027-06-05 2027-06-12 "$kos")
@@ -155,7 +162,7 @@ closed() { test "$(progress "$1")" = "CANCELED|PAYMENT_PENDING|FAILED"; }
 wait_for 20 closed "$e"
 wait_for 10 shows 03.07.2027 '["STORNO"]'
 
-step "Refused by Nausys" "Nausys refuses the option for a paid request for 10-17 July: the booking is canceled, its authorization voided, and nothing is held."
+step "Refused by Nausys" "Nausys refuses the option for a paid request for 10-17 July: the booking is canceled, its authorization voided, and nothing is held. For 17-24 July Nausys answers the first write with HTTP 400: the booking is canceled the same way instead of waiting as uncertain."
 post_stub fail/booking/v6/createOption
 r=$(book 2027-07-10 2027-07-17)
 pay "$r"
@@ -165,6 +172,15 @@ uncharged "nb$$x$r"
 row "$r" | jq -e '.supplierTask | contains("refused")' > /dev/null
 wait_for 10 shows 10.07.2027 '["INFO"]'
 post_stub pass/booking/v6/createOption
+post_stub reject/booking/v6/createInfo/
+j=$(book 2027-07-17 2027-07-24)
+pay "$j"
+approve "$j"
+wait_for 10 reaches "$j" "CANCELED|PAYMENT_PENDING|FAILED"
+uncharged "nb$$x$j"
+row "$j" | tee "$EVIDENCE/rejected-row.json" | jq -e '.supplierTask | contains("HTTP 400")' > /dev/null
+shows 17.07.2027 '[]'
+post_stub pass/booking/v6/createInfo/
 
 step "Fixed cancellation" "The customer cancels the confirmed 5-12 June booking: Nausys keeps the fixed reservation, so the admin gets a task to have Stub Charter cancel it. The admin acknowledges; the task waits until Nausys shows the reservation released, then the booking's supplier side is released."
 api --as $cust PUT "/api/bookings/$a/cancel" > /dev/null

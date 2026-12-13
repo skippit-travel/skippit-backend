@@ -53,7 +53,7 @@ jq -e 'length == 3 and all(.[]; .kind == "FLEET" and .trigger == "MANUAL")' "$EV
 health > "$EVIDENCE/health.json"
 jq -e '.supplierYachts == 7 and .outcomes == {"CLOSED_MARKET": 1, "PARTIAL": 1, "PUBLISHED": 4, "UNRESOLVED_GEOGRAPHY": 1}
   and .searchable == 5 and .openReviews == 1 and (.lastCompleteAt | type) == "string"
-  and all(.scopes[]; has("failure") | not) and any(.warnings[]; contains("place reviews are waiting"))
+  and all(.scopes[]; has("failure") | not) and any(.warnings[]; test("place reviews? (is|are) waiting"))
   and any(.runs[]; .kind == "CATALOGUE" and .outcome == "COMPLETE")' "$EVIDENCE/health.json" > /dev/null
 api --as $adm GET "/api/admin/yacht-connections/$connection/records?outcome=PARTIAL" > "$EVIDENCE/partial.json"
 jq -e 'length == 1 and .[0].externalKey == "4007" and (.[0].outcomeDetail | contains("USD") and contains("overlapping") and contains("weekday"))

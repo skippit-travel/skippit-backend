@@ -128,13 +128,13 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
   otherwise). `POST /stub/unapproved` makes every later option wait for the charter company's approval
   (`"approved": false`) until `POST /stub/approve/<id>` approves one. `curl -s localhost:$NAUSYS_STUB_PORT/stub/calls` counts
   every Nausys call the app made by path since the stub started. `fail/<path>` takes these calls by their full path, such as `booking/v6/createOption` or
-  `yachtReservation/v6/occupancy/1001`, and `drop/<path>` makes the call work but answer 504. The run has booking at Nausys on
+  `yachtReservation/v6/occupancy/1001`, `drop/<path>` makes the call work but answer 504, and `reject/<path>` answers 400 without doing it. The run has booking at Nausys on
   (`skippit.nausys.bookings.enabled`, off in production), so a request for a stub yacht holds an option at the stub once
   the yacht side accepts, and books it once the payment is captured: reset it and read the reservations again in the cleanup, or its days stay taken. The switches live in the stub for the whole run, so only
   recipes marked `# shares: nausys-data` use it, and reset it in their cleanup.
 - **braintree**: client token, sale, submit for settlement and void succeed; the nonce `stub-declined-nonce` makes the sale
   fail (`Result.isSuccess` false), and a transaction id that starts with `stubfail` makes submit for settlement, void and refund fail; one
-  that starts with `stubnosettle` fails only submit for settlement. A
+  that starts with `stubnosettle` fails only submit for settlement; one that starts with `stubflaky` answers its first submit for settlement with a 500 and settles the next. A
   nonce containing `stub-tx-<id>` gets the transaction id `<id>`, others get `stubtx01`. A sale sent with
   submit for settlement answers `submitted_for_settlement`, others `authorized`. No webhooks.
   It keeps every sale it received in memory, declined ones too: `curl -s localhost:$BRAINTREE_STUB_PORT/sales` →

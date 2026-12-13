@@ -9,6 +9,7 @@
 # expects: a skipper's card given before a Nausys yacht is booked is only authorized, and is captured once the customer pays the yacht and Nausys books it (Booking.java: awaitsApproval; CheckoutService.java: checkout; SupplierWorkflow.java: companionCapture) -> Pay in between
 # expects: a Nausys yacht whose card cannot be captured stays held for another card, and the skipper's card is not charged (SupplierWorkflow.java: captured) -> Cards refused
 # expects: a skipper whose card cannot be charged leaves the trip approved when the yacht is paid, so that the customer can give another card, and otherwise refuses the last approval with 502 (BookingService.java: settleApproval) -> Cards refused
+# expects: a skipper's capture that gets no answer after the Nausys yacht is booked keeps the authorization, and the recovery job captures it on a later pass (SupplierWorkflow.java: captureOnce, companionCapture; BookingRepository.java: findIdsWithSupplierWork) -> Cards refused
 # expects: a side that says no cancels the other one, voids its card, releases its yacht at Nausys and tells its host (BookingService.java: changeStatus, emailHostsAfterCommit) -> One side refuses
 # expects: the customer who cancels one side before both accepted cancels both (BookingService.java: cancel, changeStatus) -> Customer cancels
 # expects: one side left unanswered for 24 hours cancels both, also when the other side accepted (BookingService.java: expireRequest, changeStatus) -> Unanswered
@@ -124,7 +125,7 @@ wait_for 10 trip_is "$y" "$s" "$paid $paid"
 card settles "$s"
 test "$(at_nausys 07.06.2027)" = '["RESERVATION"]'
 
-step "Cards refused" "The Nausys yacht's card cannot be captured once both sides accept: Nausys still holds the yacht for another card and the skipper's card is not charged; canceling the yacht releases it. In another trip the skipper's card cannot be charged: the trip is approved, the yacht is paid, and the customer pays the skipper with another card. When the local yacht is not paid either, the last approval answers 502."
+step "Cards refused" "The Nausys yacht's card cannot be captured once both sides accept: Nausys still holds the yacht for another card and the skipper's card is not charged; canceling the yacht releases it. In another trip the skipper's card cannot be charged: the trip is approved, the yacht is paid, and the customer pays the skipper with another card. When the local yacht is not paid either, the last approval answers 502. In a Stub Breeze trip for 24-26 June the skipper's first capture gets no answer after Nausys books the yacht: the authorization is kept and the recovery job captures it later, without a void."
 read -r y s <<< "$(trip "$breeze" 2027-06-10 2027-06-12)"
 pay "$y" stubnosettle-$y
 pay "$s"
@@ -154,6 +155,15 @@ approve $adm "$y"
 approve $own "$s" --expect 502
 test "$(stored "$y" "$s")" = "APPROVED|PAYMENT_PENDING $waiting"
 api --as $cust PUT /api/bookings/$s/cancel > /dev/null
+read -r y s <<< "$(trip "$breeze" 2027-06-24 2027-06-26)"
+pay "$y"
+pay "$s" stubflaky-$s
+approve $adm "$y"
+approve $own "$s"
+wait_for 20 trip_is "$y" "$s" "$paid $paid"
+test "$(curl -sf "localhost:$BRAINTREE_STUB_PORT/settles" | jq --arg id "stubflaky-$s" '[.[] | select(. == $id)] | length')" = 2
+! card voids "$s" stubflaky-$s
+db "select kind || ' ' || state from skp_supplier_operation where booking_fk = $y order by inserted_at" | tee "$EVIDENCE/skipper-capture-retried.txt"
 
 step "One side refuses" "The admin accepts Stub Breeze and the skipper says no: the yacht is canceled too, both cards are given back uncharged, Nausys gets it back, and the admin gets an email. Then the skipper accepts a trip whose yacht the admin refuses: the skipper's side is canceled too and the skipper gets the email."
 read -r y s <<< "$(trip "$breeze" 2027-06-13 2027-06-15)"

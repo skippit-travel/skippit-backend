@@ -13,6 +13,6 @@ public class SchedulingConfig implements SchedulingConfigurer {
     // Without their own scheduler the jobs would run on the STOMP broker's heartbeat scheduler.
     @Override
     public void configureTasks(ScheduledTaskRegistrar registrar) {
-        registrar.setScheduler(Executors.newScheduledThreadPool(2));
+        registrar.setScheduler(Executors.newScheduledThreadPool(4));
     }
 }
