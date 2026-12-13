@@ -49,7 +49,7 @@ offers() {
   if [[ -n $id ]]; then
     booked=201
     api --as $cust PUT /api/bookings/$id/cancel > /dev/null
-    quote=$(jq -er .quote.id <<< "$(api --as $cust GET "/api/bookings/overview?product=$y&from=$from&to=$at&guests=4")")
+    quote=$(jq -er .quote.id <<< "$(api --as $cust GET "/api/bookings/overview?product=$y&from=$from&to=$at&guests=4&skipper=$sid")")
   else
     booked=$(jq -r .status <<< "$booked")
   fi

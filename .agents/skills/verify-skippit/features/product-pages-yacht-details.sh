@@ -6,7 +6,7 @@
 # expects: with from and to dates the yacht can be booked for, the details add the trip at each matching departure with its offer and are otherwise the same; dates it cannot be booked for, or more guests than it holds, add no trip (YachtService.java: findDetails; YachtOffers.java: matches; YachtTripResponse.java: from) -> Dates accepted
 # expects: the details name the yacht's departure point with its destination, region and country (YachtService.java: findDetails; PlaceTree.java: response) -> Read details
 # expects: with locale=el the departure point and its ancestors are named in Greek, and a name without Greek stays English (YachtRest.java: get; Translation.java: get) -> Read in Greek
-# expects: a yacht whose departure point, or a place above it, is disabled, and a yacht with no departure point, give 404 in the details, and the calendar refuses the closed point with 400 (YachtService.java: findDetails, calendar; YachtOffers.java: upcoming; PlaceTree.java: isOpenPoint) -> Closed departure
+# expects: a yacht whose departure point, or a place above it, is disabled, a yacht with no stay it can sail ahead, and a yacht with no departure point, give 404 in the details, and the calendar refuses the closed point with 400 (YachtService.java: findDetails, calendar; YachtOffers.java: upcoming; PlaceTree.java: isOpenPoint) -> Closed departure
 # expects: a yacht that departs from one marina until a date and another after it lists both departures, and a trip after that date is offered only from the second (YachtOffers.java: upcoming, matches) -> Two seasons
 # expects: the calendar of a departure lists the free arrival days its check-in days allow, and for a chosen arrival the returns its check-out days, minimum stay and weekly rates allow, as check-out dates (YachtRest.java: calendar; YachtOffers.java: calendar, returns, allows) -> Calendar
 # expects: the calendar needs a departure point: without one, or with a region, it answers 400 (YachtService.java: calendar; GeographyService.java: requireOpenPoint) -> Calendar
@@ -69,17 +69,19 @@ api --expect 400 GET "/api/product/yachts/$yacht/calendar?departure=$(place ref 
 step "Read in Greek" "With locale=el the yacht's marina and the places above it have their Greek names, and a region without a Greek name stays English. Without a locale they are English."
 api GET "/api/product/yachts/$yacht?locale=el" > "$EVIDENCE/yacht-el.json"
 jq -e '.departures[0].departure.name == "Μαρίνα Αλίμου" and .departures[0].departure.ancestors == ["Αθήνα", "Αττική", "Ελλάδα"]' "$EVIDENCE/yacht-el.json" > /dev/null
-greek=$(search-product yacht $p-greek --region $p-reg --location $p-loc)
+greek=$(search-product yacht $p-greek --region $p-reg --location $p-loc --days 2027-06-01..2027-06-30:100)
 db "update skp_place set name = '{\"textEN\":\"$p-loc\",\"textEL\":\"Βεριφάι\"}' where name->>'textEN' = '$p-loc'; update skp_vessel set model_fk = (select v.model_fk from skp_vessel v join skp_yacht y on y.vessel_fk = v.id where y.id = $yacht) where id = (select vessel_fk from skp_yacht where id = $greek); update skp_yacht set images = (select images from skp_yacht where id = $yacht) where id = $greek" > /dev/null
 api GET "/api/product/yachts/$greek?locale=el" | jq -e --arg reg "$p-reg" '.departures[0].departure.name == "Βεριφάι" and .departures[0].departure.ancestors == [$reg, "Ελλάδα"]' > /dev/null
 api GET "/api/product/yachts/$greek" | jq -e --arg loc "$p-loc" '.departures[0].departure.name == $loc' > /dev/null
 
-step "Closed departure" "When the yacht's region is disabled, or the yacht has no departure point, its details answer 404 and its calendar refuses the point with 400; with the region active again they are back."
+step "Closed departure" "When the yacht's region is disabled, when it has no free priced night ahead, or the yacht has no departure point, its details answer 404 and its calendar refuses the point with 400; with the region active again they are back."
 db "update skp_place set status = 'DISABLED' where name->>'textEN' = '$p-reg'" > /dev/null
 test "$(status_of /api/product/yachts/$greek)" = 404
 test "$(status_of "/api/product/yachts/$greek/calendar?departure=$(place ref $p-loc)")" = 400
 db "update skp_place set status = 'ACTIVE' where name->>'textEN' = '$p-reg'" > /dev/null
 test "$(status_of /api/product/yachts/$greek)" = 200
+db "update skp_availability_date set date = date - interval '2 years' where availability_fk in (select id from skp_availability where product_fk = $greek)" > /dev/null
+test "$(status_of /api/product/yachts/$greek)" = 404
 yacht departure "$greek" none
 test "$(status_of /api/product/yachts/$greek)" = 404
 
