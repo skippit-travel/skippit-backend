@@ -275,6 +275,7 @@ public class YachtOffers {
         return returns;
     }
 
+    // the calendar's form of the duration and weekday rules departsWithin and eligible apply in the database: change both together
     private static boolean allows(YachtSchedule period, Integer minDays, long nights, LocalDate checkout) {
         return (nights % WEEK == 0 || !period.isWeeklyRates())
                 && (period.getMinNights() == null || period.getMinNights() <= nights)
