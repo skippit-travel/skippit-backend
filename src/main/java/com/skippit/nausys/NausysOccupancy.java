@@ -64,7 +64,7 @@ public class NausysOccupancy {
         LocalDateTime startedAt = LocalDateTime.now();
         List<String> failures = new ArrayList<>();
         relevantScopes(connection.getId()).forEach(scope -> refreshScope(connection, scope).ifPresent(failures::add));
-        if (failures.isEmpty()) store.markRead(connection.getId(), startedAt);
+        store.recordRead(connection.getId(), failures.isEmpty() ? startedAt : null);
         return failures;
     }
 
