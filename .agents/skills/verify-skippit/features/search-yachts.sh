@@ -4,8 +4,10 @@
 # expects: an anonymous visitor gets the active yachts that have a price on every night of the trip, each with the trip's total offer, its matched departure, boat type, capacity and charter type (SearchRest.java: searchYachts; YachtService.java: search; YachtSearchResultResponse.java: from) -> Search by dates
 # expects: a yacht that is not active (a draft) is not listed (YachtOffers.java: sellable) -> Search by dates
 # expects: a yacht missing a price on one night of the trip is not listed (YachtOffers.java: eligible) -> Search by dates
-# expects: without dates the active yachts with a priced night ahead are listed with an indicative price for a week from their cheapest night, labelled per week (YachtService.java: search; YachtOffers.java: priced, indicativeNight) -> Search without dates
+# expects: without dates the active yachts with a stay they can sail ahead are listed, priced from their cheapest free seven nights in a row, labelled per week, and otherwise from their shortest stay as a labelled weekly equivalent that names the stay's nights and total (YachtService.java: search; YachtOffers.java: indicative, stays) -> Search without dates, Undated stays
 # expects: without dates a price range and a sort by price use that weekly price, and a place still narrows (PricedResults.java: page) -> Search without dates
+# expects: the undated weekly price follows changing nightly rates, ignores an isolated cheap night, skips a week a booking blocks or whose arrival day the schedule forbids, keeps a weekly-only yacht's week, and a yacht that only takes shorter stays gets a weekly equivalent (YachtOffers.java: indicative, stays, allows, lastKnownFreeNights) -> Undated stays
+# expects: a departure point whose season has no stay the yacht can sail is not offered in search, detail or the calendar, while the yacht's other point is (YachtOffers.java: upcoming, indicative; YachtService.java: findDetails, calendar) -> Undated stays
 # expects: a from without a to, a to before the from, no guests, a negative price and a lowest price above the highest are refused with 400 (Trip.java: optional; YachtService.java: requireGuests, requirePriceRange; YachtSearchFilters.java: YachtSearchFilters) -> Refuse bad criteria
 # expects: from and to on the same day search that one night (Trip.java: of) -> One day trip
 # expects: priceFrom and priceTo keep the yachts whose trip total, commission and VAT included, is inside the range, both ends included (PricedResults.java: page) -> Filter by price
@@ -88,10 +90,16 @@ jq -e --argjson a "$a" --argjson b "$b" --arg cat "$p-catamaran" '
   and $x.category.name == $cat and ($y | has("category") | not) and $x.charterType == "BAREBOAT"
   and ($x.departures | map(.name)) == ["Alimos Marina"]' "$EVIDENCE/dated.json" > /dev/null
 
-step "Search without dates" "Without dates every active yacht with a priced night ahead comes back with a weekly price from its cheapest night; the draft, the yacht with only past nights and the yacht with no departure point do not. A price range, a sort by price and a place use it."
+step "Search without dates" "Without dates every active yacht with a stay ahead comes back with a weekly price from its cheapest free week; the yacht with two free nights, the one a booking leaves no free week and the one free only tonight and tomorrow get a labelled weekly equivalent of their shortest stay; the draft, the yacht with only past nights and the yacht with no departure point do not. A price range, a sort by price and a place use it."
 check "" "$a" "$b" "$gap" "$approved" "$pending" "$rejected" "$deleted" "$edge" "$today" "$at1" "$at2"
 cp "$EVIDENCE/last.json" "$EVIDENCE/undated.json"
-jq -e --argjson a "$a" '[.content[] | select(.priceBasis != "FROM_PER_WEEK")] == [] and (.content | map(select(.id == $a))[0].offer.amount == 700)' "$EVIDENCE/undated.json" > /dev/null
+basis() { jq -c --argjson id "$1" '.content[] | select(.id == $id) | [.priceBasis, .offer.amount, .stay.nights, .stay.offer.amount]' "$EVIDENCE/last.json"; }
+test "$(basis "$a")" = '["FROM_PER_WEEK",700,null,null]'
+test "$(basis "$approved")" = '["FROM_PER_WEEK",700,null,null]'
+test "$(basis "$gap")" = '["FROM_PER_WEEK_EQUIVALENT",1400,1,200]'
+test "$(basis "$edge")" = '["FROM_PER_WEEK_EQUIVALENT",700,1,100]'
+test "$(basis "$today")" = '["FROM_PER_WEEK_EQUIVALENT",777,1,111]'
+
 week_a=$(total "$a")
 
 check "priceFrom=$((week_a + 1))" "$b" "$gap" "$today"
@@ -158,3 +166,46 @@ check "$april_window&place=$(place greece)"
 check "$april_window"
 db "update skp_place set status = 'ACTIVE' where name->>'textEN' = '$p-reg'" > /dev/null
 check "$april_window&place=place:999999999"
+
+step "Undated stays" "Without dates, a yacht whose nights cost 50 on 1 May, 150 to 7 May and 120 from 8 to 14 May is priced 840 for 8-14 May, not from the cheap night; the same yacht with 10 May booked is priced 950, and with arrivals only on Tuesdays 1020. A weekly-only yacht that takes Saturday arrivals is priced 700 a week and its calendar offers only Saturdays and whole weeks. A yacht that takes only three nights shows 700 as a weekly equivalent of its 3-night stay of 300. A yacht that sails from one point in April, unpriced, and another in May is found and shown only at the May point, and its calendar refuses the April one."
+may=2028-05-01..2028-05-14
+rated() {
+  local id
+  id=$(mk "$@" --days "$may:150")
+  db "update skp_availability_date set amount = case when date = '2028-05-01' then 50 when date >= '2028-05-08' then 120 else 150 end where availability_fk in (select id from skp_availability where product_fk = $id)" > /dev/null
+  echo "$id"
+}
+schedule() { db "select id from skp_yacht_schedule where yacht_fk = $1"; }
+rates=$(rated $p-rates)
+blocked=$(rated $p-blocked)
+search-product booking "$blocked" $p-booker 2028-05-10 2028-05-11 APPROVED > /dev/null
+tuesdays=$(rated $p-tuesdays)
+db "insert into skp_yacht_schedule_check_in_day (schedule_fk, day) values ($(schedule "$tuesdays"), 'TUESDAY')" > /dev/null
+weekly=$(mk $p-weekly --days "2028-05-01..2028-05-20:100")
+db "update skp_yacht_schedule set weekly_rates = true where yacht_fk = $weekly; insert into skp_yacht_schedule_check_in_day (schedule_fk, day) values ($(schedule "$weekly"), 'SATURDAY')" > /dev/null
+short=$(mk $p-short --days "2028-05-01..2028-05-20:100" --min 3 --max 3)
+season=$(mk $p-season --region $p-reg --location $p-loc2 --days "$may:100")
+db "update skp_yacht_schedule set valid_from = '2028-05-01', valid_to = '2028-05-31' where yacht_fk = $season;
+    insert into skp_yacht_schedule (id, inserted_at, updated_at, status, yacht_fk, departure_fk, return_fk, time_zone, valid_from, valid_to)
+    select nextval('skp_yacht_schedule_seq'), now(), now(), 'ACTIVE', $season, id, id, 'Europe/Athens', '2028-04-01', '2028-04-30' from skp_place where name->>'textEN' = '$p-loc1'" > /dev/null
+mine=$(jq -nc '[$ARGS.positional[]|tonumber]' --args "$rates" "$blocked" "$tuesdays" "$weekly" "$short" "$season")
+check "" "$rates" "$blocked" "$tuesdays" "$weekly" "$short" "$season"
+cp "$EVIDENCE/last.json" "$EVIDENCE/undated-stays.json"
+test "$(basis "$rates")" = '["FROM_PER_WEEK",840,null,null]'
+test "$(basis "$blocked")" = '["FROM_PER_WEEK",950,null,null]'
+test "$(basis "$tuesdays")" = '["FROM_PER_WEEK",1020,null,null]'
+test "$(basis "$weekly")" = '["FROM_PER_WEEK",700,null,null]'
+test "$(basis "$short")" = '["FROM_PER_WEEK_EQUIVALENT",700,3,300]'
+jq -e --argjson id "$season" --arg n "$p-loc2" '(.content[] | select(.id == $id) | .departures | map(.name)) == [$n]' "$EVIDENCE/undated-stays.json" > /dev/null
+ordered "sort=price:ASC" "$weekly" "$short" "$season" "$rates" "$blocked" "$tuesdays"
+check "place=$(place ref $p-loc1)"
+check "place=$(place ref $p-loc2)" "$season"
+api GET "/api/product/yachts/$season" > "$EVIDENCE/season-detail.json"
+jq -e --arg n "$p-loc2" '(.departures | map(.departure.name)) == [$n]' "$EVIDENCE/season-detail.json" > /dev/null
+api GET "/api/product/yachts/$season/calendar?departure=$(place ref $p-loc2)" | jq -e '.arrivals | length > 0' > /dev/null
+api GET "/api/product/yachts/$season/calendar?departure=$(place ref $p-loc1)" | jq -e '.arrivals == []' > /dev/null
+weekly_departure=$(db "select departure_fk from skp_yacht_schedule where yacht_fk = $weekly")
+api GET "/api/product/yachts/$weekly/calendar?departure=place:$weekly_departure" > "$EVIDENCE/weekly-calendar.json"
+jq -e '.arrivals == ["2028-05-06", "2028-05-13"]' "$EVIDENCE/weekly-calendar.json" > /dev/null
+api GET "/api/product/yachts/$weekly/calendar?departure=place:$weekly_departure&from=2028-05-06" > "$EVIDENCE/weekly-returns.json"
+jq -e '.returns == ["2028-05-13", "2028-05-20"]' "$EVIDENCE/weekly-returns.json" > /dev/null

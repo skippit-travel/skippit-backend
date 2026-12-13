@@ -9,6 +9,7 @@ import com.skippit.user.User;
 import com.skippit.yacht.OperatorResponse;
 import com.skippit.yacht.Yacht;
 
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -46,7 +47,7 @@ public record AdminBookingResponse(
         LocalTime checkInTime,
         LocalTime checkOutTime,
         PriceBreakdown breakdown,
-        List<BookingAction> actions
+        @NotNull @JsonInclude List<BookingAction> actions
 ) {
     public static AdminBookingResponse from(Booking booking, boolean booksWithSupplier, SupplierState supplier) {
         Yacht yacht = booking.getProduct() instanceof Yacht bookedYacht ? bookedYacht : null;

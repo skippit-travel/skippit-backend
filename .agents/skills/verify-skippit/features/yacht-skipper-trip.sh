@@ -16,6 +16,8 @@
 # expects: once both accepted, canceling one side leaves the other (Booking.java: isUndecidedTrip) -> Cancel after both accepted
 # expects: a trip needs a yacht with a marina and a skipper, both free on its dates, and someone who is not the skipper; a refused one books neither (BookingService.java: createTrip) -> Refuse
 # expects: a trip whose skipper does not depart from the yacht's point, or whose crew member is not a skipper, answers 400 and books neither, also when the yacht's point is beside the skipper's area, when the skipper departs only from a sibling marina in the yacht's region, or when the skipper only cruises around it (BookingService.java: createTrip; GeographyService.java: requireCoveredPoint) -> Refuse
+# expects: the overview of a yacht with a chosen skipper quotes the yacht and that skipper's price for the trip together, and refuses a skipper who cannot sail it (BookingService.java: yachtOverview, tripSkipper, skipperOffer; SkipperService.java: isEligibleForYachtTrip; Quote.java) -> Consent
+# expects: a trip whose skipper's price changed since the overview, whose quote was made without that skipper, or for another one answers 409 and books neither; a trip quote used to book the yacht alone answers 409; the customer reads the new price in a fresh overview and books at it (BookingService.java: createTrip, yachtTerms; Quote.java: sameTerms) -> Consent
 # expects: a trip without guests answers 400 (CreateTripDto.java: CreateTripDto) -> Refuse
 # expects: the skippers offered for a yacht's trip are the active skippers free on those days who depart from the yacht's point or an area above it, priced for the trip, without deckhands, skippers of a sibling marina, skippers who only cruise there, and the caller's own listing (SkipperService.java: findForYachtTrip, priced, departsFromAny; YachtRest.java: skippers) -> Eligible skippers
 # expects: a yacht that comes with its own skipper is offered none, a trip the yacht cannot sail answers 404 and a region instead of a point 400 (SkipperService.java: findForYachtTrip) -> Eligible skippers
@@ -24,7 +26,7 @@
 p=verify-trip-$$
 adm=$p-adm cust=$p-cust own=$p-own
 stub="http://localhost:$NAUSYS_STUB_PORT"
-sid="" yid="" far="" deck="" sib="" cruise=""
+sid="" yid="" far="" deck="" sib="" cruise="" alt=""
 mine="select b.id from skp_booking b join skp_user u on u.id = b.user_fk where u.email = '$cust@example.test'"
 
 breeze=$(yacht nausys 4001)
@@ -36,7 +38,7 @@ cleanup() {
   convs=$(db "select conversation_fk from skp_booking where product_fk = ${sid:-0} and conversation_fk is not null" || true)
   db "delete from skp_nausys_reservation where booking_id in ($mine)" > /dev/null || true
   db "delete from skp_supplier_operation where booking_fk in ($mine); delete from skp_booking where id in ($mine)" > /dev/null || true
-  for id in $sid $yid $far $deck $sib $cruise; do search-product --delete "$id" || true; done
+  for id in $sid $yid $far $deck $sib $cruise $alt; do search-product --delete "$id" || true; done
   for c in $convs; do conversation --delete "$c" || true; done
   search-product --delete-geo "$p" || true
 }
@@ -54,7 +56,7 @@ db "update skp_availability set require_approval = false where product_fk = $sid
 
 unknown_quote=00000000-0000-0000-0000-000000000000
 trip_body() { jq -nc --argjson y "$1" --argjson s "$2" --arg f "$3" --arg t "$4" --arg q "${5:-$unknown_quote}" '{yacht: $y, skipper: $s, from: $f, to: $t, guests: 4, quote: $q, message: "We arrive late on Saturday"}'; }
-trip() { api --as $cust --expect 201 --json "$(trip_body "$1" "$sid" "$2" "$3" "$(yacht quote $cust "$1" "$2" "$3" 4)")" POST /api/bookings/trips | jq -er '"\(.yachtBookingId) \(.skipperBookingId)"'; }
+trip() { api --as $cust --expect 201 --json "$(trip_body "$1" "$sid" "$2" "$3" "$(yacht quote $cust "$1" "$2" "$3" 4 "$sid")")" POST /api/bookings/trips | jq -er '"\(.yachtBookingId) \(.skipperBookingId)"'; }
 pay() { api --as $cust POST "/api/payments/braintree/checkout?bookingId=$1&nonce=stub-tx-${2:-$p-$1}" > /dev/null; }
 approve() { api --as "$1" "${@:3}" PUT "/api/bookings/$2/approve" > /dev/null; }
 stored() { db "select string_agg(book_status || '|' || payment_status, ' ' order by product desc) from skp_booking where id in ($1, $2)"; }
@@ -229,11 +231,11 @@ ask $cust 404 "$(trip_body 999999999 "$sid" 2027-06-20 2027-06-22)"
 ask $cust 404 "$(trip_body "$yid" "$sid" 2027-06-05 2027-07-02)"
 ask $cust 404 "$(trip_body "$yid" "$sid" 2027-06-30 2027-07-02)"
 api --as $cust --expect 404 --json "$(trip_body "$yid" "$sid" 2027-06-07 2027-06-09 "$(yacht quote $cust "$yid" 2027-06-07 2027-06-09 4)")" POST /api/bookings/trips > "$EVIDENCE/trip-skipper-taken.json"
-stale=$(yacht quote $cust "$yid" 2027-06-20 2027-06-22 4)
+stale=$(yacht quote $cust "$yid" 2027-06-20 2027-06-22 4 "$sid")
 db "update skp_quote set expires_at = now() - interval '1 minute' where id = '$stale'" > /dev/null
 api --as $cust --expect 409 --json "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22 "$stale")" POST /api/bookings/trips > "$EVIDENCE/trip-stale-quote.json"
-ask $own 403 "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22 "$(yacht quote $cust "$yid" 2027-06-20 2027-06-22 4)")"
-ask $cust 400 "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22 "$(yacht quote $cust "$yid" 2027-06-20 2027-06-22 4)" | jq -c 'del(.guests)')"
+ask $own 403 "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22 "$(yacht quote $cust "$yid" 2027-06-20 2027-06-22 4 "$sid")")"
+ask $cust 400 "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22 "$(yacht quote $cust "$yid" 2027-06-20 2027-06-22 4 "$sid")" | jq -c 'del(.guests)')"
 ask $cust 400 "$(trip_body "$far" "$sid" 2027-06-20 2027-06-22 "$(yacht quote $cust "$far" 2027-06-20 2027-06-22 4)")"
 ask $cust 400 "$(trip_body "$yid" "$deck" 2027-06-20 2027-06-22 "$(yacht quote $cust "$yid" 2027-06-20 2027-06-22 4)")"
 api --as $cust --expect 400 --json "$(trip_body "$yid" "$sib" 2027-06-20 2027-06-22 "$(yacht quote $cust "$yid" 2027-06-20 2027-06-22 4)")" POST /api/bookings/trips > "$EVIDENCE/trip-sibling.json"
@@ -255,3 +257,28 @@ offered $cust | jq -e '.content == [] and .page.totalElements == 0' > /dev/null
 db "update skp_yacht set charter_type = 'BAREBOAT' where id = $yid" > /dev/null
 api --as $cust --expect 404 GET "/api/product/yachts/$yid/skippers?departure=$(place ref "Kos Marina")&from=2027-06-20&to=2027-06-22&guests=4" > /dev/null
 api --as $cust --expect 400 GET "/api/product/yachts/$yid/skippers?departure=$(place ref Attica)&from=2027-06-20&to=2027-06-22&guests=4" > /dev/null
+
+step "Consent" "The customer's overview of yacht for 27-29 June with the Attica skipper quotes the yacht and the skipper's 200 together, and a deckhand 404. The skipper raises those days to 150 a day: the trip with the old quote answers 409 quote.changed and books neither. A fresh overview shows 300 and the trip books at it. A quote without the skipper, one for another skipper, and a trip quote used to book the yacht alone answer 409 and book nothing."
+yacht departure "$yid" "$(place ref "$p-marina" | cut -d: -f2)"
+account $p-alt business > /dev/null
+alt=$(search-product skipper $p-alt --types SKIPPER --region Attica --days 2027-06-01..2027-06-30:100)
+overview() { api --as $cust "${@:2}" GET "/api/bookings/overview?product=$yid&from=2027-06-27&to=2027-06-29&guests=4${1:+&skipper=$1}"; }
+overview "$sid" > "$EVIDENCE/consent-overview.json"
+jq -e '.skipperOffer.amount == 200 and .skipperOffer.total >= 200 and .offer.amount == 400 and (.quote.id | length) > 0' "$EVIDENCE/consent-overview.json" > /dev/null
+overview "$deck" --expect 404 > /dev/null
+overview "" | jq -e '.skipperOffer == null' > /dev/null
+before=$(count)
+old=$(jq -r .quote.id "$EVIDENCE/consent-overview.json")
+db "update skp_availability_date set amount = 150 where date between '2027-06-27' and '2027-06-29' and availability_fk in (select id from skp_availability where product_fk = $sid)" > /dev/null
+api --as $cust --expect 409 --json "$(trip_body "$yid" "$sid" 2027-06-27 2027-06-29 "$old")" POST /api/bookings/trips | tee "$EVIDENCE/consent-skipper-rate-changed.json" | jq -e 'tostring | contains("quote.changed")' > /dev/null
+test "$(count)" = "$before"
+overview "$sid" > "$EVIDENCE/consent-fresh-overview.json"
+jq -e '.skipperOffer.amount == 300 and .offer.amount == 400' "$EVIDENCE/consent-fresh-overview.json" > /dev/null
+api --as $cust --expect 409 --json "$(trip_body "$yid" "$sid" 2027-06-27 2027-06-29 "$(yacht quote $cust "$yid" 2027-06-27 2027-06-29 4)")" POST /api/bookings/trips > "$EVIDENCE/consent-solo-quote.json"
+api --as $cust --expect 409 --json "$(trip_body "$yid" "$sid" 2027-06-27 2027-06-29 "$(yacht quote $cust "$yid" 2027-06-27 2027-06-29 4 "$alt")")" POST /api/bookings/trips > "$EVIDENCE/consent-other-skipper.json"
+api --as $cust --expect 409 --json "$(jq -nc --argjson y "$yid" --arg q "$(yacht quote $cust "$yid" 2027-06-27 2027-06-29 4 "$sid")" '{product: $y, from: "2027-06-27", to: "2027-06-29", guests: 4, quote: $q}')" POST /api/bookings > "$EVIDENCE/consent-trip-quote-alone.json"
+test "$(count)" = "$before"
+read -r y s <<< "$(api --as $cust --expect 201 --json "$(trip_body "$yid" "$sid" 2027-06-27 2027-06-29 "$(jq -r .quote.id "$EVIDENCE/consent-fresh-overview.json")")" POST /api/bookings/trips | jq -er '"\(.yachtBookingId) \(.skipperBookingId)"')"
+db "select product || ' ' || amount || ' ' || total from skp_booking where id in ($y, $s) order by product desc" | tee "$EVIDENCE/consent-booked.txt"
+test "$(db "select amount from skp_booking where id = $s")" = 300
+test "$(db "select amount from skp_booking where id = $y")" = 400

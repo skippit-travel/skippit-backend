@@ -11,6 +11,7 @@
 # expects: an unpaid hold that passes its deadline is released and the booking closes (SupplierWorkflow.java: expire; NausysBookingProvider.java: release; BookingService.java: closeForSupplier) -> Hold expires
 # expects: Nausys refusing the hold, in its answer or with an HTTP 400, closes the booking and voids the authorization (SupplierWorkflow.java: failed; NausysBookingProvider.java: write; BookingService.java: closeForSupplier) -> Refused by Nausys
 # expects: canceling a fixed booking asks the admin to have the operator cancel it, the admin acknowledges, and it is released only once Nausys shows it released (BookingService.java: markSupplierRelease, acknowledgeSupplierCancellation; SupplierWorkflow.java: observe) -> Fixed cancellation
+# expects: a fixed booking's row lists the supplier check while its supplier side is open and the acknowledgement only until it is given; a second acknowledgement and a check once released answer 409 and change nothing (Booking.java: adminActions; BookingService.java: acknowledgeSupplierCancellation, requireSupplierCheck) -> Fixed cancellation
 # expects: only an admin checks a booking with the supplier or acknowledges a cancellation, and an acknowledgement without a requested cancellation answers 409 (AdminBookingsRest.java: checkWithSupplier, acknowledgeSupplierCancellation) -> Refuse others
 # expects: a customer who cancels while the card is being captured gets the whole amount back, and the option is released; a booking Nausys refuses to book releases its option before it closes; a hold whose answer was lost and whose booking was then canceled ends released (SupplierWorkflow.java: captured, failed, record; BookingService.java: refundLateCapture) -> Canceled mid-way
 # expects: an approval while the supplier gate is full leaves the hold waiting for the next pass instead of marking it uncertain, and an option whose terms no longer match the booking is still released (SupplierWorkflow.java: execute, failed; ProviderGate.java: call; NausysBookingProvider.java: release, find) -> Supplier busy
@@ -198,11 +199,15 @@ post_stub pass/booking/v6/createInfo/
 step "Fixed cancellation" "The customer cancels the confirmed 5-12 June booking: Nausys keeps the fixed reservation, so the admin gets a task to have Stub Charter cancel it. The admin acknowledges; the task waits until Nausys shows the reservation released, then the booking's supplier side is released."
 api --as $cust PUT "/api/bookings/$a/cancel" > /dev/null
 wait_for 10 reaches "$a" "CANCELED|PAYMENT_CONFIRMED|CANCELLATION_REQUESTED"
-row "$a" | tee "$EVIDENCE/cancel-requested.json" | jq -e '.supplierTask | contains("Ask Stub Charter") and contains("acknowledge")' > /dev/null
-api --as $adm POST "/api/admin/bookings/$a/supplier-cancellation" | tee "$EVIDENCE/acknowledged.json" | jq -e '(.supplierCancellationAcknowledgedAt | type) == "string"' > /dev/null
+row "$a" | tee "$EVIDENCE/cancel-requested.json" | jq -e '(.supplierTask | contains("Ask Stub Charter") and contains("acknowledge")) and .actions == ["SUPPLIER_CHECK", "ACKNOWLEDGE_CANCELLATION"]' > /dev/null
+api --as $adm POST "/api/admin/bookings/$a/supplier-cancellation" | tee "$EVIDENCE/acknowledged.json" | jq -e '(.supplierCancellationAcknowledgedAt | type) == "string" and .actions == ["SUPPLIER_CHECK"]' > /dev/null
+api --as $adm --expect 409 POST "/api/admin/bookings/$a/supplier-cancellation" > /dev/null
+test "$(row "$a" | jq -r .supplierCancellationAcknowledgedAt)" = "$(jq -r .supplierCancellationAcknowledgedAt "$EVIDENCE/acknowledged.json")"
 check "$a" | jq -e '.supplierProgress == "CANCELLATION_REQUESTED" and (.supplierTask | contains("still shows reservation"))' > /dev/null
 post_stub "lapse/$(row "$a" | jq -r .supplier.reference)"
-check "$a" | tee "$EVIDENCE/released.json" | jq -e '.supplierProgress == "RELEASED"' > /dev/null
+check "$a" | tee "$EVIDENCE/released.json" | jq -e '.supplierProgress == "RELEASED" and .actions == []' > /dev/null
+api --as $adm --expect 409 POST "/api/admin/bookings/$a/supplier-check" > /dev/null
+test "$(row "$a" | jq -r .supplierProgress)" = RELEASED
 
 step "Refuse others" "The customer may not check a booking with the supplier or acknowledge a cancellation, and acknowledging a booking with no requested cancellation answers 409."
 api --as $cust --expect 403 POST "/api/admin/bookings/$g/supplier-check" > /dev/null
