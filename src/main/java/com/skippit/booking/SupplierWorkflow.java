@@ -12,6 +12,7 @@ import com.skippit.yacht.Operator;
 import com.skippit.yacht.Yacht;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -30,7 +31,6 @@ import java.util.UUID;
 public class SupplierWorkflow {
     private static final Logger logger = LoggerFactory.getLogger(SupplierWorkflow.class);
     private static final Duration LEASE = Duration.ofMinutes(5);
-    private static final Duration CHECK_EVERY = Duration.ofMinutes(1);
     private static final int MAX_STEPS = 8;
     private static final DateTimeFormatter MOMENT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
@@ -41,6 +41,7 @@ public class SupplierWorkflow {
     private final PaymentGateway payments;
     private final TransactionTemplate transaction;
     private final TransactionTemplate reading;
+    private final Duration checkEvery;
 
     public SupplierWorkflow(
             BookingRepository bookings,
@@ -48,8 +49,10 @@ public class SupplierWorkflow {
             BookingService bookingService,
             YachtSupply supply,
             PaymentGateway payments,
-            PlatformTransactionManager transactionManager
+            PlatformTransactionManager transactionManager,
+            @Value("${skippit.booking.supplier-recovery.check-interval}") Duration checkEvery
     ) {
+        this.checkEvery = checkEvery;
         this.bookings = bookings;
         this.operations = operations;
         this.bookingService = bookingService;
@@ -121,14 +124,14 @@ public class SupplierWorkflow {
         if (open.isPresent()) {
             SupplierOperation operation = open.get();
             boolean busy = operation.getState() == State.PENDING && operation.getUpdatedAt().isAfter(now.minus(LEASE));
-            boolean waited = force || operation.getState() == State.PENDING || operation.getUpdatedAt().isBefore(now.minus(CHECK_EVERY));
+            boolean waited = force || operation.getState() == State.PENDING || operation.getUpdatedAt().isBefore(now.minus(checkEvery));
             if (busy || !waited) return null;
             operation.setAttempts(operation.getAttempts() + 1);
             operation.setUpdatedAt(now);
             return new Plan(Action.RECONCILE, operation.getId(), operation.getKind());
         }
         boolean active = booking.getBookStatus() == BookStatus.APPROVED;
-        boolean checkDue = force || booking.getSupplierCheckedAt() == null || booking.getSupplierCheckedAt().isBefore(now.minus(CHECK_EVERY));
+        boolean checkDue = force || booking.getSupplierCheckedAt() == null || booking.getSupplierCheckedAt().isBefore(now.minus(checkEvery));
         return switch (booking.getSupplierStatus()) {
             case HOLDING -> active ? start(booking, Kind.HOLD, Action.HOLD) : null;
             case RELEASING -> start(booking, Kind.RELEASE, Action.RELEASE);
