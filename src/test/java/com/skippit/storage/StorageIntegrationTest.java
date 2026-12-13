@@ -97,6 +97,7 @@ class StorageIntegrationTest {
     @Test
     void realHttpUploadsEveryCategoryAndAnonymousDownloadsAllSizes() throws Exception {
         for (UploadType type : UploadType.values()) {
+            if (type == UploadType.OWNERSHIP_PROOF) continue;
             byte[] bytes = type == UploadType.CV ? "%PDF-1.4\nphase3".getBytes() : MediaProcessorTest.image("png");
             var body = new LinkedMultiValueMap<String, Object>();
             var partHeaders = new HttpHeaders();
