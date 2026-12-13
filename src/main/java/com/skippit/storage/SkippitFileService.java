@@ -2,6 +2,7 @@ package com.skippit.storage;
 
 import com.skippit.common.AbstractService;
 import com.skippit.common.Status;
+import com.skippit.product.ProductType;
 import com.skippit.user.User;
 import org.springframework.stereotype.Service;
 
@@ -34,6 +35,6 @@ public class SkippitFileService extends AbstractService<SkippitFile, SkippitFile
         if (owner.getUserDetails() != null) {
             repo.deleteByIdAndUserDetailsId(id, owner.getUserDetails().getId());
         }
-        repo.deleteByIdAndProductUserId(id, owner.getId());
+        repo.deleteByIdAndProductUserIdAndProductDiscriminatorNot(id, owner.getId(), ProductType.YACHT);
     }
 }

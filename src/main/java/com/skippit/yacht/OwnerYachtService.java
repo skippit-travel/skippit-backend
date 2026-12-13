@@ -262,6 +262,8 @@ public class OwnerYachtService {
                 })
                 .toList());
         yacht.setTermsVersion(yacht.getTermsVersion() + 1);
+        entityManager.flush();
+        entityManager.refresh(availability);
         return changed(yacht, locale);
     }
 

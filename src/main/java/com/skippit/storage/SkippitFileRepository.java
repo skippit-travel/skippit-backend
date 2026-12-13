@@ -2,6 +2,7 @@ package com.skippit.storage;
 
 import com.skippit.common.AbstractRepository;
 import com.skippit.common.Status;
+import com.skippit.product.ProductType;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,5 +21,5 @@ public interface SkippitFileRepository extends AbstractRepository<SkippitFile> {
     @Query("DELETE FROM SkippitFile f WHERE f.userDetails.id = :userDetailsId")
     void deleteAllByUserDetailsId(@Param("userDetailsId") Long userDetailsId);
     void deleteByIdAndUserDetailsId(Long id, Long user);
-    void deleteByIdAndProductUserId(Long id, Long user);
+    void deleteByIdAndProductUserIdAndProductDiscriminatorNot(Long id, Long user, ProductType discriminator);
 }

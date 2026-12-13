@@ -41,7 +41,7 @@ case ${1:?search-product skipper|yacht|booking|--delete|--delete-geo|--delete-ca
     kind=$(db "select discriminator from skp_product where id = $product")
     vessel=$(db "select coalesce((select vessel_fk::text from skp_yacht where id = $product), 'NULL')")
     connection=$(db "select coalesce((select booking_connection_fk::text from skp_yacht where id = $product), 'NULL')")
-    db "insert into skp_booking (id, inserted_at, updated_at, product_fk, user_fk, product, status, book_status, payment_status, date_from, date_to, guests, amount, commission, vat, total, is_high_season, require_approval, vessel_fk, booking_connection_fk) values (nextval('skp_booking_seq'), now(), now(), $product, $user, '$kind', '$status', '$book', '$payment', '$from', '$to', 1, 100, 10, 24, 134, false, true, $vessel, $connection) returning id" | head -1
+    db "insert into skp_booking (id, inserted_at, updated_at, product_fk, user_fk, product, status, book_status, payment_status, date_from, date_to, guests, amount, commission, vat, total, is_high_season, require_approval, vessel_fk, booking_connection_fk, host_fk) values (nextval('skp_booking_seq'), now(), now(), $product, $user, '$kind', '$status', '$book', '$payment', '$from', '$to', 1, 100, 10, 24, 134, false, true, $vessel, $connection, (select user_fk from skp_product where id = $product)) returning id" | head -1
     exit 0 ;;
   skipper | yacht) kind=$1; shift ;;
   *) echo "search-product: unknown command $1" >&2; exit 2 ;;
