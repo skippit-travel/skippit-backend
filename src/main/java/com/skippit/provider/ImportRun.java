@@ -18,6 +18,8 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "skp_import_run")
 public class ImportRun extends BaseModel {
+    public static final String FULL_CATALOGUE = "catalogue";
+
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "skp_import_run_generator")
     @SequenceGenerator(name = "skp_import_run_generator", sequenceName = "skp_import_run_seq")

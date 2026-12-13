@@ -1,5 +1,6 @@
 package com.skippit.nausys;
 
+import com.skippit.provider.ImportRun;
 import com.skippit.provider.ImportScopeKind;
 import com.skippit.provider.ImportTrigger;
 import com.skippit.provider.ProviderConnection;
@@ -64,7 +65,7 @@ public class NausysDownload {
     }
 
     public List<String> downloadAll(ProviderConnection connection, ImportTrigger trigger) {
-        Long runId = runs.start(connection.getId(), ImportScopeKind.CATALOGUE, trigger, "catalogue");
+        Long runId = runs.start(connection.getId(), ImportScopeKind.CATALOGUE, trigger, ImportRun.FULL_CATALOGUE);
         List<String> failures = new ArrayList<>();
         for (Endpoint endpoint : CATALOGUE) {
             catalogue(connection.getId(), runId, endpoint).ifPresent(failures::add);

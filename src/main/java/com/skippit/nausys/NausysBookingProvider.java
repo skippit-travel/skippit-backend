@@ -158,16 +158,17 @@ public class NausysBookingProvider implements BookingProvider {
         if (info == null) {
             info = write("createInfo/", infoRequest(booking, boat, terms));
             requireStatus(info, "INFO");
-            verify(booking, boat, terms, info, true);
             reservations.record(booking.getId(), info);
+            verify(booking, boat, terms, info, true);
         }
         JsonNode option = write("createOption", Map.of(
                 "id", info.path("id").asLong(),
                 "uuid", info.path("uuid").asString(),
                 "createWaitingOption", "false"));
         requireStatus(option, NausysReservation.OPTION);
+        NausysReservation recorded = reservations.record(booking.getId(), option);
         verify(booking, boat, terms, option, false);
-        return reply(reservations.record(booking.getId(), option), boat);
+        return reply(recorded, boat);
     }
 
     @Override
@@ -186,7 +187,7 @@ public class NausysBookingProvider implements BookingProvider {
     @Override
     public SupplierReply release(Booking booking) {
         Boat boat = requireBoat(booking);
-        SupplierReply current = lookup(booking);
+        SupplierReply current = find(booking, boat, false);
         if (!current.holds()) return current;
         NausysReservation option = reservations.findById(booking.getId()).orElseThrow();
         JsonNode released = write("stornoOption", Map.of("id", option.getNausysId(), "uuid", option.getUuid()));
@@ -196,7 +197,10 @@ public class NausysBookingProvider implements BookingProvider {
 
     @Override
     public SupplierReply lookup(Booking booking) {
-        Boat boat = requireBoat(booking);
+        return find(booking, requireBoat(booking), true);
+    }
+
+    private SupplierReply find(Booking booking, Boat boat, boolean verified) {
         Optional<NausysReservation> known = reservations.findById(booking.getId());
         if (known.isEmpty() || known.get().getNausysId() == null) {
             return new SupplierReply(SupplierStatus.UNCONFIRMED, null, null, boat.canMakeBookingFixed(), "Nothing was placed with the supplier yet");
@@ -204,7 +208,7 @@ public class NausysBookingProvider implements BookingProvider {
         for (String list : LOOKUP_LISTS) {
             JsonNode found = findIn(list, known.get().getNausysId());
             if (found != null) {
-                verify(booking, boat, terms(booking), found, false);
+                if (verified) verify(booking, boat, terms(booking), found, false);
                 NausysReservation recorded = reservations.record(booking.getId(), found);
                 SupplierReply reply = reply(recorded, boat);
                 return new SupplierReply(reply.status(), reply.reference(), reply.deadline(), reply.canConfirm(), "Found in " + list + ": " + reply.evidence());

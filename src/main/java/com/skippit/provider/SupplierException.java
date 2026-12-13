@@ -1,7 +1,7 @@
 package com.skippit.provider;
 
 public class SupplierException extends RuntimeException {
-    public enum Kind { REFUSED, UNKNOWN }
+    public enum Kind { REFUSED, UNKNOWN, BUSY }
 
     private final Kind kind;
 
@@ -16,6 +16,10 @@ public class SupplierException extends RuntimeException {
 
     public static SupplierException refused(String message) {
         return new SupplierException(Kind.REFUSED, message);
+    }
+
+    public static SupplierException busy(String message) {
+        return new SupplierException(Kind.BUSY, message);
     }
 
     public static SupplierException unknown(String message) {

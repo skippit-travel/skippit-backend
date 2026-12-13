@@ -5,6 +5,7 @@ import com.skippit.booking.SupplierOperation.State;
 import com.skippit.payment.PaymentGateway;
 import com.skippit.payment.PaymentGatewayException;
 import com.skippit.payment.PaymentState;
+import com.skippit.provider.SupplierBusyException;
 import com.skippit.provider.SupplierException;
 import com.skippit.provider.SupplierReply;
 import com.skippit.provider.SupplierStatus;
@@ -221,6 +222,9 @@ public class SupplierWorkflow {
             catch (SupplierException e) {
                 return Outcome.failed(e);
             }
+            catch (SupplierBusyException e) {
+                return Outcome.failed(SupplierException.busy(e.getReason()));
+            }
             catch (RuntimeException e) {
                 logger.warn("Supplier step {} of booking {} has an unknown outcome", plan.action(), bookingId, e);
                 return Outcome.failed(SupplierException.unknown(e.getClass().getSimpleName() + ": " + e.getMessage()));
@@ -373,6 +377,10 @@ public class SupplierWorkflow {
             return;
         }
         operation.setDetail(failure.getMessage());
+        if (failure.kind() == SupplierException.Kind.BUSY) {
+            if (plan.action() != Action.RECONCILE) operation.setState(State.FAILED);
+            return;
+        }
         if (failure.kind() == SupplierException.Kind.UNKNOWN) {
             operation.setState(State.UNKNOWN);
             if (EnumSet.of(Kind.HOLD, Kind.CAPTURE, Kind.CONFIRM).contains(operation.getKind())) {

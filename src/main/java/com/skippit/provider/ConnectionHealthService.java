@@ -55,8 +55,8 @@ public class ConnectionHealthService {
     public ConnectionHealthResponse health(Long id) {
         ProviderConnection connection = connections.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         LocalDateTime now = LocalDateTime.now();
-        Optional<ImportRun> attempt = runs.findFirstByConnectionIdAndKindOrderByIdDesc(id, ImportScopeKind.CATALOGUE);
-        Optional<ImportRun> complete = runs.findFirstByConnectionIdAndKindAndOutcomeOrderByIdDesc(id, ImportScopeKind.CATALOGUE, ImportOutcome.COMPLETE);
+        Optional<ImportRun> attempt = runs.findFirstByConnectionIdAndKindAndScopeOrderByIdDesc(id, ImportScopeKind.CATALOGUE, ImportRun.FULL_CATALOGUE);
+        Optional<ImportRun> complete = runs.findFirstByConnectionIdAndKindAndScopeAndOutcomeOrderByIdDesc(id, ImportScopeKind.CATALOGUE, ImportRun.FULL_CATALOGUE, ImportOutcome.COMPLETE);
         List<SupplierRecord> yachts = records.findCurrent(id, YACHT_RECORD, null);
         Map<String, Integer> outcomes = new TreeMap<>();
         yachts.forEach(record -> outcomes.merge(Objects.requireNonNullElse(record.getOutcome(), "PENDING"), 1, Integer::sum));

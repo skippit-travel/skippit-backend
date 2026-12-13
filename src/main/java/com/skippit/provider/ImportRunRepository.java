@@ -8,9 +8,9 @@ import java.util.Optional;
 
 @Repository
 public interface ImportRunRepository extends AbstractRepository<ImportRun> {
-    Optional<ImportRun> findFirstByConnectionIdAndKindOrderByIdDesc(Long connectionId, ImportScopeKind kind);
+    Optional<ImportRun> findFirstByConnectionIdAndKindAndScopeOrderByIdDesc(Long connectionId, ImportScopeKind kind, String scope);
 
-    Optional<ImportRun> findFirstByConnectionIdAndKindAndOutcomeOrderByIdDesc(Long connectionId, ImportScopeKind kind, ImportOutcome outcome);
+    Optional<ImportRun> findFirstByConnectionIdAndKindAndScopeAndOutcomeOrderByIdDesc(Long connectionId, ImportScopeKind kind, String scope, ImportOutcome outcome);
 
     List<ImportRun> findTop20ByConnectionIdOrderByIdDesc(Long connectionId);
 }

@@ -38,7 +38,7 @@ public class ProviderGate {
     public <T> T call(String account, Lane lane, Supplier<T> call) {
         String holder = UUID.randomUUID().toString();
         if (lane == Lane.PRIORITY && !priorityWaiters.tryAcquire()) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The supplier is busy, try again");
+            throw new SupplierBusyException();
         }
         try {
             acquire(account, lane, holder);
@@ -67,7 +67,7 @@ public class ProviderGate {
                 }
                 if (tryTake(account, lane, holder)) return;
                 if (System.nanoTime() > deadline) {
-                    throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The supplier is busy, try again");
+                    throw new SupplierBusyException();
                 }
                 Thread.sleep(POLL_MILLIS);
             }

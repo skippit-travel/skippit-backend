@@ -49,6 +49,6 @@ public interface PlaceRepository extends AbstractRepository<Place> {
     @Query(value = "SELECT count(*) FROM skp_company_details WHERE country_fk = :countryId", nativeQuery = true)
     long countCompanies(@Param("countryId") Long countryId);
 
-    @Query(value = "SELECT (SELECT count(*) FROM skp_external_ref WHERE place_fk = :id) + (SELECT count(*) FROM skp_operator_base WHERE place_fk = :id) > 0", nativeQuery = true)
+    @Query(value = "SELECT (SELECT count(*) FROM skp_external_ref WHERE place_fk = :id) + (SELECT count(*) FROM skp_operator_base WHERE place_fk = :id) + (SELECT count(*) FROM skp_place_review WHERE region_fk = :id) > 0", nativeQuery = true)
     boolean hasSupplierLinks(@Param("id") Long id);
 }

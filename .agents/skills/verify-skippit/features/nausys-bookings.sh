@@ -13,6 +13,7 @@
 # expects: canceling a fixed booking asks the admin to have the operator cancel it, the admin acknowledges, and it is released only once Nausys shows it released (BookingService.java: markSupplierRelease, acknowledgeSupplierCancellation; SupplierWorkflow.java: observe) -> Fixed cancellation
 # expects: only an admin checks a booking with the supplier or acknowledges a cancellation, and an acknowledgement without a requested cancellation answers 409 (AdminBookingsRest.java: checkWithSupplier, acknowledgeSupplierCancellation) -> Refuse others
 # expects: a customer who cancels while the card is being captured gets the whole amount back, and the option is released; a booking Nausys refuses to book releases its option before it closes; a hold whose answer was lost and whose booking was then canceled ends released (SupplierWorkflow.java: captured, failed, record; BookingService.java: refundLateCapture) -> Canceled mid-way
+# expects: an approval while the supplier gate is full leaves the hold waiting for the next pass instead of marking it uncertain, and an option whose terms no longer match the booking is still released (SupplierWorkflow.java: execute, failed; ProviderGate.java: call; NausysBookingProvider.java: release, find) -> Supplier busy
 # shares: nausys-data: the stub's reservations and switches, and the days of its yachts
 
 p=verify-nausys-book-$$
@@ -231,3 +232,19 @@ wait_for 10 reaches "$u" "APPROVED|PAYMENT_PENDING|UNCERTAIN"
 api --as $cust PUT "/api/bookings/$u/cancel" > /dev/null
 wait_for 20 reaches "$u" "CANCELED|PAYMENT_PENDING|RELEASED"
 post_stub pass/booking/v6/createInfo/
+
+step "Supplier busy" "While five slow quotes (3 s each at the stub) fill the supplier queue, the admin approves an unpaid request for 4-11 September: the hold is not sent, the booking stays waiting for its hold without an uncertainty task, and once the queue clears the recovery job holds the option. The booking's dates are then changed in the database so they no longer match the option, and the customer cancels: the option is still released."
+s1=$(book 2027-09-04 2027-09-11)
+post_stub delay/3000
+for i in 1 2 3 4 5; do (overview "$breeze" 2027-08-0$i 2027-08-1$i > /dev/null 2>&1 &); done
+queue_full() { test "$(db "select count(*) from skp_provider_gate_waiter where expires_at > localtimestamp")" -ge 4; }
+wait_for 10 queue_full
+approve "$s1"
+test "$(progress "$s1")" = "APPROVED|PAYMENT_PENDING|HOLDING"
+db "select kind || ' ' || state || ' ' || detail from skp_supplier_operation where booking_fk = $s1" | tee "$EVIDENCE/busy-operations.txt" | grep -q "HOLD FAILED The supplier is busy"
+post_stub delay/0
+wait_for 30 reaches "$s1" "APPROVED|PAYMENT_PENDING|HELD"
+db "update skp_booking set date_to = '2027-09-12' where id = $s1" > /dev/null
+api --as $cust PUT "/api/bookings/$s1/cancel" > /dev/null
+wait_for 20 reaches "$s1" "CANCELED|PAYMENT_PENDING|RELEASED"
+shows 04.09.2027 '["STORNO"]'
