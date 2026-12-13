@@ -3,6 +3,7 @@ package com.skippit.search;
 import com.skippit.location.GeoRef;
 import com.skippit.reference.LicenceType;
 import com.skippit.skipper.CrewType;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -25,6 +26,9 @@ public class SearchFilters implements Serializable {
     private List<String> languages = new ArrayList<>();
     @Pattern(regexp = GeoRef.PATTERN)
     private String place;
+    @Min(0)
     private Integer priceFrom;
+
+    @Min(0)
     private Integer priceTo;
 }

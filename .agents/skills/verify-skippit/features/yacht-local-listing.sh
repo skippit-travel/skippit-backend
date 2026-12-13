@@ -2,12 +2,13 @@
 # touches: src/main/java/com/skippit/provider/AdminYachtConnectionsRest.java src/main/java/com/skippit/provider/ProviderConnectionService.java src/main/java/com/skippit/provider/LocalCatalogue.java src/main/java/com/skippit/provider/TransformLocalYacht.java src/main/java/com/skippit/provider/LocalYachtDto.java src/main/java/com/skippit/provider/YachtImporter.java src/main/java/com/skippit/provider/YachtSupply.java src/main/java/com/skippit/yacht/YachtOffers.java src/main/java/com/skippit/yacht/YachtPhotos.java src/main/java/com/skippit/yacht/YachtService.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Quote.java src/main/java/com/skippit/payment/CheckoutService.java
 # covers: POST /api/admin/yacht-connections, POST /api/admin/yacht-connections/{connectionId}/imports, GET /api/admin/yachts, GET /api/search/yachts, GET /api/product/yachts/{productId}, GET /api/bookings/overview, POST /api/bookings, POST /api/payments/braintree/checkout, POST /api/media
 # expects: an admin creates an owner's local connection and imports the owner's yacht to sell at once: one listing the owner manages, sold through that connection, with its operator and its reference scoped to the connection (AdminYachtConnectionsRest.java: post, importYachts; ProviderConnectionService.java: create, importYachts; LocalCatalogue.java: apply; YachtImporter.java: apply, create; AdminYachtsRest.java: get) -> Import the owner's yacht
-# expects: the same search and details serve the local and the Nausys yacht, each with the offer of the same eligibility and price rule (YachtService.java: search, findDetails; YachtOffers.java: find, searchable) -> Search and details
+# expects: the same search and details serve the local and the Nausys yacht, each with the offer of the same eligibility and price rule (YachtService.java: search, findDetails; YachtOffers.java: matches, searchable) -> Search and details
 # expects: the details list an uploaded photo before the remote ones, for a local and a Nausys yacht alike (YachtPhotos.java: all, main) -> Search and details
 # expects: the overview of a trip gives a quote with the same total, and the booking keeps the quote, the local connection, the boat and both ends of the trip (BookingService.java: yachtOverview, quote, yachtTerms) -> Book the local yacht
 # expects: a quote is checked again when the customer books: an expired one answers 409 quote.expired, one for other dates 409 quote.changed, an unknown one or another yacht's 404 quote.unknown, and a price the client sends is ignored (BookingService.java: yachtTerms; Quote.java: isExpired, isFor, sameTerms) -> Stale quotes, Book the local yacht
 # expects: an overview for no guests answers 400 and stores no quote, and one for a trip past the priced days is not offered (BookingService.java: yachtOverview; YachtOffers.java: find) -> Stale quotes
 # expects: booking and paying for the local yacht makes no Nausys call, while the same steps for the Nausys yacht do, so the count is live (YachtSupply.java: provider; CheckoutService.java: pay) -> Book the local yacht, Book the Nausys yacht
+# expects: a later import that moves the yacht to another marina changes where search and details find it, while its booking keeps the departure, return, dates and price it was booked with (ProviderConnectionService.java: importYachts; BookingViews.java: departure; YachtOffers.java: upcoming) -> Later sync
 # shares: nausys-data: Stub Breeze's June 2027 days, the stub's reservations and its call counts
 
 p=verify-yacht-local-$$
@@ -67,10 +68,10 @@ breeze_photo=$(attach "$breeze")
 api GET "/api/search/yachts?size=100&place=$(place ref Athens)&from=2027-06-19&to=2027-06-22&guests=4" > "$EVIDENCE/search.json"
 jq -e --argjson l "$local" --argjson b "$breeze" '[.content[] | select(.id == $l or .id == $b) | {id, amount: .offer.amount}] | sort_by(.id)
   == ([{id: $l, amount: 45000}, {id: $b, amount: 60000}] | sort_by(.id))' "$EVIDENCE/search.json" > /dev/null
-api GET "/api/product/yachts/$local?from=2027-06-19&to=2027-06-22" > "$EVIDENCE/local-details.json"
-api GET "/api/product/yachts/$breeze?from=2027-06-19&to=2027-06-22" > "$EVIDENCE/breeze-details.json"
-jq -e --arg u "$local_photo" '.offer.amount == 45000 and [.images[].original] == [$u, "https://images.example.test/local/aura/main.jpg"]' "$EVIDENCE/local-details.json" > /dev/null
-jq -e --arg u "$breeze_photo" --arg port "$NAUSYS_STUB_PORT" '.offer.amount == 60000 and [.images[].original] == [$u, "http://localhost:\($port)/skippit-media/nausys/4001/main.png", "http://localhost:\($port)/skippit-media/nausys/4001/deck.png"]' "$EVIDENCE/breeze-details.json" > /dev/null
+api GET "/api/product/yachts/$local?from=2027-06-19&to=2027-06-22&guests=4" > "$EVIDENCE/local-details.json"
+api GET "/api/product/yachts/$breeze?from=2027-06-19&to=2027-06-22&guests=4" > "$EVIDENCE/breeze-details.json"
+jq -e --arg u "$local_photo" '.trips[0].offer.amount == 45000 and [.images[].original] == [$u, "https://images.example.test/local/aura/main.jpg"]' "$EVIDENCE/local-details.json" > /dev/null
+jq -e --arg u "$breeze_photo" --arg port "$NAUSYS_STUB_PORT" '.trips[0].offer.amount == 60000 and [.images[].original] == [$u, "http://localhost:\($port)/skippit-media/nausys/4001/main.png", "http://localhost:\($port)/skippit-media/nausys/4001/deck.png"]' "$EVIDENCE/breeze-details.json" > /dev/null
 
 step "Stale quotes" "Booking Aura for 19-22 June with an expired quote answers 409 quote.expired, with a quote for 19-23 June 409 quote.changed, with an unknown quote or Stub Breeze's 404 quote.unknown; nothing is stored. An overview for no guests answers 400, and one for six months 404."
 stale() { api --as $cust --expect "$1" --json "$(jq -nc --argjson p "$local" --arg q "$2" '{product: $p, from: "2027-06-19", to: "2027-06-22", guests: 4, quote: $q}')" POST /api/bookings | jq -r .message; }
@@ -112,3 +113,17 @@ wait_for 10 confirmed_at_nausys
 after=$(booking_calls)
 echo "Nausys booking calls before $before, after $after" > "$EVIDENCE/nausys-calls.txt"
 ((after > before))
+
+step "Later sync" "The admin imports Aura again, now based at Kos Marina: a search of Athens no longer finds it and one of the Dodecanese finds it at Kos, its details list only Kos, while the paid booking still departs from and returns to Alimos Marina with its dates and price."
+kos=$(place ref "Kos Marina")
+api --as $adm --json "$(jq -nc --argjson y "$(jq -c --arg k "$kos" 'map(.departure = $k)' <<< "$yachts")" --argjson o "$owner_id" '{mode: "SYNC", manager: "OWNER", owner: $o, yachts: $y}')" \
+  POST /api/admin/yacht-connections/$conn/imports > "$EVIDENCE/reimport.json"
+moved=$(yacht named "$p Aura")
+test "$moved" = "$local"
+api GET "/api/search/yachts?size=100&place=$(place ref Athens)&from=2027-07-03&to=2027-07-06&guests=4" | jq -e --argjson l "$local" 'all(.content[]; .id != $l)' > /dev/null
+api GET "/api/search/yachts?size=100&place=$(place ref Dodecanese)&from=2027-07-03&to=2027-07-06&guests=4" > "$EVIDENCE/after-sync-search.json"
+jq -e --argjson l "$local" 'any(.content[]; .id == $l and (.departures | map(.name)) == ["Kos Marina"])' "$EVIDENCE/after-sync-search.json" > /dev/null
+api GET "/api/product/yachts/$local" | jq -e '[.departures[].departure.name] == ["Kos Marina"]' > /dev/null
+api --as $cust GET /api/bookings/$booked > "$EVIDENCE/after-sync-booking.json"
+jq -e --arg m "$marina" '.departure.ref == $m and .from == "2027-06-19" and .to == "2027-06-22" and .offer.amount == 45000 and .bookStatus == "APPROVED"' "$EVIDENCE/after-sync-booking.json" > /dev/null
+test "$(db "select 'place:' || departure_fk || ' ' || 'place:' || return_fk from skp_booking where id = $booked")" = "$marina $marina"

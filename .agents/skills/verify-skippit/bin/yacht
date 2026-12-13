@@ -10,8 +10,8 @@
 #                                     the verify-fixtures admin, and print the import runs
 # yacht nausys-occupancy              read the default Nausys connection's occupancy now through
 #                                     POST /api/admin/yacht-connections/{id}/occupancy as the verify-fixtures admin, and print its health
-# yacht quote <account> <listing id> <from> <to> <guests>
-#                                     print the id of the quote the account's overview of that trip gives
+# yacht quote <account> <listing id> <from> <to> <guests> [skipper listing id]
+#                                     print the id of the quote the account's overview of that trip gives, with that skipper when given
 # yacht connection <admin> <LOCAL|NAUSYS> <account> [owner user id]
 #                                     create an active connection that imports, syncs and books, and print its id
 # yacht forget <connection id>        remove a connection with its references, import runs, occupancy and the operators only it
@@ -49,7 +49,7 @@ case ${1:?yacht nausys|named|departure|marina|nausys-connection|nausys-sync|naus
     "$VERIFY_SKILL/bin/account" verify-fixtures admin > /dev/null
     "$VERIFY_SKILL/bin/api" --as verify-fixtures POST "/api/admin/yacht-connections/$(db "$nausys")/occupancy" ;;
   quote)
-    "$VERIFY_SKILL/bin/api" --as "${2:?account}" GET "/api/bookings/overview?product=${3:?listing id}&from=${4:?from}&to=${5:?to}&guests=${6:?guests}" \
+    "$VERIFY_SKILL/bin/api" --as "${2:?account}" GET "/api/bookings/overview?product=${3:?listing id}&from=${4:?from}&to=${5:?to}&guests=${6:?guests}${7:+&skipper=$7}" \
       | jq -er .quote.id ;;
   connection)
     "$VERIFY_SKILL/bin/api" --as "${2:?admin}" --expect 201 --json "$(jq -nc --arg p "${3:?provider}" --arg a "${4:?account}" --argjson o "${5:-null}" \

@@ -17,7 +17,7 @@ public record ConversationResponse(
         @NotNull LocalDateTime updatedAt,
         @NotNull ConversationBookingResponse booking
 ) {
-    public static ConversationResponse from(Conversation conversation, MediaUrls mediaUrls) {
+    public static ConversationResponse from(Conversation conversation, ConversationBookingResponse booking, MediaUrls mediaUrls) {
         if (conversation == null) return null;
         return new ConversationResponse(
                 conversation.getId(),
@@ -25,7 +25,7 @@ public record ConversationResponse(
                 UserTeaserResponse.from(conversation.getParticipant2(), mediaUrls),
                 MessageTeaserResponse.from(conversation.getLastMessage()),
                 conversation.getUpdatedAt(),
-                ConversationBookingResponse.from(conversation.getBooking(), mediaUrls)
+                booking
         );
     }
 }

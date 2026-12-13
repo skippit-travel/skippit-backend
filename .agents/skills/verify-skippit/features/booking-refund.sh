@@ -47,11 +47,11 @@ refund_row() { db "select book_status, payment_status, refund_amount, refunded_a
 
 step "Amount shown" "The details of a paid booking show what canceling gives back today: 545.60 on the full refund date, 272.80 the day after and on the partial refund date, 0 the day after that."
 full=$(paid 01 03 "$(tx full)")
-details "$full" | jq -e '.offer.total == 54560 and .customerCanCancel and .cancellationRefund == 54560 and .cancellation.partialRefundPercent == 50 and .refundAmount == null' > /dev/null
+details "$full" | jq -e '.offer.total == 54560 and (.actions | index("CANCEL") != null) and .cancellationRefund == 54560 and .cancellation.partialRefundPercent == 50 and .refundAmount == null' > /dev/null
 for dates in "+0 +30 54560" "-1 +30 27280" "-30 +0 27280" "-30 -1 0"; do
   read -r full_date partial_date amount <<< "$dates"
   policy "$full" "$full_date" "$partial_date"
-  details "$full" | tee -a "$EVIDENCE/amount-shown.jsonl" | jq -e --argjson a "$amount" '.customerCanCancel and .cancellationRefund == $a' > /dev/null
+  details "$full" | tee -a "$EVIDENCE/amount-shown.jsonl" | jq -e --argjson a "$amount" '(.actions | index("CANCEL") != null) and .cancellationRefund == $a' > /dev/null
 done
 
 step "Full refund" "The customer cancels in time; the unsettled sale is voided, the booking says 545.60 was refunded and the customer gets one email about it."
@@ -61,7 +61,7 @@ wait_for 20 refunded "$full"
 test "$(refund_row "$full")" = "CANCELED|PAYMENT_CONFIRMED|54560|t"
 test "$(voids_of "$(tx full)")" = 1
 test "$(refunds_of "$(tx full)")" = "[]"
-details "$full" | tee "$EVIDENCE/full-refund.json" | jq -e '.customerCanCancel == false and .cancellationRefund == null and .refundAmount == 54560 and .refundedAt != null' > /dev/null
+details "$full" | tee "$EVIDENCE/full-refund.json" | jq -e '(.actions | index("CANCEL") == null) and .cancellationRefund == null and .refundAmount == 54560 and .refundedAt != null' > /dev/null
 mail $ca@example.test "Your refund is on its way" > "$EVIDENCE/mail-refund.json"
 jq -e '.HTML | contains("We refunded €545.60 for your booking from 2027-06-01 to 2027-06-03.")' "$EVIDENCE/mail-refund.json" > /dev/null
 

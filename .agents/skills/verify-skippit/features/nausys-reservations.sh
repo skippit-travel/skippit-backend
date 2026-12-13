@@ -1,8 +1,8 @@
 # Skippit reads the reservations charter companies have at Nausys every hour, per company and year, so a yacht taken there is not offered or booked here, and a yacht whose reservations could not be read leaves dated search until a live check.
 # touches: src/main/java/com/skippit/nausys/NausysOccupancy.java src/main/java/com/skippit/nausys/NausysOccupancyStore.java src/main/java/com/skippit/nausys/NausysSchedules.java src/main/java/com/skippit/nausys/NausysClient.java src/main/java/com/skippit/provider/AvailabilityFreshness.java src/main/java/com/skippit/provider/ConnectionHealthService.java src/main/java/com/skippit/provider/ProviderConnectionService.java src/main/java/com/skippit/yacht/YachtOffers.java src/main/java/com/skippit/yacht/VesselOccupancy.java src/main/java/com/skippit/yacht/VesselOccupancyRepository.java src/main/resources/db/migration/V30__supplier_catalogue_and_operations.sql local-stack/stubs/nausys/server.py
-# covers: POST /api/admin/yacht-connections/{connectionId}/occupancy, GET /api/search/yachts, GET /api/availability, GET /api/bookings/overview, job NausysSchedules.occupancy
+# covers: POST /api/admin/yacht-connections/{connectionId}/occupancy, GET /api/search/yachts, GET /api/product/yachts/{id}/calendar, GET /api/bookings/overview, job NausysSchedules.occupancy
 # expects: the scheduler reads the reservations on its own (NausysSchedules.java: refresh; NausysOccupancy.java: refresh) -> Read on its own
-# expects: a yacht reserved at Nausys is not found, offered or booked on those days, and its check-out day is free (NausysOccupancyStore.java: replace; YachtOffers.java: eligible, freeDays) -> Taken at Nausys
+# expects: a yacht reserved at Nausys is not found, offered or booked on those days, and its check-out day is free (NausysOccupancyStore.java: replace; YachtOffers.java: eligible, freeDays, calendar) -> Taken at Nausys
 # expects: an option and a service period at Nausys take the yacht too, and an option past its deadline does not (NausysOccupancy.java: parse; YachtOffers.java: blocking; AdminYachtConnectionsRest.java: refreshOccupancy) -> Read by hand
 # expects: each company's reservations are read per year, and one crossing New Year takes the yacht in both years (NausysOccupancy.java: relevantScopes, refreshScope) -> Across New Year
 # expects: when Nausys refuses one company, the other companies are still read, the health names the failed year, and that company's yachts leave dated search once their reservations are older than two missed reads, while a live overview still quotes them (NausysOccupancy.java: staleVessels; AvailabilityFreshness.java: staleVessels; YachtOffers.java: find, searchable; ConnectionHealthService.java: health) -> One company refused
@@ -29,7 +29,7 @@ gale=$(yacht nausys 4002)
 test -n "$breeze" && test -n "$gale"
 cleanup
 finds() { api GET "/api/search/yachts?size=100&from=$2&to=$3" | jq -e --argjson id "$1" 'any(.content[]; .id == $id)' > /dev/null; }
-free_days() { api GET "/api/availability?product=$1" | jq -r '.[]' | grep -c "^2027-06-$2\$" || true; }
+free_days() { api GET "/api/product/yachts/$1/calendar?departure=$(place ref "Alimos Marina")" | jq -r '.arrivals[]' | grep -c "^2027-06-$2\$" || true; }
 is_taken() { ! finds "$@"; }
 book() { jq -nc --argjson p "$breeze" --arg f "$1" --arg t "$2" --arg q "$3" '{product: $p, from: $f, to: $t, guests: 2, quote: $q}'; }
 rows_of() { db "select count(*) from skp_vessel_occupancy o join skp_yacht y on y.vessel_fk = o.vessel_fk where y.id = $1 and o.date_from = '$2'"; }

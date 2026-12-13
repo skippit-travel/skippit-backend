@@ -4,8 +4,6 @@ import com.skippit.booking.BookingService;
 import com.skippit.booking.Offer;
 import com.skippit.booking.OfferResponse;
 import com.skippit.product.ProductService;
-import com.skippit.product.ProductType;
-import com.skippit.yacht.YachtService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,25 +16,20 @@ public class AvailabilityRest {
     private final BookingService bookingService;
     private final GenericAvailabilityService genericAvailabilityService;
     private final ProductService productService;
-    private final YachtService yachtService;
 
     public AvailabilityRest(
             BookingService bookingService,
             GenericAvailabilityService genericAvailabilityService,
-            ProductService productService,
-            YachtService yachtService
+            ProductService productService
     ) {
         this.bookingService = bookingService;
         this.genericAvailabilityService = genericAvailabilityService;
         this.productService = productService;
-        this.yachtService = yachtService;
     }
 
     @GetMapping
     public List<LocalDate> get(@RequestParam("product") Long productId) {
-        if (productService.getType(productId) == ProductType.YACHT) {
-            return yachtService.freeDays(productId);
-        }
+        productService.requireCrew(productId);
         return genericAvailabilityService
                 .fetchAvailability(productId)
                 .stream()
@@ -54,6 +47,7 @@ public class AvailabilityRest {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate to
     ) {
+        productService.requireCrew(id);
         Offer offer = bookingService.createOffer(id, from, to);
         return new AvailabilityCheckResponse(OfferResponse.from(offer));
     }

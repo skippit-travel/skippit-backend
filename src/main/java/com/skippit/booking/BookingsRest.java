@@ -23,6 +23,7 @@ public class BookingsRest {
 
     @GetMapping("/overview")
     public BookingOverviewResponse overview(
+            @CurrentUser AuthUser user,
             @RequestParam("product") Long productId,
             @RequestParam("from")
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -32,9 +33,10 @@ public class BookingsRest {
             LocalDate to,
             @RequestParam(required = false) Integer guests,
             @RequestParam(required = false) String departure,
+            @RequestParam(required = false) Long skipper,
             @RequestParam(defaultValue = "en") Locale locale
     ) {
-        return bookingService.overview(productId, from, to, guests, departure, locale);
+        return bookingService.overview(user, productId, from, to, guests, departure, skipper, locale);
     }
 
     @PostMapping
@@ -67,17 +69,17 @@ public class BookingsRest {
     }
 
     @PutMapping("/{bookingId}/approve")
-    public BookingResponse approve(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return bookingService.approve(user, bookingId);
+    public BookingResponse approve(@CurrentUser AuthUser user, @PathVariable Long bookingId, @RequestParam(defaultValue = "en") Locale locale) {
+        return bookingService.approve(user, bookingId, locale);
     }
 
     @PutMapping("/{bookingId}/reject")
-    public BookingResponse reject(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return bookingService.reject(user, bookingId);
+    public BookingResponse reject(@CurrentUser AuthUser user, @PathVariable Long bookingId, @RequestParam(defaultValue = "en") Locale locale) {
+        return bookingService.reject(user, bookingId, locale);
     }
 
     @PutMapping("/{bookingId}/cancel")
-    public BookingResponse cancel(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return bookingService.cancel(user, bookingId);
+    public BookingResponse cancel(@CurrentUser AuthUser user, @PathVariable Long bookingId, @RequestParam(defaultValue = "en") Locale locale) {
+        return bookingService.cancel(user, bookingId, locale);
     }
 }

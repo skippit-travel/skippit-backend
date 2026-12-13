@@ -2,7 +2,7 @@
 # touches: src/main/java/com/skippit/review/ReviewRest.java src/main/java/com/skippit/review/ReviewService.java src/main/java/com/skippit/review/ReviewDto.java src/main/java/com/skippit/review/ReviewRepository.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingDetailsResponse.java src/main/resources/db/migration/V18__review_booking.sql
 # covers: POST /api/reviews
 # expects: a review of a completed trip is created (201) and returns its id, stored with the rating, the trimmed description, the customer as reviewer and the trip, and linked to the skipper (ReviewRest.java: post; ReviewService.java: createReview) -> Create review
-# expects: the trip's details say it can be reviewed before the review, and show the review and no longer offer one after it (BookingDetailsResponse.java: from; BookingService.java: toDetails) -> Create review
+# expects: the trip's details say it can be reviewed before the review, and show the review and no longer offer one after it (BookingDetailsResponse.java: from; Booking.java: actionsFor; BookingViews.java: details) -> Create review
 # expects: a second review of the same trip is refused with 409 (ReviewService.java: createReview) -> Refuse second review
 # expects: two reviews of one trip sent at the same time store one (ReviewService.java: createReview) -> Refuse second review
 # expects: a trip counts as completed from its check-out day (Booking.java: isCompletedSkipperTrip) -> Review on check-out day
@@ -42,7 +42,7 @@ stored() { db "select count(*) from skp_review where user_fk = $uid"; }
 
 step "Create review" "The customer of a completed trip sees it can be reviewed and posts a review; 201 with the new id, the row and the skipper link are stored with every field, and the trip's details show the review."
 done_trip=$(trip $skipper '-20 days' '-18 days')
-api --as $author GET /api/bookings/$done_trip | jq -e '.customerCanReview == true and has("review") == false' > /dev/null
+api --as $author GET /api/bookings/$done_trip | jq -e '(.actions | index("REVIEW") != null) and has("review") == false' > /dev/null
 id=$(review 201 "$(body $skipper $done_trip 4 '  Calm and precise at the helm  ')")
 echo "$id" > "$EVIDENCE/review-id.txt"
 test "$id" -gt 0
@@ -52,7 +52,7 @@ test "$row" = "4|$uid|$done_trip|Calm and precise at the helm"
 test "$(db "select crew_fk from skp_crew_review_assoc where review_fk = $id")" = "$skipper"
 details=$(api --as $author GET /api/bookings/$done_trip)
 echo "$details" > "$EVIDENCE/trip-details.json"
-jq -e --argjson id "$id" '.customerCanReview == false and .review.id == $id and .review.rating == 4 and .review.description == "Calm and precise at the helm" and (.review.insertedAt | length) > 0' <<< "$details" > /dev/null
+jq -e --argjson id "$id" '(.actions | index("REVIEW") == null) and .review.id == $id and .review.rating == 4 and .review.description == "Calm and precise at the helm" and (.review.insertedAt | length) > 0' <<< "$details" > /dev/null
 
 step "Refuse second review" "A second review of the trip gets 409, and of two reviews of another completed trip sent at once only one is stored."
 review 409 "$(body $skipper $done_trip 1 'Changed my mind')" > "$EVIDENCE/second-review.json"
@@ -76,7 +76,7 @@ test "$(stored)" = 3
 step "Refuse unfinished trip" "A trip that ends tomorrow, and past trips that are unanswered, rejected, canceled or unpaid, each get 409 and their details offer no review."
 for t in "$(trip $skipper 'today' 'tomorrow')" "$(trip $skipper '-40 days' '-38 days' APPROVAL_PENDING)" "$(trip $skipper '-50 days' '-48 days' REJECTED)" "$(trip $skipper '-60 days' '-58 days' CANCELED)" "$(trip $skipper '-70 days' '-68 days' APPROVED PAYMENT_PENDING)"; do
   review 409 "$(body $skipper $t)" > /dev/null
-  api --as $author GET /api/bookings/$t | jq -e '.customerCanReview == false' > /dev/null
+  api --as $author GET /api/bookings/$t | jq -e '.actions | index("REVIEW") == null' > /dev/null
 done
 test "$(stored)" = 3
 
@@ -88,7 +88,7 @@ review 404 "$(body $skipper 999999999)" > /dev/null
 yacht_trip=$(trip $yacht '-80 days' '-78 days')
 review 404 "$(body $yacht $yacht_trip)" > /dev/null
 review 404 "$(body $skipper $yacht_trip)" > /dev/null
-api --as $author GET /api/bookings/$yacht_trip | jq -e '.customerCanReview == false' > /dev/null
+api --as $author GET /api/bookings/$yacht_trip | jq -e '.actions | index("REVIEW") == null' > /dev/null
 test "$(stored)" = 3
 
 step "Refuse missing fields" "A review with no crew or no booking, and one whose crew or booking has no id, each get 400."

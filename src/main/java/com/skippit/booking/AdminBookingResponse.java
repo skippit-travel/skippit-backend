@@ -9,9 +9,11 @@ import com.skippit.user.User;
 import com.skippit.yacht.OperatorResponse;
 import com.skippit.yacht.Yacht;
 
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record AdminBookingResponse(
@@ -44,9 +46,10 @@ public record AdminBookingResponse(
         LocalDateTime supplierCancellationAcknowledgedAt,
         LocalTime checkInTime,
         LocalTime checkOutTime,
-        PriceBreakdown breakdown
+        PriceBreakdown breakdown,
+        @NotNull @JsonInclude List<BookingAction> actions
 ) {
-    public static AdminBookingResponse from(Booking booking, boolean booksWithSupplier, SupplierState supplier) {
+    public static AdminBookingResponse from(Booking booking, boolean booksWithSupplier, boolean hasSupplierWork, SupplierState supplier) {
         Yacht yacht = booking.getProduct() instanceof Yacht bookedYacht ? bookedYacht : null;
         Booking companion = booking.getCompanion();
         User customer = booking.getUser();
@@ -80,7 +83,8 @@ public record AdminBookingResponse(
                 booking.getSupplierCancellationAcknowledgedAt(),
                 booking.getCheckInTime(),
                 booking.getCheckOutTime(),
-                booking.getBreakdown()
+                booking.getBreakdown(),
+                booking.adminActions(hasSupplierWork)
         );
     }
 

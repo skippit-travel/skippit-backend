@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Locale;
+
 @RestController
 @RequestMapping(value = "/api/search")
 public class SearchRest {
@@ -25,7 +27,7 @@ public class SearchRest {
 
     @GetMapping("/crew")
     public Page<SkipperSearchResultResponse> searchProfiles(
-            SearchFilters searchFilters,
+            @Valid SearchFilters searchFilters,
             @Valid PageFilters pageFilters,
             @RequestParam(defaultValue = "insertedAt:ASC") String[] sort
     ) {
@@ -34,11 +36,12 @@ public class SearchRest {
 
     @GetMapping("/yachts")
     public Page<YachtSearchResultResponse> searchYachts(
-            SearchFilters searchFilters,
+            @Valid YachtSearchFilters searchFilters,
             @Valid PageFilters pageFilters,
-            @RequestParam(defaultValue = "insertedAt:ASC") String[] sort
+            @RequestParam(defaultValue = "insertedAt:ASC") String[] sort,
+            @RequestParam(defaultValue = "en") Locale locale
     ) {
-        return yachtService.search(searchFilters, pageFilters, sort);
+        return yachtService.search(searchFilters, pageFilters, sort, locale);
     }
 
     @GetMapping("/sitemap")

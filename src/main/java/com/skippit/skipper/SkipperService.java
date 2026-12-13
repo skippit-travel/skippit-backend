@@ -1,7 +1,6 @@
 package com.skippit.skipper;
 
-import com.skippit.availability.AvailabilityPredicates;
-import com.skippit.booking.BookingPredicates;
+import com.skippit.booking.Offer;
 import com.skippit.booking.BookingRepository;
 import com.skippit.common.AbstractService;
 import com.skippit.common.ActiveTimezones;
@@ -9,21 +8,31 @@ import com.skippit.common.DateUtils;
 import com.skippit.common.ListUtils;
 import com.skippit.common.PageFilters;
 import com.skippit.common.Status;
+import com.skippit.common.Trip;
 import com.skippit.listing.SkipperListingDto;
 import com.skippit.listing.SkipperListingSummaryResponse;
 import com.skippit.location.GeoRef;
 import com.skippit.location.GeographyService;
+import com.skippit.location.Place;
 import com.skippit.location.PlaceResponse;
 import com.skippit.location.PlaceTree;
 import com.skippit.search.SearchFilters;
+import com.skippit.search.PriceBasis;
+import com.skippit.search.PricedResults;
 import com.skippit.search.SearchProductPredicates;
 import com.skippit.security.model.AuthUser;
 import com.skippit.settings.SkippitSettings;
 import com.skippit.settings.SkippitSettingsService;
 import com.skippit.storage.MediaUrls;
+import com.skippit.yacht.CharterType;
+import com.skippit.yacht.Yacht;
+import com.skippit.yacht.YachtOffers;
+import com.skippit.yacht.YachtService;
 
 import com.querydsl.core.BooleanBuilder;
+import com.querydsl.core.types.Expression;
 import com.querydsl.jpa.JPAExpressions;
+import com.querydsl.jpa.impl.JPAQuery;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.data.domain.Page;
@@ -37,6 +46,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -49,18 +59,21 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
     private final BookingRepository bookingRepository;
     private final SkippitSettingsService skippitSettingsService;
     private final GeographyService geographyService;
+    private final YachtOffers yachtOffers;
 
     public SkipperService(
             SkipperRepository repo,
             BookingRepository bookingRepository,
             MediaUrls mediaUrls,
             SkippitSettingsService skippitSettingsService,
-            GeographyService geographyService) {
+            GeographyService geographyService,
+            YachtOffers yachtOffers) {
         super(repo);
         this.mediaUrls = mediaUrls;
         this.bookingRepository = bookingRepository;
         this.skippitSettingsService = skippitSettingsService;
         this.geographyService = geographyService;
+        this.yachtOffers = yachtOffers;
     }
 
     public Map<Long, Integer> getCompletedBookingCountsForSkippers(List<Long> skipperIds) {
@@ -173,20 +186,13 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
         return repo.findIdsByStatus(Status.ACTIVE);
     }
 
+    @Transactional(readOnly = true)
     public Page<SkipperSearchResultResponse> search(SearchFilters searchFilters, PageFilters pageFilters, String[] sortArray) {
-        if (!DateUtils.isValidDateRange(searchFilters.getFrom(), searchFilters.getTo(), true)) {
-            return Page.empty();
-        }
-
+        Trip trip = Trip.optional(searchFilters.getFrom(), searchFilters.getTo()).orElse(null);
+        YachtService.requirePriceRange(searchFilters.getPriceFrom(), searchFilters.getPriceTo());
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
-        List<LocalDate> days = (searchFilters.getFrom() != null && searchFilters.getTo() != null)
-                ? DateUtils.getDaysRangeStartInclusiveStopExclusive(searchFilters.getFrom(), searchFilters.getTo())
-                : Collections.singletonList(DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS));
-
         QSkipper skipper = QSkipper.skipper;
-        BooleanBuilder predicate = new BooleanBuilder();
-        predicate.and(skipper.status.eq(Status.ACTIVE));
-
+        BooleanBuilder predicate = new BooleanBuilder(skipper.status.eq(Status.ACTIVE));
         if (!ListUtils.isEmpty(searchFilters.getTypes())) {
             predicate.and(skipper.types.any().in(searchFilters.getTypes()));
         }
@@ -201,20 +207,74 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
             return Page.empty(pageable);
         }
         predicate.and(departsFromAny(skipper, scopes));
-        if (!days.isEmpty()) {
-            predicate.and(AvailabilityPredicates.validateMinMaxDays(skipper.availability, days.size()));
-            predicate.and(SearchProductPredicates.isAvailableForDates(skipper._super, days, searchFilters.getPriceFrom(), searchFilters.getPriceTo()));
-            predicate.and(BookingPredicates.hasNotBookingForDates(skipper._super, days));
+        return priced(predicate, trip, searchFilters.getPriceFrom(), searchFilters.getPriceTo(), sortArray, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SkipperSearchResultResponse> findForYachtTrip(AuthUser user, Long yachtId, String departure, LocalDate from, LocalDate to, Integer guests,
+                                                              PageFilters pageFilters, String[] sortArray) {
+        Trip trip = Trip.optional(from, to).orElseThrow();
+        YachtService.requireGuests(guests);
+        Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
+        PlaceTree tree = geographyService.tree();
+        Place point = geographyService.requireOpenPoint(tree, departure);
+        Yacht yacht = yachtOffers.find(yachtId, point, trip, guests, false)
+                .map(YachtOffers.YachtOffer::yacht)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "trip.unavailable"));
+        if (yacht.getCharterType() == CharterType.SKIPPERED) {
+            return Page.empty(pageable);
         }
+        return priced(tripCrew(user, point, tree), trip, null, null, sortArray, pageable);
+    }
 
-        Page<Skipper> page = SearchProductPredicates.fetchPage(
-                entityManager, skipper, predicate, SearchProductPredicates.orderBy(skipper._super, sortArray, days.getFirst(), days.getLast().plusDays(1)), pageable);
+    @Transactional(readOnly = true)
+    public boolean isEligibleForYachtTrip(AuthUser user, Long skipperId, Place point, Trip trip) {
+        QSkipper skipper = QSkipper.skipper;
+        BooleanBuilder predicate = tripCrew(user, point, geographyService.tree())
+                .and(skipper.id.eq(skipperId))
+                .and(SearchProductPredicates.availableFor(skipper._super, trip));
+        return new JPAQuery<>(entityManager).select(skipper.id).from(skipper).where(predicate).fetchFirst() != null;
+    }
 
-        List<Long> skipperIds = page.getContent().stream().map(Skipper::getId).toList();
-        Map<Long, Integer> completedBookings = getCompletedBookingCountsForSkippers(skipperIds);
+    private static BooleanBuilder tripCrew(AuthUser user, Place point, PlaceTree tree) {
+        QSkipper skipper = QSkipper.skipper;
+        BooleanBuilder predicate = new BooleanBuilder(skipper.status.eq(Status.ACTIVE))
+                .and(skipper.types.contains(CrewType.SKIPPER))
+                .and(departsFromAny(skipper, tree.scopesMatching(GeoRef.of(point))));
+        if (user != null) {
+            predicate.and(skipper.user.id.ne(user.getId()));
+        }
+        return predicate;
+    }
 
+    private Page<SkipperSearchResultResponse> priced(BooleanBuilder predicate, Trip trip, Integer priceFrom, Integer priceTo, String[] sortArray, Pageable pageable) {
+        LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
+        if (trip != null && trip.startsBefore(today)) {
+            return Page.empty(pageable);
+        }
+        QSkipper skipper = QSkipper.skipper;
+        if (trip != null) {
+            predicate.and(SearchProductPredicates.availableFor(skipper._super, trip));
+        }
+        Expression<Long> amount = trip == null ? SearchProductPredicates.lowestFreePrice(skipper._super, today) : SearchProductPredicates.tripAmount(skipper._super, trip);
         SkippitSettings settings = skippitSettingsService.settings();
-        return page.map(product -> SkipperSearchResultResponse.from(product, days, settings, completedBookings.get(product.getId()), mediaUrls));
+        List<PricedResults.Priced> candidates = new JPAQuery<>(entityManager)
+                .select(skipper.id, skipper.insertedAt, amount)
+                .from(skipper)
+                .where(predicate)
+                .fetch()
+                .stream()
+                .map(row -> {
+                    Long base = row.get(amount);
+                    return new PricedResults.Priced(row.get(skipper.id), row.get(skipper.insertedAt), base == null ? null : Offer.of(Math.toIntExact(base), settings));
+                })
+                .toList();
+        Page<PricedResults.Priced> page = PricedResults.page(candidates, priceFrom, priceTo, sortArray, pageable);
+        List<Long> ids = page.getContent().stream().map(PricedResults.Priced::id).toList();
+        Map<Long, Skipper> skippers = repo.findAllById(ids).stream().collect(Collectors.toMap(Skipper::getId, Function.identity()));
+        Map<Long, Integer> completedBookings = getCompletedBookingCountsForSkippers(ids);
+        PriceBasis basis = trip == null ? PriceBasis.FROM_PER_DAY : PriceBasis.TRIP;
+        return page.map(priced -> SkipperSearchResultResponse.from(skippers.get(priced.id()), priced.offer(), basis, completedBookings.get(priced.id()), mediaUrls));
     }
 
     private static BooleanBuilder departsFromAny(QSkipper skipper, Set<GeoRef> scopes) {

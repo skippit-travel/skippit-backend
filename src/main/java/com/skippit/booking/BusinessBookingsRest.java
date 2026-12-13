@@ -25,12 +25,13 @@ public class BusinessBookingsRest {
             @CurrentUser AuthUser user,
             @Valid PageFilters pageFilters,
             String quickFilter,
-            @RequestParam(defaultValue = "insertedAt:DESC") String[] sort
+            @RequestParam(defaultValue = "insertedAt:DESC") String[] sort,
+            @RequestParam(defaultValue = "en") Locale locale
     ) {
         if (!user.isBusiness()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
-        return bookingService.findForUser(user.getId(), pageFilters, quickFilter, sort);
+        return bookingService.findForUser(user.getId(), pageFilters, quickFilter, sort, locale);
     }
 
     @GetMapping("/{id}")

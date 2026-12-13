@@ -11,6 +11,9 @@
 # expects: an unpaid hold that passes its deadline is released and the booking closes (SupplierWorkflow.java: expire; NausysBookingProvider.java: release; BookingService.java: closeForSupplier) -> Hold expires
 # expects: Nausys refusing the hold, in its answer or with an HTTP 400, closes the booking and voids the authorization (SupplierWorkflow.java: failed; NausysBookingProvider.java: write; BookingService.java: closeForSupplier) -> Refused by Nausys
 # expects: canceling a fixed booking asks the admin to have the operator cancel it, the admin acknowledges, and it is released only once Nausys shows it released (BookingService.java: markSupplierRelease, acknowledgeSupplierCancellation; SupplierWorkflow.java: observe) -> Fixed cancellation
+# expects: a fixed booking's row lists the supplier check while its supplier side is open and the acknowledgement only until it is given; a second acknowledgement and a check once released answer 409 and change nothing (Booking.java: adminActions; BookingService.java: acknowledgeSupplierCancellation, requireSupplierCheck) -> Fixed cancellation
+# expects: undated and dated search, the yacht page and its calendar answer from the synced nights without a request to Nausys (YachtOffers.java: indicative, priced, upcoming, calendar) -> Discovery asks no supplier
+# expects: an admin row lists the supplier check exactly while the booking has supplier work (open progress, an operation in progress, a companion capture), and a check without it answers 409 (Booking.java: adminActions; BookingService.java: hasSupplierWork, requireSupplierCheck; BookingRepository.java: findIdsWithSupplierWork) -> Supplier work
 # expects: only an admin checks a booking with the supplier or acknowledges a cancellation, and an acknowledgement without a requested cancellation answers 409 (AdminBookingsRest.java: checkWithSupplier, acknowledgeSupplierCancellation) -> Refuse others
 # expects: a customer who cancels while the card is being captured gets the whole amount back, and the option is released; a booking Nausys refuses to book releases its option before it closes; a hold whose answer was lost and whose booking was then canceled ends released (SupplierWorkflow.java: captured, failed, record; BookingService.java: refundLateCapture) -> Canceled mid-way
 # expects: an approval while the supplier gate is full leaves the hold waiting for the next pass instead of marking it uncertain, and an option whose terms no longer match the booking is still released (SupplierWorkflow.java: execute, failed; ProviderGate.java: call; NausysBookingProvider.java: release, find) -> Supplier busy
@@ -54,6 +57,16 @@ uncharged() { curl -sf "localhost:$BRAINTREE_STUB_PORT/settles" | jq -e --arg id
 calls() { curl -fsS "$stub/stub/calls" | jq --arg k "$1" '.[$k] // 0'; }
 reaches() { test "$(progress "$1")" = "$2"; }
 shows() { test "$(at_nausys "$1" "${3:-4001}")" = "$2"; }
+
+step "Discovery asks no supplier" "Searching Stub Breeze's marina without dates and for 5-12 June, opening its page and its calendar list it from the last synced nights and send Nausys no request outside the catalogue and occupancy sync."
+supplier_calls() { curl -fsS "$stub/stub/calls" | jq '[to_entries[] | select(.key | (startswith("catalogue/") or contains("/occupancy/")) | not) | .value] | add // 0'; }
+asked=$(supplier_calls)
+alimos=$(api GET "/api/product/yachts/$breeze" | tee "$EVIDENCE/discovery-detail.json" | jq -er '.departures[0].departure.ref')
+api GET "/api/search/yachts?size=100&place=$alimos" | tee "$EVIDENCE/discovery-undated.json" | jq -e --argjson b "$breeze" 'any(.content[]; .id == $b and .priceBasis == "FROM_PER_WEEK")' > /dev/null
+api GET "/api/search/yachts?size=100&place=$alimos&from=2027-06-05&to=2027-06-12&guests=4" | tee "$EVIDENCE/discovery-dated.json" | jq -e --argjson b "$breeze" 'any(.content[]; .id == $b)' > /dev/null
+api GET "/api/product/yachts/$breeze/calendar?departure=$alimos" | jq -e '.arrivals | length > 0' > /dev/null
+curl -fsS "$stub/stub/calls" > "$EVIDENCE/discovery-supplier-calls.json"
+test "$(supplier_calls)" = "$asked"
 
 step "Live quote" "The overview of Stub Breeze for 5-12 June 2027 is quoted live: 1,400 EUR for the boat, a 150 EUR transit log paid now, skipper insurance included, a 120 EUR final cleaning and a 2,000 EUR deposit paid at the base, check-in at 17:00 and check-out at 09:00. Nothing of the supplier's cost is in the answer. With a 10% discount at Nausys the next quote shows the list price and the discount."
 overview "$breeze" 2027-06-05 2027-06-12 > "$EVIDENCE/quote.json"
@@ -195,14 +208,29 @@ row "$j" | tee "$EVIDENCE/rejected-row.json" | jq -e '.supplierTask | contains("
 shows 17.07.2027 '[]'
 post_stub pass/booking/v6/createInfo/
 
+step "Supplier work" "The admin is offered a supplier check only while the booking has supplier work. The refused 10-17 July booking and the confirmed 5-12 June booking list none and a check answers 409. While the confirmed booking has an operation still in progress, it lists the check and the check is accepted; once the operation is gone it lists none again."
+row "$r" | tee "$EVIDENCE/failed-actions.json" | jq -e '.supplierProgress == "FAILED" and .actions == []' > /dev/null
+api --as $adm --expect 409 POST "/api/admin/bookings/$r/supplier-check" > /dev/null
+row "$a" | jq -e '.supplierProgress == "CONFIRMED" and .actions == []' > /dev/null
+api --as $adm --expect 409 POST "/api/admin/bookings/$a/supplier-check" > /dev/null
+db "insert into skp_supplier_operation (id, inserted_at, updated_at, booking_fk, kind, state) values (gen_random_uuid(), now(), now() + interval '1 day', $a, 'CONFIRM', 'PENDING')" > /dev/null
+row "$a" | tee "$EVIDENCE/open-operation-actions.json" | jq -e '.supplierProgress == "CONFIRMED" and .actions == ["SUPPLIER_CHECK"]' > /dev/null
+check "$a" | jq -e '.supplierProgress == "CONFIRMED"' > /dev/null
+db "delete from skp_supplier_operation where booking_fk = $a and state = 'PENDING'" > /dev/null
+row "$a" | jq -e '.actions == []' > /dev/null
+
 step "Fixed cancellation" "The customer cancels the confirmed 5-12 June booking: Nausys keeps the fixed reservation, so the admin gets a task to have Stub Charter cancel it. The admin acknowledges; the task waits until Nausys shows the reservation released, then the booking's supplier side is released."
 api --as $cust PUT "/api/bookings/$a/cancel" > /dev/null
 wait_for 10 reaches "$a" "CANCELED|PAYMENT_CONFIRMED|CANCELLATION_REQUESTED"
-row "$a" | tee "$EVIDENCE/cancel-requested.json" | jq -e '.supplierTask | contains("Ask Stub Charter") and contains("acknowledge")' > /dev/null
-api --as $adm POST "/api/admin/bookings/$a/supplier-cancellation" | tee "$EVIDENCE/acknowledged.json" | jq -e '(.supplierCancellationAcknowledgedAt | type) == "string"' > /dev/null
+row "$a" | tee "$EVIDENCE/cancel-requested.json" | jq -e '(.supplierTask | contains("Ask Stub Charter") and contains("acknowledge")) and .actions == ["SUPPLIER_CHECK", "ACKNOWLEDGE_CANCELLATION"]' > /dev/null
+api --as $adm POST "/api/admin/bookings/$a/supplier-cancellation" | tee "$EVIDENCE/acknowledged.json" | jq -e '(.supplierCancellationAcknowledgedAt | type) == "string" and .actions == ["SUPPLIER_CHECK"]' > /dev/null
+api --as $adm --expect 409 POST "/api/admin/bookings/$a/supplier-cancellation" > /dev/null
+test "$(row "$a" | jq -r .supplierCancellationAcknowledgedAt)" = "$(jq -r .supplierCancellationAcknowledgedAt "$EVIDENCE/acknowledged.json")"
 check "$a" | jq -e '.supplierProgress == "CANCELLATION_REQUESTED" and (.supplierTask | contains("still shows reservation"))' > /dev/null
 post_stub "lapse/$(row "$a" | jq -r .supplier.reference)"
-check "$a" | tee "$EVIDENCE/released.json" | jq -e '.supplierProgress == "RELEASED"' > /dev/null
+check "$a" | tee "$EVIDENCE/released.json" | jq -e '.supplierProgress == "RELEASED" and .actions == []' > /dev/null
+api --as $adm --expect 409 POST "/api/admin/bookings/$a/supplier-check" > /dev/null
+test "$(row "$a" | jq -r .supplierProgress)" = RELEASED
 
 step "Refuse others" "The customer may not check a booking with the supplier or acknowledge a cancellation, and acknowledging a booking with no requested cancellation answers 409."
 api --as $cust --expect 403 POST "/api/admin/bookings/$g/supplier-check" > /dev/null

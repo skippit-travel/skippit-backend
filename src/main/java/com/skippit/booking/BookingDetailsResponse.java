@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record BookingDetailsResponse(
@@ -37,8 +38,7 @@ public record BookingDetailsResponse(
         @NotNull OfferResponse offer,
         ConversationRefResponse conversation,
         CancellationResponse cancellation,
-        @NotNull Boolean customerCanCancel,
-        @NotNull Boolean customerCanReview,
+        @NotNull @JsonInclude List<BookingAction> actions,
         ReviewResponse review,
         Integer cancellationRefund,
         Integer refundAmount,
@@ -49,10 +49,9 @@ public record BookingDetailsResponse(
         LocalTime checkOutTime,
         PriceBreakdown breakdown
 ) {
-    public static BookingDetailsResponse from(Booking booking, @Nullable PlaceResponse departure, @Nullable Review review, MediaUrls mediaUrls) {
+    public static BookingDetailsResponse from(Booking booking, @Nullable PlaceResponse departure, List<BookingAction> actions, @Nullable Review review, MediaUrls mediaUrls) {
         if (booking == null) return null;
         LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
-        boolean customerCanCancel = booking.isCancelableByCustomer(today);
         return new BookingDetailsResponse(
                 booking.getId(),
                 booking.getInsertedAt(),
@@ -70,10 +69,9 @@ public record BookingDetailsResponse(
                 OfferResponse.from(booking.getOffer()),
                 ConversationRefResponse.from(booking.getConversation()),
                 CancellationResponse.from(booking.getCancellation()),
-                customerCanCancel,
-                review == null && booking.isCompletedSkipperTrip(today),
+                actions,
                 review == null ? null : ReviewResponse.from(review),
-                customerCanCancel && booking.isPaid() ? booking.customerRefund(today) : null,
+                booking.isCancelableByCustomer(today) && booking.isPaid() ? booking.customerRefund(today) : null,
                 booking.getRefundAmount(),
                 booking.getRefundedAt(),
                 CompanionBookingResponse.from(booking.getCompanion(), mediaUrls),

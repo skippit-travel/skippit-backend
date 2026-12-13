@@ -1677,6 +1677,14 @@
           }
         }, {
           "in" : "query",
+          "name" : "skipper",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
           "name" : "locale",
           "required" : false,
           "schema" : {
@@ -1770,6 +1778,14 @@
             "type" : "integer",
             "format" : "int64"
           }
+        }, {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -1795,6 +1811,14 @@
           "schema" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
           }
         } ],
         "responses" : {
@@ -1847,6 +1871,14 @@
           "schema" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
           }
         } ],
         "responses" : {
@@ -1902,6 +1934,14 @@
           "required" : true,
           "schema" : {
             "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
           }
         } ],
         "responses" : {
@@ -2833,6 +2873,35 @@
         "tags" : [ "commons-rest" ]
       }
     },
+    "/api/commons/yacht-categories" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/YachtCategoryResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "yacht-categories-rest" ]
+      }
+    },
     "/api/companies" : {
       "get" : {
         "parameters" : [ {
@@ -3101,6 +3170,14 @@
               "type" : "string"
             }
           }
+        }, {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -3144,6 +3221,14 @@
           "schema" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
           }
         } ],
         "responses" : {
@@ -3687,6 +3772,14 @@
           }
         }, {
           "in" : "query",
+          "name" : "guests",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
           "name" : "locale",
           "required" : false,
           "schema" : {
@@ -3700,6 +3793,134 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/YachtDetailsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "yacht-rest" ]
+      }
+    },
+    "/api/product/yachts/{id}/calendar" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "departure",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/YachtCalendarResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "yacht-rest" ]
+      }
+    },
+    "/api/product/yachts/{id}/skippers" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "departure",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "guests",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 21474836,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelSkipperSearchResultResponse"
                 }
               }
             },
@@ -3864,7 +4085,8 @@
           "required" : false,
           "schema" : {
             "type" : "integer",
-            "format" : "int32"
+            "format" : "int32",
+            "minimum" : 0
           }
         }, {
           "in" : "query",
@@ -3872,7 +4094,8 @@
           "required" : false,
           "schema" : {
             "type" : "integer",
-            "format" : "int32"
+            "format" : "int32",
+            "minimum" : 0
           }
         }, {
           "in" : "query",
@@ -3957,36 +4180,6 @@
           }
         }, {
           "in" : "query",
-          "name" : "licenceTypes",
-          "required" : false,
-          "schema" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/LicenceType"
-            }
-          }
-        }, {
-          "in" : "query",
-          "name" : "types",
-          "required" : false,
-          "schema" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/CrewType"
-            }
-          }
-        }, {
-          "in" : "query",
-          "name" : "languages",
-          "required" : false,
-          "schema" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          }
-        }, {
-          "in" : "query",
           "name" : "place",
           "required" : false,
           "schema" : {
@@ -3995,11 +4188,32 @@
           }
         }, {
           "in" : "query",
+          "name" : "guests",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          }
+        }, {
+          "in" : "query",
+          "name" : "categories",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        }, {
+          "in" : "query",
           "name" : "priceFrom",
           "required" : false,
           "schema" : {
             "type" : "integer",
-            "format" : "int32"
+            "format" : "int32",
+            "minimum" : 0
           }
         }, {
           "in" : "query",
@@ -4007,7 +4221,8 @@
           "required" : false,
           "schema" : {
             "type" : "integer",
-            "format" : "int32"
+            "format" : "int32",
+            "minimum" : 0
           }
         }, {
           "in" : "query",
@@ -4038,6 +4253,14 @@
             "items" : {
               "type" : "string"
             }
+          }
+        }, {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
           }
         } ],
         "responses" : {
@@ -4285,6 +4508,14 @@
             "items" : {
               "type" : "string"
             }
+          }
+        }, {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
           }
         } ],
         "responses" : {
@@ -4807,6 +5038,12 @@
       "AdminBookingResponse" : {
         "type" : "object",
         "properties" : {
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BookingAction"
+            }
+          },
           "bookStatus" : {
             "$ref" : "#/components/schemas/BookStatus"
           },
@@ -4910,7 +5147,8 @@
             "type" : "integer",
             "format" : "int32"
           }
-        }
+        },
+        "required" : [ "actions" ]
       },
       "AdminConnectionDto" : {
         "type" : "object",
@@ -5622,6 +5860,10 @@
         "type" : "string",
         "enum" : [ "APPROVAL_PENDING", "APPROVED", "REJECTED", "CANCELED" ]
       },
+      "BookingAction" : {
+        "type" : "string",
+        "enum" : [ "PAY", "APPROVE", "REJECT", "CANCEL", "REVIEW", "SUPPLIER_CHECK", "ACKNOWLEDGE_CANCELLATION" ]
+      },
       "BookingConfirmation" : {
         "type" : "string",
         "enum" : [ "PENDING", "CONFIRMED", "FAILED", "CANCELED" ]
@@ -5629,6 +5871,12 @@
       "BookingDetailsResponse" : {
         "type" : "object",
         "properties" : {
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BookingAction"
+            }
+          },
           "bookStatus" : {
             "$ref" : "#/components/schemas/BookStatus"
           },
@@ -5658,12 +5906,6 @@
           },
           "conversation" : {
             "$ref" : "#/components/schemas/ConversationRefResponse"
-          },
-          "customerCanCancel" : {
-            "type" : "boolean"
-          },
-          "customerCanReview" : {
-            "type" : "boolean"
           },
           "departure" : {
             "$ref" : "#/components/schemas/PlaceResponse"
@@ -5721,7 +5963,7 @@
             "$ref" : "#/components/schemas/UserTeaserResponse"
           }
         },
-        "required" : [ "bookStatus", "customerCanCancel", "customerCanReview", "from", "guests", "id", "insertedAt", "offer", "paymentStatus", "product", "productType", "to", "user" ]
+        "required" : [ "actions", "bookStatus", "from", "guests", "id", "insertedAt", "offer", "paymentStatus", "product", "productType", "to", "user" ]
       },
       "BookingOverviewResponse" : {
         "type" : "object",
@@ -5746,6 +5988,9 @@
           },
           "requireApproval" : {
             "type" : "boolean"
+          },
+          "skipperOffer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
           }
         },
         "required" : [ "cancellation", "isHighSeason", "product", "requestParams" ]
@@ -5763,17 +6008,37 @@
       "BookingResponse" : {
         "type" : "object",
         "properties" : {
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BookingAction"
+            }
+          },
           "bookStatus" : {
             "$ref" : "#/components/schemas/BookStatus"
           },
           "cancellation" : {
             "$ref" : "#/components/schemas/CancellationResponse"
           },
+          "checkInTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "checkOutTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "companion" : {
+            "$ref" : "#/components/schemas/CompanionBookingResponse"
+          },
           "confirmation" : {
             "$ref" : "#/components/schemas/BookingConfirmation"
           },
           "conversation" : {
-            "$ref" : "#/components/schemas/ConversationResponse"
+            "$ref" : "#/components/schemas/ConversationRefResponse"
+          },
+          "departure" : {
+            "$ref" : "#/components/schemas/PlaceResponse"
           },
           "from" : {
             "type" : "string",
@@ -5817,7 +6082,7 @@
             "$ref" : "#/components/schemas/UserNameResponse"
           }
         },
-        "required" : [ "bookStatus", "from", "guests", "id", "insertedAt", "offer", "paymentStatus", "product", "productType", "to", "user" ]
+        "required" : [ "actions", "bookStatus", "from", "guests", "id", "insertedAt", "offer", "paymentStatus", "product", "productType", "to", "user" ]
       },
       "CancellationResponse" : {
         "type" : "object",
@@ -6226,11 +6491,31 @@
       "ConversationBookingResponse" : {
         "type" : "object",
         "properties" : {
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BookingAction"
+            }
+          },
           "bookStatus" : {
             "$ref" : "#/components/schemas/BookStatus"
           },
           "cancellation" : {
             "$ref" : "#/components/schemas/CancellationResponse"
+          },
+          "checkInTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "checkOutTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "companion" : {
+            "$ref" : "#/components/schemas/CompanionBookingResponse"
+          },
+          "departure" : {
+            "$ref" : "#/components/schemas/PlaceResponse"
           },
           "from" : {
             "type" : "string",
@@ -6274,7 +6559,7 @@
             "$ref" : "#/components/schemas/UserNameResponse"
           }
         },
-        "required" : [ "bookStatus", "from", "guests", "id", "insertedAt", "offer", "paymentStatus", "product", "productType", "to", "user" ]
+        "required" : [ "actions", "bookStatus", "from", "guests", "id", "insertedAt", "offer", "paymentStatus", "product", "productType", "to", "user" ]
       },
       "ConversationRefResponse" : {
         "type" : "object",
@@ -6406,6 +6691,10 @@
       "CreateTripDto" : {
         "type" : "object",
         "properties" : {
+          "departure" : {
+            "type" : "string",
+            "pattern" : "(country|place):[1-9][0-9]{0,17}"
+          },
           "from" : {
             "type" : "string",
             "format" : "date"
@@ -7017,6 +7306,19 @@
       "ImportTrigger" : {
         "type" : "string",
         "enum" : [ "MANUAL", "SCHEDULED", "REPROCESS" ]
+      },
+      "IndicativeStayResponse" : {
+        "type" : "object",
+        "properties" : {
+          "nights" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "offer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
+          }
+        },
+        "required" : [ "nights", "offer" ]
       },
       "JWTToken" : {
         "type" : "object",
@@ -7763,6 +8065,10 @@
           }
         } ],
         "required" : [ "filename", "id", "uploadType" ]
+      },
+      "PriceBasis" : {
+        "type" : "string",
+        "enum" : [ "TRIP", "FROM_PER_DAY", "FROM_PER_WEEK", "FROM_PER_WEEK_EQUIVALENT" ]
       },
       "PriceBreakdown" : {
         "type" : "object",
@@ -8737,6 +9043,9 @@
           "offer" : {
             "$ref" : "#/components/schemas/OfferResponse"
           },
+          "priceBasis" : {
+            "$ref" : "#/components/schemas/PriceBasis"
+          },
           "type" : {
             "$ref" : "#/components/schemas/ProductType"
           },
@@ -8750,7 +9059,7 @@
             "$ref" : "#/components/schemas/UserPhotoResponse"
           }
         },
-        "required" : [ "completedTrips", "id", "insertedAt", "name", "type", "user" ]
+        "required" : [ "completedTrips", "id", "insertedAt", "name", "offer", "priceBasis", "type", "user" ]
       },
       "SkipperStep" : {
         "type" : "string",
@@ -9249,6 +9558,26 @@
           }
         }
       },
+      "YachtCalendarResponse" : {
+        "type" : "object",
+        "properties" : {
+          "arrivals" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "date"
+            }
+          },
+          "returns" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "date"
+            }
+          }
+        },
+        "required" : [ "arrivals", "returns" ]
+      },
       "YachtCategoryResponse" : {
         "type" : "object",
         "properties" : {
@@ -9259,19 +9588,12 @@
           "name" : {
             "type" : "string"
           }
-        }
+        },
+        "required" : [ "id", "name" ]
       },
-      "YachtDetailsResponse" : {
+      "YachtDepartureResponse" : {
         "type" : "object",
         "properties" : {
-          "berths" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "cabins" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
           "checkInDays" : {
             "type" : "array",
             "items" : {
@@ -9294,6 +9616,50 @@
           },
           "departure" : {
             "$ref" : "#/components/schemas/PlaceResponse"
+          },
+          "minNights" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "returnPoint" : {
+            "$ref" : "#/components/schemas/PlaceResponse"
+          },
+          "validFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "validTo" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weeklyRates" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "departure", "weeklyRates" ]
+      },
+      "YachtDetailsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "berths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cabins" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "category" : {
+            "$ref" : "#/components/schemas/YachtCategoryResponse"
+          },
+          "charterType" : {
+            "$ref" : "#/components/schemas/CharterType"
+          },
+          "departures" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/YachtDepartureResponse"
+            }
           },
           "draught" : {
             "type" : "number",
@@ -9337,14 +9703,17 @@
           "name" : {
             "type" : "string"
           },
-          "offer" : {
-            "$ref" : "#/components/schemas/OfferResponse"
-          },
           "sailType" : {
             "$ref" : "#/components/schemas/SailTypeResponse"
           },
           "steeringType" : {
             "$ref" : "#/components/schemas/SteeringTypeResponse"
+          },
+          "trips" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/YachtTripResponse"
+            }
           },
           "type" : {
             "$ref" : "#/components/schemas/ProductType"
@@ -9358,7 +9727,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "departure", "id", "insertedAt", "name", "type" ]
+        "required" : [ "charterType", "departures", "id", "insertedAt", "name", "type" ]
       },
       "YachtModelResponse" : {
         "type" : "object",
@@ -9414,6 +9783,22 @@
       "YachtSearchResultResponse" : {
         "type" : "object",
         "properties" : {
+          "cabins" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "category" : {
+            "$ref" : "#/components/schemas/YachtCategoryResponse"
+          },
+          "charterType" : {
+            "$ref" : "#/components/schemas/CharterType"
+          },
+          "departures" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlaceResponse"
+            }
+          },
           "id" : {
             "type" : "integer",
             "format" : "int64"
@@ -9425,14 +9810,24 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "maxPersons" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "name" : {
             "type" : "string"
           },
           "offer" : {
             "$ref" : "#/components/schemas/OfferResponse"
+          },
+          "priceBasis" : {
+            "$ref" : "#/components/schemas/PriceBasis"
+          },
+          "stay" : {
+            "$ref" : "#/components/schemas/IndicativeStayResponse"
           }
         },
-        "required" : [ "id", "insertedAt", "name" ]
+        "required" : [ "charterType", "departures", "id", "insertedAt", "name", "offer", "priceBasis" ]
       },
       "YachtTeaserResponse" : {
         "type" : "object",
@@ -9457,6 +9852,29 @@
           }
         },
         "required" : [ "id", "insertedAt", "name", "type" ]
+      },
+      "YachtTripResponse" : {
+        "type" : "object",
+        "properties" : {
+          "checkInTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "checkOutTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "departure" : {
+            "$ref" : "#/components/schemas/PlaceResponse"
+          },
+          "offer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
+          },
+          "returnPoint" : {
+            "$ref" : "#/components/schemas/PlaceResponse"
+          }
+        },
+        "required" : [ "departure", "offer" ]
       }
     }
   }

@@ -11,7 +11,7 @@
 # expects: updating or deleting a country that does not exist answers 404 (AdminGeographyService.java: saveCountry, deleteCountry) -> Update missing country, Delete country
 # expects: a country that has places cannot be deleted and answers 409 (AdminGeographyService.java: deleteCountry) -> Refuse delete in use
 # expects: a country without places, crew areas or companies is deleted, the row is gone and the others stay (AdminCountriesRest.java: deleteCountry; AdminGeographyService.java: deleteCountry) -> Delete country
-# expects: closing a country's market keeps it among the address countries and hides its places from place search, crew search and a new overview, while an earlier booking still shows its departure (Country.java: isOpenMarket; PlaceTree.java: isOpen; BookingService.java: toDetails) -> Close market
+# expects: closing a country's market keeps it among the address countries and hides its places from place search, crew search and a new overview, while an earlier booking still shows its departure (Country.java: isOpenMarket; PlaceTree.java: isOpen; BookingViews.java: departure) -> Close market
 
 admin=verify-geo-admin-countries-admin
 p=verify-geo-admin-countries

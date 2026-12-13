@@ -1,22 +1,24 @@
 #!/usr/bin/env bash
 # search-product skipper <account> [--types A,B] [--licence A,B] [--lang code,code] [--region name [--location name]]
 #                [--status S] [--days YYYY-MM-DD..YYYY-MM-DD:amount] [--min n] [--max n] [--instant]   -> prints the product id
-# search-product yacht <name> [--region name --location name] [--status S] [--days from..to:amount] [--instant] [--max-persons n] -> prints the product id
+# search-product yacht <name> [--region name --location name] [--status S] [--days from..to:amount] [--instant] [--max-persons n]
+#                [--category <English name>] -> prints the product id
 # search-product booking <product id> <account> <from> <to> <book status> [status] [payment status] -> prints the booking id
 # search-product --delete <product id>...      removes the products with their availability, bookings, reviews, files and links, and
 #                                              a yacht's vessel with its references once no listing has it
 # search-product --delete-geo <name prefix>    removes the places whose English name starts with the prefix, and the links to them
+# search-product --delete-category <name prefix>  removes the boat types whose English name starts with the prefix, with their models
 # --region makes an active region of that English name in Greece, --location an active departure point under it (both reused
 # by name). A skipper departs from the location, else the region, else all of Greece; a yacht departs from the location,
 # else from the seeded Alimos Marina. A yacht is a local listing of a vessel of its own, with one undated round-trip schedule and any
-# check-in day. `place ref <name>` prints a place's ref for a booking's departure.
+# check-in day, and no boat type unless --category gives its model one (category and model reused by name). `place ref <name>` prints a place's ref for a booking's departure.
 # Rows go straight into the database, with ids from the entity sequences (one id per sequence block, so the app never collides).
 set -euo pipefail
 : "${VERIFY_SKILL:=$(cd "$(dirname "$0")/.." && pwd)}"
 source "$VERIFY_SKILL/bin/env.sh"
 db() { "$VERIFY_SKILL/bin/db" "$1"; }
 q() { printf "'%s'" "${1//\'/\'\'}"; }
-case ${1:?search-product skipper|yacht|booking|--delete|--delete-geo} in
+case ${1:?search-product skipper|yacht|booking|--delete|--delete-geo|--delete-category} in
   --delete)
     shift
     for id in "$@"; do
@@ -28,6 +30,10 @@ case ${1:?search-product skipper|yacht|booking|--delete|--delete-geo} in
     p=${2:?prefix}
     places="select id from skp_place where name->>'textEN' like $(q "$p%")"
     db "delete from skp_crew_area where place_fk in ($places); delete from skp_yacht_schedule where departure_fk in ($places); update skp_booking set departure_fk = null where departure_fk in ($places); delete from skp_external_ref where place_fk in ($places); delete from skp_place where id in ($places)" > /dev/null
+    exit 0 ;;
+  --delete-category)
+    c="select id from ycht_category where name->>'textEN' like $(q "${2:?prefix}%")"
+    db "update skp_vessel set model_fk = null where model_fk in (select id from ycht_model where category_fk in ($c)); delete from ycht_model where category_fk in ($c); delete from ycht_category where id in ($c)" > /dev/null
     exit 0 ;;
   booking)
     product=${2:?product id} account=${3:?account} from=${4:?from} to=${5:?to} book=${6:?book status} status=${7:-ACTIVE} payment=${8:-PAYMENT_CONFIRMED}
@@ -41,11 +47,11 @@ case ${1:?search-product skipper|yacht|booking|--delete|--delete-geo} in
   *) echo "search-product: unknown command $1" >&2; exit 2 ;;
 esac
 name=${1:?name}; shift
-types="" licence="" lang="" region="" location="" status=ACTIVE days="" min="" max="" approval=true persons=NULL
+types="" licence="" lang="" region="" location="" status=ACTIVE days="" min="" max="" approval=true persons=NULL category=""
 while (($#)); do
   case $1 in
     --types) types=$2 ;; --licence) licence=$2 ;; --lang) lang=$2 ;; --region) region=$2 ;; --location) location=$2 ;;
-    --status) status=$2 ;; --days) days=$2 ;; --min) min=$2 ;; --max) max=$2 ;; --max-persons) persons=$2 ;;
+    --status) status=$2 ;; --days) days=$2 ;; --min) min=$2 ;; --max) max=$2 ;; --max-persons) persons=$2 ;; --category) category=$2 ;;
     --instant) approval=false; shift; continue ;;
     *) echo "search-product: unknown flag $1" >&2; exit 2 ;;
   esac
@@ -75,7 +81,14 @@ if [[ $kind == skipper ]]; then
   db "insert into skp_crew_area (id, crew_fk, purpose, country_fk, place_fk) values (nextval('skp_crew_area_seq'), $id, 'DEPARTURE', $area)" > /dev/null
 else
   [[ $lid != NULL ]] || lid=$(db "select id from skp_place where name->>'textEN' = 'Alimos Marina' and kind = 'DEPARTURE_POINT'")
-  vessel=$(db "insert into skp_vessel (id, inserted_at, updated_at, status, name) values (nextval('skp_vessel_seq'), now(), now(), 'ACTIVE', $(q "$name")) returning id" | head -1)
+  model=NULL
+  if [[ -n $category ]]; then
+    cid=$(db "select id from ycht_category where name->>'textEN' = $(q "$category") order by id limit 1")
+    [[ -n $cid ]] || cid=$(db "insert into ycht_category (id, inserted_at, updated_at, status, name) values (nextval('ycht_category_seq'), now(), now(), 'ACTIVE', jsonb_build_object('textEN', $(q "$category"), 'textEL', $(q "$category EL"))) returning id" | head -1)
+    model=$(db "select id from ycht_model where name = $(q "$category model") order by id limit 1")
+    [[ -n $model ]] || model=$(db "insert into ycht_model (id, inserted_at, updated_at, status, name, category_fk) values (nextval('ycht_model_seq'), now(), now(), 'ACTIVE', $(q "$category model"), $cid) returning id" | head -1)
+  fi
+  vessel=$(db "insert into skp_vessel (id, inserted_at, updated_at, status, name, model_fk) values (nextval('skp_vessel_seq'), now(), now(), 'ACTIVE', $(q "$name"), $model) returning id" | head -1)
   db "insert into skp_yacht (id, vessel_fk, manager, max_persons, images) values ($id, $vessel, 'SKIPPIT', $persons, '[]')" > /dev/null
   db "insert into skp_yacht_schedule (id, inserted_at, updated_at, status, yacht_fk, departure_fk, return_fk, time_zone) values (nextval('skp_yacht_schedule_seq'), now(), now(), 'ACTIVE', $id, $lid, $lid, 'Europe/Athens')" > /dev/null
 fi
