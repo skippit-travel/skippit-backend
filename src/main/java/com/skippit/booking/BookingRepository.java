@@ -15,6 +15,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,6 +30,9 @@ public interface BookingRepository extends AbstractRepository<Booking> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Booking> findForUpdateById(Long id);
+
+    @Query("SELECT b.id FROM Booking b WHERE b.supplierStatus IN :statuses ORDER BY b.id")
+    List<Long> findIdsBySupplierStatusIn(@Param("statuses") Collection<SupplierProgress> statuses);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Booking> findForUpdateByIdAndProductUserId(Long id, Long userId);

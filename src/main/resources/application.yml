@@ -156,10 +156,14 @@ skippit:
   nausys:
     scheduler:
       enabled: false
-      interval: PT10M
+      # nightly after the supplier's 01:00 refresh, on a fixed UTC+1 clock as the supplier asks
+      cron: 0 0 2 * * *
+      zone: GMT+01:00
     reservations:
       enabled: false
       interval: PT1H
+      # two missed hourly refreshes: availability is no longer claimed until a live check
+      stale-after: PT2H5M
     bookings:
       enabled: false
   storage:
@@ -181,6 +185,8 @@ skippit:
       unpaid-instant-age: PT30M
     refund:
       check-interval: PT10M
+    supplier-recovery:
+      check-interval: PT2M
   push:
     expo:
       url: https://exp.host/--/api/v2/push/send

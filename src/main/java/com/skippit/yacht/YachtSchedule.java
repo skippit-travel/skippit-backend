@@ -2,6 +2,7 @@ package com.skippit.yacht;
 
 import com.skippit.common.BaseModel;
 import com.skippit.location.Place;
+import com.skippit.provider.OperatorBase;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -41,9 +42,17 @@ public class YachtSchedule extends BaseModel {
     @JoinColumn(name = "return_fk")
     private Place returnPoint;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "base_fk")
+    private OperatorBase base;
+
     private LocalTime checkInTime;
     private LocalTime checkOutTime;
     private String timeZone;
+
+    private Integer minNights;
+
+    private boolean weeklyRates;
 
     @Builder.Default
     @ElementCollection(fetch = FetchType.EAGER)

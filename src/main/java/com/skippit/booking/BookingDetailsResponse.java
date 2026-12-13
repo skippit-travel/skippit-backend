@@ -1,5 +1,6 @@
 package com.skippit.booking;
 
+import com.skippit.provider.PriceBreakdown;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.common.ActiveTimezones;
 import com.skippit.common.DateUtils;
@@ -16,6 +17,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record BookingDetailsResponse(
@@ -41,7 +43,11 @@ public record BookingDetailsResponse(
         Integer cancellationRefund,
         Integer refundAmount,
         LocalDateTime refundedAt,
-        CompanionBookingResponse companion
+        CompanionBookingResponse companion,
+        BookingConfirmation confirmation,
+        LocalTime checkInTime,
+        LocalTime checkOutTime,
+        PriceBreakdown breakdown
 ) {
     public static BookingDetailsResponse from(Booking booking, @Nullable PlaceResponse departure, @Nullable Review review, MediaUrls mediaUrls) {
         if (booking == null) return null;
@@ -70,7 +76,11 @@ public record BookingDetailsResponse(
                 customerCanCancel && booking.isPaid() ? booking.customerRefund(today) : null,
                 booking.getRefundAmount(),
                 booking.getRefundedAt(),
-                CompanionBookingResponse.from(booking.getCompanion(), mediaUrls)
+                CompanionBookingResponse.from(booking.getCompanion(), mediaUrls),
+                booking.confirmation(),
+                booking.getCheckInTime(),
+                booking.getCheckOutTime(),
+                booking.getBreakdown()
         );
     }
 }

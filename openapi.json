@@ -25,7 +25,7 @@
         "tags" : [ "admin-bookings-rest" ]
       }
     },
-    "/api/admin/bookings/{bookingId}/supplier-booking" : {
+    "/api/admin/bookings/{bookingId}/supplier-cancellation" : {
       "post" : {
         "parameters" : [ {
           "in" : "path",
@@ -38,6 +38,13 @@
         } ],
         "responses" : {
           "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminBookingResponse"
+                }
+              }
+            },
             "description" : "OK"
           }
         },
@@ -60,7 +67,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SupplierState"
+                  "$ref" : "#/components/schemas/AdminBookingResponse"
                 }
               }
             },
@@ -604,68 +611,6 @@
         "tags" : [ "nausys-rest" ]
       }
     },
-    "/api/admin/nausys/locations" : {
-      "get" : {
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/AdminNausysLocationDto"
-                  }
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "admin-nausys-rest" ]
-      }
-    },
-    "/api/admin/nausys/sync" : {
-      "get" : {
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/LastNausysSyncDto"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "nausys-rest" ]
-      }
-    },
-    "/api/admin/nausys/sync/{type}" : {
-      "post" : {
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "type",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/NausysSyncResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "nausys-rest" ]
-      }
-    },
     "/api/admin/newsletter" : {
       "get" : {
         "responses" : {
@@ -750,6 +695,62 @@
           }
         },
         "tags" : [ "admin-payouts-rest" ]
+      }
+    },
+    "/api/admin/place-reviews" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdminPlaceReviewResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-place-reviews-rest" ]
+      }
+    },
+    "/api/admin/place-reviews/{reviewId}" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "reviewId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlaceReviewDecision"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminPlaceReviewResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-place-reviews-rest" ]
       }
     },
     "/api/admin/places" : {
@@ -1179,6 +1180,32 @@
         "tags" : [ "admin-yacht-connections-rest" ]
       }
     },
+    "/api/admin/yacht-connections/{connectionId}/health" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "connectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConnectionHealthResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-yacht-connections-rest" ]
+      }
+    },
     "/api/admin/yacht-connections/{connectionId}/imports" : {
       "post" : {
         "parameters" : [ {
@@ -1200,6 +1227,168 @@
           },
           "required" : true
         },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ImportRunResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-yacht-connections-rest" ]
+      }
+    },
+    "/api/admin/yacht-connections/{connectionId}/occupancy" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "connectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConnectionHealthResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-yacht-connections-rest" ]
+      }
+    },
+    "/api/admin/yacht-connections/{connectionId}/records" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "connectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "outcome",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SupplierRecordResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-yacht-connections-rest" ]
+      }
+    },
+    "/api/admin/yacht-connections/{connectionId}/reprocess" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "connectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ImportRunResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-yacht-connections-rest" ]
+      }
+    },
+    "/api/admin/yacht-connections/{connectionId}/scopes/{scopeId}/accept-loss" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "connectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "scopeId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConnectionHealthResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-yacht-connections-rest" ]
+      }
+    },
+    "/api/admin/yacht-connections/{connectionId}/scopes/{scopeId}/retry" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "connectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "scopeId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -4611,6 +4800,10 @@
   },
   "components" : {
     "schemas" : {
+      "Action" : {
+        "type" : "string",
+        "enum" : [ "LINK", "CREATE", "EXCLUDE" ]
+      },
       "AdminBookingResponse" : {
         "type" : "object",
         "properties" : {
@@ -4620,8 +4813,19 @@
           "booksWithSupplier" : {
             "type" : "boolean"
           },
+          "breakdown" : {
+            "$ref" : "#/components/schemas/PriceBreakdown"
+          },
           "cardAuthorized" : {
             "type" : "boolean"
+          },
+          "checkInTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "checkOutTime" : {
+            "type" : "string",
+            "format" : "time-local"
           },
           "companionId" : {
             "type" : "integer",
@@ -4676,6 +4880,27 @@
           },
           "supplier" : {
             "$ref" : "#/components/schemas/SupplierState"
+          },
+          "supplierCancellationAcknowledgedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "supplierCheckedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "supplierDeadline" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "supplierEvidence" : {
+            "type" : "string"
+          },
+          "supplierProgress" : {
+            "$ref" : "#/components/schemas/SupplierProgress"
+          },
+          "supplierTask" : {
+            "type" : "string"
           },
           "to" : {
             "type" : "string",
@@ -4842,19 +5067,6 @@
         },
         "required" : [ "id", "status" ]
       },
-      "AdminNausysLocationDto" : {
-        "type" : "object",
-        "properties" : {
-          "name" : {
-            "type" : "string"
-          },
-          "nausysId" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        },
-        "required" : [ "name", "nausysId" ]
-      },
       "AdminPayoutResponse" : {
         "type" : "object",
         "properties" : {
@@ -4940,10 +5152,6 @@
           "nameTranslations" : {
             "$ref" : "#/components/schemas/Translation"
           },
-          "nausysLocationId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
           "parent" : {
             "type" : "string",
             "pattern" : "(country|place):[1-9][0-9]{0,17}"
@@ -4997,10 +5205,6 @@
           "nameTranslations" : {
             "$ref" : "#/components/schemas/Translation"
           },
-          "nausysLocationId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
           "open" : {
             "type" : "boolean"
           },
@@ -5015,6 +5219,66 @@
           }
         },
         "required" : [ "aliases", "ancestors", "countryId", "id", "impact", "kind", "name", "nameTranslations", "open", "parent", "ref", "status" ]
+      },
+      "AdminPlaceReviewResponse" : {
+        "type" : "object",
+        "properties" : {
+          "affected" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "candidates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Candidate"
+            }
+          },
+          "connectionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "connectionName" : {
+            "type" : "string"
+          },
+          "country" : {
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "externalKey" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/ExternalRefKind"
+          },
+          "open" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "$ref" : "#/components/schemas/PlaceReviewReason"
+          },
+          "region" : {
+            "type" : "string"
+          },
+          "resolution" : {
+            "type" : "string"
+          },
+          "resolvedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "supplierName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "affected", "candidates", "connectionId", "connectionName", "detail", "externalKey", "id", "kind", "open", "reason" ]
       },
       "AdminQualificationDto" : {
         "type" : "object",
@@ -5358,11 +5622,18 @@
         "type" : "string",
         "enum" : [ "APPROVAL_PENDING", "APPROVED", "REJECTED", "CANCELED" ]
       },
+      "BookingConfirmation" : {
+        "type" : "string",
+        "enum" : [ "PENDING", "CONFIRMED", "FAILED", "CANCELED" ]
+      },
       "BookingDetailsResponse" : {
         "type" : "object",
         "properties" : {
           "bookStatus" : {
             "$ref" : "#/components/schemas/BookStatus"
+          },
+          "breakdown" : {
+            "$ref" : "#/components/schemas/PriceBreakdown"
           },
           "cancellation" : {
             "$ref" : "#/components/schemas/CancellationResponse"
@@ -5371,8 +5642,19 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "checkInTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "checkOutTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
           "companion" : {
             "$ref" : "#/components/schemas/CompanionBookingResponse"
+          },
+          "confirmation" : {
+            "$ref" : "#/components/schemas/BookingConfirmation"
           },
           "conversation" : {
             "$ref" : "#/components/schemas/ConversationRefResponse"
@@ -5487,6 +5769,9 @@
           "cancellation" : {
             "$ref" : "#/components/schemas/CancellationResponse"
           },
+          "confirmation" : {
+            "$ref" : "#/components/schemas/BookingConfirmation"
+          },
           "conversation" : {
             "$ref" : "#/components/schemas/ConversationResponse"
           },
@@ -5551,6 +5836,27 @@
           }
         },
         "required" : [ "fullRefundDate", "partialRefundDate", "partialRefundPercent" ]
+      },
+      "Candidate" : {
+        "type" : "object",
+        "properties" : {
+          "ancestors" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ref" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "ancestors", "kind", "name", "ref" ]
       },
       "ChangePasswordDto" : {
         "type" : "object",
@@ -5849,6 +6155,73 @@
             "type" : "string"
           }
         }
+      },
+      "ConnectionHealthResponse" : {
+        "type" : "object",
+        "properties" : {
+          "connectionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "hoursSinceComplete" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastAttemptAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastCompleteAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "listings" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "openReviews" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "outcomes" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "runs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRunResponse"
+            }
+          },
+          "scopes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Scope"
+            }
+          },
+          "searchable" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "staleListings" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "supplierYachts" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "connectionId", "outcomes", "runs", "scopes", "warnings" ]
       },
       "ConversationBookingResponse" : {
         "type" : "object",
@@ -6338,6 +6711,23 @@
         },
         "required" : [ "code" ]
       },
+      "ExternalRefKind" : {
+        "type" : "string",
+        "enum" : [ "VESSEL", "OPERATOR", "COUNTRY", "REGION", "LOCATION", "BASE" ]
+      },
+      "Extra" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ]
+      },
       "FacebookDto" : {
         "type" : "object",
         "properties" : {
@@ -6556,12 +6946,23 @@
         "type" : "string",
         "enum" : [ "ONCE", "SYNC" ]
       },
+      "ImportOutcome" : {
+        "type" : "string",
+        "enum" : [ "COMPLETE", "FAILED" ]
+      },
       "ImportRunResponse" : {
         "type" : "object",
         "properties" : {
           "created" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "failure" : {
+            "type" : "string"
+          },
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
           },
           "held" : {
             "type" : "integer",
@@ -6571,8 +6972,14 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "kind" : {
+            "$ref" : "#/components/schemas/ImportScopeKind"
+          },
           "mode" : {
             "$ref" : "#/components/schemas/ImportMode"
+          },
+          "outcome" : {
+            "$ref" : "#/components/schemas/ImportOutcome"
           },
           "received" : {
             "type" : "integer",
@@ -6585,6 +6992,13 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "trigger" : {
+            "$ref" : "#/components/schemas/ImportTrigger"
+          },
           "updated" : {
             "type" : "integer",
             "format" : "int32"
@@ -6595,6 +7009,14 @@
           }
         },
         "required" : [ "id", "mode", "scope" ]
+      },
+      "ImportScopeKind" : {
+        "type" : "string",
+        "enum" : [ "CATALOGUE", "FLEET", "OCCUPANCY" ]
+      },
+      "ImportTrigger" : {
+        "type" : "string",
+        "enum" : [ "MANUAL", "SCHEDULED", "REPROCESS" ]
       },
       "JWTToken" : {
         "type" : "object",
@@ -6692,23 +7114,6 @@
           }
         },
         "required" : [ "code", "id" ]
-      },
-      "LastNausysSyncDto" : {
-        "type" : "object",
-        "properties" : {
-          "commons" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "reservations" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "yachts" : {
-            "type" : "string",
-            "format" : "date-time"
-          }
-        }
       },
       "LaunchNewsletterDto" : {
         "type" : "object",
@@ -6930,20 +7335,6 @@
           }
         },
         "required" : [ "content", "insertedAt", "senderId", "status" ]
-      },
-      "NausysSyncResponse" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "insertedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          }
-        },
-        "required" : [ "id", "insertedAt" ]
       },
       "NewsletterResponse" : {
         "type" : "object",
@@ -7326,6 +7717,30 @@
         },
         "required" : [ "ancestors", "id", "kind", "name", "ref" ]
       },
+      "PlaceReviewDecision" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "$ref" : "#/components/schemas/Action"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "parent" : {
+            "type" : "string",
+            "pattern" : "(country|place):[1-9][0-9]{0,17}"
+          },
+          "place" : {
+            "type" : "string",
+            "pattern" : "(country|place):[1-9][0-9]{0,17}"
+          }
+        },
+        "required" : [ "action" ]
+      },
+      "PlaceReviewReason" : {
+        "type" : "string",
+        "enum" : [ "MISSING", "AMBIGUOUS", "CHANGED" ]
+      },
       "PlainFileResponse" : {
         "allOf" : [ {
           "$ref" : "#/components/schemas/FileResponse"
@@ -7348,6 +7763,49 @@
           }
         } ],
         "required" : [ "filename", "id", "uploadType" ]
+      },
+      "PriceBreakdown" : {
+        "type" : "object",
+        "properties" : {
+          "atBase" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Extra"
+            }
+          },
+          "boatPrice" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "deposit" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "discount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "included" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Extra"
+            }
+          },
+          "listPrice" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "payNow" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Extra"
+            }
+          }
+        },
+        "required" : [ "atBase", "boatPrice", "currency", "discount", "included", "listPrice", "payNow" ]
       },
       "ProductTeaserResponse" : {
         "oneOf" : [ {
@@ -7425,6 +7883,17 @@
       "QuoteResponse" : {
         "type" : "object",
         "properties" : {
+          "breakdown" : {
+            "$ref" : "#/components/schemas/PriceBreakdown"
+          },
+          "checkInTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "checkOutTime" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
           "expiresAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -7432,9 +7901,12 @@
           "id" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "live" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "expiresAt", "id" ]
+        "required" : [ "expiresAt", "id", "live" ]
       },
       "Rate" : {
         "type" : "object",
@@ -7641,6 +8113,51 @@
           }
         },
         "required" : [ "id" ]
+      },
+      "Scope" : {
+        "type" : "object",
+        "properties" : {
+          "acceptLoss" : {
+            "type" : "boolean"
+          },
+          "failedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "failure" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/ImportScopeKind"
+          },
+          "lastAttemptAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastSuccessAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "outcomes" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "records" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scope" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "kind", "outcomes", "scope" ]
       },
       "SettingsDto" : {
         "type" : "object",
@@ -8461,6 +8978,42 @@
           }
         },
         "required" : [ "id" ]
+      },
+      "SupplierProgress" : {
+        "type" : "string",
+        "enum" : [ "HOLDING", "AWAITING_APPROVAL", "HELD", "AWAITING_OPERATOR", "CONFIRMING", "UNCERTAIN", "CONFIRMED", "RELEASING", "CANCELLATION_REQUESTED", "RELEASED", "FAILED" ]
+      },
+      "SupplierRecordResponse" : {
+        "type" : "object",
+        "properties" : {
+          "externalKey" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "outcomeDetail" : {
+            "type" : "string"
+          },
+          "payload" : {
+            "type" : "string"
+          },
+          "retrievedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "scope" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "externalKey", "id", "kind", "payload", "retrievedAt", "scope" ]
       },
       "SupplierState" : {
         "type" : "object",

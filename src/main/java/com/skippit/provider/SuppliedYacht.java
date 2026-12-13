@@ -1,6 +1,7 @@
 package com.skippit.provider;
 
 import com.skippit.location.Place;
+import com.skippit.yacht.CharterType;
 import com.skippit.yacht.SailType;
 import com.skippit.yacht.SteeringType;
 import com.skippit.yacht.VesselEquipment;
@@ -20,7 +21,8 @@ public record SuppliedYacht(
         Integer maxPersons,
         String mainPhoto,
         List<YachtImage> photos,
-        Schedule schedule,
+        CharterType charterType,
+        List<Schedule> schedules,
         List<Rate> rates,
         Boolean requireApproval,
         Integer minDays,
@@ -44,7 +46,22 @@ public record SuppliedYacht(
             List<VesselEquipment> equipment
     ) {}
 
-    public record Schedule(Place departure, LocalTime checkInTime, LocalTime checkOutTime, Set<DayOfWeek> checkInDays, Set<DayOfWeek> checkOutDays) {}
+    public record Schedule(
+            LocalDate validFrom,
+            LocalDate validTo,
+            Place departure,
+            OperatorBase base,
+            LocalTime checkInTime,
+            LocalTime checkOutTime,
+            Set<DayOfWeek> checkInDays,
+            Set<DayOfWeek> checkOutDays,
+            Integer minNights,
+            boolean weeklyRates
+    ) {
+        public static Schedule anyTime(Place departure, LocalTime checkInTime, LocalTime checkOutTime, Set<DayOfWeek> checkInDays, Set<DayOfWeek> checkOutDays) {
+            return new Schedule(null, null, departure, null, checkInTime, checkOutTime, checkInDays, checkOutDays, null, false);
+        }
+    }
 
     public record Rate(LocalDate date, int amount, String currency) {}
 }

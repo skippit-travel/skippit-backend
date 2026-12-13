@@ -1,7 +1,6 @@
 package com.skippit.location;
 
 import com.skippit.common.AbstractRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -50,17 +49,6 @@ public interface PlaceRepository extends AbstractRepository<Place> {
     @Query(value = "SELECT count(*) FROM skp_company_details WHERE country_fk = :countryId", nativeQuery = true)
     long countCompanies(@Param("countryId") Long countryId);
 
-    @Query(value = "SELECT place_fk, external_location_id FROM skp_place_mapping WHERE source = 'NAUSYS'", nativeQuery = true)
-    List<Object[]> findNausysLocationIds();
-
-    @Query(value = "SELECT place_fk FROM skp_place_mapping WHERE source = 'NAUSYS' AND external_location_id = :externalId", nativeQuery = true)
-    List<Long> findPlaceIdsByNausysLocationId(@Param("externalId") Long externalId);
-
-    @Modifying
-    @Query(value = "DELETE FROM skp_place_mapping WHERE place_fk = :id AND source = 'NAUSYS'", nativeQuery = true)
-    void deleteNausysMapping(@Param("id") Long id);
-
-    @Modifying
-    @Query(value = "INSERT INTO skp_place_mapping (place_fk, external_location_id, source) VALUES (:id, :externalId, 'NAUSYS')", nativeQuery = true)
-    void insertNausysMapping(@Param("id") Long id, @Param("externalId") Long externalId);
+    @Query(value = "SELECT (SELECT count(*) FROM skp_external_ref WHERE place_fk = :id) + (SELECT count(*) FROM skp_operator_base WHERE place_fk = :id) > 0", nativeQuery = true)
+    boolean hasSupplierLinks(@Param("id") Long id);
 }

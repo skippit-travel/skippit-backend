@@ -1,5 +1,6 @@
 package com.skippit.booking;
 
+import com.skippit.provider.PriceBreakdown;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.skippit.product.Product;
 import com.skippit.provider.SupplierState;
@@ -10,6 +11,7 @@ import com.skippit.yacht.Yacht;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record AdminBookingResponse(
@@ -33,7 +35,16 @@ public record AdminBookingResponse(
         boolean booksWithSupplier,
         SupplierState supplier,
         Long companionId,
-        BookStatus companionStatus
+        BookStatus companionStatus,
+        SupplierProgress supplierProgress,
+        String supplierTask,
+        LocalDateTime supplierDeadline,
+        String supplierEvidence,
+        LocalDateTime supplierCheckedAt,
+        LocalDateTime supplierCancellationAcknowledgedAt,
+        LocalTime checkInTime,
+        LocalTime checkOutTime,
+        PriceBreakdown breakdown
 ) {
     public static AdminBookingResponse from(Booking booking, boolean booksWithSupplier, SupplierState supplier) {
         Yacht yacht = booking.getProduct() instanceof Yacht bookedYacht ? bookedYacht : null;
@@ -60,7 +71,16 @@ public record AdminBookingResponse(
                 booksWithSupplier,
                 supplier,
                 companion != null ? companion.getId() : null,
-                companion != null ? companion.getBookStatus() : null
+                companion != null ? companion.getBookStatus() : null,
+                booking.getSupplierStatus(),
+                booking.getSupplierTask(),
+                booking.getSupplierDeadline(),
+                booking.getSupplierEvidence(),
+                booking.getSupplierCheckedAt(),
+                booking.getSupplierCancellationAcknowledgedAt(),
+                booking.getCheckInTime(),
+                booking.getCheckOutTime(),
+                booking.getBreakdown()
         );
     }
 

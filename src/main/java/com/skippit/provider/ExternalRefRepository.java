@@ -15,4 +15,8 @@ public interface ExternalRefRepository extends AbstractRepository<ExternalRef> {
     Optional<ExternalRef> findByConnectionIdAndVesselId(Long connectionId, Long vesselId);
 
     List<ExternalRef> findAllByVesselIdOrderById(Long vesselId);
+
+    List<ExternalRef> findAllByConnectionIdAndKind(Long connectionId, ExternalRefKind kind);
+
+    Optional<ExternalRef> findFirstByConnectionIdAndKindAndBaseId(Long connectionId, ExternalRefKind kind, Long baseId);
 }

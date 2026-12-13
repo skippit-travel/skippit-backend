@@ -8,6 +8,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
+import java.time.LocalDateTime;
+
 @Getter
 @Setter
 @SuperBuilder
@@ -27,6 +29,20 @@ public class ImportRun extends BaseModel {
 
     @Enumerated(EnumType.STRING)
     private ImportMode mode;
+
+    @Enumerated(EnumType.STRING)
+    private ImportScopeKind kind;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "run_trigger")
+    private ImportTrigger trigger;
+
+    @Enumerated(EnumType.STRING)
+    private ImportOutcome outcome;
+
+    private String failure;
+
+    private LocalDateTime finishedAt;
 
     private String scope;
 

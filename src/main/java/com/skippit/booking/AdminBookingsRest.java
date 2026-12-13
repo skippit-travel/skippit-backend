@@ -1,6 +1,7 @@
 package com.skippit.booking;
 
-import com.skippit.provider.SupplierState;
+import com.skippit.security.utils.CurrentUser;
+import com.skippit.security.model.AuthUser;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -9,9 +10,11 @@ import java.util.List;
 @RequestMapping(value = "/api/admin/bookings")
 public class AdminBookingsRest {
     private final BookingService bookingService;
+    private final SupplierWorkflow supplierWorkflow;
 
-    public AdminBookingsRest(BookingService bookingService) {
+    public AdminBookingsRest(BookingService bookingService, SupplierWorkflow supplierWorkflow) {
         this.bookingService = bookingService;
+        this.supplierWorkflow = supplierWorkflow;
     }
 
     @GetMapping
@@ -19,13 +22,15 @@ public class AdminBookingsRest {
         return bookingService.findAllForAdmin();
     }
 
-    @PostMapping("/{bookingId}/supplier-booking")
-    public void bookWithSupplier(@PathVariable Long bookingId) {
-        bookingService.bookWithSupplier(bookingId);
+    @PostMapping("/{bookingId}/supplier-check")
+    public AdminBookingResponse checkWithSupplier(@PathVariable Long bookingId) {
+        bookingService.findForAdmin(bookingId);
+        supplierWorkflow.advance(bookingId, true);
+        return bookingService.findForAdmin(bookingId);
     }
 
-    @PostMapping("/{bookingId}/supplier-check")
-    public SupplierState checkWithSupplier(@PathVariable Long bookingId) {
-        return bookingService.checkWithSupplier(bookingId);
+    @PostMapping("/{bookingId}/supplier-cancellation")
+    public AdminBookingResponse acknowledgeSupplierCancellation(@CurrentUser AuthUser actor, @PathVariable Long bookingId) {
+        return bookingService.acknowledgeSupplierCancellation(actor, bookingId);
     }
 }

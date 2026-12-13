@@ -1,7 +1,7 @@
 package com.skippit.nausys;
 
 import com.skippit.common.AbstractService;
-import com.skippit.nausys.dto.NAUSYS_RestYachtReservation;
+import tools.jackson.databind.JsonNode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +30,7 @@ public class NausysReservationService extends AbstractService<NausysReservation,
 
     // in its own transaction: a booking that rolls back must not lose the id of what Nausys already holds
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public NausysReservation record(Long bookingId, NAUSYS_RestYachtReservation reservation) {
+    public NausysReservation record(Long bookingId, JsonNode reservation) {
         return repo.save(NausysReservation.of(bookingId, reservation));
     }
 }

@@ -9,4 +9,6 @@ import java.util.List;
 @Repository
 public interface ProviderConnectionRepository extends AbstractRepository<ProviderConnection> {
     List<ProviderConnection> findAllByProviderAndStatusAndCanSyncTrueOrderById(ProviderType provider, Status status);
+
+    List<ProviderConnection> findAllByStatusAndCanSyncTrueOrderById(Status status);
 }

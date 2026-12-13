@@ -1,8 +1,11 @@
 package com.skippit.provider;
 
 import com.skippit.booking.Booking;
+import com.skippit.yacht.Yacht;
+import com.skippit.yacht.YachtSchedule;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -20,31 +23,31 @@ public class YachtSupply {
     }
 
     public boolean books(Booking booking) {
-        return provider(booking).isPresent();
+        return provider(booking.getBookingConnection()).isPresent();
     }
 
     public boolean books(ProviderConnection connection) {
         return provider(connection).isPresent();
     }
 
-    public void hold(Booking booking) {
-        provider(booking).ifPresent(provider -> provider.hold(booking));
+    public Optional<SupplierQuote> quote(Yacht listing, YachtSchedule schedule, LocalDate from, LocalDate checkout, int guests) {
+        return provider(listing.getBookingConnection()).flatMap(provider -> provider.quote(listing, schedule, from, checkout, guests));
     }
 
-    public void holdAgain(Booking booking) {
-        provider(booking).ifPresent(provider -> provider.holdAgain(booking));
+    public SupplierReply hold(Booking booking) {
+        return require(booking).hold(booking);
     }
 
-    public void confirm(Booking booking) {
-        provider(booking).ifPresent(provider -> provider.confirm(booking));
+    public SupplierReply confirm(Booking booking) {
+        return require(booking).confirm(booking);
     }
 
-    public void release(Booking booking) {
-        provider(booking).ifPresent(provider -> provider.release(booking));
+    public SupplierReply release(Booking booking) {
+        return require(booking).release(booking);
     }
 
-    public Optional<SupplierState> check(Booking booking) {
-        return provider(booking).flatMap(provider -> provider.check(booking));
+    public SupplierReply lookup(Booking booking) {
+        return require(booking).lookup(booking);
     }
 
     public Map<Long, SupplierState> states(Collection<Booking> bookings) {
@@ -57,8 +60,9 @@ public class YachtSupply {
         return states;
     }
 
-    private Optional<BookingProvider> provider(Booking booking) {
-        return provider(booking.getBookingConnection());
+    private BookingProvider require(Booking booking) {
+        return provider(booking.getBookingConnection())
+                .orElseThrow(() -> SupplierException.refused("The booking's supplier does not take bookings"));
     }
 
     private Optional<BookingProvider> provider(ProviderConnection connection) {

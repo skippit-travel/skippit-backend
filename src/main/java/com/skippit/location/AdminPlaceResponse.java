@@ -21,7 +21,6 @@ public record AdminPlaceResponse(
         @NotNull @JsonInclude List<String> aliases,
         Double latitude,
         Double longitude,
-        Long nausysLocationId,
         @NotNull @JsonInclude Boolean open,
         @NotNull GeoImpact impact
 ) {

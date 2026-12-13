@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -56,12 +57,20 @@ public class YachtImporter {
                 .status(Status.ACTIVE)
                 .connection(connection)
                 .mode(request.mode())
+                .kind(ImportScopeKind.FLEET)
+                .trigger(request.trigger())
+                .outcome(ImportOutcome.COMPLETE)
+                .finishedAt(LocalDateTime.now())
                 .scope(scope)
                 .received(supplied.size())
                 .build();
         Set<Long> seen = new HashSet<>();
         for (SuppliedYacht yacht : supplied) {
             Optional<ExternalRef> known = refs.findByConnectionIdAndKindAndScopeAndExternalKey(connection.getId(), ExternalRefKind.VESSEL, scope, yacht.key());
+            if (known.isEmpty() && yacht.schedules().isEmpty()) {
+                run.setSkipped(run.getSkipped() + 1);
+                continue;
+            }
             if (known.isEmpty()) {
                 Yacht created = create(connection, request, scope, yacht);
                 seen.add(created.getVessel().getId());
@@ -109,7 +118,7 @@ public class YachtImporter {
                 .vessel(vessel)
                 .current(true)
                 .manager(request.manager())
-                .charterType(CharterType.BAREBOAT)
+                .charterType(Objects.requireNonNullElse(supplied.charterType(), CharterType.BAREBOAT))
                 .maxPersons(supplied.maxPersons())
                 .operator(operator(connection, supplied.operator()))
                 .specsConnection(source)
@@ -135,6 +144,7 @@ public class YachtImporter {
         }
         if (isSource(listing.getBookingConnection(), connection)) {
             listing.setOperator(operator(connection, supplied.operator()));
+            listing.setCharterType(Objects.requireNonNullElse(supplied.charterType(), CharterType.BAREBOAT));
             applyCalendar(listing, supplied);
             if (listing.getPaused() == ListingPause.WITHDRAWN_BY_SOURCE) {
                 listing.setPaused(null);
@@ -182,7 +192,7 @@ public class YachtImporter {
         listing.setImages(new ArrayList<>(supplied.photos()));
     }
 
-    private Operator operator(ProviderConnection connection, SuppliedYacht.Operator supplied) {
+    public Operator operator(ProviderConnection connection, SuppliedYacht.Operator supplied) {
         if (supplied == null) return null;
         Optional<ExternalRef> known = refs.findByConnectionIdAndKindAndScopeAndExternalKey(connection.getId(), ExternalRefKind.OPERATOR, "", supplied.key());
         Operator operator = known.map(ExternalRef::getOperator).orElseGet(() -> Operator.builder().status(Status.ACTIVE).build());
@@ -204,7 +214,7 @@ public class YachtImporter {
     }
 
     private void applyCalendar(Yacht listing, SuppliedYacht supplied) {
-        applySchedule(listing, supplied.schedule());
+        applySchedule(listing, supplied.schedules());
         Availability availability = availabilityService.findByProductId(listing.getId())
                 .orElseGet(() -> availabilityService.save(TransformAvailability.get(null, listing)));
         availability.setRequireApproval(Objects.requireNonNullElse(supplied.requireApproval(), Boolean.TRUE));
@@ -231,29 +241,45 @@ public class YachtImporter {
                 .toList());
     }
 
-    private void applySchedule(Yacht listing, SuppliedYacht.Schedule supplied) {
+    private void applySchedule(Yacht listing, List<SuppliedYacht.Schedule> supplied) {
         List<YachtSchedule> periods = listing.getSchedules();
-        if (supplied == null || periods.size() > 1) {
-            schedules.deleteAll(periods);
-            periods.clear();
-            entityManager.flush();
-        }
-        if (supplied == null) return;
-        YachtSchedule period = periods.isEmpty()
-                ? YachtSchedule.builder().status(Status.ACTIVE).yacht(listing).timeZone(TIME_ZONE).build()
-                : periods.getFirst();
-        period.setValidFrom(null);
-        period.setValidTo(null);
-        period.setDeparture(supplied.departure());
-        period.setReturnPoint(supplied.departure());
-        period.setCheckInTime(supplied.checkInTime());
-        period.setCheckOutTime(supplied.checkOutTime());
-        period.getCheckInDays().clear();
-        period.getCheckInDays().addAll(supplied.checkInDays());
-        period.getCheckOutDays().clear();
-        period.getCheckOutDays().addAll(supplied.checkOutDays());
-        if (periods.isEmpty()) {
+        if (periods.stream().map(YachtImporter::shapeOf).toList().equals(supplied)) return;
+        schedules.deleteAll(periods);
+        periods.clear();
+        entityManager.flush();
+        for (SuppliedYacht.Schedule each : supplied) {
+            YachtSchedule period = YachtSchedule.builder()
+                    .status(Status.ACTIVE)
+                    .yacht(listing)
+                    .timeZone(TIME_ZONE)
+                    .validFrom(each.validFrom())
+                    .validTo(each.validTo())
+                    .departure(each.departure())
+                    .returnPoint(each.departure())
+                    .base(each.base())
+                    .checkInTime(each.checkInTime())
+                    .checkOutTime(each.checkOutTime())
+                    .checkInDays(new HashSet<>(each.checkInDays()))
+                    .checkOutDays(new HashSet<>(each.checkOutDays()))
+                    .minNights(each.minNights())
+                    .weeklyRates(each.weeklyRates())
+                    .build();
             periods.add(schedules.save(period));
         }
+    }
+
+    private static SuppliedYacht.Schedule shapeOf(YachtSchedule period) {
+        return new SuppliedYacht.Schedule(
+                period.getValidFrom(),
+                period.getValidTo(),
+                period.getDeparture(),
+                period.getBase(),
+                period.getCheckInTime(),
+                period.getCheckOutTime(),
+                Set.copyOf(period.getCheckInDays()),
+                Set.copyOf(period.getCheckOutDays()),
+                period.getMinNights(),
+                period.isWeeklyRates()
+        );
     }
 }

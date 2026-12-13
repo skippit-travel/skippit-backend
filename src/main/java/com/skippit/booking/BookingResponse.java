@@ -27,7 +27,8 @@ public record BookingResponse(
         @NotNull Integer guests,
         @NotNull OfferResponse offer,
         ConversationResponse conversation,
-        CancellationResponse cancellation
+        CancellationResponse cancellation,
+        BookingConfirmation confirmation
 ) {
     public static BookingResponse from(Booking booking, MediaUrls mediaUrls) {
         if (booking == null) return null;
@@ -46,7 +47,8 @@ public record BookingResponse(
                 booking.getGuests(),
                 OfferResponse.from(booking.getOffer()),
                 ConversationResponse.from(booking.getConversation(), mediaUrls),
-                CancellationResponse.from(booking.getCancellation())
+                CancellationResponse.from(booking.getCancellation()),
+                booking.confirmation()
         );
     }
 }

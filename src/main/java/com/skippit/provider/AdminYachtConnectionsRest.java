@@ -10,9 +10,11 @@ import java.util.List;
 @RequestMapping(value = "/api/admin/yacht-connections")
 public class AdminYachtConnectionsRest {
     private final ProviderConnectionService connectionService;
+    private final ConnectionHealthService healthService;
 
-    public AdminYachtConnectionsRest(ProviderConnectionService connectionService) {
+    public AdminYachtConnectionsRest(ProviderConnectionService connectionService, ConnectionHealthService healthService) {
         this.connectionService = connectionService;
+        this.healthService = healthService;
     }
 
     @GetMapping
@@ -39,5 +41,37 @@ public class AdminYachtConnectionsRest {
     @PostMapping("/{connectionId}/imports")
     public List<ImportRunResponse> importYachts(@PathVariable Long connectionId, @RequestBody @Valid ImportDto dto) {
         return connectionService.importYachts(connectionId, dto);
+    }
+
+    @GetMapping("/{connectionId}/health")
+    public ConnectionHealthResponse health(@PathVariable Long connectionId) {
+        return healthService.health(connectionId);
+    }
+
+    @GetMapping("/{connectionId}/records")
+    public List<SupplierRecordResponse> records(@PathVariable Long connectionId, @RequestParam(required = false) String outcome) {
+        return healthService.records(connectionId, outcome);
+    }
+
+    @PostMapping("/{connectionId}/reprocess")
+    public List<ImportRunResponse> reprocess(@PathVariable Long connectionId) {
+        return connectionService.reprocess(connectionId);
+    }
+
+    @PostMapping("/{connectionId}/occupancy")
+    public ConnectionHealthResponse refreshOccupancy(@PathVariable Long connectionId) {
+        connectionService.refreshOccupancy(connectionId);
+        return healthService.health(connectionId);
+    }
+
+    @PostMapping("/{connectionId}/scopes/{scopeId}/retry")
+    public List<ImportRunResponse> retryScope(@PathVariable Long connectionId, @PathVariable Long scopeId) {
+        return connectionService.retry(connectionId, scopeId);
+    }
+
+    @PostMapping("/{connectionId}/scopes/{scopeId}/accept-loss")
+    public ConnectionHealthResponse acceptLoss(@PathVariable Long connectionId, @PathVariable Long scopeId) {
+        connectionService.acceptLoss(connectionId, scopeId);
+        return healthService.health(connectionId);
     }
 }

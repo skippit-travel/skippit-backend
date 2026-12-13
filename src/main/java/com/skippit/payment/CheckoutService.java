@@ -4,6 +4,7 @@ import com.skippit.booking.BookStatus;
 import com.skippit.booking.Booking;
 import com.skippit.booking.BookingService;
 import com.skippit.booking.PaymentStatus;
+import com.skippit.booking.SupplierProgress;
 import com.skippit.common.Status;
 import com.skippit.provider.YachtSupply;
 import org.slf4j.Logger;
@@ -62,11 +63,8 @@ public class CheckoutService {
     }
 
     private Payment pay(Booking booking, PaymentRequest request) {
-        if (booking.awaitsApproval()) {
+        if (booking.awaitsApproval() || waitsForSupplier(booking)) {
             return gateway.hold(request);
-        }
-        if (booking.getBookStatus() == BookStatus.APPROVED) {
-            yachtSupply.holdAgain(booking);
         }
         return gateway.charge(request);
     }
@@ -77,6 +75,13 @@ public class CheckoutService {
         if (booking.awaitsApproval()) {
             return;
         }
+        if (waitsForSupplier(booking)) {
+            if (payment.charged()) {
+                booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
+            }
+            bookingService.requestSupplierWork(yachtSupply.books(booking) ? booking : booking.getCompanion());
+            return;
+        }
         if (!payment.charged()) {
             gateway.chargeHeld(payment.id());
         }
@@ -84,7 +89,12 @@ public class CheckoutService {
         if (booking.getBookStatus() == BookStatus.APPROVAL_PENDING) {
             bookingService.confirmInstant(booking);
         }
-        bookingService.confirmYachtIfPaid(booking);
+    }
+
+    private boolean waitsForSupplier(Booking booking) {
+        Booking companion = booking.getCompanion();
+        return yachtSupply.books(booking)
+                || companion != null && yachtSupply.books(companion) && companion.getSupplierStatus() != SupplierProgress.CONFIRMED;
     }
 
     private Booking lockedCustomerBooking(Long bookingId, Long userId) {

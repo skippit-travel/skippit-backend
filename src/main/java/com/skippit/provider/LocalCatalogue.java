@@ -20,7 +20,7 @@ public class LocalCatalogue implements CatalogueProvider {
     }
 
     @Override
-    public List<ImportRun> importYachts(ProviderConnection connection, ImportRequest request) {
+    public List<ImportRun> apply(ProviderConnection connection, ImportRequest request) {
         if (request.yachts() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Owner-managed data needs its yachts");
         }
