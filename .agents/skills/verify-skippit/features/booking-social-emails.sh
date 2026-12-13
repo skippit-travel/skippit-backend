@@ -26,7 +26,11 @@ login() {
 }
 token_of() { jq -er .access_token <<< "$1"; }
 id_of() { jq -er .id_token.id <<< "$1"; }
-book() { api --token "$1" --expect 201 --json "$(jq -nc --argjson p "$yid" --arg f "$2" --arg t "$3" '{product: $p, from: $f, to: $t, guests: 2}')" POST /api/bookings | jq -er .bookingId; }
+book() {
+  local quote
+  quote=$(api --token "$1" GET "/api/bookings/overview?product=$yid&from=$2&to=$3&guests=2" | jq -er .quote.id)
+  api --token "$1" --expect 201 --json "$(jq -nc --argjson p "$yid" --arg f "$2" --arg t "$3" --arg q "$quote" '{product: $p, from: $f, to: $t, guests: 2, quote: $q}')" POST /api/bookings | jq -er .bookingId
+}
 mails_to() { curl -sS --max-time 10 -G "$(env-value SKIPPIT_MAIL_UI_URL)/api/v1/search" --data-urlencode "query=to:\"$1\"" | jq -r '.messages_count'; }
 
 owner_email=$p-owner-$run@example.test

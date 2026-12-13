@@ -1,20 +1,22 @@
 # When an admin approves a request for a Nausys yacht, Skippit holds it at Nausys, charges the customer and books it there.
-# touches: src/main/java/com/skippit/payment/CheckoutService.java src/main/java/com/skippit/nausys/NausysBookingService.java src/main/java/com/skippit/nausys/NausysReservationService.java src/main/java/com/skippit/nausys/NausysReservation.java src/main/java/com/skippit/nausys/NausysClient.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/AdminBookingsRest.java src/main/java/com/skippit/booking/AdminBookingResponse.java src/main/resources/db/migration/V24__nausys_reservations.sql local-stack/stubs/nausys/server.py
-# covers: PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel, POST /api/admin/bookings/{bookingId}/nausys-booking, GET /api/admin/bookings
-# expects: approving a paid request holds the yacht, charges the card and books it at Nausys under the customer's name and dates (BookingService.java: approve, holdYachtAndCapturePayment; NausysBookingService.java: hold, confirm) -> Approve a paid request
-# expects: the admin's list says that approving books at Nausys and shows what Nausys holds (AdminBookingResponse.java: from) -> Approve a paid request
-# expects: a yacht Nausys refuses answers 424: the booking stays pending and the card is not charged (NausysBookingService.java: hold, request) -> Refused by Nausys
-# expects: a Nausys price above what the customer pays for the yacht is refused (NausysBookingService.java: refuseIfDifferent) -> Refused by Nausys
+# touches: src/main/java/com/skippit/payment/CheckoutService.java src/main/java/com/skippit/nausys/NausysBookingProvider.java src/main/java/com/skippit/provider/YachtSupply.java src/main/java/com/skippit/provider/SupplierState.java src/main/java/com/skippit/nausys/NausysReservationService.java src/main/java/com/skippit/nausys/NausysReservation.java src/main/java/com/skippit/nausys/NausysClient.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/AdminBookingsRest.java src/main/java/com/skippit/booking/AdminBookingResponse.java src/main/resources/db/migration/V24__nausys_reservations.sql src/main/resources/db/migration/V29__yacht_listings_and_providers.sql local-stack/stubs/nausys/server.py
+# covers: PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel, POST /api/admin/bookings/{bookingId}/supplier-booking, POST /api/admin/bookings/{bookingId}/supplier-check, GET /api/admin/bookings
+# expects: approving a paid request holds the yacht, charges the card and books it at Nausys under the customer's name and dates (BookingService.java: approve, holdYachtAndCapturePayment; NausysBookingProvider.java: hold, confirm) -> Approve a paid request
+# expects: the admin's list says that approving books with the supplier and shows the supplier's state and reference, in words common to every supplier (AdminBookingResponse.java: from; YachtSupply.java: states; NausysReservation.java: state) -> Approve a paid request
+# expects: a yacht Nausys refuses answers 424: the booking stays pending and the card is not charged (NausysBookingProvider.java: hold, request) -> Refused by Nausys
+# expects: a Nausys price above what the customer pays for the yacht is refused (NausysBookingProvider.java: refuseIfDifferent) -> Refused by Nausys
 # expects: a card that cannot be charged releases the option at Nausys (BookingService.java: holdYachtAndCapturePayment, releaseYacht) -> Card refused
-# expects: approving an unpaid request only holds the yacht, and canceling it releases the option (BookingService.java: approve, changeStatus; NausysBookingService.java: release) -> Unpaid request
+# expects: approving an unpaid request only holds the yacht, and canceling it releases the option (BookingService.java: approve, changeStatus; NausysBookingProvider.java: release) -> Unpaid request
 # expects: a customer who pays after the approval turns the option into a reservation (BookingService.java: confirmYachtIfPaid, confirmYacht) -> Paid after approval
-# expects: when the last step fails, the booking stays approved and paid with its option, and an admin books it again by hand (BookingService.java: bookAtNausys) -> Book again
-# expects: a booking whose answer was lost is not booked twice (NausysBookingService.java: findHeld) -> Book again
-# expects: an option whose answer was lost is found again: booked on the next approval, or released (NausysBookingService.java: hold, findHeld, release) -> Lost option
-# expects: when the option lapsed, a customer who pays gets a new one first, and is not charged when Nausys refuses it (CheckoutService.java: checkout, pay; NausysBookingService.java: holdAgain, findHeld) -> Lapsed option
+# expects: when the last step fails, the booking stays approved and paid with its option, and an admin books it again by hand (BookingService.java: bookWithSupplier) -> Book again
+# expects: a booking whose answer was lost is not booked twice (NausysBookingProvider.java: findHeld) -> Book again
+# expects: an option whose answer was lost is found again: booked on the next approval, or released (NausysBookingProvider.java: hold, findHeld, release) -> Lost option
+# expects: when the option lapsed, a customer who pays gets a new one first, and is not charged when Nausys refuses it (CheckoutService.java: checkout, pay; NausysBookingProvider.java: holdAgain, findHeld) -> Lapsed option
 # expects: a payment whose answer was lost is recorded on the next try, even when Nausys no longer holds the yacht (CheckoutService.java: checkout, pay) -> Lost payment
-# expects: only an admin books at Nausys, and only an approved and paid booking of a Nausys yacht (AdminBookingsRest.java: bookAtNausys; BookingService.java: bookAtNausys) -> Refuse others
-# expects: with the setting off nothing is sent to Nausys (NausysBookingService.java: books) -> not driven: the setting is read once at startup, and the run has it on for its other steps
+# expects: only an admin books with the supplier, and only an approved and paid booking made through a supplier; a local yacht's booking answers 409 (AdminBookingsRest.java: bookWithSupplier; BookingService.java: bookWithSupplier; YachtSupply.java: books) -> Refuse others
+# expects: an admin asks the supplier what it holds for a booking and gets its state; a booking of a local yacht answers 409 (AdminBookingsRest.java: checkWithSupplier; BookingService.java: checkWithSupplier; NausysBookingProvider.java: check) -> Book again, Refuse others
+# expects: an option the charter company has not approved yet answers 424 on approval: the card is not charged and nothing is confirmed; once the company approves, approving again books it (NausysBookingProvider.java: refuseIfUnapproved, hold, confirm) -> Awaiting the charter company
+# expects: with the setting off nothing is sent to Nausys (NausysBookingProvider.java: books) -> not driven: the setting is read once at startup, and the run has it on for its other steps
 # shares: nausys-data: the stub's reservations and switches, and the days of its yachts
 
 p=verify-nausys-book-$$
@@ -32,12 +34,16 @@ cleanup() {
 
 account $adm admin > /dev/null
 account $cust user > /dev/null
-breeze=$(db "select id from skp_product where external_source = 'NAUSYS' and external_source_id = '4001'")
+breeze=$(yacht nausys 4001)
+gale=$(yacht nausys 4002)
 test -n "$breeze"
 post_stub reset
 api --as $adm POST /api/admin/nausys/sync/reservations > /dev/null
 
-book() { api --as $cust --expect 201 --json "$(jq -nc --argjson p "$breeze" --arg f "$1" --arg t "$2" '{product: $p, from: $f, to: $t, guests: 4}')" POST /api/bookings | jq -er .bookingId; }
+book() {
+  local yacht=${3:-$breeze}
+  api --as $cust --expect 201 --json "$(jq -nc --argjson p "$yacht" --arg f "$1" --arg t "$2" --arg q "$(yacht quote $cust "$yacht" "$1" "$2" 4)" '{product: $p, from: $f, to: $t, guests: 4, quote: $q}')" POST /api/bookings | jq -er .bookingId
+}
 pay() { api --as $cust POST "/api/payments/braintree/checkout?bookingId=$1&nonce=stub-tx-${2:-nb-$$-$1}" > /dev/null; }
 approve() { api --as $adm "${@:2}" PUT "/api/bookings/$1/approve"; }
 row() { api --as $adm GET /api/admin/bookings | jq -ec --argjson id "$1" '.[] | select(.id == $id)'; }
@@ -48,7 +54,7 @@ settled() { curl -sf "localhost:$BRAINTREE_STUB_PORT/settles" | jq -e --arg id "
 step "Approve a paid request" "The customer gives a card for 5-7 June and the admin approves. Nausys holds a reservation in the customer's name for those days, the card is charged, and the admin's list shows the reservation."
 a=$(book 2027-06-05 2027-06-07)
 pay "$a"
-row "$a" | jq -e '.booksAtNausys == true and (has("nausysReservation") | not)' > /dev/null
+row "$a" | jq -e '.booksWithSupplier == true and (has("supplier") | not)' > /dev/null
 approve "$a" > /dev/null
 test "$(stored "$a")" = "APPROVED|PAYMENT_CONFIRMED"
 settled "$a"
@@ -57,7 +63,7 @@ name=$(db "select d.first_name || '|' || d.last_name from skp_user u join skp_us
 jq -e --arg name "$name" --arg email "$cust@example.test" 'length == 1 and (.[0] | .yachtId == 4001 and .from == "05.06.2027" and .to == "07.06.2027" and .reservationStatus == "RESERVATION"
   and (.client.name + "|" + .client.surname) == $name and .client.email == $email)' "$EVIDENCE/at-nausys.json" > /dev/null
 row "$a" > "$EVIDENCE/admin-row.json"
-jq -e --argjson id "$(jq '.[0].id' "$EVIDENCE/at-nausys.json")" '.nausysReservation.id == $id and .nausysReservation.status == "RESERVATION"' "$EVIDENCE/admin-row.json" > /dev/null
+jq -e --argjson id "$(jq '.[0].id' "$EVIDENCE/at-nausys.json")" '.supplier.reference == ($id | tostring) and .supplier.status == "CONFIRMED"' "$EVIDENCE/admin-row.json" > /dev/null
 
 step "Refused by Nausys" "Nausys refuses the option, then asks more than the customer pays: both approvals answer 424, the request stays pending, its card is not charged, and nothing is held."
 b=$(book 2027-06-07 2027-06-09)
@@ -85,7 +91,7 @@ step "Unpaid request" "The admin approves a request without a card: Nausys only 
 d=$(book 2027-06-11 2027-06-13)
 approve "$d" > /dev/null
 test "$(at_nausys 11.06.2027)" = '["OPTION"]'
-row "$d" | tee "$EVIDENCE/option-row.json" | jq -e '.nausysReservation.status == "OPTION" and .nausysReservation.optionTill == "01.06.2027 23:59"' > /dev/null
+row "$d" | tee "$EVIDENCE/option-row.json" | jq -e '.supplier.status == "HELD" and .supplier.heldUntil == "01.06.2027 23:59"' > /dev/null
 api --as $cust PUT /api/bookings/$d/cancel > /dev/null
 test "$(at_nausys 11.06.2027)" = '["STORNO"]'
 
@@ -117,29 +123,30 @@ pay "$e"
 post_stub drop/booking/v6/createBooking
 approve "$e" > /dev/null
 test "$(stored "$e")" = "APPROVED|PAYMENT_CONFIRMED"
-row "$e" | jq -e '.nausysReservation.status == "OPTION"' > /dev/null
+row "$e" | jq -e '.supplier.status == "HELD"' > /dev/null
 post_stub pass/booking/v6/createBooking
 post_stub fail/yachtReservation/v6/reservations
-api --as $adm --expect 424 POST /api/admin/bookings/$e/nausys-booking > /dev/null
+api --as $adm --expect 424 POST /api/admin/bookings/$e/supplier-booking > /dev/null
 post_stub pass/yachtReservation/v6/reservations
 test "$(at_nausys 13.06.2027)" = '["RESERVATION"]'
-api --as $adm POST /api/admin/bookings/$e/nausys-booking > /dev/null
-row "$e" | jq -e '.nausysReservation.status == "RESERVATION"' > /dev/null
+api --as $adm POST /api/admin/bookings/$e/supplier-booking > /dev/null
+row "$e" | jq -e '.supplier.status == "CONFIRMED"' > /dev/null
+api --as $adm POST /api/admin/bookings/$e/supplier-check | tee "$EVIDENCE/supplier-check.json" | jq -e '.status == "CONFIRMED" and (.reference | length > 0)' > /dev/null
 test "$(at_nausys 13.06.2027)" = '["RESERVATION"]'
 f=$(book 2027-06-15 2027-06-17)
 pay "$f"
 post_stub fail/booking/v6/createBooking
 approve "$f" > /dev/null
-api --as $adm --expect 424 POST /api/admin/bookings/$f/nausys-booking > /dev/null
+api --as $adm --expect 424 POST /api/admin/bookings/$f/supplier-booking > /dev/null
 test "$(at_nausys 15.06.2027)" = '["OPTION"]'
 post_stub pass/booking/v6/createBooking
-api --as $adm POST /api/admin/bookings/$f/nausys-booking > /dev/null
+api --as $adm POST /api/admin/bookings/$f/supplier-booking > /dev/null
 test "$(at_nausys 15.06.2027)" = '["RESERVATION"]'
 
 step "Lapsed option" "The option of an approved, unpaid booking lapses at Nausys. While another agency has the yacht, paying answers 424 and charges nothing. Once the yacht is free, paying holds it again and books it."
 g=$(book 2027-06-17 2027-06-19)
 approve "$g" > /dev/null
-post_stub "lapse/$(row "$g" | jq .nausysReservation.id)"
+post_stub "lapse/$(row "$g" | jq -r .supplier.reference)"
 post_stub fail/booking/v6/createOption
 api --as $cust --expect 424 POST "/api/payments/braintree/checkout?bookingId=$g&nonce=stub-tx-nb-$$-$g" > /dev/null
 test "$(stored "$g")" = "APPROVED|PAYMENT_PENDING"
@@ -148,27 +155,45 @@ post_stub pass/booking/v6/createOption
 pay "$g"
 test "$(stored "$g")" = "APPROVED|PAYMENT_CONFIRMED"
 test "$(at_nausys 17.06.2027)" = '["STORNO","INFO","RESERVATION"]'
-row "$g" | jq -e '.nausysReservation.status == "RESERVATION"' > /dev/null
+row "$g" | jq -e '.supplier.status == "CONFIRMED"' > /dev/null
 
 step "Refuse others" "The customer may not book at Nausys; a pending request, an unpaid one and a booking of a yacht that is not from Nausys answer 409, and an unknown one 404."
 h=$(book 2027-06-21 2027-06-23)
-api --as $cust --expect 403 POST /api/admin/bookings/$g/nausys-booking > /dev/null
-api --as $adm --expect 409 POST /api/admin/bookings/$h/nausys-booking > /dev/null
+api --as $cust --expect 403 POST /api/admin/bookings/$g/supplier-booking > /dev/null
+api --as $adm --expect 409 POST /api/admin/bookings/$h/supplier-booking > /dev/null
 approve "$h" > /dev/null
-api --as $adm --expect 409 POST /api/admin/bookings/$h/nausys-booking > /dev/null
+api --as $adm --expect 409 POST /api/admin/bookings/$h/supplier-booking > /dev/null
 other=$(search-product yacht $p --days 2027-06-01..2027-06-30:100)
 i=$(search-product booking "$other" $cust 2027-06-02 2027-06-03 APPROVED)
-api --as $adm --expect 409 POST /api/admin/bookings/$i/nausys-booking > /dev/null
-api --as $adm --expect 404 POST /api/admin/bookings/999999999/nausys-booking > /dev/null
-row "$i" | jq -e '.booksAtNausys == false' > /dev/null
+api --as $adm --expect 409 POST /api/admin/bookings/$i/supplier-booking > /dev/null
+api --as $adm --expect 404 POST /api/admin/bookings/999999999/supplier-booking > /dev/null
+api --as $adm --expect 409 POST /api/admin/bookings/$i/supplier-check > /dev/null
+api --as $cust --expect 403 POST /api/admin/bookings/$g/supplier-check > /dev/null
+row "$i" | jq -e '.booksWithSupplier == false and (has("supplier") | not)' > /dev/null
 
 step "Lost payment" "The customer pays the last booking and the answer is lost, then its option lapses and Nausys refuses a new one. Paying again still records the payment, with no second sale, and the admin books the yacht once it is free."
 api --as $cust --expect 500 POST "/api/payments/braintree/checkout?bookingId=$h&nonce=stub-lost-stub-tx-nb-$$-$h" > /dev/null
-post_stub "lapse/$(row "$h" | jq .nausysReservation.id)"
+post_stub "lapse/$(row "$h" | jq -r .supplier.reference)"
 post_stub fail/booking/v6/createOption
 pay "$h" "nb-$$-again"
 test "$(stored "$h")" = "APPROVED|PAYMENT_CONFIRMED"
 curl -sf "localhost:$BRAINTREE_STUB_PORT/sales" | jq -e --arg n "stub-tx-nb-$$-again" 'any(.[]; .nonce == $n) | not' > /dev/null
 post_stub pass/booking/v6/createOption
-api --as $adm POST /api/admin/bookings/$h/nausys-booking > /dev/null
-row "$h" | jq -e '.nausysReservation.status == "RESERVATION"' > /dev/null
+api --as $adm POST /api/admin/bookings/$h/supplier-booking > /dev/null
+row "$h" | jq -e '.supplier.status == "CONFIRMED"' > /dev/null
+
+step "Awaiting the charter company" "Stub Gale's charter company must approve each option. The customer pays for 5-12 June and the admin approves: Nausys holds an unapproved option, the approval answers 424, the card is not charged and the list shows it waits for approval. Once the company approves, approving again books it."
+post_stub unapproved
+m=$(book 2027-06-05 2027-06-12 "$gale")
+pay "$m"
+approve "$m" --expect 424 > "$EVIDENCE/awaiting-approval.json"
+test "$(stored "$m")" = "APPROVAL_PENDING|PAYMENT_PENDING"
+if settled "$m"; then echo "the card was charged before the charter company approved" >&2; exit 1; fi
+row "$m" | tee "$EVIDENCE/awaiting-row.json" | jq -e '.supplier.status == "NEEDS_APPROVAL"' > /dev/null
+api --as $adm POST /api/admin/bookings/$m/supplier-check | jq -e '.status == "NEEDS_APPROVAL"' > /dev/null
+test "$(curl -fsS "$stub/stub/reservations" | jq -c '[.[] | select(.yachtId == 4002) | .reservationStatus]')" = '["OPTION"]'
+post_stub "approve/$(row "$m" | jq -r .supplier.reference)"
+approve "$m" > /dev/null
+test "$(stored "$m")" = "APPROVED|PAYMENT_CONFIRMED"
+settled "$m"
+row "$m" | jq -e '.supplier.status == "CONFIRMED"' > /dev/null

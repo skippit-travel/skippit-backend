@@ -20,7 +20,7 @@
 
 cleanup() {
   local ids
-  ids=$(db "select id from skp_yacht where name like 'verify-search-yachts-%'")
+  ids=$(yacht named 'verify-search-yachts-%')
   [[ -z "$ids" ]] || search-product --delete $ids
   search-product --delete-geo verify-search-yachts-
 }
@@ -54,7 +54,7 @@ april=2028-04-01..2028-04-10
 at1=$(mk verify-search-yachts-at1 --region verify-search-yachts-reg --location verify-search-yachts-loc1 --days "$april:100")
 at2=$(mk verify-search-yachts-at2 --region verify-search-yachts-reg --location verify-search-yachts-loc2 --days "$april:100")
 nowhere=$(mk verify-search-yachts-nowhere --days "$april:100")
-db "update skp_yacht set departure_fk = null where id = $nowhere" > /dev/null
+yacht departure "$nowhere" none
 search-product booking "$approved" verify-search-yachts-booker 2028-03-02 2028-03-03 APPROVED > /dev/null
 search-product booking "$pending" verify-search-yachts-booker 2028-03-03 2028-03-04 APPROVAL_PENDING > /dev/null
 search-product booking "$rejected" verify-search-yachts-booker 2028-03-02 2028-03-03 REJECTED > /dev/null

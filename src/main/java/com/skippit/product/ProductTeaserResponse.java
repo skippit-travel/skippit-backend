@@ -9,7 +9,7 @@ import com.skippit.yacht.YachtTeaserResponse;
 public interface ProductTeaserResponse {
     static ProductTeaserResponse from(Product product, MediaUrls mediaUrls) {
         if (product instanceof Skipper skipper) return SkipperTeaserResponse.from(skipper, mediaUrls);
-        if (product instanceof Yacht yacht) return YachtTeaserResponse.from(yacht);
+        if (product instanceof Yacht yacht) return YachtTeaserResponse.from(yacht, mediaUrls);
         return null;
     }
 }

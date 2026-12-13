@@ -28,7 +28,7 @@ public class YachtRest {
             LocalDate to,
             @RequestParam(defaultValue = "en") Locale locale
     ) {
-        return yachtService.findDetails(id, locale)
+        return yachtService.findDetails(id, from, to, locale)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 }

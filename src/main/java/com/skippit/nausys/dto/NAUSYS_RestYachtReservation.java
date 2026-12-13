@@ -17,4 +17,5 @@ public class NAUSYS_RestYachtReservation {
     private BigDecimal agencyPrice;
     private String currency;
     private String paymentCurrency;
+    private Boolean approved;
 }

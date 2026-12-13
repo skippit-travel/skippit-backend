@@ -2,6 +2,8 @@ package com.skippit.nausys;
 
 import com.skippit.common.BaseModel;
 import com.skippit.nausys.dto.NAUSYS_RestYachtReservation;
+import com.skippit.provider.SupplierState;
+import com.skippit.provider.SupplierStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -40,6 +42,9 @@ public class NausysReservation extends BaseModel {
     @Column(name = "option_till")
     private String optionTill;
 
+    @Column(name = "approved")
+    private Boolean approved;
+
     @Override
     public Long getId() {
         return bookingId;
@@ -49,8 +54,22 @@ public class NausysReservation extends BaseModel {
         return OPTION.equals(reservationStatus);
     }
 
+    public boolean awaitsApproval() {
+        return isOption() && Boolean.FALSE.equals(approved);
+    }
+
     public boolean isReservation() {
         return RESERVATION.equals(reservationStatus);
+    }
+
+    public SupplierState state() {
+        SupplierStatus status = switch (reservationStatus) {
+            case OPTION -> awaitsApproval() ? SupplierStatus.NEEDS_APPROVAL : SupplierStatus.HELD;
+            case RESERVATION -> SupplierStatus.CONFIRMED;
+            case "STORNO" -> SupplierStatus.RELEASED;
+            default -> SupplierStatus.UNCONFIRMED;
+        };
+        return new SupplierState(status, nausysId == null ? null : nausysId.toString(), isOption() ? optionTill : null);
     }
 
     public static NausysReservation of(Long bookingId, NAUSYS_RestYachtReservation reservation) {
@@ -60,6 +79,7 @@ public class NausysReservation extends BaseModel {
                 .uuid(reservation.getUuid())
                 .reservationStatus(reservation.getReservationStatus())
                 .optionTill(reservation.getOptionTill())
+                .approved(reservation.getApproved())
                 .build();
     }
 }

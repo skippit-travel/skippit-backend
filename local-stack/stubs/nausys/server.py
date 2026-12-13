@@ -1,5 +1,8 @@
 import itertools
 import json
+import os
+import struct
+import zlib
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -31,34 +34,51 @@ CATALOGUE = {
 }
 
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+PHOTO_URL = os.environ.get("PHOTO_URL", "http://localhost:8080/skippit-media/nausys")
 
 
-
-def yacht(yacht_id, name, company_id):
+def yacht(yacht_id, name, company_id, check_in_days):
     return {
         "id": yacht_id, "name": name, "companyId": company_id, "locationId": 2001, "yachtModelId": 3401,
         "draft": 2.0, "cabins": 3, "berthsTotal": 8, "maxPersons": 8, "wc": 2, "enginePower": 40.0,
         "steeringTypeId": 3101, "sailTypeId": 3001, "genoaTypeId": 1, "fuelTank": 150, "waterTank": 300,
         "standardYachtEquipment": [{"id": 1, "quantity": 1, "equipmentId": 3601}],
-        "pictures": [],
+        "mainPictureUrl": f"{PHOTO_URL}/{yacht_id}/main.png",
+        "pictures": [{"src": f"{PHOTO_URL}/{yacht_id}/main.png", "mainPicture": True},
+                     {"src": f"{PHOTO_URL}/{yacht_id}/deck.png"}],
         "checkInPeriods": [{
             "dateFrom": "01.01.2027", "dateTo": "31.12.2027", "checkInTime": "17:00:00", "checkOutTime": "09:00:00",
-            **{f"checkIn{day}": day == "Saturday" for day in DAYS},
-            **{f"checkOut{day}": day == "Saturday" for day in DAYS}}],
+            **{f"checkIn{day}": day in check_in_days for day in DAYS},
+            **{f"checkOut{day}": day in check_in_days for day in DAYS}}],
         "seasonSpecificData": [{"seasonId": 1, "prices": [
             {"id": 1, "dateFrom": "05.06.2027", "dateTo": "25.06.2027", "price": 1400.0, "currency": "EUR", "type": "WEEKLY"}]}],
     }
 
 
+CHECK_IN_DAYS = {4001: DAYS, 4002: ["Saturday"]}
+
 YACHT_LISTS = {
-    f"yachts/{company_id}": {"yachts": [yacht(yacht_id, yacht_name, company_id)]}
+    f"yachts/{company_id}": {"yachts": [yacht(yacht_id, yacht_name, company_id, CHECK_IN_DAYS[yacht_id])]}
     for company_id, (_, yacht_id, yacht_name) in COMPANIES.items()}
 
 
 path_modes = {}
 reservations = {}
 reservation_ids = itertools.count(70001)
-settings = {"price": None}
+settings = {"price": None, "approved": True, "unnamed": set()}
+calls = {}
+PHOTO_PATH = "/skippit-media/nausys/"
+
+
+def png(size, rgb):
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+    rows = b"".join(b"\x00" + rgb * size for _ in range(size))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+PHOTO = png(64, bytes.fromhex("2a6f97"))
 
 
 def day(text):
@@ -88,7 +108,7 @@ def shown(r):
         "id": r["id"], "uuid": f"stub-{r['id']}-{r['version']}", "reservationStatus": r["reservationStatus"], "yachtId": r["yachtId"],
         "periodFrom": f"{r['from']} 17:00", "periodTo": f"{r['to']} 09:00", "agency": "Stub Agency", "client": r.get("client"),
         **({"optionTill": "01.06.2027 23:59"} if r["reservationStatus"] == "OPTION" else {}),
-        "priceListPrice": price, "agencyPrice": price, "clientPrice": price, "paymentCurrency": "EUR", "approved": True}
+        "priceListPrice": price, "agencyPrice": price, "clientPrice": price, "paymentCurrency": "EUR", "approved": r.get("approved", True)}
 
 
 def occupancy(path):
@@ -116,6 +136,8 @@ def change(body, before, after):
         return refused("OPERATION_NOT_ALLOWED", 101)
     if after == "OPTION" and is_taken(r["yachtId"], r["from"], r["to"], r["id"]):
         return refused("OPERATION_NOT_ALLOWED", 101)
+    if after == "OPTION":
+        r["approved"] = settings["approved"]
     r["reservationStatus"] = after
     r["version"] += 1
     return shown(r)
@@ -150,6 +172,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"status": "OK"})
         if self.path == "/stub/reservations":
             return self.reply(200, list(reservations.values()))
+        if self.path == "/stub/calls":
+            return self.reply(200, calls)
+        if self.path.startswith(PHOTO_PATH):
+            return self.photo()
         self.reply(404, {"status": "ERROR"})
 
     def do_POST(self):
@@ -157,6 +183,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/stub/"):
             return self.stub(body)
         path = self.path.removeprefix(REST) if self.path.startswith(REST) else ""
+        calls[path] = calls.get(path, 0) + 1
         if path in BOOKING_CALLS:
             return self.book(path, body)
         if path.startswith(OCCUPANCY_PATH):
@@ -168,6 +195,8 @@ class Handler(BaseHTTPRequestHandler):
         mode = path_modes.get(path)
         if mode == "empty":
             answer = {key: [] for key in answer}
+        if path in YACHT_LISTS:
+            answer = {"yachts": [{**y, "name": ""} if y["id"] in settings["unnamed"] else y for y in answer["yachts"]]}
         self.reply(200, {"status": "ERROR" if mode == "fail" else "OK", **answer})
 
     def stub(self, body):
@@ -176,6 +205,8 @@ class Handler(BaseHTTPRequestHandler):
             path_modes.clear()
             reservations.clear()
             settings["price"] = None
+            settings["approved"] = True
+            settings["unnamed"].clear()
         elif mode == "pass":
             path_modes.pop(target, None)
         elif mode in ("fail", "empty", "drop"):
@@ -186,6 +217,12 @@ class Handler(BaseHTTPRequestHandler):
             settings["price"] = target
         elif mode == "lapse":
             reservations[int(target)]["reservationStatus"] = "STORNO"
+        elif mode == "unnamed":
+            settings["unnamed"].add(int(target))
+        elif mode == "unapproved":
+            settings["approved"] = False
+        elif mode == "approve":
+            reservations[int(target)]["approved"] = True
         else:
             return self.reply(404, {"status": "ERROR", "errorCode": 404})
         self.reply(200, path_modes)
@@ -198,6 +235,13 @@ class Handler(BaseHTTPRequestHandler):
         if mode == "drop":
             return self.reply(504, {})
         self.reply(200, answer)
+
+    def photo(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Length", str(len(PHOTO)))
+        self.end_headers()
+        self.wfile.write(PHOTO)
 
     def reply(self, status, body):
         data = json.dumps(body).encode()

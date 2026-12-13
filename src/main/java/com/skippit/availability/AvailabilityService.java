@@ -2,7 +2,7 @@ package com.skippit.availability;
 
 import com.skippit.common.AbstractService;
 import com.skippit.common.DateUtils;
-import com.skippit.product.BookingManagerSource;
+import com.skippit.provider.ProviderType;
 import com.skippit.skipper.Skipper;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -35,10 +35,6 @@ public class AvailabilityService extends AbstractService<Availability, Availabil
         return availabilityDateRepository.findAll(specification);
     }
 
-    public List<CompanySeason> findCompanySeasons(BookingManagerSource source, LocalDate from) {
-        return availabilityDateRepository.findCompanySeasons(source, from);
-    }
-
     public List<AvailabilityDate> saveDates(List<AvailabilityDate> dates) {
         return availabilityDateRepository.saveAll(dates);
     }
@@ -56,8 +52,8 @@ public class AvailabilityService extends AbstractService<Availability, Availabil
         availabilityDateRepository.deleteAllByAvailabilityProductIdAndDateGreaterThanEqual(productId, now);
     }
 
-    public void deleteDatesBySource(BookingManagerSource source) {
-        availabilityDateRepository.deleteAllByAvailabilityProductExternalSourceSource(source);
+    public void deleteDatesBookedThrough(ProviderType provider) {
+        availabilityDateRepository.deleteAllBookedThrough(provider);
     }
 
     public List<AvailabilityDate> replaceDates(Skipper skipper, LocalDate startDate, LocalDate endDate, Integer amount, Integer discount) {

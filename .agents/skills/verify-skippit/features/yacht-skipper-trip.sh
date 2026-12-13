@@ -4,7 +4,7 @@
 # expects: one request makes a pending booking of the yacht and one of the skipper for the same dates and guests, also when the skipper takes instant bookings; both bookings store the yacht's departure point and both get the message (BookingService.java: createTrip, request; BookingsRest.java: createTrip) -> Request
 # expects: the customer gets one email, the admins and the skipper get the host's (BookingService.java: createTrip, announceRequest) -> Request
 # expects: each booking names the other one, what it booked, its status and whether they end together, and the admin's list names it too (CompanionBookingResponse.java: from; BookingDetailsResponse.java: from; AdminBookingResponse.java: from) -> Request
-# expects: after one side accepts, the yacht is only held at Nausys, no card is charged, the customer hears nothing, and the admin cannot book the yacht at Nausys yet (BookingService.java: approve, settleApproval, bookAtNausys) -> Both accept
+# expects: after one side accepts, the yacht is only held at Nausys, no card is charged, the customer hears nothing, and the admin cannot book the yacht with its supplier yet (BookingService.java: approve, settleApproval, bookWithSupplier) -> Both accept
 # expects: once the other side accepts too, both cards are charged, the yacht is booked at Nausys and the customer gets one email (BookingService.java: approve, settleApproval) -> Both accept
 # expects: a card given for the side that accepted first is charged only when the other side accepts (Booking.java: awaitsApproval; CheckoutService.java: checkout) -> Pay in between
 # expects: a yacht whose card cannot be charged refuses the last approval with 502, neither side is charged, and the yacht stays held (BookingService.java: settleApproval) -> Cards refused
@@ -24,7 +24,7 @@ stub="http://localhost:$NAUSYS_STUB_PORT"
 sid="" yid="" far="" deck="" sib="" cruise=""
 mine="select b.id from skp_booking b join skp_user u on u.id = b.user_fk where u.email = '$cust@example.test'"
 
-breeze=$(db "select id from skp_product where external_source = 'NAUSYS' and external_source_id = '4001'")
+breeze=$(yacht nausys 4001)
 test -n "$breeze"
 
 cleanup() {
@@ -45,12 +45,13 @@ curl -fsS -X POST "$stub/stub/reset" > /dev/null
 api --as $adm POST /api/admin/nausys/sync/reservations > /dev/null
 sid=$(search-product skipper $own --types SKIPPER --region Attica --days 2027-06-01..2027-06-30:100)
 yid=$(search-product yacht $p-yacht --region Attica --location $p-marina --days 2027-06-01..2027-06-30:200)
-marina=$(db "select departure_fk from skp_yacht where id = $breeze")
+marina=$(yacht marina "$breeze")
 test "$marina" = "$(place ref "Alimos Marina" | cut -d: -f2)"
 db "update skp_availability set require_approval = false where product_fk = $sid" > /dev/null
 
-trip_body() { jq -nc --argjson y "$1" --argjson s "$2" --arg f "$3" --arg t "$4" '{yacht: $y, skipper: $s, from: $f, to: $t, guests: 4, message: "We arrive late on Saturday"}'; }
-trip() { api --as $cust --expect 201 --json "$(trip_body "$1" "$sid" "$2" "$3")" POST /api/bookings/trips | jq -er '"\(.yachtBookingId) \(.skipperBookingId)"'; }
+unknown_quote=00000000-0000-0000-0000-000000000000
+trip_body() { jq -nc --argjson y "$1" --argjson s "$2" --arg f "$3" --arg t "$4" --arg q "${5:-$unknown_quote}" '{yacht: $y, skipper: $s, from: $f, to: $t, guests: 4, quote: $q, message: "We arrive late on Saturday"}'; }
+trip() { api --as $cust --expect 201 --json "$(trip_body "$1" "$sid" "$2" "$3" "$(yacht quote $cust "$1" "$2" "$3" 4)")" POST /api/bookings/trips | jq -er '"\(.yachtBookingId) \(.skipperBookingId)"'; }
 pay() { api --as $cust POST "/api/payments/braintree/checkout?bookingId=$1&nonce=stub-tx-${2:-$p-$1}" > /dev/null; }
 approve() { api --as "$1" "${@:3}" PUT "/api/bookings/$2/approve" > /dev/null; }
 stored() { db "select string_agg(book_status || '|' || payment_status, ' ' order by product desc) from skp_booking where id in ($1, $2)"; }
@@ -88,7 +89,7 @@ test "$(stored "$y" "$s")" = "APPROVED|PAYMENT_PENDING $waiting"
 test "$(at_nausys 05.06.2027)" = '["OPTION"]'
 uncharged "$y" "$s"
 row "$y" | jq -e '.cardAuthorized == true' > /dev/null
-api --as $adm --expect 409 POST /api/admin/bookings/$y/nausys-booking > /dev/null
+api --as $adm --expect 409 POST /api/admin/bookings/$y/supplier-booking > /dev/null
 test "$(emails $cust "Booking request approved")" = 0
 approve $own "$s"
 test "$(stored "$y" "$s")" = "$paid $paid"
@@ -214,13 +215,13 @@ ask $cust 404 "$(trip_body "$sid" "$yid" 2027-06-20 2027-06-22)"
 ask $cust 404 "$(trip_body 999999999 "$sid" 2027-06-20 2027-06-22)"
 ask $cust 404 "$(trip_body "$yid" "$sid" 2027-06-05 2027-07-02)"
 ask $cust 404 "$(trip_body "$yid" "$sid" 2027-06-30 2027-07-02)"
-ask $own 403 "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22)"
+ask $own 403 "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22 "$(yacht quote $cust "$yid" 2027-06-20 2027-06-22 4)")"
 ask $cust 400 "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22 | jq -c 'del(.guests)')"
 ask $cust 400 "$(trip_body "$far" "$sid" 2027-06-20 2027-06-22)"
 ask $cust 400 "$(trip_body "$yid" "$deck" 2027-06-20 2027-06-22)"
 api --as $cust --expect 400 --json "$(trip_body "$yid" "$sib" 2027-06-20 2027-06-22)" POST /api/bookings/trips > "$EVIDENCE/trip-sibling.json"
 api --as $cust --expect 400 --json "$(trip_body "$yid" "$cruise" 2027-06-20 2027-06-22)" POST /api/bookings/trips > "$EVIDENCE/trip-cruising-only.json"
 api --as $cust --expect 400 --json "$(trip_body "$far" "$sid" 2027-06-20 2027-06-22)" POST /api/bookings/trips > "$EVIDENCE/trip-uncovered.json"
-db "update skp_yacht set departure_fk = null where id = $yid" > /dev/null
+yacht departure "$yid" none > /dev/null
 ask $cust 404 "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22)"
 test "$(count)" = "$before"

@@ -3,7 +3,9 @@ package com.skippit.availability;
 import com.skippit.booking.BookingService;
 import com.skippit.booking.Offer;
 import com.skippit.booking.OfferResponse;
-import com.skippit.common.DateUtils;
+import com.skippit.product.ProductService;
+import com.skippit.product.ProductType;
+import com.skippit.yacht.YachtService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,14 +17,26 @@ import java.util.List;
 public class AvailabilityRest {
     private final BookingService bookingService;
     private final GenericAvailabilityService genericAvailabilityService;
+    private final ProductService productService;
+    private final YachtService yachtService;
 
-    public AvailabilityRest(BookingService bookingService, GenericAvailabilityService genericAvailabilityService) {
+    public AvailabilityRest(
+            BookingService bookingService,
+            GenericAvailabilityService genericAvailabilityService,
+            ProductService productService,
+            YachtService yachtService
+    ) {
         this.bookingService = bookingService;
         this.genericAvailabilityService = genericAvailabilityService;
+        this.productService = productService;
+        this.yachtService = yachtService;
     }
 
     @GetMapping
     public List<LocalDate> get(@RequestParam("product") Long productId) {
+        if (productService.getType(productId) == ProductType.YACHT) {
+            return yachtService.freeDays(productId);
+        }
         return genericAvailabilityService
                 .fetchAvailability(productId)
                 .stream()
@@ -40,8 +54,7 @@ public class AvailabilityRest {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
             LocalDate to
     ) {
-        List<LocalDate> dates = DateUtils.getDaysRangeStartInclusiveStopExclusive(from, to);
-        Offer offer = bookingService.createOffer(id, dates);
+        Offer offer = bookingService.createOffer(id, from, to);
         return new AvailabilityCheckResponse(OfferResponse.from(offer));
     }
 }

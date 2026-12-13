@@ -73,8 +73,14 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
 - The Nausys scheduler fills two yachts (`Stub Breeze`, id 4001 at Nausys, of company 1001, and `Stub Gale`, id 4002, of
   company 1002) and one location `Stub Marina` (2001) within 15 s of the app's start. `bin/launch.sh` then links that
   location to the seeded Alimos Marina (`bin/place stub-marina`), so both yachts depart from Alimos Marina and show in
-  searches of Athens, Attica and Greece. Check:
-  `db "select count(*) from skp_yacht where name like 'Stub %' and departure_fk is not null"` → 2.
+  searches of Athens, Attica and Greece. Check: `bin/yacht nausys 4001` and `bin/yacht nausys 4002` each print a listing id.
+- Yachts: a listing (`skp_yacht`, the product) sells one boat (`skp_vessel`), departs from its schedule
+  (`skp_yacht_schedule`), and books through its booking connection (`skp_provider_connection`; none means a local listing).
+  The migration seeds one Nausys connection with account `default`; a boat's Nausys id is an `skp_external_ref`.
+  `bin/yacht` finds and moves listings, creates connections (`yacht connection`) and removes them with what they imported
+  (`yacht forget`); `bin/search-product yacht` makes a local listing with no connection. Yacht requests and trips need the
+  `quote.id` of `GET /api/bookings/overview` with `guests`. A recipe that changes Stub Breeze's or Stub Gale's sources, or
+  adds a Nausys reference, shares `nausys-data` and puts them back in its cleanup.
 
 ## Timers
 
@@ -100,15 +106,19 @@ Each answers on `localhost:<NAME>_STUB_PORT` (env.sh exports it) and `GET /healt
 Google, Facebook, X and Nausys can fail on demand. A stub change takes effect after the next `bin/verify up`, which rebuilds it.
 
 - **nausys**: the ten catalogue calls with two companies, `Stub Charter` (1001, yacht `Stub Breeze` 4001) and `Stub Fleet`
-  (1002, yacht `Stub Gale` 4002), one location and one model; both yachts are priced 5–25 June 2027. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`. `POST /stub/fail/<catalogue path>`
+  (1002, yacht `Stub Gale` 4002), one location and one model; both yachts are priced 5–25 June 2027 and have two remote
+  photos, `main.png` and `deck.png`, that the stub itself serves at `http://localhost:$NAUSYS_STUB_PORT/skippit-media/nausys/<yacht id>/`
+  (a path the web app accepts as a remote image). Stub Breeze takes check-in and check-out on any day, Stub Gale only on Saturdays. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`. `POST /stub/fail/<catalogue path>`
   (such as `yachts/1001` or `charterCompanies`) makes that call answer `"status":"ERROR"`, with its usual list still in
   the body; `POST /stub/empty/<path>` makes it answer `"status":"OK"` with an empty list. Each lasts until
-  `POST /stub/pass/<path>` or `POST /stub/reset`.
+  `POST /stub/pass/<path>` or `POST /stub/reset`. `POST /stub/unnamed/<yacht id>` lists that yacht with an empty name until `POST /stub/reset`.
   It also keeps reservations: the occupancy of a company and year, `createInfo/`, `createOption`, `createBooking`, `stornoOption`,
   `options` and `reservations` work on them. `curl -s localhost:$NAUSYS_STUB_PORT/stub/reservations` lists them,
   `POST /stub/reserve` with `{"yachtId", "from": "dd.MM.yyyy", "to", "type"}` adds one another agency made (`RESERVATION`,
   `OPTION` or `SERVICE`), `POST /stub/lapse/<id>` ends one, and `POST /stub/price/<amount>` sets what Nausys asks (170 EUR a day
-  otherwise). `fail/<path>` takes these calls by their full path, such as `booking/v6/createOption` or
+  otherwise). `POST /stub/unapproved` makes every later option wait for the charter company's approval
+  (`"approved": false`) until `POST /stub/approve/<id>` approves one. `curl -s localhost:$NAUSYS_STUB_PORT/stub/calls` counts
+  every Nausys call the app made by path since the stub started. `fail/<path>` takes these calls by their full path, such as `booking/v6/createOption` or
   `yachtReservation/v6/occupancy/1001`, and `drop/<path>` makes the call work but answer 504. The run has booking at Nausys on
   (`skippit.nausys.bookings.enabled`, off in production), so an admin who approves a request for a stub yacht books it at the
   stub: reset it and read the reservations again in the cleanup, or its days stay taken. The switches live in the stub for the whole run, so only

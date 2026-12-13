@@ -48,7 +48,7 @@ public interface BookingRepository extends AbstractRepository<Booking> {
     @Query(
         "SELECT other " +
         "FROM #{#entityName} other JOIN #{#entityName} booking ON booking.id = :id " +
-        "WHERE other.product.id = booking.product.id " +
+        "WHERE (other.product.id = booking.product.id OR other.vessel.id = booking.vessel.id) " +
         "AND other.id <> booking.id " +
         "AND other.status = com.skippit.common.Status.ACTIVE " +
         "AND other.bookStatus IN (com.skippit.booking.BookStatus.APPROVAL_PENDING, com.skippit.booking.BookStatus.APPROVED) " +
@@ -56,6 +56,18 @@ public interface BookingRepository extends AbstractRepository<Booking> {
         "AND other.to > booking.from"
     )
     List<Booking> findOverlappingForUpdate(@Param("id") Long id);
+
+    @Query(
+        "SELECT b " +
+        "FROM #{#entityName} b " +
+        "WHERE b.vessel.id = :vesselId " +
+        "AND b.status = com.skippit.common.Status.ACTIVE " +
+        "AND b.bookStatus IN (com.skippit.booking.BookStatus.APPROVAL_PENDING, com.skippit.booking.BookStatus.APPROVED) " +
+        "AND b.to > :date"
+    )
+    List<Booking> findCommitmentsOfVesselEndingAfter(@Param("vesselId") Long vesselId, @Param("date") LocalDate date);
+
+    boolean existsByVesselId(Long vesselId);
 
     @Query(
         "SELECT b.id " +

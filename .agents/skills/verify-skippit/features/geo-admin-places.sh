@@ -109,8 +109,8 @@ api --as $admin --expect 404 --json "$(body $p-ghost REGION "$greece")" PUT /api
 step "Guard places in use" "A skipper departs from the region, a yacht from the point and a customer books it; the list counts them, moving the point or changing its kind gets 409, deleting the region, the destination or the point gets 409, and an unused point moves."
 skipper=$(search-product skipper $p-owner --region $p-region --days 2027-06-01..2027-06-30:100)
 yacht=$(search-product yacht $p-yacht --days 2027-06-01..2027-06-30:100)
-db "update skp_yacht set departure_fk = $(id_of "$point") where id = $yacht" > /dev/null
-api --as $cust --expect 201 --json "$(jq -nc --argjson y "$yacht" '{product: $y, from: "2027-06-10", to: "2027-06-12", guests: 2}')" POST /api/bookings > /dev/null
+yacht departure "$yacht" "$(id_of "$point")"
+api --as $cust --expect 201 --json "$(jq -nc --argjson y "$yacht" --arg q "$(yacht quote $cust "$yacht" 2027-06-10 2027-06-12 2)" '{product: $y, from: "2027-06-10", to: "2027-06-12", guests: 2, quote: $q}')" POST /api/bookings > /dev/null
 listed "$(id_of "$region")" > "$EVIDENCE/region-impact.json"
 jq -e '.impact == {places: 3, crew: 1, yachts: 1, upcomingBookings: 1}' "$EVIDENCE/region-impact.json" > /dev/null
 listed "$(id_of "$point")" | jq -e '.impact == {places: 0, crew: 0, yachts: 1, upcomingBookings: 1}' > /dev/null

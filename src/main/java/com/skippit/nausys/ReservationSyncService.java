@@ -1,39 +1,66 @@
 package com.skippit.nausys;
 
-import com.skippit.availability.ExternalReservation;
-import com.skippit.availability.ExternalReservationRepository;
 import com.skippit.nausys.dto.NAUSYS_RestOccupancyReservation;
-import com.skippit.product.BookingManagerSource;
-import com.skippit.yacht.Yacht;
-import com.skippit.yacht.YachtService;
+import com.skippit.provider.ExternalRef;
+import com.skippit.provider.ExternalRefKind;
+import com.skippit.provider.ExternalRefRepository;
+import com.skippit.provider.ProviderConnection;
+import com.skippit.yacht.Vessel;
+import com.skippit.yacht.VesselOccupancy;
+import com.skippit.yacht.VesselOccupancyRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
 @Transactional
 public class ReservationSyncService {
-    private final YachtService yachtService;
-    private final ExternalReservationRepository externalReservationRepository;
+    @PersistenceContext
+    private EntityManager entityManager;
 
-    public ReservationSyncService(YachtService yachtService, ExternalReservationRepository externalReservationRepository) {
-        this.yachtService = yachtService;
-        this.externalReservationRepository = externalReservationRepository;
+    private final ExternalRefRepository refs;
+    private final VesselOccupancyRepository occupancies;
+
+    public ReservationSyncService(ExternalRefRepository refs, VesselOccupancyRepository occupancies) {
+        this.refs = refs;
+        this.occupancies = occupancies;
     }
 
-    public void replaceReservations(String companyId, List<NAUSYS_RestOccupancyReservation> reservations) {
-        Map<String, Yacht> yachts = yachtService.findAllActiveFromCompany(BookingManagerSource.NAUSYS, companyId)
-                .stream()
-                .collect(Collectors.toMap(yacht -> yacht.getExternalSource().getId(), Function.identity()));
-        externalReservationRepository.deleteAllFromCompany(BookingManagerSource.NAUSYS, companyId);
-        externalReservationRepository.saveAll(reservations.stream()
-                .filter(reservation -> yachts.containsKey(String.valueOf(reservation.getYachtId())))
-                .map(reservation -> ExternalReservation.builder()
-                        .product(yachts.get(String.valueOf(reservation.getYachtId())))
+    @Transactional(readOnly = true)
+    public List<CompanySeason> findSeasons(Long connectionId, LocalDate from) {
+        return entityManager.createQuery(
+                        "SELECT new com.skippit.nausys.CompanySeason(r.scope, MAX(d.date)) " +
+                        "FROM ExternalRef r " +
+                        "JOIN Yacht y ON y.vessel = r.vessel " +
+                        "JOIN AvailabilityDate d ON d.availability.product.id = y.id " +
+                        "WHERE r.connection.id = :connectionId " +
+                        "AND r.kind = com.skippit.provider.ExternalRefKind.VESSEL " +
+                        "AND y.current = TRUE " +
+                        "AND y.status = com.skippit.common.Status.ACTIVE " +
+                        "AND d.date >= :from " +
+                        "GROUP BY r.scope", CompanySeason.class)
+                .setParameter("connectionId", connectionId)
+                .setParameter("from", from)
+                .getResultList();
+    }
+
+    public void replaceReservations(ProviderConnection connection, String companyId, List<NAUSYS_RestOccupancyReservation> reservations) {
+        Map<String, Vessel> vessels = refs.findAllByConnectionIdAndKindAndScope(connection.getId(), ExternalRefKind.VESSEL, companyId).stream()
+                .collect(Collectors.toMap(ExternalRef::getExternalKey, ExternalRef::getVessel));
+        occupancies.deleteFromConnection(connection.getId(), vessels.values().stream().map(Vessel::getId).toList());
+        occupancies.saveAll(reservations.stream()
+                .filter(reservation -> vessels.containsKey(String.valueOf(reservation.getYachtId())))
+                .filter(reservation -> reservation.getPeriodFrom() != null && reservation.getPeriodTo() != null
+                        && reservation.getPeriodFrom().isBefore(reservation.getPeriodTo()))
+                .map(reservation -> VesselOccupancy.builder()
+                        .vessel(vessels.get(String.valueOf(reservation.getYachtId())))
+                        .connection(connection)
                         .from(reservation.getPeriodFrom())
                         .to(reservation.getPeriodTo())
                         .build())

@@ -25,7 +25,7 @@ case ${1:?place ref <name>|greece|stub-marina} in
       "$VERIFY_SKILL/bin/api" --as verify-fixtures --json "$body" PUT "/api/admin/places/$id" > /dev/null
     fi
     for _ in $(seq 60); do
-      [[ "$(db "select count(*) from skp_yacht where name like 'Stub %' and departure_fk = $id")" == 2 ]] && { echo "place:$id"; exit 0; }
+      [[ "$(db "select count(*) from skp_yacht_schedule s join skp_yacht y on y.id = s.yacht_fk join skp_vessel v on v.id = y.vessel_fk where v.name like 'Stub %' and y.is_current and s.departure_fk = $id")" == 2 ]] && { echo "place:$id"; exit 0; }
       sleep 1
     done
     echo "place: the stub yachts did not get Alimos Marina within 60 s" >&2

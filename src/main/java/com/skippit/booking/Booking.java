@@ -6,7 +6,9 @@ import com.skippit.messaging.Conversation;
 import com.skippit.payment.Payout;
 import com.skippit.product.Product;
 import com.skippit.product.ProductType;
+import com.skippit.provider.ProviderConnection;
 import com.skippit.user.User;
+import com.skippit.yacht.Vessel;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -58,6 +60,28 @@ public class Booking extends BaseModel {
     @ManyToOne
     @JoinColumn(name = "departure_fk")
     private Place departure;
+
+    @ManyToOne
+    @JoinColumn(name = "return_fk")
+    private Place returnPoint;
+
+    @ManyToOne
+    @JoinColumn(name = "vessel_fk")
+    private Vessel vessel;
+
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "quote_fk")
+    private Quote quote;
+
+    @ManyToOne
+    @JoinColumn(name = "booking_connection_fk")
+    private ProviderConnection bookingConnection;
+
+    @Builder.Default
+    @Column(name = "currency")
+    private String currency = Quote.CURRENCY;
 
     @Embedded
     private Offer offer = new Offer();
