@@ -234,7 +234,13 @@ public class YachtOffers {
                 .where(schedule.yacht.id.eq(yacht.id), departsWithin(schedule, points, trip))
                 .exists()
                 .and(trip == null ? sellable(yacht).and(fits(yacht, guests)) : eligible(yacht, trip, guests, freshness.staleVessels()));
-        return categories.isEmpty() ? searchable : searchable.and(yacht.vessel.model.category.id.in(categories));
+        if (categories.isEmpty()) {
+            return searchable;
+        }
+        QYachtModel model = new QYachtModel("searchedModel");
+        return searchable.and(JPAExpressions.selectOne().from(model)
+                .where(model.id.eq(yacht.vessel.model.id), model.category.id.in(categories))
+                .exists());
     }
 
     private static Expression<Long> tripAmount(QYacht yacht, Trip trip) {
