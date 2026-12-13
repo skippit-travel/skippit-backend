@@ -376,13 +376,11 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 
     private YachtOffers.YachtOffer chosenOffer(Long yachtId, String departure, Trip trip, Integer guests, boolean live) {
         PlaceTree tree = geographyService.tree();
-        List<YachtOffers.YachtOffer> offers = departure == null
-                ? yachtOffers.matches(yachtId, YachtOffers.openPoints(tree), trip, guests, live)
-                : yachtOffers.find(yachtId, geographyService.requireOpenPoint(tree, departure), trip, guests, live).stream().toList();
-        if (offers.size() > 1) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "departure.required");
-        }
-        return offers.stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "trip.unavailable"));
+        List<Long> points = departure == null
+                ? YachtOffers.openPoints(tree)
+                : List.of(geographyService.requireOpenPoint(tree, departure).getId());
+        return yachtOffers.matches(yachtId, points, trip, guests, live).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "trip.unavailable"));
     }
 
     private Booking request(AuthUser authUser, CreateBookingDto dto, boolean alwaysRequireApproval, Quote fresh) {

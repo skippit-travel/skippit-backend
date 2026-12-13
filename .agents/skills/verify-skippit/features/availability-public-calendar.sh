@@ -1,5 +1,5 @@
 # A visitor reads which dates a skipper can be booked and gets a priced offer for a date range.
-# touches: src/main/java/com/skippit/availability/AvailabilityRest.java src/main/java/com/skippit/availability/GenericAvailabilityService.java src/main/java/com/skippit/availability/AvailabilityDateSpecification.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Offer.java src/main/java/com/skippit/booking/OfferResponse.java
+# touches: src/main/java/com/skippit/availability/AvailabilityRest.java src/main/java/com/skippit/availability/GenericAvailabilityService.java src/main/java/com/skippit/availability/AvailabilityDateSpecification.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Offer.java src/main/java/com/skippit/booking/OfferResponse.java src/main/java/com/skippit/availability/ProductAvailabilityService.java
 # covers: GET /api/availability, GET /api/availability/check/{id}
 # expects: a skipper's open dates are listed, and an unknown product or a yacht, whose calendar is its own, answers 404 (AvailabilityRest.java: get, requireCrew; GenericAvailabilityService.java: fetchAvailability) -> List open dates
 # expects: a request without the product parameter is refused with 400 (AvailabilityRest.java: get) -> List open dates

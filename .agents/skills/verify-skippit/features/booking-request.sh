@@ -1,6 +1,6 @@
 # A customer previews the offer for a skipper or yacht on chosen dates, then submits a booking request.
-# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/location/GeographyService.java src/main/java/com/skippit/location/PlaceTree.java src/main/java/com/skippit/booking/CreateBookingDto.java src/main/java/com/skippit/booking/Offer.java src/main/java/com/skippit/availability/AvailabilityDate.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/security/model/AuthUser.java src/main/resources/db/migration/V10__booking_date_to_check_out.sql
-# covers: GET /api/bookings/overview, POST /api/bookings
+# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/location/GeographyService.java src/main/java/com/skippit/location/PlaceTree.java src/main/java/com/skippit/booking/CreateBookingDto.java src/main/java/com/skippit/booking/Offer.java src/main/java/com/skippit/availability/AvailabilityDate.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/booking/BookingViews.java src/main/java/com/skippit/booking/ConversationBookingResponse.java src/main/java/com/skippit/messaging/ConversationResponse.java src/main/java/com/skippit/security/model/AuthUser.java src/main/resources/db/migration/V10__booking_date_to_check_out.sql
+# covers: GET /api/bookings/overview, POST /api/bookings, GET /api/conversations/{conversationId}, GET /api/conversations
 # expects: the overview of a skipper on free dates shows the product, the priced offer (amount, commission, VAT, total), the dates, guests and a low-season flag (BookingsRest.java: overview; BookingService.java: overview) -> Preview offer
 # expects: the overview shows the cancellation refund dates counted back from the first day (BookingService.java: overview) -> Preview offer
 # expects: the offer charges each day's discounted price, the same final amount the owner's calendar shows, with the discount rounded down to the cent (BookingService.java: overview; Offer.java: forDates; AvailabilityDate.java: finalAmount) -> Book discounted dates
@@ -23,6 +23,7 @@
 # expects: the booking response gives the booking id, the skip-payment setting and the require-approval option (BookingService.java: create) -> Book skipper
 # expects: the booking stores the same offer and refund dates the overview showed (BookingService.java: create) -> Book skipper
 # expects: the customer's optional message is saved as the first chat message of the skipper booking's conversation (BookingService.java: create) -> Book skipper
+# expects: the booking's conversation shows each side the booking with its departure and the actions that side may take: the customer cancel, the owner approve, reject and cancel (MessagingService.java: getConversationResponse, getConversations; BookingViews.java: forConversation; ConversationBookingResponse.java: from) -> Book skipper
 # expects: the customer gets a booking-request-sent email and the skipper's owner a new-booking-request email (BookingService.java: create) -> Book skipper
 # expects: dates already booked are no longer offered by the overview (BookingService.java: overview) -> Refuse preview
 # expects: dates overlapping an existing booking are refused with 404 (BookingService.java: create) -> Refuse booking
@@ -101,7 +102,7 @@ echo "$one" > "$EVIDENCE/overview-one-day.json"
 jq -e --arg alimos "$alimos" '.offer.amount == 50 and .requestParams.from == "2027-07-05" and .requestParams.to == "2027-07-06"
   and .requestParams.departure.ref == $alimos' <<< "$one" > /dev/null
 
-step "Book skipper" "The customer submits the skipper request with every field; the booking is stored pending with its departure point, the message is saved, and both emails arrive."
+step "Book skipper" "The customer submits the skipper request with every field; the booking is stored pending with its departure point, the message is saved, both emails arrive, and its conversation shows each side the booking with its departure and their own actions."
 cr=$(api --as $cust --expect 201 --json "$(jq -nc --argjson p "$sid" --arg d "$sibling" '{product: $p, from: "2027-06-20", to: "2027-06-22", guests: 3, departure: $d, message: "verify-booking-request hello skipper"}')" POST /api/bookings)
 echo "$cr" > "$EVIDENCE/booking-created.json"
 bid=$(jq -er .bookingId <<< "$cr")
@@ -115,6 +116,11 @@ test "$(db "select full_refund_date::date from skp_booking where id = $bid")" = 
 test "$(db "select content from msg_message where conversation_fk = (select conversation_fk from skp_booking where id = $bid)")" = "verify-booking-request hello skipper"
 mail $cust@example.test "Booking request sent" > "$EVIDENCE/mail-customer.json"
 mail $own@example.test "New Booking request" > "$EVIDENCE/mail-owner.json"
+conv=$(db "select conversation_fk from skp_booking where id = $bid")
+api --as $cust GET /api/conversations/$conv > "$EVIDENCE/conversation-customer.json"
+jq -e --argjson id "$bid" --arg d "$sibling" '.booking.id == $id and .booking.departure.ref == $d and (.booking.actions | index("APPROVE")) == null and (.booking.actions | index("CANCEL")) != null' "$EVIDENCE/conversation-customer.json" > /dev/null
+api --as $own GET /api/conversations/$conv | jq -e --argjson id "$bid" '.booking.id == $id and .booking.actions == ["APPROVE", "REJECT", "CANCEL"]' > /dev/null
+api --as $own GET /api/conversations | jq -e --argjson c "$conv" --arg d "$sibling" '.content[] | select(.id == $c) | .booking.departure.ref == $d and .booking.actions == ["APPROVE", "REJECT", "CANCEL"]' > /dev/null
 
 step "Book yacht" "In the high season the customer books the yacht with no departure but a message; it is stored with the yacht's own departure point, without a conversation, and flagged high season, with approval required."
 yr=$(api --as $cust --expect 201 --json "$(jq -nc --argjson p "$yid" --arg q "$(yacht quote $cust "$yid" 2027-07-10 2027-07-13 2)" '{product: $p, from: "2027-07-10", to: "2027-07-13", guests: 2, quote: $q, message: "dropped message"}')" POST /api/bookings)
@@ -173,3 +179,4 @@ api --as $cust --expect 404 --json "$(body "$yid2" 2027-07-20 2027-07-22 1 "" "$
 db "update skp_place set status = 'ACTIVE' where name->>'textEN' = '$p-reg2'" > /dev/null
 api --as $cust GET "/api/bookings/overview?product=$yid2&from=2027-07-20&to=2027-07-22&guests=1" > /dev/null
 test "$(db "select count(*) from skp_booking where product_fk = $yid2")" = 0
+

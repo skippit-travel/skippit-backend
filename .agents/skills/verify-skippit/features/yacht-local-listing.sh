@@ -8,6 +8,7 @@
 # expects: a quote is checked again when the customer books: an expired one answers 409 quote.expired, one for other dates 409 quote.changed, an unknown one or another yacht's 404 quote.unknown, and a price the client sends is ignored (BookingService.java: yachtTerms; Quote.java: isExpired, isFor, sameTerms) -> Stale quotes, Book the local yacht
 # expects: an overview for no guests answers 400 and stores no quote, and one for a trip past the priced days is not offered (BookingService.java: yachtOverview; YachtOffers.java: find) -> Stale quotes
 # expects: booking and paying for the local yacht makes no Nausys call, while the same steps for the Nausys yacht do, so the count is live (YachtSupply.java: provider; CheckoutService.java: pay) -> Book the local yacht, Book the Nausys yacht
+# expects: a later import that moves the yacht to another marina changes where search and details find it, while its booking keeps the departure, return, dates and price it was booked with (ProviderConnectionService.java: importYachts; BookingViews.java: departure; YachtOffers.java: upcoming) -> Later sync
 # shares: nausys-data: Stub Breeze's June 2027 days, the stub's reservations and its call counts
 
 p=verify-yacht-local-$$
@@ -112,3 +113,17 @@ wait_for 10 confirmed_at_nausys
 after=$(booking_calls)
 echo "Nausys booking calls before $before, after $after" > "$EVIDENCE/nausys-calls.txt"
 ((after > before))
+
+step "Later sync" "The admin imports Aura again, now based at Kos Marina: a search of Athens no longer finds it and one of the Dodecanese finds it at Kos, its details list only Kos, while the paid booking still departs from and returns to Alimos Marina with its dates and price."
+kos=$(place ref "Kos Marina")
+api --as $adm --json "$(jq -nc --argjson y "$(jq -c --arg k "$kos" 'map(.departure = $k)' <<< "$yachts")" --argjson o "$owner_id" '{mode: "SYNC", manager: "OWNER", owner: $o, yachts: $y}')" \
+  POST /api/admin/yacht-connections/$conn/imports > "$EVIDENCE/reimport.json"
+moved=$(yacht named "$p Aura")
+test "$moved" = "$local"
+api GET "/api/search/yachts?size=100&place=$(place ref Athens)&from=2027-07-03&to=2027-07-06&guests=4" | jq -e --argjson l "$local" 'all(.content[]; .id != $l)' > /dev/null
+api GET "/api/search/yachts?size=100&place=$(place ref Dodecanese)&from=2027-07-03&to=2027-07-06&guests=4" > "$EVIDENCE/after-sync-search.json"
+jq -e --argjson l "$local" 'any(.content[]; .id == $l and (.departures | map(.name)) == ["Kos Marina"])' "$EVIDENCE/after-sync-search.json" > /dev/null
+api GET "/api/product/yachts/$local" | jq -e '[.departures[].departure.name] == ["Kos Marina"]' > /dev/null
+api --as $cust GET /api/bookings/$booked > "$EVIDENCE/after-sync-booking.json"
+jq -e --arg m "$marina" '.departure.ref == $m and .from == "2027-06-19" and .to == "2027-06-22" and .offer.amount == 45000 and .bookStatus == "APPROVED"' "$EVIDENCE/after-sync-booking.json" > /dev/null
+test "$(db "select 'place:' || departure_fk || ' ' || 'place:' || return_fk from skp_booking where id = $booked")" = "$marina $marina"
