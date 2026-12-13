@@ -4,6 +4,7 @@ import com.skippit.common.BaseModel;
 import com.skippit.common.Status;
 import com.skippit.user.User;
 import jakarta.persistence.*;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
@@ -17,6 +18,7 @@ import java.util.Set;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@EntityListeners(AuditingEntityListener.class)
 @Table(name = "skp_provider_grant")
 public class ProviderGrant extends BaseModel {
     @Id

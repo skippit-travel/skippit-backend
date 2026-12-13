@@ -91,6 +91,7 @@ public class ProviderConnectionService extends AbstractService<ProviderConnectio
             ImportRequest request = new ImportRequest(dto.mode(), ImportTrigger.MANUAL, dto.manager(), owner, dto.yachts() == null ? null : dto.yachts().stream()
                     .map(yacht -> TransformLocalYacht.toSupplied(yacht, geographyService.requireOpenPoint(tree, yacht.departure()), entityManager))
                     .toList());
+            repo.lockById(id);
             return catalogue.apply(require(id), request).stream().map(ImportRunResponse::from).toList();
         });
         if (dto.mode() == ImportMode.SYNC) {
@@ -109,6 +110,10 @@ public class ProviderConnectionService extends AbstractService<ProviderConnectio
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only owner-managed data is sent with the import");
         }
         return connection;
+    }
+
+    public boolean ownerAccess(ProviderType provider) {
+        return catalogues.containsKey(provider) && catalogues.get(provider).ownerAccess();
     }
 
     @Transactional(readOnly = true)
@@ -161,6 +166,7 @@ public class ProviderConnectionService extends AbstractService<ProviderConnectio
         if (connection.getStatus() != Status.ACTIVE || !connection.isCanSync()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The connection does not permit syncing");
         }
+        repo.lockById(connection.getId());
         ListingManager manager = connection.getOwner() == null ? ListingManager.SKIPPIT : ListingManager.OWNER;
         return catalogue(connection).apply(connection, new ImportRequest(ImportMode.SYNC, trigger, manager, connection.getOwner(), null));
     }
@@ -174,7 +180,7 @@ public class ProviderConnectionService extends AbstractService<ProviderConnectio
         return userService.findById(ownerId).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown owner"));
     }
 
-    private CatalogueProvider catalogue(ProviderConnection connection) {
+    public CatalogueProvider catalogue(ProviderConnection connection) {
         CatalogueProvider catalogue = catalogues.get(connection.getProvider());
         if (catalogue == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The provider cannot import yachts");

@@ -10,6 +10,7 @@ import com.skippit.provider.ExternalRefKind;
 import com.skippit.provider.ExternalRefRepository;
 import com.skippit.provider.ProviderConnection;
 import com.skippit.provider.ProviderConnectionService;
+import com.skippit.provider.ProviderGrantService;
 import com.skippit.provider.ProviderType;
 import com.skippit.user.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -37,6 +38,8 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
     private final ProviderConnectionService connectionService;
     private final BookingSourceSwitchRepository switches;
     private final UserRepository users;
+    private final OwnershipReviewRepository reviews;
+    private final ProviderGrantService grantService;
 
     public YachtListingService(
             YachtRepository repo,
@@ -46,7 +49,9 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
             BookingRepository bookings,
             ProviderConnectionService connectionService,
             BookingSourceSwitchRepository switches,
-            UserRepository users
+            UserRepository users,
+            OwnershipReviewRepository reviews,
+            ProviderGrantService grantService
     ) {
         super(repo);
         this.refs = refs;
@@ -56,6 +61,8 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
         this.connectionService = connectionService;
         this.switches = switches;
         this.users = users;
+        this.reviews = reviews;
+        this.grantService = grantService;
     }
 
     @Transactional(readOnly = true)
@@ -68,9 +75,10 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
 
     public AdminYachtResponse update(Long id, AdminYachtDto dto) {
         Yacht yacht = requireLocked(id);
-        if (!LISTING_STATUSES.contains(dto.status())) {
+        if (!LISTING_STATUSES.contains(dto.status()) && dto.status() != yacht.getStatus()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A listing is active, hidden, disabled or a draft");
         }
+        requireOwnerRules(yacht, dto);
         ProviderConnection specs = source(yacht, dto.specsSource(), yacht.getSpecsConnection(), false);
         ProviderConnection presentation = source(yacht, dto.presentationSource(), yacht.getPresentationConnection(), false);
         ProviderConnection booking = source(yacht, dto.bookingSource(), yacht.getBookingConnection(), true);
@@ -136,6 +144,16 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
 
     public AdminYachtResponse resume(Long id, ResumeYachtDto dto, Long adminId) {
         Yacht yacht = requireLocked(id);
+        if (yacht.getPaused() == ListingPause.ACCESS_LOST) {
+            if (!yacht.getBookingSourceVersion().equals(dto.bookingSourceVersion())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "The listing is at booking source version " + yacht.getBookingSourceVersion());
+            }
+            if (!grantService.permitsBooking(yacht)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "The owner has no accepted booking access through this source: grant it again or switch the booking source");
+            }
+            yacht.setPaused(null);
+            return response(yacht);
+        }
         BookingSourceSwitch pending = switches.findByYachtIdAndAcknowledgedAtIsNull(id)
                 .filter(found -> yacht.getPaused() == ListingPause.SOURCE_SWITCH)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "The listing is not waiting for a booking source switch"));
@@ -163,6 +181,18 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
         pending.setAcknowledgedAt(LocalDateTime.now());
         yacht.setPaused(null);
         return response(yacht);
+    }
+
+    private void requireOwnerRules(Yacht yacht, AdminYachtDto dto) {
+        boolean ownerListing = yacht.getManager() == ListingManager.OWNER && yacht.getUser() != null;
+        if (!ownerListing) return;
+        boolean publishes = dto.status() == Status.ACTIVE || dto.status() == Status.HIDDEN;
+        if (publishes && dto.status() != yacht.getStatus() && reviews.findOpen(yacht.getId(), ReviewKind.LISTING).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Publish an owner's listing by approving its review");
+        }
+        if (dto.manager() == ListingManager.OWNER && !yacht.getUser().getId().equals(dto.owner())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "An owner's listing changes hands only through an approved claim");
+        }
     }
 
     private record Commitment(String name, LocalDate from, LocalDate to) {}
