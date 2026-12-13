@@ -6,7 +6,7 @@
 # expects: approving a paid request holds the yacht with Nausys, captures the authorized card once and books it, and the customer and the admin see it confirmed (SupplierWorkflow.java: advance, plan, record; NausysBookingProvider.java: hold, confirm; CheckoutService.java: pay) -> Approve a paid request
 # expects: an option the charter company must approve waits, uncharged, with a task naming the operator; once approved, a check captures and books it (SupplierWorkflow.java: observe; NausysBookingProvider.java: reply) -> Awaiting the charter company
 # expects: a hold or booking whose answer was lost is found again by lookup and finished without a second write or charge (SupplierWorkflow.java: failed, plan; NausysBookingProvider.java: lookup, hold; SupplierRecovery.java: recover) -> Lost answers
-# expects: a card that cannot be captured is voided while the option stays, and the customer pays again; a capture that fails without an answer keeps the authorization and is retried once (SupplierWorkflow.java: captured, captureOnce, start; BookingService.java: releaseAuthorization; PaymentGatewayException.java: refused) -> Card not captured
+# expects: a card that cannot be captured is voided while the option stays, and the customer pays again; a capture that fails without an answer keeps the authorization and is retried once; a capture that lands but whose answer is lost is read back as captured, never captured again or voided (SupplierWorkflow.java: captured, captureOnce, start; BookingService.java: releaseAuthorization; PaymentGatewayException.java: refused) -> Card not captured
 # expects: a boat agencies may not book fixed stays held with a task for the operator, and its card is not charged (SupplierWorkflow.java: observe, capture) -> Operator confirms
 # expects: an unpaid hold that passes its deadline is released and the booking closes (SupplierWorkflow.java: expire; NausysBookingProvider.java: release; BookingService.java: closeForSupplier) -> Hold expires
 # expects: Nausys refusing the hold, in its answer or with an HTTP 400, closes the booking and voids the authorization (SupplierWorkflow.java: failed; NausysBookingProvider.java: write; BookingService.java: closeForSupplier) -> Refused by Nausys
@@ -127,7 +127,7 @@ echo "createOption $options -> $(calls booking/v6/createOption), createBooking $
 test "$(calls booking/v6/createOption)" = $((options + 1))
 test "$(calls booking/v6/createBooking)" = $((bookings + 1))
 
-step "Card not captured" "The customer's card for 26 June - 3 July authorizes but cannot be captured: the authorization is voided, the option stays held, and the admin sees that the customer can pay again. A second card is captured once and the booking is confirmed. For 24-31 July the first capture gets no answer (HTTP 500): the authorization is kept, the recovery job captures it on its next pass, and the booking is confirmed without a void."
+step "Card not captured" "The customer's card for 26 June - 3 July authorizes but cannot be captured: the authorization is voided, the option stays held, and the admin sees that the customer can pay again. A second card is captured once and the booking is confirmed. For 24-31 July the first capture gets no answer (HTTP 500): the authorization is kept, the recovery job captures it on its next pass, and the booking is confirmed without a void. For 21-28 August the capture goes through but its answer is lost: the card is read back as captured, so the booking is confirmed with one capture and no void."
 c=$(book 2027-06-26 2027-07-03)
 pay "$c" "stubnosettle$$x$c"
 approve "$c"
@@ -144,6 +144,13 @@ wait_for 20 reaches "$f" "APPROVED|PAYMENT_CONFIRMED|CONFIRMED"
 db "select kind || ' ' || state from skp_supplier_operation where booking_fk = $f order by inserted_at" | tee "$EVIDENCE/flaky-capture-operations.txt"
 test "$(curl -sf "localhost:$BRAINTREE_STUB_PORT/settles" | jq --arg id "stubflaky$$x$f" '[.[] | select(. == $id)] | length')" = 2
 curl -sf "localhost:$BRAINTREE_STUB_PORT/voids" | jq -e --arg id "stubflaky$$x$f" 'index($id) == null' > /dev/null
+l=$(book 2027-08-21 2027-08-28)
+pay "$l" "stublostsettle$$x$l"
+approve "$l"
+wait_for 20 reaches "$l" "APPROVED|PAYMENT_CONFIRMED|CONFIRMED"
+db "select kind || ' ' || state from skp_supplier_operation where booking_fk = $l order by inserted_at" | tee "$EVIDENCE/lost-capture-operations.txt"
+settled "stublostsettle$$x$l"
+curl -sf "localhost:$BRAINTREE_STUB_PORT/voids" | jq -e --arg id "stublostsettle$$x$l" 'index($id) == null' > /dev/null
 
 step "Operator confirms" "Agencies may not book Stub Kos fixed. A paid request for 5-12 June is held with a task asking Stub Charter to turn the option into a booking, and the card is not charged. Canceling releases the option."
 k=$(book 2027-06-05 2027-06-12 "$kos")

@@ -25,6 +25,7 @@ DECLINED_NONCE = b"stub-declined-nonce"
 FAILING_TRANSACTION_ID = "stubfail"
 UNSETTLED_TRANSACTION_ID = "stubnosettle"
 FLAKY_TRANSACTION_ID = "stubflaky"
+LOST_SETTLE_TRANSACTION_ID = "stublostsettle"
 HELD_SETTLE_TRANSACTION_ID = "stubheldsettle"
 AMOUNT = re.compile(rb"<amount>([^<]*)</amount>")
 NONCE = re.compile(rb"<paymentMethodNonce>([^<]*)</paymentMethodNonce>")
@@ -292,6 +293,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(500, "")
         status = "submitted_for_settlement" if settle else "voided"
         update(transaction_id, status=status)
+        if settle and transaction_id.startswith(LOST_SETTLE_TRANSACTION_ID):
+            return self.reply(500, "")
         self.reply(200, XML + transaction({"id": transaction_id, "status": status}))
 
     def reply(self, status, body, content_type="application/xml"):
