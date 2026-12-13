@@ -19,7 +19,7 @@ public record ReviewProposal(
         return new ReviewProposal(name, category, builder, model, null, null, null);
     }
 
-    public static ReviewProposal claim(ImportMode mode, boolean presentation, boolean calendar) {
-        return new ReviewProposal(null, null, null, null, mode, presentation, calendar);
+    public static ReviewProposal claim(String suppliedName, String suppliedModel, ImportMode mode, boolean presentation, boolean calendar) {
+        return new ReviewProposal(suppliedName, null, null, suppliedModel, mode, presentation, calendar);
     }
 }

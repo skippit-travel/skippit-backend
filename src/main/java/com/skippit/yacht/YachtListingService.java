@@ -109,15 +109,17 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
 
     public AdminYachtResponse link(Long id, AdminYachtReferenceDto dto) {
         Yacht yacht = requireLocked(id);
+        attach(yacht, connectionService.require(dto.connection()), dto.scope(), dto.key());
+        return response(yacht);
+    }
+
+    public void attach(Yacht yacht, ProviderConnection connection, String scope, String key) {
         Vessel vessel = yacht.getVessel();
-        ProviderConnection connection = connectionService.require(dto.connection());
-        Optional<ExternalRef> known = refs.findByConnectionIdAndKindAndScopeAndExternalKey(connection.getId(), ExternalRefKind.VESSEL, dto.scope(), dto.key());
-        if (known.isPresent() && known.get().getVessel().getId().equals(vessel.getId())) {
-            return response(yacht);
-        }
+        Optional<ExternalRef> known = refs.findByConnectionIdAndKindAndScopeAndExternalKey(connection.getId(), ExternalRefKind.VESSEL, scope, key);
+        if (known.isPresent() && known.get().getVessel().getId().equals(vessel.getId())) return;
         if (known.isPresent()) {
             absorb(vessel, known.get().getVessel());
-            return response(yacht);
+            return;
         }
         if (refs.findByConnectionIdAndVesselId(connection.getId(), vessel.getId()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The connection already knows this yacht by another reference");
@@ -126,11 +128,10 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
                 .status(Status.ACTIVE)
                 .connection(connection)
                 .kind(ExternalRefKind.VESSEL)
-                .scope(dto.scope())
-                .externalKey(dto.key())
+                .scope(scope)
+                .externalKey(key)
                 .vessel(vessel)
                 .build());
-        return response(yacht);
     }
 
     public AdminYachtResponse resume(Long id, ResumeYachtDto dto, Long adminId) {

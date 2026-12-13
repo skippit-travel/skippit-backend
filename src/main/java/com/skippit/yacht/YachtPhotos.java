@@ -25,9 +25,9 @@ public class YachtPhotos {
                 .orElseGet(() -> yacht.getMainImage() == null ? null : ImageResponse.remote(yacht.getMainImage()));
     }
 
-    private static Stream<SkippitFile> uploaded(Yacht yacht) {
+    public static Stream<SkippitFile> uploaded(Yacht yacht) {
         return yacht.getFiles().stream()
                 .filter(file -> file.getUploadType() == UploadType.GALLERY && SkippitFile.getImagesTypes().contains(file.getContentType()))
-                .sorted(Comparator.comparing(SkippitFile::getId));
+                .sorted(Comparator.comparing(SkippitFile::getPosition, Comparator.nullsLast(Comparator.naturalOrder())).thenComparing(SkippitFile::getId));
     }
 }

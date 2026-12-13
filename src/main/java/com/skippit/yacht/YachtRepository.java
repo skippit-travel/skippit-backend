@@ -16,6 +16,8 @@ public interface YachtRepository extends AbstractRepository<Yacht>, QuerydslPred
 
     List<Yacht> findAllByVesselId(Long vesselId);
 
+    List<Yacht> findAllByUserIdAndManagerAndCurrentTrueAndStatusNotOrderByIdDesc(Long userId, ListingManager manager, Status status);
+
     @Query("SELECT e.vessel.id FROM #{#entityName} e WHERE e.id = :id")
     Optional<Long> findVesselId(@Param("id") Long id);
 
