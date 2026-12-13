@@ -198,7 +198,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 
     public Offer createOffer(Long productId, LocalDate from, LocalDate to) {
         Trip trip = upcomingTrip(from, to);
-        if (!productService.isProductAvailable(productId, trip)) return null;
+        if (!productService.isPricedFor(productId, trip)) return null;
         return Offer.forDates(trip.days(), genericAvailabilityService.pricedDates(productId, trip), skippitSettingsService.settings());
     }
 
@@ -358,7 +358,10 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
         Quote accepted = acceptedQuote(dto);
         if (dto.getDeparture() == null) {
-            dto.setDeparture(GeoRef.of(accepted.getDeparture()).toString());
+            PlaceTree tree = geographyService.tree();
+            Place quoted = tree.place(accepted.getDeparture().getId()).filter(tree::isOpenPoint)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "trip.unavailable"));
+            dto.setDeparture(GeoRef.of(quoted).toString());
         }
         boolean live = yachtRepository.findById(dto.getProduct()).map(Yacht::getBookingConnection).map(yachtSupply::books).orElse(false);
         YachtOffers.YachtOffer found = chosenOffer(dto.getProduct(), dto.getDeparture(), upcomingTrip(dto.getFrom(), dto.getTo()), dto.getGuests(), live);

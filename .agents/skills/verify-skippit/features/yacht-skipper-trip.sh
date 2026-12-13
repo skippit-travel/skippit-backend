@@ -1,6 +1,6 @@
 # A customer asks for a yacht and a skipper as one trip. It stands only once both accept, and until then whatever ends one side ends the other.
-# touches: local-stack/stubs/braintree/server.py src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingRepository.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/booking/CreateTripDto.java src/main/java/com/skippit/booking/CompanionBookingResponse.java src/main/java/com/skippit/booking/BookingDetailsResponse.java src/main/java/com/skippit/booking/AdminBookingResponse.java src/main/java/com/skippit/payment/CheckoutService.java src/main/resources/db/migration/V25__yacht_skipper_trips.sql
-# covers: POST /api/bookings/trips, GET /api/bookings/{bookingId}, GET /api/admin/bookings, PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel, POST /api/payments/braintree/checkout, job BookingRequestExpirer.expireRequests
+# touches: local-stack/stubs/braintree/server.py src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingRepository.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/booking/CreateTripDto.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/yacht/YachtRest.java src/main/java/com/skippit/booking/CompanionBookingResponse.java src/main/java/com/skippit/booking/BookingDetailsResponse.java src/main/java/com/skippit/booking/AdminBookingResponse.java src/main/java/com/skippit/payment/CheckoutService.java src/main/resources/db/migration/V25__yacht_skipper_trips.sql
+# covers: POST /api/bookings/trips, GET /api/product/yachts/{productId}/skippers, GET /api/bookings/{bookingId}, GET /api/admin/bookings, PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel, POST /api/payments/braintree/checkout, job BookingRequestExpirer.expireRequests
 # expects: one request makes a pending booking of the yacht and one of the skipper for the same dates and guests, also when the skipper takes instant bookings; both bookings store the yacht's departure point and both get the message (BookingService.java: createTrip, request; BookingsRest.java: createTrip) -> Request
 # expects: the customer gets one email, the admins and the skipper get the host's (BookingService.java: createTrip, announceRequest) -> Request
 # expects: each booking names the other one, what it booked, its status and whether they end together, and the admin's list names it too (CompanionBookingResponse.java: from; BookingDetailsResponse.java: from; AdminBookingResponse.java: from) -> Request
@@ -17,6 +17,8 @@
 # expects: a trip needs a yacht with a marina and a skipper, both free on its dates, and someone who is not the skipper; a refused one books neither (BookingService.java: createTrip) -> Refuse
 # expects: a trip whose skipper does not depart from the yacht's point, or whose crew member is not a skipper, answers 400 and books neither, also when the yacht's point is beside the skipper's area, when the skipper departs only from a sibling marina in the yacht's region, or when the skipper only cruises around it (BookingService.java: createTrip; GeographyService.java: requireCoveredPoint) -> Refuse
 # expects: a trip without guests answers 400 (CreateTripDto.java: CreateTripDto) -> Refuse
+# expects: the skippers offered for a yacht's trip are the active skippers free on those days who depart from the yacht's point or an area above it, priced for the trip, without deckhands, skippers of a sibling marina, skippers who only cruise there, and the caller's own listing (SkipperService.java: findForYachtTrip, priced, departsFromAny; YachtRest.java: skippers) -> Eligible skippers
+# expects: a yacht that comes with its own skipper is offered none, a trip the yacht cannot sail answers 404 and a region instead of a point 400 (SkipperService.java: findForYachtTrip) -> Eligible skippers
 # shares: nausys-data: Stub Breeze's June 2027 days and the stub's reservations
 
 p=verify-trip-$$
@@ -227,12 +229,25 @@ ask $cust 404 "$(trip_body 999999999 "$sid" 2027-06-20 2027-06-22)"
 ask $cust 404 "$(trip_body "$yid" "$sid" 2027-06-05 2027-07-02)"
 ask $cust 404 "$(trip_body "$yid" "$sid" 2027-06-30 2027-07-02)"
 ask $own 403 "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22 "$(yacht quote $cust "$yid" 2027-06-20 2027-06-22 4)")"
-ask $cust 400 "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22 | jq -c 'del(.guests)')"
-ask $cust 400 "$(trip_body "$far" "$sid" 2027-06-20 2027-06-22)"
-ask $cust 400 "$(trip_body "$yid" "$deck" 2027-06-20 2027-06-22)"
-api --as $cust --expect 400 --json "$(trip_body "$yid" "$sib" 2027-06-20 2027-06-22)" POST /api/bookings/trips > "$EVIDENCE/trip-sibling.json"
-api --as $cust --expect 400 --json "$(trip_body "$yid" "$cruise" 2027-06-20 2027-06-22)" POST /api/bookings/trips > "$EVIDENCE/trip-cruising-only.json"
-api --as $cust --expect 400 --json "$(trip_body "$far" "$sid" 2027-06-20 2027-06-22)" POST /api/bookings/trips > "$EVIDENCE/trip-uncovered.json"
+ask $cust 400 "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22 "$(yacht quote $cust "$yid" 2027-06-20 2027-06-22 4)" | jq -c 'del(.guests)')"
+ask $cust 400 "$(trip_body "$far" "$sid" 2027-06-20 2027-06-22 "$(yacht quote $cust "$far" 2027-06-20 2027-06-22 4)")"
+ask $cust 400 "$(trip_body "$yid" "$deck" 2027-06-20 2027-06-22 "$(yacht quote $cust "$yid" 2027-06-20 2027-06-22 4)")"
+api --as $cust --expect 400 --json "$(trip_body "$yid" "$sib" 2027-06-20 2027-06-22 "$(yacht quote $cust "$yid" 2027-06-20 2027-06-22 4)")" POST /api/bookings/trips > "$EVIDENCE/trip-sibling.json"
+api --as $cust --expect 400 --json "$(trip_body "$yid" "$cruise" 2027-06-20 2027-06-22 "$(yacht quote $cust "$yid" 2027-06-20 2027-06-22 4)")" POST /api/bookings/trips > "$EVIDENCE/trip-cruising-only.json"
+api --as $cust --expect 400 --json "$(trip_body "$far" "$sid" 2027-06-20 2027-06-22 "$(yacht quote $cust "$far" 2027-06-20 2027-06-22 4)")" POST /api/bookings/trips > "$EVIDENCE/trip-uncovered.json"
 yacht departure "$yid" none > /dev/null
 ask $cust 404 "$(trip_body "$yid" "$sid" 2027-06-20 2027-06-22)"
 test "$(count)" = "$before"
+
+step "Eligible skippers" "For the yacht's trip from its marina on 20-22 June the customer is offered the Attica skipper at the trip's price, and not the deckhand, the sibling marina's skipper or the cruising-only one; the skipper's owner is not offered their own listing; a yacht with its own skipper gets none, a point the yacht does not leave from 404 and a region 400."
+yacht departure "$yid" "$(place ref "$p-marina" | cut -d: -f2)"
+ours=$(jq -nc '[$ARGS.positional[]|tonumber]' --args "$sid" "$deck" "$sib" "$cruise")
+offered() { api --as "$1" GET "/api/product/yachts/$yid/skippers?departure=$(place ref "$p-marina")&from=2027-06-20&to=2027-06-22&guests=4&size=100${2:-}"; }
+offered $cust > "$EVIDENCE/eligible-skippers.json"
+jq -e --argjson ours "$ours" --argjson sid "$sid" '[.content[] | select(.id as $i | $ours | index($i)) | {id, amount: .offer.amount, basis: .priceBasis}] == [{id: $sid, amount: 200, basis: "TRIP"}]' "$EVIDENCE/eligible-skippers.json" > /dev/null
+offered $own | jq -e --argjson sid "$sid" 'all(.content[]; .id != $sid)' > /dev/null
+db "update skp_yacht set charter_type = 'SKIPPERED' where id = $yid" > /dev/null
+offered $cust | jq -e '.content == [] and .page.totalElements == 0' > /dev/null
+db "update skp_yacht set charter_type = 'BAREBOAT' where id = $yid" > /dev/null
+api --as $cust --expect 404 GET "/api/product/yachts/$yid/skippers?departure=$(place ref "Kos Marina")&from=2027-06-20&to=2027-06-22&guests=4" > /dev/null
+api --as $cust --expect 400 GET "/api/product/yachts/$yid/skippers?departure=$(place ref Attica)&from=2027-06-20&to=2027-06-22&guests=4" > /dev/null

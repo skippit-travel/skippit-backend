@@ -3,7 +3,7 @@
 # covers: PUT /api/bookings/{bookingId}/cancel, GET /api/bookings/{bookingId}
 # expects: the customer cancels a pending request: its card hold is voided, its dates can be booked again, and the customer and the owner each get an email (BookingService.java: cancel, voidPayment; EmailFacade.java: sendBookingCanceledBusiness) -> Cancel request
 # expects: the customer cancels an approved booking that is not paid yet (Booking.java: isCancelableByCustomer) -> Cancel approved
-# expects: the booking's details say whether the customer can cancel it (BookingDetailsResponse.java: customerCanCancel) -> Cancel request, Refuse
+# expects: the booking's details say whether the customer can cancel it (Booking.java: actionsFor, isCancelableByCustomer; BookingViews.java: details) -> Cancel request, Refuse
 # expects: a booking that starts today and one already canceled answer the customer 409 and stay as they were (Booking.java: isCancelableByCustomer) -> Refuse
 # expects: another customer gets 404 and an anonymous caller 403 (BookingService.java: cancel) -> Refuse
 
@@ -30,7 +30,7 @@ pay() { api --as $ca POST "/api/payments/braintree/checkout?bookingId=$1&nonce=s
 step "Cancel request" "A customer whose card is held for a pending request cancels it: the hold is voided, another customer books the same dates, and both the customer and the owner get an email."
 a=$(book $ca 2027-06-02 2027-06-04)
 pay "$a"
-api --as $ca GET /api/bookings/$a | jq -e '.customerCanCancel == true' > /dev/null
+api --as $ca GET /api/bookings/$a | jq -e '.actions | index("CANCEL") != null' > /dev/null
 api --as $ca PUT /api/bookings/$a/cancel > "$EVIDENCE/cancel.json"
 jq -e '.bookStatus == "CANCELED"' "$EVIDENCE/cancel.json" > /dev/null
 test "$(status_of $a)" = CANCELED
@@ -49,7 +49,7 @@ test "$(status_of $b)" = CANCELED
 step "Refuse" "A booking that starts today and a canceled one answer the customer 409; another customer gets 404, an anonymous caller 403, and nothing changes."
 today=$(TZ=Europe/Athens date +%F)
 started=$(search-product booking "$sid" $ca "$today" "$(date -d "$today + 2 days" +%F)" APPROVED ACTIVE PAYMENT_PENDING)
-api --as $ca GET /api/bookings/$started | jq -e '.customerCanCancel == false' > /dev/null
+api --as $ca GET /api/bookings/$started | jq -e '.actions | index("CANCEL") == null' > /dev/null
 for id in $started $a; do
   before=$(status_of $id)
   api --as $ca --expect 409 PUT /api/bookings/$id/cancel > /dev/null

@@ -1,18 +1,18 @@
 # A visitor reads which dates a skipper can be booked and gets a priced offer for a date range.
-# touches: src/main/java/com/skippit/availability/AvailabilityRest.java src/main/java/com/skippit/availability/GenericAvailabilityService.java src/main/java/com/skippit/availability/AvailabilityDateSpecification.java src/main/java/com/skippit/availability/AvailabilitySpecification.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Offer.java src/main/java/com/skippit/booking/OfferResponse.java
+# touches: src/main/java/com/skippit/availability/AvailabilityRest.java src/main/java/com/skippit/availability/GenericAvailabilityService.java src/main/java/com/skippit/availability/AvailabilityDateSpecification.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Offer.java src/main/java/com/skippit/booking/OfferResponse.java
 # covers: GET /api/availability, GET /api/availability/check/{id}
-# expects: a product's open dates are listed, and an unknown product has none (AvailabilityRest.java: get; GenericAvailabilityService.java: fetchAvailability) -> List open dates
+# expects: a skipper's open dates are listed, and an unknown product or a yacht, whose calendar is its own, answers 404 (AvailabilityRest.java: get, requireCrew; GenericAvailabilityService.java: fetchAvailability) -> List open dates
 # expects: a request without the product parameter is refused with 400 (AvailabilityRest.java: get) -> List open dates
 # expects: a booked date is left out of the open dates, and the check-out day stays open (GenericAvailabilityService.java: fetchAvailability) -> Skip booked dates
 # expects: a booking that is canceled or not active does not hide a date (GenericAvailabilityService.java: fetchAvailability) -> Skip booked dates
 # expects: the offer of a date range adds each day's amount, then a percentage commission, then VAT on both, with no sign-in (AvailabilityRest.java: get; BookingService.java: createOffer; Offer.java: of, forDates, commission) -> Quote percentage
 # expects: a fixed commission is added whole to the offer (Offer.java: commission) -> Quote fixed commission
 # expects: with a commission of zero the offer carries no commission (Offer.java: commission) -> Quote without commission
-# expects: a range shorter than the skipper's minimum days gets no offer (GenericAvailabilityService.java: check; BookingService.java: createOffer) -> Quote limits
-# expects: a range longer than the skipper's maximum days gets no offer (GenericAvailabilityService.java: check; BookingService.java: createOffer) -> Quote limits
-# expects: a range at the minimum and at the maximum days still gets an offer (GenericAvailabilityService.java: check) -> Quote limits
-# expects: a range with no open date, and an unknown product, get no offer (GenericAvailabilityService.java: check; Offer.java: forDates) -> Quote gaps
-# expects: a range with a booked day gets no offer, while a free range beside it does (GenericAvailabilityService.java: check) -> Skip booked dates
+# expects: a range shorter than the skipper's minimum days gets no offer (GenericAvailabilityService.java: pricedDates; BookingService.java: createOffer) -> Quote limits
+# expects: a range longer than the skipper's maximum days gets no offer (GenericAvailabilityService.java: pricedDates; BookingService.java: createOffer) -> Quote limits
+# expects: a range at the minimum and at the maximum days still gets an offer (GenericAvailabilityService.java: pricedDates) -> Quote limits
+# expects: a range with no open date gets no offer, and an unknown product or a yacht answers 404 (GenericAvailabilityService.java: pricedDates; AvailabilityRest.java: requireCrew; Offer.java: forDates) -> Quote gaps
+# expects: a range with a booked day gets no offer, while a free range beside it does (GenericAvailabilityService.java: pricedDates) -> Skip booked dates
 # expects: the check without from and to is refused with 400 (AvailabilityRest.java: get) -> Quote gaps
 # alone: changes the site-wide commission and VAT, which every offer reads
 
@@ -43,11 +43,12 @@ set_commission() {
   settings_id=$(db "select id from skp_settings order by id limit 1")
 }
 
-step "List open dates" "A visitor lists a skipper's open dates; all five calendar dates come back, an unknown product has none, and a missing product parameter is a 400."
+step "List open dates" "A visitor lists a skipper's open dates; all five calendar dates come back, an unknown product and a yacht answer 404, and a missing product parameter is a 400."
 list=$(api GET "/api/availability?product=$skipper")
 echo "$list" > "$EVIDENCE/dates.json"
 jq -e 'sort == ["2027-03-01","2027-03-02","2027-03-03","2027-03-04","2027-03-05"]' <<< "$list" > /dev/null
-test "$(api GET "/api/availability?product=999999999")" = "[]"
+api --expect 404 GET "/api/availability?product=999999999" > /dev/null
+api --expect 404 GET "/api/availability?product=$(yacht nausys 4001)" > /dev/null
 api --expect 400 GET /api/availability > /dev/null
 
 step "Quote percentage" "A visitor asks for 2 to 5 March: amounts 100+100+150, 8% commission and 21% VAT give 350, 28, 79 and 457."
@@ -77,9 +78,10 @@ api GET "/api/availability/check/$skipper?from=2027-03-01&to=2027-03-03" | jq -e
 api GET "/api/availability/check/$skipper?from=2027-03-01&to=2027-03-04" | jq -e '.offer.amount == 300' > /dev/null
 api --as $owner --json '{"requireApproval":true}' POST $base > /dev/null
 
-step "Quote gaps" "Days outside the calendar and an unknown product get no offer, and a request without dates is a 400."
+step "Quote gaps" "Days outside the calendar get no offer, an unknown product and a yacht answer 404, and a request without dates is a 400."
 test "$(api GET "/api/availability/check/$skipper?from=2027-03-10&to=2027-03-12" | jq -c .offer)" = "null"
-test "$(api GET "/api/availability/check/999999999?from=2027-03-01&to=2027-03-03" | jq -c .offer)" = "null"
+api --expect 404 GET "/api/availability/check/999999999?from=2027-03-01&to=2027-03-03" > /dev/null
+api --expect 404 GET "/api/availability/check/$(yacht nausys 4001)?from=2027-06-05&to=2027-06-07" > /dev/null
 api --expect 400 GET "/api/availability/check/$skipper" > /dev/null
 
 step "Skip booked dates" "An approved booking on 2 March hides that date and blocks quotes through it; a canceled booking on 4 March changes nothing."

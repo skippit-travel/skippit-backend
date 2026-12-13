@@ -39,11 +39,11 @@ request() { jq -nc --argjson p "$breeze" --arg f "$1" --arg t "$2" --arg q "$(ya
 row() { api --as $adm GET /api/admin/bookings | jq -e --argjson id "$1" '.[] | select(.id == $id)'; }
 emails() { curl -sS --max-time 10 -G "$SKIPPIT_MAIL_UI_URL/api/v1/search" --data-urlencode "query=to:\"$1@example.test\" subject:\"$2\"" | jq .messages_count; }
 
-step "Find" "Stub Marina is linked to Alimos Marina. After a yachts sync a visitor who searches Athens, the destination above it, without dates finds Stub Breeze."
+step "Find" "Stub Marina is linked to Alimos Marina. After a yachts sync a visitor who searches Athens, the destination above it, without dates finds Stub Breeze with a weekly price and its marina."
 yacht nausys-sync > /dev/null
 test "$(db "select name->>'textEN' from skp_place where id = $(yacht marina "$breeze")")" = "Alimos Marina"
 api GET "/api/search/yachts?size=100&place=$(place ref Athens)" > "$EVIDENCE/search.json"
-jq -e --argjson id "$breeze" 'any(.content[]; .id == $id and (has("offer") | not))' "$EVIDENCE/search.json" > /dev/null
+jq -e --argjson id "$breeze" 'any(.content[]; .id == $id and .priceBasis == "FROM_PER_WEEK" and (.departures | map(.name)) == ["Alimos Marina"])' "$EVIDENCE/search.json" > /dev/null
 
 step "Request" "The customer asks for Stub Breeze. The admin gets the host's email, the customer only the customer's, and the admin's list holds the message, the marina and Stub Charter's contact details as the operator."
 first=$(book "$(request 2027-06-05 2027-06-12)")

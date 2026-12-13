@@ -9,8 +9,8 @@
 # expects: a departure point added under that region after the skipper chose it is covered at once, in the overview and the booking (PlaceTree.java: scopesMatching) -> Book new point
 # expects: a sibling point of the one point a skipper departs from, a point outside their areas, and a point only in their cruising areas are refused with 400 in the overview and the booking (GeographyService.java: requireCoveredPoint; PlaceTree.java: covers) -> Refuse uncovered departure
 # expects: a region instead of a departure point, an unknown point and a malformed ref are refused with 400 (GeographyService.java: requireOpenPoint; GeoRef.java: parse) -> Refuse uncovered departure
-# expects: the overview of a yacht gives the departure point of its schedule (BookingService.java: yachtOverview, requireDeparture) -> Preview one day
-# expects: a yacht booking with a departure other than its schedule's point is refused with 400 (BookingService.java: yachtTerms, requireDeparture) -> Refuse booking
+# expects: the overview of a yacht without a departure gives the one point it departs from on those dates (BookingService.java: yachtOverview, chosenOffer) -> Preview one day
+# expects: a yacht booking at an open point the yacht does not depart from on those dates answers 404 trip.unavailable and stores nothing (BookingService.java: freshQuote, chosenOffer) -> Refuse booking
 # expects: a same-day request prices one day and answers the next day as its check-out (BookingService.java: overview) -> Preview one day
 # expects: dates that start in the high season are flagged as high season (BookingService.java: overview) -> Preview high season
 # expects: the overview of dates outside the availability answers 404 (BookingService.java: overview) -> Refuse preview
@@ -151,7 +151,7 @@ api --as $cust --expect 404 GET "/api/bookings/overview?product=$sid&from=2027-0
 api --as $cust --expect 400 GET "/api/bookings/overview?product=$sid&from=2027-06-27" > /dev/null
 api --expect 403 GET "/api/bookings/overview?product=$sid&from=2027-06-27&to=2027-06-29" > /dev/null
 
-step "Refuse booking" "Booking refuses an overlapping range, the owner, an unavailable range, an unknown product, a missing departure, missing or zero guests, a yacht departure other than its own, and an anonymous caller; a yacht whose region is disabled is not offered in the overview or the booking."
+step "Refuse booking" "Booking refuses an overlapping range, the owner, an unavailable range, an unknown product, a missing departure, missing or zero guests, a yacht departure where it does not sail from, and an anonymous caller; a yacht whose region is disabled is not offered in the overview or the booking."
 body() { jq -nc --argjson p "$1" --arg from "$2" --arg to "$3" --argjson g "$4" --arg d "$5" --arg q "${6:-}" '{product: $p, from: $from, to: $to, guests: $g, departure: (if $d == "" then null else $d end), quote: (if $q == "" then null else $q end)}'; }
 loc=$sibling
 api --as $cust --expect 404 --json "$(body "$sid" 2027-06-21 2027-06-23 1 "$loc")" POST /api/bookings > /dev/null
@@ -159,7 +159,8 @@ api --as $own --expect 403 --json "$(body "$sid" 2027-06-27 2027-06-29 1 "$loc")
 api --as $cust --expect 404 --json "$(body "$sid" 2027-01-12 2027-01-14 1 "$loc")" POST /api/bookings > /dev/null
 api --as $cust --expect 404 --json "$(body 999999999 2027-06-27 2027-06-29 1 "$loc")" POST /api/bookings > /dev/null
 api --as $cust --expect 400 --json "$(body "$sid" 2027-06-27 2027-06-29 1 "")" POST /api/bookings > /dev/null
-api --as $cust --expect 400 --json "$(body "$yid" 2027-07-20 2027-07-22 1 "$kos" "$(yacht quote $cust "$yid" 2027-07-20 2027-07-22 1)")" POST /api/bookings > /dev/null
+api --as $cust --expect 404 --json "$(body "$yid" 2027-07-20 2027-07-22 1 "$kos" "$(yacht quote $cust "$yid" 2027-07-20 2027-07-22 1)")" POST /api/bookings > "$EVIDENCE/yacht-other-point.json"
+grep -q trip.unavailable "$EVIDENCE/yacht-other-point.json"
 api --as $cust --expect 400 --json "$(body "$sid" 2027-06-27 2027-06-29 null "$loc")" POST /api/bookings > /dev/null
 api --as $cust --expect 400 --json "$(body "$sid" 2027-06-27 2027-06-29 0 "$loc")" POST /api/bookings > /dev/null
 api --expect 403 --json "$(body "$sid" 2027-06-27 2027-06-29 1 "$loc")" POST /api/bookings > /dev/null

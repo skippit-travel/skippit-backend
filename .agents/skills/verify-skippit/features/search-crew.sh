@@ -1,12 +1,12 @@
 # A visitor searches the skippers and crew that are active, free and priced on every day of a trip, narrowed by type, licence, language, place, price and trip length.
-# touches: src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/location/PlaceTree.java src/main/java/com/skippit/search/SearchFilters.java src/main/java/com/skippit/search/SearchProductPredicates.java src/main/java/com/skippit/availability/AvailabilityDate.java src/main/java/com/skippit/booking/Offer.java
+# touches: src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/location/PlaceTree.java src/main/java/com/skippit/search/SearchFilters.java src/main/java/com/skippit/search/SearchProductPredicates.java src/main/java/com/skippit/search/PricedResults.java src/main/java/com/skippit/booking/BookingPredicates.java src/main/java/com/skippit/availability/AvailabilityDate.java src/main/java/com/skippit/booking/Offer.java src/main/java/com/skippit/skipper/SkipperSearchResultResponse.java
 # covers: GET /api/search/crew
-# expects: an anonymous visitor gets the active skippers that have a price on every day of the trip, each with the offer summed over those days (SearchRest.java: searchProfiles; SkipperService.java: search) -> Search by dates
+# expects: an anonymous visitor gets the active skippers that have a price on every day of the trip, each with the trip's offer summed over those days and labelled as the trip's price (SearchRest.java: searchProfiles; SkipperService.java: search, priced; SearchProductPredicates.java: availableFor, tripAmount) -> Search by dates
 # expects: a skipper that is not active (a draft) is not listed (SkipperService.java: search) -> Search by dates
 # expects: a skipper missing a price on one day of the trip is not listed (SkipperService.java: search) -> Search by dates
-# expects: completed trips count only approved, paid bookings that already ended (SkipperService.java: search) -> Search by dates
-# expects: without dates the search looks at today only: the skippers priced today are listed with today's price as the offer (SkipperService.java: search) -> Search without dates
-# expects: a from date without a to date, or a to date before the from date, gives an empty page (SkipperService.java: search) -> Refuse bad ranges
+# expects: completed trips count only approved, paid bookings that already ended, and a skipper without any shows 0 (SkipperService.java: priced; SkipperSearchResultResponse.java: from) -> Search by dates
+# expects: without dates the skippers with a free priced day from today on are listed with their cheapest such day as a price per day, and a booked day does not count (SkipperService.java: search; SearchProductPredicates.java: lowestFreePrice) -> Search without dates
+# expects: a from date without a to date, a to date without a from date, a to date before the from date, and a lowest price above the highest are refused with 400 (Trip.java: optional; YachtService.java: requirePriceRange) -> Refuse bad ranges
 # expects: from and to on the same day search that one day (SkipperService.java: search) -> One day trip
 # expects: the types filter keeps the skippers of any listed type (SkipperService.java: search) -> Filter by type
 # expects: the licence types filter keeps the skippers holding any listed licence (SkipperService.java: search) -> Filter by licence
@@ -17,12 +17,12 @@
 # expects: a departure point keeps the skippers who depart from it or from a place above it, and not those who depart only from its sibling (PlaceTree.java: scopesMatching) -> Filter by point
 # expects: an unknown place gives an empty page, and a malformed place ref is refused with 400 (SkipperService.java: search; GeoRef.java: parse) -> Filter by point
 # expects: several filters narrow the result together (SkipperService.java: search) -> Combine filters
-# expects: priceFrom and priceTo keep the skippers whose price on every day is inside the range (SkipperService.java: search) -> Filter by price
-# expects: the offer, the price filter and the price sort use each day's discounted price, the final amount the owner's calendar shows (SkipperService.java: search; SearchProductPredicates.java: isAvailableForDates, SearchProductPredicates.java: orderBy; Offer.java: forDates) -> Discounted prices
+# expects: priceFrom and priceTo keep the skippers whose trip total, commission and VAT included, is inside the range, both ends included (PricedResults.java: page) -> Filter by price
+# expects: the offer, the price filter and the price sort use each day's discounted price, the final amount the owner's calendar shows (SkipperService.java: priced; SearchProductPredicates.java: tripAmount; PricedResults.java: order; Offer.java: of) -> Discounted prices
 # expects: a day price whose amount times discount exceeds a 32-bit integer is still discounted, filtered and sorted without an error (AvailabilityDate.java: finalAmount) -> Discounted prices
 # expects: a skipper whose minimum stay is longer than the trip is not listed (SkipperService.java: search) -> Trip length
 # expects: a skipper whose maximum stay is shorter than the trip is not listed (SkipperService.java: search) -> Trip length
-# expects: a skipper with an approved booking, or one waiting for approval, on a day of the trip is not listed (SkipperService.java: search) -> Booked skippers
+# expects: a skipper with an approved booking, or one waiting for approval, on a day of the trip is not listed (BookingPredicates.java: hasNoBookingDuring, holds) -> Booked skippers
 # expects: a rejected booking, and a booking whose last day is the day the trip starts, do not hide a skipper (SkipperService.java: search) -> Booked skippers
 # expects: results come in pages of the requested size and number, with the totals (SearchRest.java: searchProfiles; SkipperService.java: search) -> Paging
 # expects: results are ordered by insertion time, oldest first, unless a sort is given (SearchRest.java: searchProfiles) -> Paging
@@ -43,6 +43,8 @@ check() {
   got=$(jq -c --argjson mine "$mine" '[.content[].id | select(. as $i | $mine | any(. == $i))] | sort' "$EVIDENCE/last.json")
   test "$got" = "$want" || { echo "crew search '$query': expected $want, got $got" >&2; return 1; }
 }
+
+total() { jq -r --argjson id "$1" '.content[] | select(.id == $id) | .offer.total' "$EVIDENCE/last.json"; }
 
 account verify-search-crew-owner user > /dev/null
 d=2028-04-01..2028-04-10
@@ -91,16 +93,18 @@ check "$window" "$s1" "$s2" "$s3"
 jq -e --argjson s1 "$s1" --argjson s2 "$s2" --argjson s3 "$s3" '
   (.content | map(select(.id == $s1))[0]) as $a | (.content | map(select(.id == $s2))[0]) as $b | (.content | map(select(.id == $s3))[0]) as $c
   | $a.offer.amount == 300 and $b.offer.amount == 900 and $c.offer.amount == 600
-  and $a.name == "Verify v." and $a.types == ["COOK"] and $a.type == "SKIPPER" and $a.completedTrips == 1 and $b.completedTrips == null' "$EVIDENCE/last.json" > /dev/null
+  and $a.priceBasis == "TRIP" and $a.offer.total == ($a.offer.amount + $a.offer.commission + $a.offer.vat)
+  and $a.name == "Verify v." and $a.types == ["COOK"] and $a.type == "SKIPPER" and $a.completedTrips == 1 and $b.completedTrips == 0' "$EVIDENCE/last.json" > /dev/null
 
-step "Search without dates" "Without dates the search means today: only the skipper priced today comes back, with today's price as the offer."
-check "" "$today"
-jq -e --argjson id "$today" '.content[] | select(.id == $id) | .offer.amount == 111' "$EVIDENCE/last.json" > /dev/null
+step "Search without dates" "Without dates every skipper with a free priced day from today on comes back with the cheapest such day as a price per day; the draft and the one without a departure area do not, and a day booked for approval does not count."
+check "" "$s1" "$s2" "$s3" "$gap" "$min5" "$max2" "$approved" "$pending" "$today" "$half" "$full" "$big" "$odd"
+cp "$EVIDENCE/last.json" "$EVIDENCE/undated.json"
+jq -e --argjson id "$today" --argjson h "$half" '[.content[] | select(.priceBasis != "FROM_PER_DAY")] == []
+  and (.content[] | select(.id == $id) | .offer.amount == 111) and (.content[] | select(.id == $h) | .offer.amount == 200)' "$EVIDENCE/undated.json" > /dev/null
 
-step "Refuse bad ranges" "A from without a to, and a to before the from, each return an empty page."
-for q in "from=2028-04-01" "to=2028-04-04" "from=2028-04-04&to=2028-04-01"; do
-  api GET "/api/search/crew?$q" > "$EVIDENCE/range.json"
-  jq -e '.content == [] and .page.totalElements == 0' "$EVIDENCE/range.json" > /dev/null
+step "Refuse bad ranges" "A from without a to, a to without a from, a to before the from and a lowest price above the highest are each refused with 400."
+for q in "from=2028-04-01" "to=2028-04-04" "from=2028-04-04&to=2028-04-01" "priceFrom=5&priceTo=1"; do
+  api --expect 400 GET "/api/search/crew?$q" > "$EVIDENCE/range.json"
 done
 
 step "One day trip" "From and to on the same day search that one day; skippers with a two or five day minimum stay and the one booked that day are left out."
@@ -138,31 +142,35 @@ api --expect 400 GET "/api/search/crew?$window&place=verify-search-crew-l2" > /d
 step "Combine filters" "Two filters together keep only the skippers that satisfy both."
 check "$window&types=COOK&types=SKIPPER&languages=lang.greek" "$s1"
 
-step "Filter by price" "priceFrom and priceTo keep the skippers whose price on every day is inside the range."
-check "$window&priceFrom=150" "$s2" "$s3"
-check "$window&priceTo=250" "$s1" "$s3"
-check "$window&priceFrom=150&priceTo=250" "$s3"
+step "Filter by price" "priceFrom and priceTo keep the skippers whose trip total is inside the range, both ends included."
+check "$window" "$s1" "$s2" "$s3"
+t1=$(total "$s1") t3=$(total "$s3")
+check "$window&priceFrom=$((t1 + 1))" "$s2" "$s3"
+check "$window&priceTo=$t3" "$s1" "$s3"
+check "$window&priceFrom=$((t1 + 1))&priceTo=$t3" "$s3"
 
-step "Discounted prices" "In May one skipper costs 400 a day with 50% off (final 200), one 250 with none, one 30000000 with 80% off, and one 99 with 33% off (final 67, the discount rounded down to the cent); the offer charges the final amounts, and the price filter and the price sort use them."
+step "Discounted prices" "In May one skipper costs 400 a day with 50% off (final 200), one 250 with none, one 30000000 with 80% off, and one 99 with 33% off (final 67, the discount rounded down to the cent); the offer charges the final amounts, and the price filter and the price sort use the trip totals built from them."
 may="from=2028-05-01&to=2028-05-03"
 check "$may" "$half" "$full" "$big"
 jq -e --argjson h "$half" '.content[] | select(.id == $h) | .offer.amount == 400' "$EVIDENCE/last.json" > /dev/null
 jq -e --argjson b "$big" '.content[] | select(.id == $b) | .offer.amount == 12000000' "$EVIDENCE/last.json" > /dev/null
 cp "$EVIDENCE/last.json" "$EVIDENCE/discount-search.json"
-check "$may&priceTo=220" "$half"
-cp "$EVIDENCE/last.json" "$EVIDENCE/discount-price-to-220.json"
-check "$may&priceFrom=220" "$full" "$big"
-cp "$EVIDENCE/last.json" "$EVIDENCE/discount-price-from-220.json"
+th=$(total "$half")
+check "$may&priceTo=$th" "$half"
+cp "$EVIDENCE/last.json" "$EVIDENCE/discount-price-to.json"
+check "$may&priceFrom=$((th + 1))" "$full" "$big"
+cp "$EVIDENCE/last.json" "$EVIDENCE/discount-price-from.json"
 api GET "/api/search/crew?size=50&$may&sort=price:DESC" > "$EVIDENCE/discount-sort-desc.json"
 test "$(jq -c --argjson mine "$mine" '[.content[].id | select(. as $i | $mine | any(. == $i))]' "$EVIDENCE/discount-sort-desc.json")" = "[$big,$full,$half]"
 odd_day="from=2028-05-10&to=2028-05-11"
 check "$odd_day" "$odd"
 jq -e --argjson o "$odd" '.content[] | select(.id == $o) | .offer.amount == 67' "$EVIDENCE/last.json" > /dev/null
 cp "$EVIDENCE/last.json" "$EVIDENCE/discount-rounding.json"
-check "$odd_day&priceTo=66"
-check "$odd_day&priceTo=67" "$odd"
-check "$odd_day&priceFrom=67" "$odd"
-check "$odd_day&priceFrom=68"
+to=$(total "$odd")
+check "$odd_day&priceTo=$((to - 1))"
+check "$odd_day&priceTo=$to" "$odd"
+check "$odd_day&priceFrom=$to" "$odd"
+check "$odd_day&priceFrom=$((to + 1))"
 
 step "Trip length" "A three day trip hides the skippers with a five day minimum or a two day maximum; a six day trip shows the first, a seven day trip hides the one allowing six days at most."
 check "$window" "$s1" "$s2" "$s3"
