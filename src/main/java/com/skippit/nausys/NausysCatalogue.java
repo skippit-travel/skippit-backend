@@ -7,11 +7,13 @@ import com.skippit.provider.ImportScopeKind;
 import com.skippit.provider.ImportTrigger;
 import com.skippit.provider.ProviderConnection;
 import com.skippit.provider.ProviderType;
+import com.skippit.provider.SuppliedYacht;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Component
@@ -52,6 +54,17 @@ public class NausysCatalogue implements CatalogueProvider {
     @Override
     public List<ImportRun> apply(ProviderConnection connection, ImportRequest request) {
         return apply.apply(connection.getId(), request);
+    }
+
+    @Override
+    public Map<String, List<SuppliedYacht>> supply(ProviderConnection connection) {
+        requireAccount(connection);
+        return apply.supply(connection.getId());
+    }
+
+    @Override
+    public boolean ownerAccess() {
+        return true;
     }
 
     @Override

@@ -1,7 +1,6 @@
 package com.skippit.booking;
 
 import com.skippit.common.BaseModel;
-import com.skippit.product.Product;
 import com.skippit.user.User;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
@@ -12,11 +11,10 @@ import java.time.LocalDate;
 public class BookingsSpecs {
     private BookingsSpecs() {}
 
-    public static <T extends BaseModel> Specification<T> forProductUser(Long id) {
+    public static <T extends BaseModel> Specification<T> forHost(Long id) {
         return (root, query, criteriaBuilder) -> {
-            Join<Booking, Product> joinSkipper = root.join("product", JoinType.INNER);
-            Join<Product, User> joinUser = joinSkipper.join("user", JoinType.INNER);
-            return criteriaBuilder.equal(joinUser.get("id"), id);
+            Join<Booking, User> joinHost = root.join("host", JoinType.INNER);
+            return criteriaBuilder.equal(joinHost.get("id"), id);
         };
     }
     public static <T extends BaseModel> Specification<T> pendingApproval(LocalDate now) {

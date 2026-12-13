@@ -6,5 +6,6 @@ public enum UploadType {
     GALLERY,
     COMPANY_LOGO,
     QUALIFICATION,
-    IDENTITY_CARD
+    IDENTITY_CARD,
+    OWNERSHIP_PROOF
 }

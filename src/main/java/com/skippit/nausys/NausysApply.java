@@ -72,6 +72,24 @@ public class NausysApply {
 
     public List<ImportRun> apply(Long connectionId, ImportRequest request) {
         ProviderConnection connection = connections.findById(connectionId).orElseThrow();
+        List<ImportRun> runs = new ArrayList<>();
+        for (Fleet fleet : fleets(connection)) {
+            runs.add(importer.apply(connection, request, fleet.scope(), fleet.yachts(), true));
+            fleet.fleetScope().ifPresent(scope -> scope.setOutcomes(fleet.outcomes()));
+        }
+        return runs;
+    }
+
+    public Map<String, List<SuppliedYacht>> supply(Long connectionId) {
+        Map<String, List<SuppliedYacht>> supplied = new LinkedHashMap<>();
+        fleets(connections.findById(connectionId).orElseThrow()).forEach(fleet -> supplied.put(fleet.scope(), fleet.yachts()));
+        return supplied;
+    }
+
+    private record Fleet(String scope, List<SuppliedYacht> yachts, Map<String, Integer> outcomes, Optional<ImportScope> fleetScope) {}
+
+    private List<Fleet> fleets(ProviderConnection connection) {
+        Long connectionId = connection.getId();
         applyDictionaries(connectionId);
         Dictionaries found = new Dictionaries(
                 mappings.find(NausysMappings.YACHT_MODEL),
@@ -131,7 +149,7 @@ public class NausysApply {
                 .collect(Collectors.toMap(entry -> Long.valueOf(entry.getKey()), Map.Entry::getValue));
         NausysYachtTerms.Context context = new NausysYachtTerms.Context(terms, seasons, placesByLocation, DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS));
 
-        List<ImportRun> runs = new ArrayList<>();
+        List<Fleet> fleetsFound = new ArrayList<>();
         Set<String> scopesWithListings = refs.findAllByConnectionIdAndKind(connectionId, ExternalRefKind.VESSEL).stream()
                 .map(ExternalRef::getScope)
                 .collect(Collectors.toCollection(TreeSet::new));
@@ -153,10 +171,9 @@ public class NausysApply {
                     supplied.add(toSupplied(yacht, operators.get(company), found, resolved));
                 }
             }
-            runs.add(importer.apply(connection, request, company, supplied, true));
-            fleetScope.ifPresent(scope -> scope.setOutcomes(outcomes));
+            fleetsFound.add(new Fleet(company, supplied, outcomes, fleetScope));
         }
-        return runs;
+        return fleetsFound;
     }
 
     private void applyDictionaries(Long connectionId) {

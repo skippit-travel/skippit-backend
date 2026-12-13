@@ -29,7 +29,7 @@ public record AdminPayoutResponse(
         String swift
 ) {
     public static AdminPayoutResponse of(Booking booking, Payout payout, PayoutOption account, LocalDate dueDate, boolean due) {
-        User owner = booking.getProduct().getUser();
+        User owner = booking.payee();
         return new AdminPayoutResponse(
                 booking.getId(),
                 booking.getBookStatus(),

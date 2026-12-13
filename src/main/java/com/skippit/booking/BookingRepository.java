@@ -26,7 +26,7 @@ public interface BookingRepository extends AbstractRepository<Booking> {
     @EntityGraph(attributePaths = "product")
     List<Booking> findAllByStatusAndPaymentStatus(Status status, PaymentStatus paymentStatus);
     Optional<Booking> findOneByIdAndUserId(Long id, Long userId);
-    Optional<Booking> findByIdAndProductUserId(Long id, Long userId);
+    Optional<Booking> findByIdAndHostId(Long id, Long hostId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Booking> findForUpdateById(Long id);
@@ -39,7 +39,7 @@ public interface BookingRepository extends AbstractRepository<Booking> {
     List<Long> findIdsWithSupplierWork(@Param("statuses") Collection<SupplierProgress> statuses);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Booking> findForUpdateByIdAndProductUserId(Long id, Long userId);
+    Optional<Booking> findForUpdateByIdAndHostId(Long id, Long hostId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Booking> findForUpdateByIdAndUserId(Long id, Long userId);

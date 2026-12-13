@@ -1,6 +1,7 @@
 package com.skippit.storage;
 
 import com.skippit.common.Status;
+import com.skippit.product.ProductRepository;
 import com.skippit.security.model.AuthUser;
 import com.skippit.skipper.SkipperService;
 import com.skippit.user.UserService;
@@ -26,10 +27,11 @@ public class UploadFacade {
     private final S3ObjectStorage storage;
     private final TransactionTemplate transaction;
     private final StorageDeletionService deletions;
+    private final ProductRepository productRepository;
 
     public UploadFacade(SkippitFileService skippitFileService, SkipperService skipperService, UserService userService,
                         MediaProcessor processor, S3ObjectStorage storage, TransactionTemplate transaction,
-                        StorageDeletionService deletions) {
+                        StorageDeletionService deletions, ProductRepository productRepository) {
         this.skippitFileService = skippitFileService;
         this.skipperService = skipperService;
         this.userService = userService;
@@ -37,6 +39,7 @@ public class UploadFacade {
         this.storage = storage;
         this.transaction = transaction;
         this.deletions = deletions;
+        this.productRepository = productRepository;
     }
 
     // Store objects before opening the transaction that replaces the previous file.
@@ -81,11 +84,13 @@ public class UploadFacade {
                 replacedFilenames = skippitFileService.deleteUserPhotos(user.getUserDetails().getId());
                 file.setUserDetails(user.getUserDetails());
             }
-            case CV, QUALIFICATION, GALLERY -> file.setProduct(skipperService.findById(owner).orElse(null));
+            case CV, QUALIFICATION -> file.setProduct(skipperService.findById(owner).orElse(null));
+            case GALLERY -> file.setProduct(productRepository.findById(owner).orElse(null));
             case IDENTITY_CARD -> {
                 file.setStatus(Status.HIDDEN);
                 file.setProduct(skipperService.findById(owner).orElse(null));
             }
+            case OWNERSHIP_PROOF -> file.setStatus(Status.HIDDEN);
             case COMPANY_LOGO -> {
             }
         }

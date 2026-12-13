@@ -10,6 +10,7 @@ import com.skippit.product.ProductType;
 import com.skippit.provider.OperatorBase;
 import com.skippit.provider.PriceBreakdown;
 import com.skippit.provider.ProviderConnection;
+import com.skippit.provider.ProviderType;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import org.hibernate.annotations.Type;
 import com.skippit.user.User;
@@ -101,6 +102,10 @@ public class Booking extends BaseModel {
     @ManyToOne
     @JoinColumn(name = "product_fk")
     private Product product;
+
+    @ManyToOne
+    @JoinColumn(name = "host_fk")
+    private User host;
 
     @Column(name = "braintree_id")
     private String braintreeId;
@@ -225,11 +230,19 @@ public class Booking extends BaseModel {
             if (isCancelableByCustomer(today)) actions.add(BookingAction.CANCEL);
             if (!reviewed && isCompletedSkipperTrip(today)) actions.add(BookingAction.REVIEW);
         }
-        else if (product.getUser() != null && product.getUser().getId().equals(viewerId)) {
+        else if (isHostedBy(viewerId)) {
             if (awaitsHostDecision()) actions.addAll(List.of(BookingAction.APPROVE, BookingAction.REJECT));
             if (isCancelableByHost(today)) actions.add(BookingAction.CANCEL);
         }
         return actions;
+    }
+
+    public boolean isHostedBy(Long userId) {
+        return host != null && host.getId().equals(userId);
+    }
+
+    public User payee() {
+        return bookingConnection == null || bookingConnection.getProvider() == ProviderType.LOCAL ? host : null;
     }
 
     public List<BookingAction> adminActions(boolean hasSupplierWork) {

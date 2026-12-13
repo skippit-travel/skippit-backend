@@ -68,6 +68,8 @@ public class SkippitFile extends BaseModel {
     @JoinColumn(name = "product_fk")
     private Product product;
 
+    private Integer position;
+
     public static List<ContentType> getImagesTypes() {
         return Arrays.asList(
                 ContentType.JPEG,

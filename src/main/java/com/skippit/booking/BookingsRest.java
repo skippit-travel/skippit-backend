@@ -64,7 +64,7 @@ public class BookingsRest {
     @GetMapping("/{bookingId}/me-info")
     public UserInfoDto getMeInfo(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
         return UserInfoDto.builder()
-                .isBusiness(bookingService.findByIdAndProductUser(bookingId, user.getId()).isPresent())
+                .isBusiness(bookingService.findByIdAndHost(bookingId, user.getId()).isPresent())
                 .build();
     }
 

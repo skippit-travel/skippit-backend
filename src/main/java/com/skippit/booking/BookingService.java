@@ -157,7 +157,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     @Transactional(readOnly = true)
     public Page<BookingResponse> findForUser(Long userId, PageFilters pageFilters, String quickFilter, String @Nullable [] sort, Locale locale) {
         LocalDate now = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
-        Specification<Booking> specs = BookingsSpecs.forProductUser(userId);
+        Specification<Booking> specs = BookingsSpecs.forHost(userId);
         if ("pending".equals(quickFilter)) {
             specs = specs.and(BookingsSpecs.pendingApproval(now));
         }
@@ -187,14 +187,14 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return repo.findLockedByIdAndUserId(id, userId);
     }
 
-    public Optional<Booking> findByIdAndProductUser(Long orderId, Long productUserId) {
-        return repo.findByIdAndProductUserId(orderId, productUserId);
+    public Optional<Booking> findByIdAndHost(Long orderId, Long hostId) {
+        return repo.findByIdAndHostId(orderId, hostId);
     }
 
     @Transactional(readOnly = true)
-    public Optional<BookingDetailsResponse> findDetailsByIdAndProductUser(Long id, Long productUserId, Locale locale) {
-        return repo.findByIdAndProductUserId(id, productUserId)
-                .map(booking -> bookingViews.details(booking, productUserId, locale));
+    public Optional<BookingDetailsResponse> findDetailsByIdAndHost(Long id, Long hostId, Locale locale) {
+        return repo.findByIdAndHostId(id, hostId)
+                .map(booking -> bookingViews.details(booking, hostId, locale));
     }
 
     @Transactional(readOnly = true)
@@ -452,10 +452,11 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         booking.setRequireApproval(alwaysRequireApproval || yachtSupply.books(booking) || availabilityService.findByProductId(dto.getProduct())
                 .map(Availability::getRequireApproval)
                 .orElse(Boolean.TRUE));
-        if (ProductType.SKIPPER.equals(type)) {
-            booking.setConversation(Conversation.create(user, booking.getProduct().getUser()));
+        booking.setHost(booking.getProduct().getUser());
+        if (booking.getHost() != null) {
+            booking.setConversation(Conversation.create(user, booking.getHost()));
         }
-        else {
+        if (ProductType.YACHT.equals(type)) {
             booking.setMessage(dto.getMessage());
         }
         Booking saved = saveCommitment(booking);
@@ -752,8 +753,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         if (expiredLongAgo(booking, age)) {
             return;
         }
-        User owner = booking.getProduct().getUser();
-        pushNotifier.bookingChanged(booking, owner == null ? null : owner.getId());
+        User host = booking.getHost();
+        pushNotifier.bookingChanged(booking, host == null ? null : host.getId());
         emailAfterCommit(booking.getUser(), recipient -> emailFacade.sendInstantBookingExpired(recipient, booking.getFrom(), booking.getTo()));
     }
 
@@ -787,7 +788,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         repo.lockTrip(bookingId);
         return actor.isAdmin()
                 ? repo.findForUpdateById(bookingId)
-                : repo.findForUpdateByIdAndProductUserId(bookingId, actor.getId());
+                : repo.findForUpdateByIdAndHostId(bookingId, actor.getId());
     }
 
     private void changeStatus(Booking booking, BookStatus status, Consumer<Booking> settlePayment) {
@@ -813,7 +814,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     private void emailHostsAfterCommit(Booking booking, Consumer<Recipient> send) {
-        User host = booking.getProduct().getUser();
+        User host = booking.getHost();
         List<User> hosts = host != null ? List.of(host) : userService.findAllAdmins();
         hosts.forEach(user -> emailAfterCommit(user, send));
     }
