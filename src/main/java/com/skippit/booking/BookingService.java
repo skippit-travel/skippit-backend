@@ -538,12 +538,11 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         Booking companion = booking.getCompanion();
         Booking yacht = booking.getProductType() == ProductType.YACHT ? booking : companion;
         if (yacht != null && yachtSupply.books(yacht)) {
-            boolean bothAccepted = companion == null || companion.getBookStatus() == BookStatus.APPROVED;
-            if (bothAccepted) {
+            boolean yachtAccepted = yacht == booking || yacht.getBookStatus() == BookStatus.APPROVED;
+            if (yachtAccepted && yacht.getSupplierStatus() == null) {
                 yacht.setSupplierStatus(SupplierProgress.HOLDING);
-                yacht.setSupplierTask(null);
-                requestSupplierWork(yacht);
             }
+            requestSupplierWork(yacht);
             return;
         }
         if (companion == null) {

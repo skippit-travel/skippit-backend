@@ -137,11 +137,11 @@ public class SupplierWorkflow {
             case RELEASING -> start(booking, Kind.RELEASE, Action.RELEASE);
             case CONFIRMING -> !active ? release(booking)
                     : booking.isPaid() ? start(booking, Kind.CONFIRM, Action.CONFIRM)
-                    : booking.holdsAuthorizedPayment() ? start(booking, Kind.CAPTURE, Action.CAPTURE)
+                    : chargeable(booking) ? start(booking, Kind.CAPTURE, Action.CAPTURE)
                     : checkDue ? new Plan(Action.CHECK, null, null) : null;
             case HELD -> !active ? release(booking)
                     : expired(booking, now) ? expire(booking)
-                    : booking.holdsAuthorizedPayment() ? start(booking, Kind.CAPTURE, Action.CAPTURE)
+                    : chargeable(booking) ? start(booking, Kind.CAPTURE, Action.CAPTURE)
                     : checkDue ? new Plan(Action.CHECK, null, null) : null;
             case AWAITING_APPROVAL, AWAITING_OPERATOR -> !active ? release(booking)
                     : expired(booking, now) ? expire(booking)
@@ -166,6 +166,14 @@ public class SupplierWorkflow {
         Booking companion = booking.getCompanion();
         if (companion == null || companion.getBookStatus() != BookStatus.APPROVED || !companion.holdsAuthorizedPayment()) return null;
         return start(booking, Kind.COMPANION_CAPTURE, Action.COMPANION_CAPTURE);
+    }
+
+    private static boolean chargeable(Booking booking) {
+        return booking.holdsAuthorizedPayment() && tripAccepted(booking);
+    }
+
+    private static boolean tripAccepted(Booking booking) {
+        return booking.getCompanion() == null || booking.getCompanion().getBookStatus() == BookStatus.APPROVED;
     }
 
     private static boolean expired(Booking booking, LocalDateTime now) {
@@ -383,7 +391,8 @@ public class SupplierWorkflow {
                 if (booking.getSupplierStatus() != SupplierProgress.CONFIRMING) {
                     booking.setSupplierStatus(SupplierProgress.HELD);
                 }
-                booking.setSupplierTask(booking.isPaid() || booking.holdsAuthorizedPayment() ? null
+                booking.setSupplierTask(!tripAccepted(booking) ? task("Waiting for the skipper's answer; option %2$s holds the boat until %3$s", booking, reply)
+                        : booking.isPaid() || booking.holdsAuthorizedPayment() ? null
                         : task("Waiting for the customer's payment; option %2$s holds the boat until %3$s", booking, reply));
             }
             case CONFIRMED -> {
