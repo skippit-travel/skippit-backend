@@ -42,7 +42,6 @@ public class SupplierWorkflow {
     private final YachtSupply supply;
     private final PaymentGateway payments;
     private final TransactionTemplate transaction;
-    private final TransactionTemplate reading;
     private final Duration checkEvery;
 
     public SupplierWorkflow(
@@ -62,8 +61,6 @@ public class SupplierWorkflow {
         this.payments = payments;
         this.transaction = new TransactionTemplate(transactionManager);
         this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-        this.reading = new TransactionTemplate(transactionManager);
-        this.reading.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     private enum Action { HOLD, CAPTURE, CONFIRM, RELEASE, COMPANION_CAPTURE, CHECK, RECONCILE }
@@ -111,12 +108,7 @@ public class SupplierWorkflow {
 
     public void recover() {
         for (Long id : bookingService.findOpenSupplierWork()) {
-            try {
-                advance(id, false);
-            }
-            catch (RuntimeException e) {
-                logger.error("Supplier recovery of booking {} failed", id, e);
-            }
+            advance(id, false);
         }
     }
 
@@ -203,7 +195,7 @@ public class SupplierWorkflow {
     }
 
     private Outcome execute(Long bookingId, Plan plan) {
-        return reading.execute(status -> {
+        return transaction.execute(status -> {
             Booking booking = bookings.findById(bookingId).orElseThrow();
             Kind kind = plan.action() == Action.RECONCILE ? plan.reconciled() : null;
             try {
