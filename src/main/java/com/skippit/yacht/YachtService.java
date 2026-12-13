@@ -82,17 +82,34 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         requirePriceRange(filters.getPriceFrom(), filters.getPriceTo());
         PlaceTree tree = geographyService.tree();
         List<Long> points = tree.openPointsWithin(geographyService.parseOptional(filters.getPlace()).orElse(null)).stream().map(Place::getId).toList();
+        PageRequest pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
+        if (trip == null) {
+            Map<Long, YachtOffers.Indicative> indicative = yachtOffers.indicative(points, filters.getGuests(), filters.getCategories()).stream()
+                    .collect(Collectors.toMap(YachtOffers.Indicative::yachtId, Function.identity()));
+            Page<PricedResults.Priced> page = PricedResults.page(indicative.values().stream().map(YachtOffers.Indicative::priced).toList(),
+                    filters.getPriceFrom(), filters.getPriceTo(), sort, pageable);
+            Map<Long, Yacht> yachts = yachtsOf(page);
+            return page.map(priced -> {
+                YachtOffers.Indicative found = indicative.get(priced.id());
+                return YachtSearchResultResponse.from(yachts.get(priced.id()),
+                        found.points().stream().map(point -> tree.response(point, locale)).toList(),
+                        found.offer(), found.basis(), found.stayNights(), found.stay(), mediaUrls, locale);
+            });
+        }
         Page<PricedResults.Priced> page = PricedResults.page(
                 yachtOffers.priced(points, trip, filters.getGuests(), filters.getCategories()),
-                filters.getPriceFrom(), filters.getPriceTo(), sort, PageRequest.of(pageFilters.getPage(), pageFilters.getSize()));
-        List<Long> ids = page.getContent().stream().map(PricedResults.Priced::id).toList();
-        Map<Long, Yacht> yachts = repo.findAllById(ids).stream().collect(Collectors.toMap(Yacht::getId, Function.identity()));
-        Map<Long, List<Place>> departures = yachtOffers.departures(ids, points, trip);
-        PriceBasis basis = trip == null ? PriceBasis.FROM_PER_WEEK : PriceBasis.TRIP;
+                filters.getPriceFrom(), filters.getPriceTo(), sort, pageable);
+        Map<Long, Yacht> yachts = yachtsOf(page);
+        Map<Long, List<Place>> departures = yachtOffers.departures(yachts.keySet(), points, trip);
         return page.map(priced -> YachtSearchResultResponse.from(
                 yachts.get(priced.id()),
                 departures.getOrDefault(priced.id(), List.of()).stream().map(point -> tree.response(point, locale)).toList(),
-                priced.offer(), basis, mediaUrls, locale));
+                priced.offer(), PriceBasis.TRIP, null, null, mediaUrls, locale));
+    }
+
+    private Map<Long, Yacht> yachtsOf(Page<PricedResults.Priced> page) {
+        List<Long> ids = page.getContent().stream().map(PricedResults.Priced::id).toList();
+        return repo.findAllById(ids).stream().collect(Collectors.toMap(Yacht::getId, Function.identity()));
     }
 
     public Optional<Yacht> findPublished(Long id) {

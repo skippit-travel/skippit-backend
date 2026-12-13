@@ -224,6 +224,19 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
         if (yacht.getCharterType() == CharterType.SKIPPERED) {
             return Page.empty(pageable);
         }
+        return priced(tripCrew(user, point, tree), trip, null, null, sortArray, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isEligibleForYachtTrip(AuthUser user, Long skipperId, Place point, Trip trip) {
+        QSkipper skipper = QSkipper.skipper;
+        BooleanBuilder predicate = tripCrew(user, point, geographyService.tree())
+                .and(skipper.id.eq(skipperId))
+                .and(SearchProductPredicates.availableFor(skipper._super, trip));
+        return new JPAQuery<>(entityManager).select(skipper.id).from(skipper).where(predicate).fetchFirst() != null;
+    }
+
+    private static BooleanBuilder tripCrew(AuthUser user, Place point, PlaceTree tree) {
         QSkipper skipper = QSkipper.skipper;
         BooleanBuilder predicate = new BooleanBuilder(skipper.status.eq(Status.ACTIVE))
                 .and(skipper.types.contains(CrewType.SKIPPER))
@@ -231,7 +244,7 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
         if (user != null) {
             predicate.and(skipper.user.id.ne(user.getId()));
         }
-        return priced(predicate, trip, null, null, sortArray, pageable);
+        return predicate;
     }
 
     private Page<SkipperSearchResultResponse> priced(BooleanBuilder predicate, Trip trip, Integer priceFrom, Integer priceTo, String[] sortArray, Pageable pageable) {

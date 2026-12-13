@@ -11,6 +11,7 @@ public record BookingOverviewResponse(
         @NotNull OverviewParams requestParams,
         @NotNull Boolean isHighSeason,
         @Nullable Boolean requireApproval,
-        @Nullable QuoteResponse quote
+        @Nullable QuoteResponse quote,
+        @Nullable OfferResponse skipperOffer
 ) {
 }

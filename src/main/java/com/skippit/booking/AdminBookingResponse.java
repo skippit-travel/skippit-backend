@@ -12,6 +12,7 @@ import com.skippit.yacht.Yacht;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record AdminBookingResponse(
@@ -44,7 +45,8 @@ public record AdminBookingResponse(
         LocalDateTime supplierCancellationAcknowledgedAt,
         LocalTime checkInTime,
         LocalTime checkOutTime,
-        PriceBreakdown breakdown
+        PriceBreakdown breakdown,
+        List<BookingAction> actions
 ) {
     public static AdminBookingResponse from(Booking booking, boolean booksWithSupplier, SupplierState supplier) {
         Yacht yacht = booking.getProduct() instanceof Yacht bookedYacht ? bookedYacht : null;
@@ -80,7 +82,8 @@ public record AdminBookingResponse(
                 booking.getSupplierCancellationAcknowledgedAt(),
                 booking.getCheckInTime(),
                 booking.getCheckOutTime(),
-                booking.getBreakdown()
+                booking.getBreakdown(),
+                booking.adminActions(booksWithSupplier)
         );
     }
 

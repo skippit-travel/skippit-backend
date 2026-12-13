@@ -1677,6 +1677,14 @@
           }
         }, {
           "in" : "query",
+          "name" : "skipper",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
           "name" : "locale",
           "required" : false,
           "schema" : {
@@ -5030,6 +5038,12 @@
       "AdminBookingResponse" : {
         "type" : "object",
         "properties" : {
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BookingAction"
+            }
+          },
           "bookStatus" : {
             "$ref" : "#/components/schemas/BookStatus"
           },
@@ -5847,7 +5861,7 @@
       },
       "BookingAction" : {
         "type" : "string",
-        "enum" : [ "PAY", "APPROVE", "REJECT", "CANCEL", "REVIEW" ]
+        "enum" : [ "PAY", "APPROVE", "REJECT", "CANCEL", "REVIEW", "SUPPLIER_CHECK", "ACKNOWLEDGE_CANCELLATION" ]
       },
       "BookingConfirmation" : {
         "type" : "string",
@@ -5973,6 +5987,9 @@
           },
           "requireApproval" : {
             "type" : "boolean"
+          },
+          "skipperOffer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
           }
         },
         "required" : [ "cancellation", "isHighSeason", "product", "requestParams" ]
@@ -7289,6 +7306,19 @@
         "type" : "string",
         "enum" : [ "MANUAL", "SCHEDULED", "REPROCESS" ]
       },
+      "IndicativeStayResponse" : {
+        "type" : "object",
+        "properties" : {
+          "nights" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "offer" : {
+            "$ref" : "#/components/schemas/OfferResponse"
+          }
+        },
+        "required" : [ "nights", "offer" ]
+      },
       "JWTToken" : {
         "type" : "object",
         "properties" : {
@@ -8037,7 +8067,7 @@
       },
       "PriceBasis" : {
         "type" : "string",
-        "enum" : [ "TRIP", "FROM_PER_DAY", "FROM_PER_WEEK" ]
+        "enum" : [ "TRIP", "FROM_PER_DAY", "FROM_PER_WEEK", "FROM_PER_WEEK_EQUIVALENT" ]
       },
       "PriceBreakdown" : {
         "type" : "object",
@@ -9791,6 +9821,9 @@
           },
           "priceBasis" : {
             "$ref" : "#/components/schemas/PriceBasis"
+          },
+          "stay" : {
+            "$ref" : "#/components/schemas/IndicativeStayResponse"
           }
         },
         "required" : [ "charterType", "departures", "id", "insertedAt", "name", "offer", "priceBasis" ]

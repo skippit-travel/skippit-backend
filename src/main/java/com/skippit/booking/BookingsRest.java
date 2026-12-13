@@ -23,6 +23,7 @@ public class BookingsRest {
 
     @GetMapping("/overview")
     public BookingOverviewResponse overview(
+            @CurrentUser AuthUser user,
             @RequestParam("product") Long productId,
             @RequestParam("from")
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -32,9 +33,10 @@ public class BookingsRest {
             LocalDate to,
             @RequestParam(required = false) Integer guests,
             @RequestParam(required = false) String departure,
+            @RequestParam(required = false) Long skipper,
             @RequestParam(defaultValue = "en") Locale locale
     ) {
-        return bookingService.overview(productId, from, to, guests, departure, locale);
+        return bookingService.overview(user, productId, from, to, guests, departure, skipper, locale);
     }
 
     @PostMapping

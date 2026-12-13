@@ -24,7 +24,7 @@ public class AdminBookingsRest {
 
     @PostMapping("/{bookingId}/supplier-check")
     public AdminBookingResponse checkWithSupplier(@PathVariable Long bookingId) {
-        bookingService.findForAdmin(bookingId);
+        bookingService.requireSupplierCheck(bookingId);
         supplierWorkflow.advance(bookingId, true);
         return bookingService.findForAdmin(bookingId);
     }

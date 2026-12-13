@@ -25,9 +25,13 @@ public record YachtSearchResultResponse(
         @NotNull CharterType charterType,
         @NotNull @JsonInclude List<PlaceResponse> departures,
         @NotNull OfferResponse offer,
-        @NotNull PriceBasis priceBasis
+        @NotNull PriceBasis priceBasis,
+        IndicativeStayResponse stay
 ) {
-    public static YachtSearchResultResponse from(Yacht yacht, List<PlaceResponse> departures, Offer offer, PriceBasis priceBasis, MediaUrls mediaUrls, Locale locale) {
+    public record IndicativeStayResponse(@NotNull Long nights, @NotNull OfferResponse offer) {}
+
+    public static YachtSearchResultResponse from(Yacht yacht, List<PlaceResponse> departures, Offer offer, PriceBasis priceBasis, Long stayNights, Offer stay,
+                                                 MediaUrls mediaUrls, Locale locale) {
         Vessel vessel = yacht.getVessel();
         return new YachtSearchResultResponse(
                 yacht.getId(),
@@ -40,7 +44,8 @@ public record YachtSearchResultResponse(
                 yacht.getCharterType(),
                 departures,
                 OfferResponse.from(offer),
-                priceBasis
+                priceBasis,
+                stay == null ? null : new IndicativeStayResponse(stayNights, OfferResponse.from(stay))
         );
     }
 }

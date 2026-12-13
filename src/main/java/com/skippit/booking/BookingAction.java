@@ -5,5 +5,7 @@ public enum BookingAction {
     APPROVE,
     REJECT,
     CANCEL,
-    REVIEW
+    REVIEW,
+    SUPPLIER_CHECK,
+    ACKNOWLEDGE_CANCELLATION
 }

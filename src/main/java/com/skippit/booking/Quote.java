@@ -4,6 +4,7 @@ import com.skippit.location.Place;
 import com.skippit.provider.OperatorBase;
 import com.skippit.provider.PriceBreakdown;
 import com.skippit.provider.ProviderConnection;
+import com.skippit.skipper.Skipper;
 import com.skippit.yacht.Yacht;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
@@ -66,6 +67,20 @@ public class Quote {
     @Embedded
     private Offer offer;
 
+    @ToString.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "skipper_fk")
+    private Skipper skipper;
+
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "amount", column = @Column(name = "skipper_amount")),
+            @AttributeOverride(name = "commission", column = @Column(name = "skipper_commission")),
+            @AttributeOverride(name = "vat", column = @Column(name = "skipper_vat")),
+            @AttributeOverride(name = "total", column = @Column(name = "skipper_total"))
+    })
+    private Offer skipperOffer;
+
     private String currency;
 
     private Boolean highSeason;
@@ -107,12 +122,18 @@ public class Quote {
                 && bookingSourceVersion.equals(other.bookingSourceVersion)
                 && termsVersion.equals(other.termsVersion)
                 && offer.equals(other.offer)
+                && Objects.equals(skipperId(), other.skipperId())
+                && Objects.equals(skipperOffer, other.skipperOffer)
                 && currency.equals(other.currency)
                 && highSeason.equals(other.highSeason)
                 && cancellation.equals(other.cancellation)
                 && Objects.equals(checkInTime, other.checkInTime)
                 && Objects.equals(checkOutTime, other.checkOutTime)
                 && Objects.equals(breakdown, other.breakdown);
+    }
+
+    private Long skipperId() {
+        return skipper == null ? null : skipper.getId();
     }
 
     private Long connectionId() {

@@ -33,6 +33,7 @@ import com.skippit.settings.SkippitSettings;
 import com.skippit.settings.SkippitSettingsService;
 import com.skippit.skipper.CrewType;
 import com.skippit.skipper.Skipper;
+import com.skippit.skipper.SkipperService;
 import com.skippit.storage.MediaUrls;
 import com.skippit.user.User;
 import com.skippit.user.UserService;
@@ -98,6 +99,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private final YachtRepository yachtRepository;
     private final VesselRepository vesselRepository;
     private final QuoteRepository quoteRepository;
+    private final SkipperService skipperService;
     private final ApplicationEventPublisher events;
 
     public BookingService(
@@ -120,6 +122,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             YachtRepository yachtRepository,
             VesselRepository vesselRepository,
             QuoteRepository quoteRepository,
+            SkipperService skipperService,
             ApplicationEventPublisher events
     ) {
         super(repo);
@@ -141,6 +144,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         this.yachtRepository = yachtRepository;
         this.vesselRepository = vesselRepository;
         this.quoteRepository = quoteRepository;
+        this.skipperService = skipperService;
         this.events = events;
     }
 
@@ -202,9 +206,13 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return Offer.forDates(trip.days(), genericAvailabilityService.pricedDates(productId, trip), skippitSettingsService.settings());
     }
 
-    public BookingOverviewResponse overview(Long productId, LocalDate from, LocalDate to, Integer guests, String departure, Locale locale) {
+    public BookingOverviewResponse overview(AuthUser user, Long productId, LocalDate from, LocalDate to, Integer guests, String departure, Long skipperId,
+                                            Locale locale) {
         if (productService.getType(productId) == ProductType.YACHT) {
-            return yachtOverview(productId, from, to, guests, departure, locale);
+            return yachtOverview(user, productId, from, to, guests, departure, skipperId, locale);
+        }
+        if (skipperId != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only a yacht trip takes a skipper");
         }
         Trip trip = upcomingTrip(from, to);
         if (!(productService.findAvailable(productId, trip).orElse(null) instanceof Skipper skipper)) {
@@ -224,19 +232,25 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 new OverviewParams(trip.from(), trip.checkout(), guests, location),
                 isHighSeason(trip.from(), settings),
                 skipper.getAvailability().getRequireApproval(),
+                null,
                 null
         );
     }
 
-    private BookingOverviewResponse yachtOverview(Long productId, LocalDate from, LocalDate to, Integer guests, String departure, Locale locale) {
+    private BookingOverviewResponse yachtOverview(AuthUser user, Long productId, LocalDate from, LocalDate to, Integer guests, String departure, Long skipperId,
+                                                  Locale locale) {
         YachtService.requireGuests(guests);
+        if (skipperId != null && guests == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A trip with a skipper needs the guests");
+        }
         Trip trip = upcomingTrip(from, to);
         PlaceTree tree = geographyService.tree();
         boolean live = guests != null && yachtRepository.findById(productId).map(Yacht::getBookingConnection).map(yachtSupply::books).orElse(false);
         YachtOffers.YachtOffer found = chosenOffer(productId, departure, trip, guests, live);
         Place point = found.schedule().getDeparture();
         SkippitSettings settings = skippitSettingsService.settings();
-        Quote quote = guests == null ? null : quoteRepository.save(quote(found, guests, settings, LocalDateTime.now()));
+        Skipper skipper = skipperId == null ? null : tripSkipper(user, found.yacht(), skipperId, point, trip);
+        Quote quote = guests == null ? null : quoteRepository.save(quote(found, guests, settings, LocalDateTime.now(), skipper));
         return new BookingOverviewResponse(
                 ProductTeaserResponse.from(found.yacht(), mediaUrls),
                 OfferResponse.from(quote != null ? quote.getOffer() : found.offer()),
@@ -244,8 +258,24 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 new OverviewParams(trip.from(), trip.checkout(), guests, tree.response(point.getId(), locale)),
                 isHighSeason(trip.from(), settings),
                 found.yacht().getAvailability().getRequireApproval() || yachtSupply.books(found.yacht().getBookingConnection()),
-                QuoteResponse.from(quote)
+                QuoteResponse.from(quote),
+                quote == null ? null : OfferResponse.from(quote.getSkipperOffer())
         );
+    }
+
+    private Skipper tripSkipper(AuthUser user, Yacht yacht, Long skipperId, Place point, Trip trip) {
+        if (yacht.getCharterType() == CharterType.SKIPPERED) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The yacht comes with its own skipper");
+        }
+        if (!skipperService.isEligibleForYachtTrip(user, skipperId, point, trip)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "trip.unavailable");
+        }
+        return productService.findById(skipperId).filter(Skipper.class::isInstance).map(Skipper.class::cast)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "trip.unavailable"));
+    }
+
+    private Offer skipperOffer(Long skipperId, Trip trip, SkippitSettings settings) {
+        return Offer.forDates(trip.days(), genericAvailabilityService.pricedDates(skipperId, trip), settings);
     }
 
     private static Trip upcomingTrip(LocalDate from, LocalDate to) {
@@ -256,7 +286,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return trip;
     }
 
-    private Quote quote(YachtOffers.YachtOffer found, Integer guests, SkippitSettings settings, LocalDateTime now) {
+    private Quote quote(YachtOffers.YachtOffer found, Integer guests, SkippitSettings settings, LocalDateTime now, Skipper skipper) {
         Yacht yacht = found.yacht();
         LocalDate from = found.trip().from();
         Optional<SupplierQuote> live = yachtSupply.quote(yacht, found.schedule(), from, found.trip().checkout(), guests);
@@ -274,6 +304,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .bookingSourceVersion(yacht.getBookingSourceVersion())
                 .termsVersion(yacht.getTermsVersion())
                 .offer(live.map(supplied -> Offer.of(supplied.amount(), settings)).orElse(found.offer()))
+                .skipper(skipper)
+                .skipperOffer(skipper == null ? null : skipperOffer(skipper.getId(), found.trip(), settings))
                 .currency(Quote.CURRENCY)
                 .highSeason(isHighSeason(from, settings))
                 .cancellation(cancellation(from, settings))
@@ -331,6 +363,12 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
         PlaceTree tree = geographyService.tree();
         Place marina = geographyService.requireCoveredPoint(tree, skipper.departureScopes(), GeoRef.of(fresh.getDeparture()).toString());
+        Trip trip = upcomingTrip(dto.from(), dto.to());
+        if (!productService.isProductAvailable(skipper.getId(), trip)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "trip.unavailable");
+        }
+        fresh.setSkipper(skipper);
+        fresh.setSkipperOffer(skipperOffer(skipper.getId(), trip, skippitSettingsService.settings()));
 
         CreateBookingDto request = CreateBookingDto.builder()
                 .from(dto.from())
@@ -365,7 +403,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
         boolean live = yachtRepository.findById(dto.getProduct()).map(Yacht::getBookingConnection).map(yachtSupply::books).orElse(false);
         YachtOffers.YachtOffer found = chosenOffer(dto.getProduct(), dto.getDeparture(), upcomingTrip(dto.getFrom(), dto.getTo()), dto.getGuests(), live);
-        return quote(found, dto.getGuests(), skippitSettingsService.settings(), LocalDateTime.now());
+        return quote(found, dto.getGuests(), skippitSettingsService.settings(), LocalDateTime.now(), null);
     }
 
     private Quote acceptedQuote(CreateBookingDto dto) {
@@ -443,7 +481,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .from(trip.from())
                 .to(trip.checkout())
                 .guests(dto.getGuests())
-                .offer(Offer.forDates(trip.days(), genericAvailabilityService.pricedDates(dto.getProduct(), trip), settings))
+                .offer(skipperOffer(dto.getProduct(), trip, settings))
                 .isHighSeason(isHighSeason(trip.from(), settings))
                 .cancellation(cancellation(trip.from(), settings))
                 .departure(geographyService.requireCoveredPoint(geographyService.tree(), skipper.departureScopes(), dto.getDeparture()))
@@ -516,6 +554,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     public BookingResponse approve(AuthUser actor, Long bookingId, Locale locale) {
         Booking booking = findForHostUpdate(actor, bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        requireHostDecision(booking);
         changeStatus(booking, BookStatus.APPROVED, this::settleApproval);
         if (!booking.isUndecidedTrip()) {
             emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestApprove);
@@ -582,7 +621,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     public AdminBookingResponse acknowledgeSupplierCancellation(AuthUser actor, Long bookingId) {
         Booking booking = repo.findForUpdateById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (booking.getSupplierStatus() != SupplierProgress.CANCELLATION_REQUESTED) {
+        if (!booking.adminActions(yachtSupply.books(booking)).contains(BookingAction.ACKNOWLEDGE_CANCELLATION)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The supplier has no cancellation to acknowledge");
         }
         booking.setSupplierCancellationAcknowledgedBy(userService.findById(actor.getId()).orElse(null));
@@ -590,6 +629,14 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         booking.setSupplierTask("The operator's cancellation is acknowledged; waiting until the supplier shows the reservation released");
         requestSupplierWork(booking);
         return adminResponse(booking);
+    }
+
+    public void requireSupplierCheck(Long bookingId) {
+        Booking booking = repo.findForUpdateById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!booking.adminActions(yachtSupply.books(booking)).contains(BookingAction.SUPPLIER_CHECK)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The booking has no supplier work to check");
+        }
     }
 
     @Transactional(readOnly = true)
@@ -631,6 +678,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     public BookingResponse reject(AuthUser actor, Long bookingId, Locale locale) {
         Booking booking = findForHostUpdate(actor, bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        requireHostDecision(booking);
         changeStatus(booking, BookStatus.REJECTED, this::returnWholePayment);
         pushNotifier.bookingChanged(booking, actor.getId());
         emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestReject);
@@ -720,6 +768,12 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
         booking.setRefundedAt(LocalDateTime.now());
         emailAfterCommit(booking.getUser(), recipient -> emailFacade.sendBookingRefunded(recipient, booking.getFrom(), booking.getTo(), booking.getRefundAmount()));
+    }
+
+    private static void requireHostDecision(Booking booking) {
+        if (!booking.awaitsHostDecision()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
     }
 
     private Optional<Booking> findForHostUpdate(AuthUser actor, Long bookingId) {
