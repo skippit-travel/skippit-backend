@@ -78,12 +78,12 @@ public class OwnerImportService {
         ProviderConnection connection = grant.getConnection();
         Map<GrantedVessel, SuppliedYacht> supplied = supplied(grant);
         TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-        List<OwnerImportPreviewResponse.Boat> boats = grant.getVessels().stream()
+        List<OwnerImportPreviewResponse.PreviewBoat> boats = grant.getVessels().stream()
                 .sorted(Comparator.comparing(GrantedVessel::scope).thenComparing(GrantedVessel::key))
                 .map(vessel -> {
                     SuppliedYacht yacht = supplied.get(vessel);
                     Match match = match(grant, vessel, yacht);
-                    return new OwnerImportPreviewResponse.Boat(
+                    return new OwnerImportPreviewResponse.PreviewBoat(
                             vessel.scope(),
                             vessel.key(),
                             yacht == null ? null : yacht.specs().name(),
@@ -120,9 +120,9 @@ public class OwnerImportService {
         User owner = userFacade.convertToBusiness(ownerId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Map<GrantedVessel, SuppliedYacht> supplied = supplied(grant);
         ImportRequest request = ImportRequest.byOwner(dto.mode(), owner, dto.presentation(), dto.calendar());
-        List<OwnerImportResponse.Result> results = new ArrayList<>();
+        List<OwnerImportResponse.ImportResult> results = new ArrayList<>();
         Set<GrantedVessel> handled = new HashSet<>();
-        for (OwnerImportDto.Boat boat : dto.boats()) {
+        for (OwnerImportDto.ImportBoatDto boat : dto.boats()) {
             GrantedVessel vessel = new GrantedVessel(boat.scope(), boat.key());
             if (!handled.add(vessel)) continue;
             results.add(commit(grant, owner, request, vessel, supplied.get(vessel), boat));
@@ -130,7 +130,7 @@ public class OwnerImportService {
         return new OwnerImportResponse(results);
     }
 
-    private OwnerImportResponse.Result commit(ProviderGrant grant, User owner, ImportRequest request, GrantedVessel vessel, SuppliedYacht yacht, OwnerImportDto.Boat boat) {
+    private OwnerImportResponse.ImportResult commit(ProviderGrant grant, User owner, ImportRequest request, GrantedVessel vessel, SuppliedYacht yacht, OwnerImportDto.ImportBoatDto boat) {
         if (!grant.covers(vessel.scope(), vessel.key())) {
             return refused(vessel, "This yacht is not part of the access staff granted");
         }
@@ -161,21 +161,21 @@ public class OwnerImportService {
                         .flatMap(ref -> yachts.findByVesselIdAndCurrentTrue(ref.getVessel().getId()))
                         .orElseThrow();
                 OwnershipReview review = reviewService.listing(owner, created);
-                return new OwnerImportResponse.Result(vessel.scope(), vessel.key(), OwnerImportResponse.Outcome.IMPORTED, created.getId(), review.getId(), null);
+                return new OwnerImportResponse.ImportResult(vessel.scope(), vessel.key(), OwnerImportResponse.ImportResultOutcome.IMPORTED, created.getId(), review.getId(), null);
             }
         }
     }
 
-    private OwnerImportResponse.Result claim(ProviderGrant grant, User owner, ImportRequest request, GrantedVessel vessel, SuppliedYacht yacht, Yacht listing) {
+    private OwnerImportResponse.ImportResult claim(ProviderGrant grant, User owner, ImportRequest request, GrantedVessel vessel, SuppliedYacht yacht, Yacht listing) {
         OwnershipReview review = reviewService.claim(owner, listing, grant, vessel.scope(), vessel.key(),
                 ReviewProposal.claim(yacht.specs().name(), modelName(yacht), request.mode(), request.presentation(), request.calendar()));
         if (review.getState() == ReviewState.PENDING) {
             return refused(vessel, "Your claim of this yacht is already waiting for staff");
         }
-        return new OwnerImportResponse.Result(vessel.scope(), vessel.key(), OwnerImportResponse.Outcome.CLAIM_DRAFTED, listing.getId(), review.getId(), null);
+        return new OwnerImportResponse.ImportResult(vessel.scope(), vessel.key(), OwnerImportResponse.ImportResultOutcome.CLAIM_DRAFTED, listing.getId(), review.getId(), null);
     }
 
-    private OwnerImportResponse.Result connect(ProviderGrant grant, ImportRequest request, GrantedVessel vessel, Yacht listing) {
+    private OwnerImportResponse.ImportResult connect(ProviderGrant grant, ImportRequest request, GrantedVessel vessel, Yacht listing) {
         if (request.mode() != ImportMode.SYNC) {
             return refused(vessel, "This yacht is already your listing: choose continuous sync to connect it");
         }
@@ -198,7 +198,7 @@ public class OwnerImportService {
             switches.save(pending);
         }
         listing.setRevision(listing.getRevision() + 1);
-        return new OwnerImportResponse.Result(vessel.scope(), vessel.key(), OwnerImportResponse.Outcome.CONNECTED, listing.getId(), null,
+        return new OwnerImportResponse.ImportResult(vessel.scope(), vessel.key(), OwnerImportResponse.ImportResultOutcome.CONNECTED, listing.getId(), null,
                 listing.getPaused() == ListingPause.SOURCE_SWITCH ? "Staff confirm the calendar switch before new bookings" : null);
     }
 
@@ -271,8 +271,8 @@ public class OwnerImportService {
         return yacht.specs().model() == null ? null : yacht.specs().model().getName();
     }
 
-    private static OwnerImportResponse.Result refused(GrantedVessel vessel, String detail) {
-        return new OwnerImportResponse.Result(vessel.scope(), vessel.key(), OwnerImportResponse.Outcome.REFUSED, null, null, detail);
+    private static OwnerImportResponse.ImportResult refused(GrantedVessel vessel, String detail) {
+        return new OwnerImportResponse.ImportResult(vessel.scope(), vessel.key(), OwnerImportResponse.ImportResultOutcome.REFUSED, null, null, detail);
     }
 
     private static Long id(ProviderConnection connection) {

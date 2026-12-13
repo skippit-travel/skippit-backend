@@ -13,10 +13,10 @@ public record OwnerImportPreviewResponse(
         @NotNull Boolean presentation,
         @NotNull Boolean calendar,
         @NotNull Boolean booking,
-        @NotNull List<Boat> boats
+        @NotNull List<PreviewBoat> boats
 ) {
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
-    public record Boat(
+    public record PreviewBoat(
             @NotNull String scope,
             @NotNull String key,
             String name,

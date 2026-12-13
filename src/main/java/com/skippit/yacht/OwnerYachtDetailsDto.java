@@ -28,7 +28,7 @@ public record OwnerYachtDetailsDto(
         @NotNull CharterType charterType,
         @Size(max = 5000) String descriptionEn,
         @Size(max = 5000) String descriptionEl,
-        List<@Valid Equipment> equipment
+        List<@Valid OwnerEquipmentDto> equipment
 ) {
-    public record Equipment(@NotNull Long id, @Min(1) Integer quantity) {}
+    public record OwnerEquipmentDto(@NotNull Long id, @Min(1) Integer quantity) {}
 }

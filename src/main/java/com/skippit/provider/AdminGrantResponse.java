@@ -19,7 +19,7 @@ public record AdminGrantResponse(
         @NotNull GrantState state,
         Long connection,
         String connectionName,
-        @NotNull @JsonInclude List<AdminGrantDto.Vessel> vessels,
+        @NotNull @JsonInclude List<AdminGrantDto.GrantVesselDto> vessels,
         @NotNull Boolean canImport,
         @NotNull Boolean canSync,
         @NotNull Boolean canBook,
@@ -46,7 +46,7 @@ public record AdminGrantResponse(
                 grant.getConnection() == null ? null : grant.getConnection().getName(),
                 grant.getVessels().stream()
                         .sorted(Comparator.comparing(GrantedVessel::scope).thenComparing(GrantedVessel::key))
-                        .map(vessel -> new AdminGrantDto.Vessel(vessel.scope(), vessel.key()))
+                        .map(vessel -> new AdminGrantDto.GrantVesselDto(vessel.scope(), vessel.key()))
                         .toList(),
                 grant.isCanImport(),
                 grant.isCanSync(),

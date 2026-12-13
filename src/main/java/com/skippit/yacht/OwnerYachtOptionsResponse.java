@@ -5,12 +5,12 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 public record OwnerYachtOptionsResponse(
-        @NotNull List<Option> categories,
+        @NotNull List<YachtOption> categories,
         @NotNull List<EquipmentOption> equipment,
-        @NotNull List<Option> sailTypes,
-        @NotNull List<Option> steeringTypes
+        @NotNull List<YachtOption> sailTypes,
+        @NotNull List<YachtOption> steeringTypes
 ) {
-    public record Option(@NotNull Long id, @NotNull String name) {}
+    public record YachtOption(@NotNull Long id, @NotNull String name) {}
 
     public record EquipmentOption(@NotNull Long id, @NotNull String name, String category) {}
 }

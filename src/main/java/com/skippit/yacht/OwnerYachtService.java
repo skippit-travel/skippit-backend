@@ -110,10 +110,10 @@ public class OwnerYachtService {
 
     @Transactional(readOnly = true)
     public OwnerYachtOptionsResponse options(Locale locale) {
-        Comparator<OwnerYachtOptionsResponse.Option> byName = Comparator.comparing(OwnerYachtOptionsResponse.Option::name, String.CASE_INSENSITIVE_ORDER);
+        Comparator<OwnerYachtOptionsResponse.YachtOption> byName = Comparator.comparing(OwnerYachtOptionsResponse.YachtOption::name, String.CASE_INSENSITIVE_ORDER);
         return new OwnerYachtOptionsResponse(
                 entityManager.createQuery("select c from YachtCategory c", YachtCategory.class).getResultList().stream()
-                        .map(category -> new OwnerYachtOptionsResponse.Option(category.getId(), category.getName().get(locale)))
+                        .map(category -> new OwnerYachtOptionsResponse.YachtOption(category.getId(), category.getName().get(locale)))
                         .sorted(byName)
                         .toList(),
                 entityManager.createQuery("select e from Equipment e left join fetch e.equipmentCategory", Equipment.class).getResultList().stream()
@@ -123,11 +123,11 @@ public class OwnerYachtService {
                                 .thenComparing(OwnerYachtOptionsResponse.EquipmentOption::name, String.CASE_INSENSITIVE_ORDER))
                         .toList(),
                 entityManager.createQuery("select t from SailType t", SailType.class).getResultList().stream()
-                        .map(type -> new OwnerYachtOptionsResponse.Option(type.getId(), type.getName().get(locale)))
+                        .map(type -> new OwnerYachtOptionsResponse.YachtOption(type.getId(), type.getName().get(locale)))
                         .sorted(byName)
                         .toList(),
                 entityManager.createQuery("select t from SteeringType t", SteeringType.class).getResultList().stream()
-                        .map(type -> new OwnerYachtOptionsResponse.Option(type.getId(), type.getName().get(locale)))
+                        .map(type -> new OwnerYachtOptionsResponse.YachtOption(type.getId(), type.getName().get(locale)))
                         .sorted(byName)
                         .toList());
     }
@@ -468,9 +468,9 @@ public class OwnerYachtService {
                 yacht.getCharterType(),
                 yacht.getDescription() == null ? null : yacht.getDescription().getTextEN(),
                 yacht.getDescription() == null ? null : yacht.getDescription().getTextEL(),
-                vessel.getEquipment().stream().map(item -> new OwnerYachtResponse.Equipment(item.getEquipment().getId(), item.getQuantity())).toList(),
+                vessel.getEquipment().stream().map(item -> new OwnerYachtResponse.OwnerYachtEquipment(item.getEquipment().getId(), item.getQuantity())).toList(),
                 photos(yacht),
-                yacht.getSchedules().stream().map(period -> new OwnerYachtResponse.Schedule(
+                yacht.getSchedules().stream().map(period -> new OwnerYachtResponse.OwnerYachtSchedule(
                         period.getValidFrom(),
                         period.getValidTo(),
                         tree.response(period.getDeparture(), locale),
@@ -485,7 +485,7 @@ public class OwnerYachtService {
                 yacht.getAvailability() == null ? null : yacht.getAvailability().getMaxDays(),
                 occupancies.findOfVesselEndingAfter(vessel.getId(), DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS)).stream()
                         .filter(block -> block.getConnection() == null && LOCAL_BLOCK.equals(block.getKind()))
-                        .map(block -> new OwnerYachtResponse.Block(block.getId(), block.getFrom(), block.getTo()))
+                        .map(block -> new OwnerYachtResponse.OwnerYachtBlock(block.getId(), block.getFrom(), block.getTo()))
                         .toList(),
                 List.of(
                         ListingSourceResponse.of(SourceGroup.SPECS, yacht.getSpecsConnection()),
@@ -553,23 +553,23 @@ public class OwnerYachtService {
         return yacht.getFiles().stream().filter(file -> file.getUploadType() == UploadType.GALLERY).toList();
     }
 
-    private List<OwnerYachtResponse.Photo> photos(Yacht yacht) {
-        List<OwnerYachtResponse.Photo> photos = new ArrayList<>();
-        YachtPhotos.uploaded(yacht).forEach(file -> photos.add(new OwnerYachtResponse.Photo(file.getId(), ImageResponse.from(file, mediaUrls), false)));
-        yacht.getImages().forEach(image -> photos.add(new OwnerYachtResponse.Photo(null, ImageResponse.remote(image.getSrc()), true)));
+    private List<OwnerYachtResponse.OwnerYachtPhoto> photos(Yacht yacht) {
+        List<OwnerYachtResponse.OwnerYachtPhoto> photos = new ArrayList<>();
+        YachtPhotos.uploaded(yacht).forEach(file -> photos.add(new OwnerYachtResponse.OwnerYachtPhoto(file.getId(), ImageResponse.from(file, mediaUrls), false)));
+        yacht.getImages().forEach(image -> photos.add(new OwnerYachtResponse.OwnerYachtPhoto(null, ImageResponse.remote(image.getSrc()), true)));
         return photos;
     }
 
-    private static List<OwnerYachtResponse.Rate> rates(Availability availability) {
+    private static List<OwnerYachtResponse.OwnerYachtRate> rates(Availability availability) {
         if (availability == null) return List.of();
-        List<OwnerYachtResponse.Rate> rates = new ArrayList<>();
+        List<OwnerYachtResponse.OwnerYachtRate> rates = new ArrayList<>();
         availability.getDates().stream().sorted(Comparator.comparing(AvailabilityDate::getDate)).forEach(date -> {
-            OwnerYachtResponse.Rate last = rates.isEmpty() ? null : rates.getLast();
+            OwnerYachtResponse.OwnerYachtRate last = rates.isEmpty() ? null : rates.getLast();
             if (last != null && last.to().plusDays(1).equals(date.getDate()) && last.amount().equals(date.getAmount())) {
-                rates.set(rates.size() - 1, new OwnerYachtResponse.Rate(last.from(), date.getDate(), last.amount()));
+                rates.set(rates.size() - 1, new OwnerYachtResponse.OwnerYachtRate(last.from(), date.getDate(), last.amount()));
             }
             else {
-                rates.add(new OwnerYachtResponse.Rate(date.getDate(), date.getDate(), date.getAmount()));
+                rates.add(new OwnerYachtResponse.OwnerYachtRate(date.getDate(), date.getDate(), date.getAmount()));
             }
         });
         return rates;
@@ -610,9 +610,9 @@ public class OwnerYachtService {
                 });
     }
 
-    private List<VesselEquipment> equipment(List<OwnerYachtDetailsDto.Equipment> requested) {
-        List<OwnerYachtDetailsDto.Equipment> items = Objects.requireNonNullElse(requested, List.of());
-        if (items.stream().map(OwnerYachtDetailsDto.Equipment::id).distinct().count() < items.size()) {
+    private List<VesselEquipment> equipment(List<OwnerYachtDetailsDto.OwnerEquipmentDto> requested) {
+        List<OwnerYachtDetailsDto.OwnerEquipmentDto> items = Objects.requireNonNullElse(requested, List.of());
+        if (items.stream().map(OwnerYachtDetailsDto.OwnerEquipmentDto::id).distinct().count() < items.size()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The same equipment is listed twice");
         }
         return items.stream().map(item -> new VesselEquipment(find(Equipment.class, item.id()), item.quantity())).toList();

@@ -221,10 +221,10 @@ public class OwnershipReviewService {
         Yacht yacht = review.getYacht();
         User owner = review.getOwner();
         User manager = yacht.getManager() == ListingManager.OWNER ? yacht.getUser() : null;
-        AdminReviewResponse.Claim claim = null;
+        AdminReviewResponse.ReviewClaim claim = null;
         if (review.getKind() == ReviewKind.CLAIM) {
             ProviderConnection connection = review.getGrant().getConnection();
-            claim = new AdminReviewResponse.Claim(
+            claim = new AdminReviewResponse.ReviewClaim(
                     review.getGrant().getId(),
                     connection.getProvider(),
                     connection.getName(),
@@ -330,7 +330,7 @@ public class OwnershipReviewService {
         }
     }
 
-    private List<AdminReviewResponse.Match> matches(OwnershipReview review) {
+    private List<AdminReviewResponse.ReviewMatch> matches(OwnershipReview review) {
         Yacht yacht = review.getYacht();
         Vessel vessel = yacht.getVessel();
         String name = review.getKind() == ReviewKind.IDENTITY ? review.getProposal().name() : vessel.getName();
@@ -344,7 +344,7 @@ public class OwnershipReviewService {
                 .map(found -> {
                     YachtModel model = found.getVessel().getModel();
                     boolean sameModel = model != null && vessel.getModel() != null && model.getId().equals(vessel.getModel().getId());
-                    return new AdminReviewResponse.Match(
+                    return new AdminReviewResponse.ReviewMatch(
                             found.getId(),
                             found.getName(),
                             model == null ? null : model.getName(),

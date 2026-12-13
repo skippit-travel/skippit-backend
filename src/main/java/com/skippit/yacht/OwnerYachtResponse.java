@@ -34,13 +34,13 @@ public record OwnerYachtResponse(
         @NotNull CharterType charterType,
         String descriptionEn,
         String descriptionEl,
-        @NotNull @JsonInclude List<Equipment> equipment,
-        @NotNull @JsonInclude List<Photo> photos,
-        @NotNull @JsonInclude List<Schedule> schedules,
-        @NotNull @JsonInclude List<Rate> rates,
+        @NotNull @JsonInclude List<OwnerYachtEquipment> equipment,
+        @NotNull @JsonInclude List<OwnerYachtPhoto> photos,
+        @NotNull @JsonInclude List<OwnerYachtSchedule> schedules,
+        @NotNull @JsonInclude List<OwnerYachtRate> rates,
         Integer minDays,
         Integer maxDays,
-        @NotNull @JsonInclude List<Block> blocks,
+        @NotNull @JsonInclude List<OwnerYachtBlock> blocks,
         @NotNull List<ListingSourceResponse> sources,
         @NotNull Boolean identityEditable,
         ListingPause paused,
@@ -50,13 +50,13 @@ public record OwnerYachtResponse(
         OwnerReviewSummaryResponse review,
         OwnerReviewSummaryResponse identityReview
 ) {
-    public record Equipment(@NotNull Long id, Integer quantity) {}
+    public record OwnerYachtEquipment(@NotNull Long id, Integer quantity) {}
 
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
-    public record Photo(Long id, @NotNull ImageResponse image, @NotNull Boolean remote) {}
+    public record OwnerYachtPhoto(Long id, @NotNull ImageResponse image, @NotNull Boolean remote) {}
 
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
-    public record Schedule(
+    public record OwnerYachtSchedule(
             LocalDate validFrom,
             LocalDate validTo,
             @NotNull PlaceResponse departure,
@@ -68,7 +68,7 @@ public record OwnerYachtResponse(
             @NotNull Boolean weeklyRates
     ) {}
 
-    public record Rate(@NotNull LocalDate from, @NotNull LocalDate to, @NotNull Integer amount) {}
+    public record OwnerYachtRate(@NotNull LocalDate from, @NotNull LocalDate to, @NotNull Integer amount) {}
 
-    public record Block(@NotNull Long id, @NotNull LocalDate from, @NotNull LocalDate to) {}
+    public record OwnerYachtBlock(@NotNull Long id, @NotNull LocalDate from, @NotNull LocalDate to) {}
 }

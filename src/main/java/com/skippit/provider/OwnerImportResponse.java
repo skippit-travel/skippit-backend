@@ -5,8 +5,8 @@ import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
 
-public record OwnerImportResponse(@NotNull List<Result> results) {
-    public enum Outcome {
+public record OwnerImportResponse(@NotNull List<ImportResult> results) {
+    public enum ImportResultOutcome {
         IMPORTED,
         CLAIM_DRAFTED,
         CONNECTED,
@@ -14,5 +14,5 @@ public record OwnerImportResponse(@NotNull List<Result> results) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
-    public record Result(@NotNull String scope, @NotNull String key, @NotNull Outcome outcome, Long listing, Long review, String detail) {}
+    public record ImportResult(@NotNull String scope, @NotNull String key, @NotNull ImportResultOutcome outcome, Long listing, Long review, String detail) {}
 }

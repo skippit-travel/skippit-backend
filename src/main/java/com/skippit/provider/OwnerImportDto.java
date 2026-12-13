@@ -12,7 +12,7 @@ public record OwnerImportDto(
         @NotNull ImportMode mode,
         boolean presentation,
         boolean calendar,
-        @NotEmpty @Size(max = 100) List<@Valid Boat> boats
+        @NotEmpty @Size(max = 100) List<@Valid ImportBoatDto> boats
 ) {
-    public record Boat(@NotBlank String scope, @NotBlank String key, @NotNull PreviewOutcome expected, Long listing) {}
+    public record ImportBoatDto(@NotBlank String scope, @NotBlank String key, @NotNull PreviewOutcome expected, Long listing) {}
 }
