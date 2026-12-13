@@ -70,10 +70,12 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
   `POST /api/bookings` answer 500 (`BookingService.isHighSeason`). Bookings in June 2027 are low season. Only recipes
   marked `# alone` change the row, through `PUT /api/admin/settings` (the app does not see a `bin/db` change), and
   restore it in their cleanup.
-- The Nausys scheduler fills two yachts (`Stub Breeze`, id 4001 at Nausys, of company 1001, and `Stub Gale`, id 4002, of
-  company 1002) and one location `Stub Marina` (2001) within 15 s of the app's start. `bin/launch.sh` then links that
-  location to the seeded Alimos Marina (`bin/place stub-marina`), so both yachts depart from Alimos Marina and show in
-  searches of Athens, Attica and Greece. Check: `bin/yacht nausys 4001` and `bin/yacht nausys 4002` each print a listing id.
+- `bin/launch.sh` imports the Nausys stub's catalogue once (`bin/yacht nausys-sync`) through the admin import, as an admin
+  would. Greece is the only open market, so these yachts are searchable: `Stub Breeze` (4001) and `Stub Gale` (4002) at
+  Alimos Marina, `Stub Drift` (4003), `Stub Kos` (4004) and `Stub Patchwork` (4007). The supplier's Alimos Marina resolves
+  to the seeded one by name, so they show in searches of Athens, Attica and Greece. `Stub Bay` (4005) is not searchable
+  until an admin decides the place review of the ambiguous location "Kos", nor `Stub Split` (4006) while Croatia is closed.
+  Check: `bin/yacht nausys 4001` and `bin/yacht nausys 4002` each print a listing id.
 - Yachts: a listing (`skp_yacht`, the product) sells one boat (`skp_vessel`), departs from its schedule
   (`skp_yacht_schedule`), and books through its booking connection (`skp_provider_connection`; none means a local listing).
   The migration seeds one Nausys connection with account `default`; a boat's Nausys id is an `skp_external_ref`.
@@ -87,8 +89,9 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
 | Timer | Production | In the run | How |
 | --- | --- | --- | --- |
 | `StorageDeletionDrain.drain` (retries S3 deletions that failed after commit) | first after 1 min, then every 10 min | 5 s, then every 5 s | `SKIPPIT_STORAGE_DELETIONDRAIN_{INITIALDELAY,DELAY}` (settings added for this skill, user's choice) |
-| `NausysSyncScheduler.sync` | off (`skippit.nausys.scheduler.enabled=false`), every 10 min when on | on, every 15 s | `SKIPPIT_NAUSYS_SCHEDULER_{ENABLED,INTERVAL}` |
-| `NausysReservationScheduler.sync` (reads which yachts are taken at Nausys) | off (`skippit.nausys.reservations.enabled=false`), every 1 h when on | on, every 5 s | `SKIPPIT_NAUSYS_RESERVATIONS_{ENABLED,INTERVAL}` |
+| `NausysSchedules` catalogue import | off (`skippit.nausys.scheduler.enabled=false`), nightly at 02:00 UTC+1 when on | on, same schedule | left undriven: recipes start the import through the admin route (`bin/yacht nausys-sync`) |
+| `NausysSchedules` occupancy read (which yachts are taken at Nausys) | off (`skippit.nausys.reservations.enabled=false`), every 1 h when on; a company unread for 2 h 5 min hides its dated availability | on, every 5 s, stale after 20 s | `SKIPPIT_NAUSYS_RESERVATIONS_{ENABLED,INTERVAL,STALEAFTER}` |
+| `SupplierRecovery` (rechecks supplier work that is due or was interrupted) | every 2 min | every 2 s | `SKIPPIT_BOOKING_SUPPLIERRECOVERY_CHECKINTERVAL`; an option's deadline is moved with `bin/db` (`skp_booking.supplier_deadline`) |
 | `UnreadMessageEmailer.sendEmails` (emails people about unread chat messages) | every 1 min, for messages unread for 5 min | every 1 s, for messages unread for 5 s | `SKIPPIT_MESSAGING_UNREADEMAIL_{CHECKINTERVAL,DELAY}` |
 | `BookingRequestExpirer.expireRequests` (cancels booking requests unanswered for 24 hours) | every 1 min | every 1 s, still after 24 h: a recipe moves `skp_booking.inserted_at` back with `bin/db` | `SKIPPIT_BOOKING_REQUESTEXPIRY_CHECKINTERVAL` |
 | `BookingRequestExpirer.expireUnpaidInstantBookings` (cancels instant bookings unpaid for 30 minutes) | every 1 min | every 1 s, still after 30 min: the same way | the same |
@@ -98,20 +101,26 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
 | Rate limit periods (`RateLimit`) and the cleanup of ended ones (`RateLimiter.removeEndedWindows`) | 15 min and 1 h, cleanup every 10 min | same | left undriven: a recipe takes a fresh address instead of waiting |
 | Password-reset token lifetime (`ForgotPasswordRest.RESET_TOKEN_LIFETIME`, 1 h) | 1 h | same | set `skp_user.forgot_password_token_expires_at` in the past with `bin/db` |
 
-All eight overrides come from `bin/launch.sh`. Recipes about Nausys data, deletion retries or unread-message emails rely on them.
+All the overrides come from `bin/launch.sh`. Recipes about Nausys data, deletion retries or unread-message emails rely on them.
 
 ## Stubs
 
 Each answers on `localhost:<NAME>_STUB_PORT` (env.sh exports it) and `GET /health`. Only Braintree stores data; only the Nausys switches below are state. Braintree,
 Google, Facebook, X and Nausys can fail on demand. A stub change takes effect after the next `bin/verify up`, which rebuilds it.
 
-- **nausys**: the ten catalogue calls with two companies, `Stub Charter` (1001, yacht `Stub Breeze` 4001) and `Stub Fleet`
-  (1002, yacht `Stub Gale` 4002), one location and one model; both yachts are priced 5–25 June 2027 and have two remote
+- **nausys**: the catalogue calls of the Agency API, shaped as its guide describes: Greece and Croatia, three companies
+  (`Stub Charter` 1001 and `Stub Fleet` 1002 sharing Alimos Marina, `Stub Adriatic` 1003 in Split), a second marina and an
+  ambiguous location "Kos" on Kos, and the yachts listed above. Stub Drift moves from Alimos to Kos Marina on 1 July 2027,
+  Stub Kos cannot be booked fixed, and Stub Patchwork has an overlapping price, a USD price, a check-in period without days
+  and a minimum stay. `freeYachts` quotes the list price, the client price after a discount, the agency price, the deposit
+  and the obligatory extras. The yachts have two remote
   photos, `main.png` and `deck.png`, that the stub itself serves at `http://localhost:$NAUSYS_STUB_PORT/skippit-media/nausys/<yacht id>/`
-  (a path the web app accepts as a remote image). Stub Breeze takes check-in and check-out on any day, Stub Gale only on Saturdays. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`. `POST /stub/fail/<catalogue path>`
-  (such as `yachts/1001` or `charterCompanies`) makes that call answer `"status":"ERROR"`, with its usual list still in
-  the body; `POST /stub/empty/<path>` makes it answer `"status":"OK"` with an empty list. Each lasts until
-  `POST /stub/pass/<path>` or `POST /stub/reset`. `POST /stub/unnamed/<yacht id>` lists that yacht with an empty name until `POST /stub/reset`.
+  (a path the web app accepts as a remote image). Stub Breeze takes check-in and check-out on any day, Stub Gale only on Saturdays. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`. `POST /stub/fail/<path>`
+  (such as `yachts/1001` or `charterCompanies`) makes that call answer `"status":"ERROR"`, `empty/<path>` an empty list,
+  `down/<path>` 503, `shrink/<path>` a shorter list and `malformed/<path>` a body that is not JSON. Each lasts until
+  `POST /stub/pass/<path>` or `POST /stub/reset`. `POST /stub/unnamed/<yacht id>` lists that yacht with an empty name and
+  `hide/<yacht id>` leaves it out, `POST /stub/discount/<percent>` gives every quote a discount, `delay/<ms>` slows every
+  call, and `GET /stub/concurrency` reports the most calls in flight at once since `POST /stub/concurrency` reset it.
   It also keeps reservations: the occupancy of a company and year, `createInfo/`, `createOption`, `createBooking`, `stornoOption`,
   `options` and `reservations` work on them. `curl -s localhost:$NAUSYS_STUB_PORT/stub/reservations` lists them,
   `POST /stub/reserve` with `{"yachtId", "from": "dd.MM.yyyy", "to", "type"}` adds one another agency made (`RESERVATION`,
@@ -120,8 +129,8 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
   (`"approved": false`) until `POST /stub/approve/<id>` approves one. `curl -s localhost:$NAUSYS_STUB_PORT/stub/calls` counts
   every Nausys call the app made by path since the stub started. `fail/<path>` takes these calls by their full path, such as `booking/v6/createOption` or
   `yachtReservation/v6/occupancy/1001`, and `drop/<path>` makes the call work but answer 504. The run has booking at Nausys on
-  (`skippit.nausys.bookings.enabled`, off in production), so an admin who approves a request for a stub yacht books it at the
-  stub: reset it and read the reservations again in the cleanup, or its days stay taken. The switches live in the stub for the whole run, so only
+  (`skippit.nausys.bookings.enabled`, off in production), so a request for a stub yacht holds an option at the stub once
+  the yacht side accepts, and books it once the payment is captured: reset it and read the reservations again in the cleanup, or its days stay taken. The switches live in the stub for the whole run, so only
   recipes marked `# shares: nausys-data` use it, and reset it in their cleanup.
 - **braintree**: client token, sale, submit for settlement and void succeed; the nonce `stub-declined-nonce` makes the sale
   fail (`Result.isSuccess` false), and a transaction id that starts with `stubfail` makes submit for settlement, void and refund fail; one
@@ -202,8 +211,7 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
   `--region` makes (or reuses, by English name, a seeded one too) a region in Greece, `--location` a departure point under
   it. A skipper departs from the location, else the region, else all of Greece, and gets no crew type unless `--types`
   gives one (a trip needs `SKIPPER`). A yacht departs from the location, else from Alimos Marina.
-- `place ref <English name>` → `place:<id>`; `place greece` → `country:<id>` of Greece; `place stub-marina` links the Nausys
-  stub's location to Alimos Marina once per run (launch does it).
+- `place ref <English name>` → `place:<id>`; `place greece` → `country:<id>` of Greece.
 - `country verify-x-greece` → id of an address country created through the admin API, market closed. ISO codes are
   unique: it takes the first two letters of the last word when free, else a free code from `XA` on.
 - `env-value SKIPPIT_API_URL` prints one run value (also `SKIPPIT_MAIL_UI_URL`, `SKIPPIT_MEDIA_URL`, `DB_PORT`, `*_STUB_PORT`).

@@ -1,7 +1,7 @@
 # An owner's yacht that Skippit keeps itself is found, shown and booked like a Nausys yacht, without a single call to Nausys.
 # touches: src/main/java/com/skippit/provider/AdminYachtConnectionsRest.java src/main/java/com/skippit/provider/ProviderConnectionService.java src/main/java/com/skippit/provider/LocalCatalogue.java src/main/java/com/skippit/provider/TransformLocalYacht.java src/main/java/com/skippit/provider/LocalYachtDto.java src/main/java/com/skippit/provider/YachtImporter.java src/main/java/com/skippit/provider/YachtSupply.java src/main/java/com/skippit/yacht/YachtOffers.java src/main/java/com/skippit/yacht/YachtPhotos.java src/main/java/com/skippit/yacht/YachtService.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Quote.java src/main/java/com/skippit/payment/CheckoutService.java
 # covers: POST /api/admin/yacht-connections, POST /api/admin/yacht-connections/{connectionId}/imports, GET /api/admin/yachts, GET /api/search/yachts, GET /api/product/yachts/{productId}, GET /api/bookings/overview, POST /api/bookings, POST /api/payments/braintree/checkout, POST /api/media
-# expects: an admin creates an owner's local connection and imports the owner's yacht to sell at once: one listing the owner manages, sold through that connection, with its operator and its reference scoped to the connection (AdminYachtConnectionsRest.java: post, importYachts; ProviderConnectionService.java: create, importYachts; LocalCatalogue.java: importYachts; YachtImporter.java: apply, create; AdminYachtsRest.java: get) -> Import the owner's yacht
+# expects: an admin creates an owner's local connection and imports the owner's yacht to sell at once: one listing the owner manages, sold through that connection, with its operator and its reference scoped to the connection (AdminYachtConnectionsRest.java: post, importYachts; ProviderConnectionService.java: create, importYachts; LocalCatalogue.java: apply; YachtImporter.java: apply, create; AdminYachtsRest.java: get) -> Import the owner's yacht
 # expects: the same search and details serve the local and the Nausys yacht, each with the offer of the same eligibility and price rule (YachtService.java: search, findDetails; YachtOffers.java: find, searchable) -> Search and details
 # expects: the details list an uploaded photo before the remote ones, for a local and a Nausys yacht alike (YachtPhotos.java: all, main) -> Search and details
 # expects: the overview of a trip gives a quote with the same total, and the booking keeps the quote, the local connection, the boat and both ends of the trip (BookingService.java: yachtOverview, quote, yachtTerms) -> Book the local yacht
@@ -23,7 +23,7 @@ cleanup() {
   curl -fsS -X POST "http://localhost:$NAUSYS_STUB_PORT/stub/reset" > /dev/null || true
   yacht nausys-occupancy > /dev/null || true
   db "delete from skp_nausys_reservation where booking_id in ($customer_bookings)" > /dev/null || true
-  db "delete from skp_booking where id in ($customer_bookings)" > /dev/null || true
+  db "delete from skp_supplier_operation where booking_fk in ($customer_bookings); delete from skp_booking where id in ($customer_bookings)" > /dev/null || true
   [[ ! -s "$tmp/files" ]] || db "delete from skp_file where id in ($(paste -sd, "$tmp/files"))" > /dev/null || true
   [[ -z "$local" ]] || search-product --delete "$local" || true
   [[ -z "$conn" ]] || yacht forget "$conn" || true
@@ -107,7 +107,8 @@ before=$(booking_calls)
 nausys_booking=$(api --as $cust --expect 201 --json "$(jq -nc --argjson p "$breeze" --arg q "$(yacht quote $cust "$breeze" 2027-06-19 2027-06-22 4)" '{product: $p, from: "2027-06-19", to: "2027-06-22", guests: 4, quote: $q}')" POST /api/bookings | jq -er .bookingId)
 api --as $cust POST "/api/payments/braintree/checkout?bookingId=$nausys_booking&nonce=stub-tx-$p-nausys" > /dev/null
 api --as $adm PUT /api/bookings/$nausys_booking/approve | jq -e '.bookStatus == "APPROVED"' > /dev/null
+confirmed_at_nausys() { api --as $adm GET /api/admin/bookings | jq -e --argjson id "$nausys_booking" '.[] | select(.id == $id) | .booksWithSupplier and .supplier.status == "CONFIRMED"' > /dev/null; }
+wait_for 10 confirmed_at_nausys
 after=$(booking_calls)
 echo "Nausys booking calls before $before, after $after" > "$EVIDENCE/nausys-calls.txt"
 ((after > before))
-api --as $adm GET /api/admin/bookings | jq -e --argjson id "$nausys_booking" '.[] | select(.id == $id) | .booksWithSupplier and .supplier.status == "CONFIRMED"' > /dev/null

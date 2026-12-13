@@ -31,14 +31,13 @@
 # alone: saves the one skp_settings row (high season dates and refund windows) that every booking and price reads
 
 settings_before=""
-own_yacht=""
+own_yacht="" product=""
 prefix=verify-payment-braintree-checkout
 cleanup() {
   db "drop trigger if exists verify_pbc_fail_save on skp_booking; drop function if exists verify_pbc_fail_save()" > /dev/null || true
   db "delete from skp_booking where user_fk in (select id from skp_user where email like '$prefix-%')" > /dev/null || true
   [[ -z "$own_yacht" ]] || search-product --delete "$own_yacht" || true
-  curl -fsS -X POST "http://localhost:$NAUSYS_STUB_PORT/stub/reset" > /dev/null || true
-  yacht nausys-occupancy > /dev/null || true
+  [[ -z "$product" ]] || search-product --delete "$product" || true
   [[ -n "$settings_before" ]] || return 0
   id=$(db "select id from skp_settings order by id limit 1")
   api --as $prefix-ad --json "$(jq -c --argjson id "${id:-null}" '. + {id: $id}' <<< "$settings_before")" PUT /api/admin/settings > /dev/null
@@ -52,7 +51,7 @@ account $customer user > /dev/null
 account $admin admin > /dev/null
 account $other user > /dev/null
 account $prefix-own business > /dev/null
-product=$(db "select id from skp_yacht order by id limit 1")
+product=$(search-product yacht $prefix-approval --days 2027-06-01..2027-06-30:100)
 row_sql() { db "select book_status, payment_status, coalesce(braintree_id, ''), is_high_season, status from skp_booking where id = $1"; }
 tx() { echo "vpbc-$$-$1"; }
 nonce() { echo "stub-tx-$(tx "$1")"; }
