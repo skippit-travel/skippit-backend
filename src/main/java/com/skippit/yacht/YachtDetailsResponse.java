@@ -31,7 +31,7 @@ public record YachtDetailsResponse(
         SailTypeResponse sailType,
         SteeringTypeResponse steeringType,
         List<EquipmentResponse> equipment,
-        @NotNull List<YachtDepartureResponse> departures,
+        @NotNull @JsonInclude List<YachtDepartureResponse> departures,
         List<YachtTripResponse> trips
 ) {
     public static YachtDetailsResponse from(Yacht yacht, List<YachtDepartureResponse> departures, List<YachtTripResponse> trips, MediaUrls mediaUrls, Locale locale) {

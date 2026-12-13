@@ -7,7 +7,9 @@ import com.skippit.common.Trip;
 import com.skippit.search.SearchProductPredicates;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
 
@@ -22,6 +24,13 @@ public class ProductService extends AbstractService<Product, ProductRepository> 
 
     public ProductType getType(Long id) {
         return repo.getProductType(id);
+    }
+
+    public void requireCrew(Long id) {
+        ProductType type = getType(id);
+        if (type == null || type == ProductType.YACHT) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
     }
 
     public void lockForBooking(Long productId) {

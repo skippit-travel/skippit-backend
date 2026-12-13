@@ -13,7 +13,9 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 
 @Component
 public class BookingViews {
@@ -37,10 +39,9 @@ public class BookingViews {
         return BookingResponse.from(booking, view.departure(booking), view.actions(booking, viewerId), mediaUrls);
     }
 
-    public ConversationBookingResponse forConversation(Booking booking, Long viewerId, Locale locale) {
-        if (booking == null) return null;
-        View view = view(List.of(booking), locale);
-        return ConversationBookingResponse.from(booking, view.departure(booking), view.actions(booking, viewerId), mediaUrls);
+    public Function<Booking, ConversationBookingResponse> forConversations(List<Booking> bookings, Long viewerId, Locale locale) {
+        View view = view(bookings.stream().filter(Objects::nonNull).toList(), locale);
+        return booking -> booking == null ? null : ConversationBookingResponse.from(booking, view.departure(booking), view.actions(booking, viewerId), mediaUrls);
     }
 
     public BookingDetailsResponse details(Booking booking, Long viewerId, Locale locale) {

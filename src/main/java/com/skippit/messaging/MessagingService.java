@@ -1,6 +1,8 @@
 package com.skippit.messaging;
 
+import com.skippit.booking.Booking;
 import com.skippit.booking.BookingViews;
+import com.skippit.booking.ConversationBookingResponse;
 import com.skippit.storage.MediaUrls;
 import com.skippit.user.User;
 import org.springframework.data.domain.Page;
@@ -12,9 +14,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.ZonedDateTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Function;
 
 @Service
 @Transactional(propagation=Propagation.REQUIRED)
@@ -50,7 +54,8 @@ public class MessagingService {
     @Transactional(readOnly = true)
     public Optional<ConversationResponse> getConversationResponse(Long conversationId, Long userId, Locale locale) {
         return getConversation(conversationId, userId)
-                .map(conversation -> response(conversation, userId, locale));
+                .map(conversation -> ConversationResponse.from(conversation,
+                        bookingViews.forConversations(Collections.singletonList(conversation.getBooking()), userId, locale).apply(conversation.getBooking()), mediaUrls));
     }
 
     @Transactional(readOnly = true)
@@ -62,12 +67,9 @@ public class MessagingService {
 
     @Transactional(readOnly = true)
     public Page<ConversationResponse> getConversations(Long userId, Pageable pageable, Locale locale) {
-        return conversationRepository.findAllByParticipant1IdOrParticipant2Id(userId, userId, pageable)
-                .map(conversation -> response(conversation, userId, locale));
-    }
-
-    private ConversationResponse response(Conversation conversation, Long userId, Locale locale) {
-        return ConversationResponse.from(conversation, bookingViews.forConversation(conversation.getBooking(), userId, locale), mediaUrls);
+        Page<Conversation> conversations = conversationRepository.findAllByParticipant1IdOrParticipant2Id(userId, userId, pageable);
+        Function<Booking, ConversationBookingResponse> bookings = bookingViews.forConversations(conversations.map(Conversation::getBooking).getContent(), userId, locale);
+        return conversations.map(conversation -> ConversationResponse.from(conversation, bookings.apply(conversation.getBooking()), mediaUrls));
     }
 
     @Transactional(readOnly = true)

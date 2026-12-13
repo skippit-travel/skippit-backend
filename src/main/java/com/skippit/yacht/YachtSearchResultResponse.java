@@ -23,7 +23,7 @@ public record YachtSearchResultResponse(
         Integer maxPersons,
         Integer cabins,
         @NotNull CharterType charterType,
-        @NotNull List<PlaceResponse> departures,
+        @NotNull @JsonInclude List<PlaceResponse> departures,
         @NotNull OfferResponse offer,
         @NotNull PriceBasis priceBasis
 ) {
