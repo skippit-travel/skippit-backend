@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
 
 @Component
@@ -22,9 +23,11 @@ public class ProviderGate {
     private static final Duration PRIORITY_WAIT = Duration.ofMinutes(2);
     private static final Duration BACKGROUND_WAIT = Duration.ofMinutes(10);
     private static final long POLL_MILLIS = 100;
+    private static final int PRIORITY_WAITERS = 4;
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate newTransaction;
+    private final Semaphore priorityWaiters = new Semaphore(PRIORITY_WAITERS);
 
     public ProviderGate(JdbcTemplate jdbc, PlatformTransactionManager transactionManager) {
         this.jdbc = jdbc;
@@ -34,7 +37,15 @@ public class ProviderGate {
 
     public <T> T call(String account, Lane lane, Supplier<T> call) {
         String holder = UUID.randomUUID().toString();
-        acquire(account, lane, holder);
+        if (lane == Lane.PRIORITY && !priorityWaiters.tryAcquire()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The supplier is busy, try again");
+        }
+        try {
+            acquire(account, lane, holder);
+        }
+        finally {
+            if (lane == Lane.PRIORITY) priorityWaiters.release();
+        }
         try {
             return call.get();
         }

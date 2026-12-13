@@ -175,8 +175,7 @@ public class YachtOffers {
                 .and(yacht.bookingConnection.isNull().or(JPAExpressions.selectOne().from(connection).where(
                         connection.id.eq(yacht.bookingConnection.id),
                         connection.status.eq(Status.ACTIVE),
-                        connection.canBook.isTrue(),
-                        connection.failure.isNull()
+                        connection.canBook.isTrue()
                 ).exists()));
     }
 

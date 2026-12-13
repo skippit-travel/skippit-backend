@@ -134,7 +134,7 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
   recipes marked `# shares: nausys-data` use it, and reset it in their cleanup.
 - **braintree**: client token, sale, submit for settlement and void succeed; the nonce `stub-declined-nonce` makes the sale
   fail (`Result.isSuccess` false), and a transaction id that starts with `stubfail` makes submit for settlement, void and refund fail; one
-  that starts with `stubnosettle` fails only submit for settlement; one that starts with `stubflaky` answers its first submit for settlement with a 500 and settles the next. A
+  that starts with `stubnosettle` fails only submit for settlement; one that starts with `stubflaky` answers its first submit for settlement with a 500 and settles the next; one that starts with `stubheldsettle` holds its submit for settlement unanswered until `POST /release/<transaction id>` (at most 20 s). A
   nonce containing `stub-tx-<id>` gets the transaction id `<id>`, others get `stubtx01`. A sale sent with
   submit for settlement answers `submitted_for_settlement`, others `authorized`. No webhooks.
   It keeps every sale it received in memory, declined ones too: `curl -s localhost:$BRAINTREE_STUB_PORT/sales` →

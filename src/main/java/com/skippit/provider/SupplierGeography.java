@@ -131,7 +131,7 @@ public class SupplierGeography {
             ExternalRef ref = known.get(ExternalRefKind.COUNTRY).get(supplied.key());
             if (ref != null) {
                 if (ref.isExcluded()) return failCountry(supplied, Outcome.EXCLUDED, "excluded by an admin");
-                if (fingerprint.equals(ref.getFingerprint()) || ref.isReviewed()) {
+                if (fingerprint.equals(ref.getFingerprint()) || ref.isReviewed() && ref.getFingerprint() == null) {
                     closeReview(ExternalRefKind.COUNTRY, supplied.key());
                     return Optional.of(ref.getCountry());
                 }

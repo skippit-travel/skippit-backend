@@ -281,6 +281,7 @@ public class SupplierWorkflow {
                 boolean placed = reply.holds() || reply.status() == SupplierStatus.CONFIRMED;
                 operation.setState(placed ? State.SUCCEEDED : State.FAILED);
                 if (placed) observe(booking, reply);
+                else if (booking.getBookStatus() != BookStatus.APPROVED) released(booking);
                 else if (reply.status() == SupplierStatus.RELEASED) close(booking, "The supplier released the hold");
                 else booking.setSupplierStatus(SupplierProgress.HOLDING);
             }
@@ -297,7 +298,7 @@ public class SupplierWorkflow {
                 SupplierStatus status = outcome.reply().status();
                 if (status == SupplierStatus.CONFIRMED) {
                     operation.setState(State.SUCCEEDED);
-                    confirmed(booking);
+                    observe(booking, outcome.reply());
                 }
                 else if (outcome.reply().holds()) {
                     operation.setState(State.FAILED);
@@ -327,7 +328,10 @@ public class SupplierWorkflow {
             case COMPANION_CAPTURE -> {
                 Booking companion = booking.getCompanion();
                 operation.setState(outcome.payment() == Charge.CAPTURED ? State.SUCCEEDED : State.FAILED);
-                if (outcome.payment() == Charge.CAPTURED) {
+                if (outcome.payment() == Charge.CAPTURED && companion.getBookStatus() != BookStatus.APPROVED) {
+                    bookingService.refundLateCapture(companion);
+                }
+                else if (outcome.payment() == Charge.CAPTURED) {
                     companion.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
                 }
                 else if (outcome.payment() == Charge.PENDING) {
@@ -341,22 +345,25 @@ public class SupplierWorkflow {
     }
 
     private void captured(Booking booking, SupplierOperation operation, Charge payment) {
+        boolean active = booking.getBookStatus() == BookStatus.APPROVED;
+        operation.setState(payment == Charge.CAPTURED ? State.SUCCEEDED : State.FAILED);
+        if (payment == Charge.CAPTURED && !active) {
+            bookingService.refundLateCapture(booking);
+            return;
+        }
         if (payment == Charge.CAPTURED) {
-            operation.setState(State.SUCCEEDED);
             booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
             booking.setSupplierStatus(SupplierProgress.CONFIRMING);
             return;
         }
         if (payment == Charge.PENDING) {
-            operation.setState(State.FAILED);
             operation.setDetail("The payment is still authorized; recovery retries the capture");
-            booking.setSupplierTask("The card could not be charged yet; recovery retries while the authorization lasts");
+            if (active) booking.setSupplierTask("The card could not be charged yet; recovery retries while the authorization lasts");
             return;
         }
-        operation.setState(State.FAILED);
         operation.setDetail("The card could not be charged: " + payment);
         bookingService.releaseAuthorization(booking);
-        booking.setSupplierTask(task("The card could not be charged; the customer can pay again before %s", booking, null));
+        if (active) booking.setSupplierTask(task("The card could not be charged; the customer can pay again before %s", booking, null));
     }
 
     private void failed(Booking booking, SupplierOperation operation, Plan plan, SupplierException failure) {
@@ -381,7 +388,10 @@ public class SupplierWorkflow {
             return;
         }
         switch (operation.getKind()) {
-            case HOLD, CONFIRM -> close(booking, "The supplier refused: " + failure.getMessage());
+            case HOLD, CONFIRM -> {
+                booking.setSupplierTask("The supplier refused: " + failure.getMessage());
+                booking.setSupplierStatus(SupplierProgress.RELEASING);
+            }
             case RELEASE -> booking.setSupplierTask("The supplier refused the release: " + failure.getMessage());
             default -> booking.setSupplierTask(failure.getMessage());
         }

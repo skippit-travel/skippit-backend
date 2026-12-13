@@ -52,11 +52,17 @@ public class NausysOccupancyStore {
                 .toList());
     }
 
-    public void recordRead(Long connectionId, LocalDateTime completedAt) {
+    public void recordRead(Long connectionId, LocalDateTime startedAt, List<String> failures) {
         connections.findById(connectionId).ifPresent(connection -> {
-            connection.setReadAt(completedAt);
-            connection.setFailure(null);
-            connection.setFailedAt(null);
+            if (failures.isEmpty()) {
+                connection.setReadAt(startedAt);
+                connection.setFailure(null);
+                connection.setFailedAt(null);
+                return;
+            }
+            connection.setReadAt(null);
+            if (connection.getFailure() == null) connection.setFailedAt(LocalDateTime.now());
+            connection.setFailure(String.join("; ", failures));
         });
     }
 }

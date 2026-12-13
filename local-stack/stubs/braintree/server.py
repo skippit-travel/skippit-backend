@@ -25,6 +25,7 @@ DECLINED_NONCE = b"stub-declined-nonce"
 FAILING_TRANSACTION_ID = "stubfail"
 UNSETTLED_TRANSACTION_ID = "stubnosettle"
 FLAKY_TRANSACTION_ID = "stubflaky"
+HELD_SETTLE_TRANSACTION_ID = "stubheldsettle"
 AMOUNT = re.compile(rb"<amount>([^<]*)</amount>")
 NONCE = re.compile(rb"<paymentMethodNonce>([^<]*)</paymentMethodNonce>")
 ORDER_ID = re.compile(rb"<orderId>([^<]*)</orderId>")
@@ -284,6 +285,8 @@ class Handler(BaseHTTPRequestHandler):
             (settles if settle else voids).append(transaction_id)
         if transaction_id.startswith(FAILING_TRANSACTION_ID) or settle and transaction_id.startswith(UNSETTLED_TRANSACTION_ID):
             return self.reply(422, DECLINED)
+        if settle and transaction_id.startswith(HELD_SETTLE_TRANSACTION_ID):
+            hold(transaction_id).wait(20)
         if settle and transaction_id.startswith(FLAKY_TRANSACTION_ID) and transaction_id not in flaky_settles:
             flaky_settles.add(transaction_id)
             return self.reply(500, "")

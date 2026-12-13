@@ -12,6 +12,7 @@
 # expects: Nausys refusing the hold, in its answer or with an HTTP 400, closes the booking and voids the authorization (SupplierWorkflow.java: failed; NausysBookingProvider.java: write; BookingService.java: closeForSupplier) -> Refused by Nausys
 # expects: canceling a fixed booking asks the admin to have the operator cancel it, the admin acknowledges, and it is released only once Nausys shows it released (BookingService.java: markSupplierRelease, acknowledgeSupplierCancellation; SupplierWorkflow.java: observe) -> Fixed cancellation
 # expects: only an admin checks a booking with the supplier or acknowledges a cancellation, and an acknowledgement without a requested cancellation answers 409 (AdminBookingsRest.java: checkWithSupplier, acknowledgeSupplierCancellation) -> Refuse others
+# expects: a customer who cancels while the card is being captured gets the whole amount back, and the option is released; a booking Nausys refuses to book releases its option before it closes; a hold whose answer was lost and whose booking was then canceled ends released (SupplierWorkflow.java: captured, failed, record; BookingService.java: refundLateCapture) -> Canceled mid-way
 # shares: nausys-data: the stub's reservations and switches, and the days of its yachts
 
 p=verify-nausys-book-$$
@@ -196,3 +197,37 @@ api --as $cust --expect 403 POST "/api/admin/bookings/$g/supplier-check" > /dev/
 api --as $cust --expect 403 POST "/api/admin/bookings/$g/supplier-cancellation" > /dev/null
 api --as $adm --expect 409 POST "/api/admin/bookings/$g/supplier-cancellation" > /dev/null
 api --as $adm --expect 404 POST /api/admin/bookings/999999999/supplier-check > /dev/null
+
+step "Canceled mid-way" "The admin approves a paid request for 31 July - 7 August, and Braintree holds the capture unanswered; the customer cancels meanwhile. Once the capture goes through, the customer gets the whole amount back and the option is released. For 7-14 August Nausys refuses the booking (HTTP 400) after the card was captured: the option is released first, then the booking is canceled and refunded. For 14-21 August the answer to the hold is lost and the customer cancels: the recovery finds nothing held and the booking ends released."
+h=$(book 2027-07-31 2027-08-07)
+pay "$h" "stubheldsettle$$x$h"
+approve "$h" &
+approving=$!
+capturing() { test "$(db "select state from skp_supplier_operation where booking_fk = $h and kind = 'CAPTURE'")" = PENDING; }
+wait_for 10 capturing
+api --as $cust PUT "/api/bookings/$h/cancel" > /dev/null
+curl -fsS -X POST "localhost:$BRAINTREE_STUB_PORT/release/stubheldsettle$$x$h" > /dev/null
+wait $approving
+wait_for 20 reaches "$h" "CANCELED|PAYMENT_CONFIRMED|RELEASED"
+test "$(db "select refund_amount = total from skp_booking where id = $h")" = t
+refunded() { test "$(db "select refunded_at is not null from skp_booking where id = $1")" = t; }
+wait_for 20 refunded "$h"
+wait_for 10 shows 31.07.2027 '["STORNO"]'
+db "select kind || ' ' || state from skp_supplier_operation where booking_fk = $h order by inserted_at" | tee "$EVIDENCE/canceled-while-capturing.txt"
+post_stub reject/booking/v6/createBooking
+k2=$(book 2027-08-07 2027-08-14)
+pay "$k2"
+approve "$k2"
+wait_for 20 reaches "$k2" "CANCELED|PAYMENT_CONFIRMED|FAILED"
+post_stub pass/booking/v6/createBooking
+wait_for 10 shows 07.08.2027 '["STORNO"]'
+row "$k2" | tee "$EVIDENCE/refused-booking-row.json" | jq -e '.supplierTask | contains("HTTP 400")' > /dev/null
+wait_for 20 refunded "$k2"
+post_stub drop/booking/v6/createInfo/
+u=$(book 2027-08-14 2027-08-21)
+pay "$u"
+approve "$u"
+wait_for 10 reaches "$u" "APPROVED|PAYMENT_PENDING|UNCERTAIN"
+api --as $cust PUT "/api/bookings/$u/cancel" > /dev/null
+wait_for 20 reaches "$u" "CANCELED|PAYMENT_PENDING|RELEASED"
+post_stub pass/booking/v6/createInfo/

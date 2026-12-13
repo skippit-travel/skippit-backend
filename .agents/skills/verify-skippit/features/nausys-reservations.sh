@@ -6,7 +6,7 @@
 # expects: an option and a service period at Nausys take the yacht too, and an option past its deadline does not (NausysOccupancy.java: parse; YachtOffers.java: blocking) -> Read by hand
 # expects: each company's reservations are read per year, and one crossing New Year takes the yacht in both years (NausysOccupancy.java: relevantScopes, refreshScope) -> Across New Year
 # expects: when Nausys refuses one company, the other companies are still read, the health names the failed year, and that company's yachts leave dated search once their reservations are older than two missed reads, while a live overview still quotes them (NausysOccupancy.java: staleVessels; AvailabilityFreshness.java: staleVessels; YachtOffers.java: find, searchable; ConnectionHealthService.java: health) -> One company refused
-# expects: days freed at Nausys are free here after the next read, a full read records the connection's calendar read, and a failed one clears it (NausysOccupancyStore.java: replace, recordRead) -> Freed at Nausys
+# expects: days freed at Nausys are free here after the next read, a full read records the connection's calendar read, and a failed one clears it and shows the failure on the connection until a full read (NausysOccupancyStore.java: replace, recordRead) -> Freed at Nausys
 # expects: a reservation that starts and ends on the same day is skipped (NausysOccupancyStore.java: replace) -> Same-day reservation
 # shares: nausys-data: the stub's reservations and switches, and the days of its yachts
 
@@ -87,9 +87,12 @@ finds "$gale" 2027-06-05 2027-06-12
 step "Freed at Nausys" "While Stub Charter's reads fail the connection records no complete calendar read; Nausys reads again and the charter companies free their yachts; after a read every day is free again and the connection records its calendar read."
 read_at() { db "select coalesce(read_at::text, 'none') from skp_provider_connection where id = $connection"; }
 test "$(read_at)" = none
+connection_failure() { api --as $adm GET /api/admin/yacht-connections | jq -c --argjson id "$connection" '.[] | select(.id == $id) | .failure'; }
+connection_failure | tee "$EVIDENCE/connection-failure.txt" | grep -q '^"'
 post_stub reset
 read_reservations > /dev/null
 test "$(read_at)" != none
+test "$(connection_failure)" = null
 finds "$breeze" 2027-06-05 2027-06-12
 finds "$gale" 2027-06-12 2027-06-19
 

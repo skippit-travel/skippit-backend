@@ -613,6 +613,11 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return repo.findIdsWithSupplierWork(SupplierProgress.OPEN);
     }
 
+    public void refundLateCapture(Booking booking) {
+        booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
+        returnWholePayment(booking);
+    }
+
     public void releaseAuthorization(Booking booking) {
         voidPayment(booking);
         booking.setBraintreeId(null);
