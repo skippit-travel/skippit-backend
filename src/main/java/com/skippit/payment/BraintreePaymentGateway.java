@@ -35,6 +35,14 @@ public class BraintreePaymentGateway implements PaymentGateway {
     private final Logger logger = LoggerFactory.getLogger(BraintreePaymentGateway.class);
     private final BraintreeGateway gateway;
 
+    private static final Set<Transaction.Status> CAPTURED_STATUSES = EnumSet.of(
+            Transaction.Status.SUBMITTED_FOR_SETTLEMENT,
+            Transaction.Status.SETTLING,
+            Transaction.Status.SETTLEMENT_PENDING,
+            Transaction.Status.SETTLEMENT_CONFIRMED,
+            Transaction.Status.SETTLED
+    );
+
     public BraintreePaymentGateway(@Lazy BraintreeGateway gateway) {
         this.gateway = gateway;
     }
@@ -95,6 +103,15 @@ public class BraintreePaymentGateway implements PaymentGateway {
             return true;
         }
         return false;
+    }
+
+    @Override
+    public PaymentState state(String paymentId) {
+        Transaction.Status status = find(paymentId).getStatus();
+        if (status == Transaction.Status.AUTHORIZED) return PaymentState.AUTHORIZED;
+        if (UNPAID_STATUSES.contains(status)) return PaymentState.UNPAID;
+        if (CAPTURED_STATUSES.contains(status)) return PaymentState.CAPTURED;
+        throw failure("read", paymentId, "status " + status, null);
     }
 
     private Transaction find(String paymentId) {
@@ -159,7 +176,7 @@ public class BraintreePaymentGateway implements PaymentGateway {
 
     private PaymentGatewayException failure(String action, String paymentId, String reason, BraintreeException cause) {
         logger.warn("Could not {} Braintree transaction {}: {}", action, paymentId, reason);
-        return new PaymentGatewayException("Could not " + action + " the payment", cause);
+        return new PaymentGatewayException("Could not " + action + " the payment", cause, cause == null);
     }
 
     private BigDecimal euros(int cents) {

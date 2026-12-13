@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @Getter
 @Setter
@@ -32,4 +34,12 @@ public class VesselOccupancy {
 
     @Column(name = "date_to")
     private LocalDate to;
+
+    private String scope;
+    private String externalId;
+    private String kind;
+    private LocalTime checkInTime;
+    private LocalTime checkOutTime;
+    private LocalDateTime optionExpiresAt;
+    private LocalDateTime retrievedAt;
 }

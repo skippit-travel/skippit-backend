@@ -26,6 +26,7 @@ import com.skippit.product.Product;
 import com.skippit.product.ProductService;
 import com.skippit.product.ProductTeaserResponse;
 import com.skippit.product.ProductType;
+import com.skippit.provider.SupplierQuote;
 import com.skippit.provider.SupplierState;
 import com.skippit.provider.YachtSupply;
 import com.skippit.push.PushNotifier;
@@ -46,6 +47,7 @@ import com.skippit.yacht.YachtRepository;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -54,12 +56,9 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -102,7 +101,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private final YachtRepository yachtRepository;
     private final VesselRepository vesselRepository;
     private final QuoteRepository quoteRepository;
-    private final TransactionTemplate newTransaction;
+    private final ApplicationEventPublisher events;
 
     public BookingService(
             BookingRepository repo,
@@ -124,7 +123,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             YachtRepository yachtRepository,
             VesselRepository vesselRepository,
             QuoteRepository quoteRepository,
-            PlatformTransactionManager transactionManager
+            ApplicationEventPublisher events
     ) {
         super(repo);
         this.validator = validator;
@@ -145,8 +144,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         this.yachtRepository = yachtRepository;
         this.vesselRepository = vesselRepository;
         this.quoteRepository = quoteRepository;
-        this.newTransaction = new TransactionTemplate(transactionManager);
-        this.newTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -249,14 +247,15 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A trip needs at least one guest");
         }
         PlaceTree tree = geographyService.tree();
-        YachtOffers.YachtOffer found = yachtOffers.find(productId, from, to, guests, tree)
+        boolean live = guests != null && yachtRepository.findById(productId).map(Yacht::getBookingConnection).map(yachtSupply::books).orElse(false);
+        YachtOffers.YachtOffer found = yachtOffers.find(productId, from, to, guests, tree, live)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Place point = requireDeparture(found, departure);
         SkippitSettings settings = skippitSettingsService.settings();
         Quote quote = guests == null ? null : quoteRepository.save(quote(found, guests, settings, LocalDateTime.now()));
         return new BookingOverviewResponse(
                 ProductTeaserResponse.from(found.yacht(), mediaUrls),
-                OfferResponse.from(found.offer()),
+                OfferResponse.from(quote != null ? quote.getOffer() : found.offer()),
                 CancellationResponse.from(cancellation(found.trip().from(), settings)),
                 new OverviewParams(found.trip().from(), found.trip().checkout(), guests, tree.response(point.getId(), locale)),
                 isHighSeason(found.trip().from(), settings),
@@ -268,6 +267,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private Quote quote(YachtOffers.YachtOffer found, Integer guests, SkippitSettings settings, LocalDateTime now) {
         Yacht yacht = found.yacht();
         LocalDate from = found.trip().from();
+        Optional<SupplierQuote> live = yachtSupply.quote(yacht, found.schedule(), from, found.trip().checkout(), guests);
         return Quote.builder()
                 .id(UUID.randomUUID())
                 .insertedAt(now)
@@ -281,10 +281,16 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .bookingConnection(yacht.getBookingConnection())
                 .bookingSourceVersion(yacht.getBookingSourceVersion())
                 .termsVersion(yacht.getTermsVersion())
-                .offer(found.offer())
+                .offer(live.map(supplied -> Offer.of(supplied.amount(), settings)).orElse(found.offer()))
                 .currency(Quote.CURRENCY)
                 .highSeason(isHighSeason(from, settings))
                 .cancellation(cancellation(from, settings))
+                .base(found.schedule().getBase())
+                .checkInTime(found.schedule().getCheckInTime())
+                .checkOutTime(found.schedule().getCheckOutTime())
+                .live(live.isPresent())
+                .breakdown(live.map(SupplierQuote::breakdown).orElse(null))
+                .supplierTerms(live.map(SupplierQuote::privateTerms).orElse(null))
                 .build();
     }
 
@@ -297,7 +303,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     public CreatedBookingResponse create(AuthUser authUser, CreateBookingDto dto) {
-        Booking booking = request(authUser, dto, false);
+        Booking booking = request(authUser, dto, false, freshQuote(dto));
         Boolean skipPayment = skippitSettingsService.settings().getSkipPayment();
         if (!booking.isInstant()) {
             emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestUser);
@@ -314,6 +320,13 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     public CreatedTripResponse createTrip(AuthUser authUser, CreateTripDto dto) {
+        Quote fresh = freshQuote(CreateBookingDto.builder()
+                .product(dto.yacht())
+                .from(dto.from())
+                .to(dto.to())
+                .guests(dto.guests())
+                .quote(dto.quote())
+                .build());
         // the boat first, then the products in id order, as every request does, so two requests cannot wait for each other
         lockVesselOf(dto.yacht());
         Stream.of(dto.yacht(), dto.skipper()).sorted().forEach(productService::lockForBooking);
@@ -344,8 +357,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .departure(marina)
                 .message(dto.message())
                 .build();
-        Booking yachtBooking = request(authUser, request.toBuilder().product(dto.yacht()).quote(dto.quote()).build(), true);
-        Booking skipperBooking = request(authUser, request.toBuilder().product(dto.skipper()).build(), true);
+        Booking yachtBooking = request(authUser, request.toBuilder().product(dto.yacht()).quote(dto.quote()).build(), true, fresh);
+        Booking skipperBooking = request(authUser, request.toBuilder().product(dto.skipper()).build(), true, null);
         yachtBooking.setCompanion(skipperBooking);
         skipperBooking.setCompanion(yachtBooking);
         emailAfterCommit(yachtBooking.getUser(), emailFacade::sendBookingRequestUser);
@@ -354,7 +367,20 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         return new CreatedTripResponse(yachtBooking.getId(), skipperBooking.getId(), skippitSettingsService.settings().getSkipPayment());
     }
 
-    private Booking request(AuthUser authUser, CreateBookingDto dto, boolean alwaysRequireApproval) {
+    private Quote freshQuote(CreateBookingDto dto) {
+        if (dto.getProduct() == null || productService.getType(dto.getProduct()) != ProductType.YACHT) {
+            return null;
+        }
+        if (!validator.validate(dto, CreateBookingYachtValidation.class).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        boolean live = yachtRepository.findById(dto.getProduct()).map(Yacht::getBookingConnection).map(yachtSupply::books).orElse(false);
+        return yachtOffers.find(dto.getProduct(), dto.getFrom(), dto.getTo(), dto.getGuests(), geographyService.tree(), live)
+                .map(found -> quote(found, dto.getGuests(), skippitSettingsService.settings(), LocalDateTime.now()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private Booking request(AuthUser authUser, CreateBookingDto dto, boolean alwaysRequireApproval, Quote fresh) {
         ProductType type = productService.getType(dto.getProduct());
         if (type == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -367,7 +393,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         if (!validator.validate(dto, validationGroup).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        Booking booking = type == ProductType.YACHT ? yachtTerms(dto) : skipperTerms(dto);
+        Booking booking = type == ProductType.YACHT ? yachtTerms(dto, fresh) : skipperTerms(dto);
         if (productService.isSelf(dto.getProduct(), authUser.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
@@ -426,7 +452,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .build();
     }
 
-    private Booking yachtTerms(CreateBookingDto dto) {
+    private Booking yachtTerms(CreateBookingDto dto, Quote fresh) {
         lockVesselOf(dto.getProduct());
         productService.lockForBooking(dto.getProduct());
         Quote quote = quoteRepository.findById(dto.getQuote())
@@ -434,14 +460,15 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "quote.unknown"));
         LocalDateTime now = LocalDateTime.now();
         if (quote.isExpired(now)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "quote.expired");
+            throw new QuoteConflictException("quote.expired");
         }
-        YachtOffers.YachtOffer found = yachtOffers.find(dto.getProduct(), dto.getFrom(), dto.getTo(), dto.getGuests(), geographyService.tree())
+        YachtOffers.YachtOffer found = yachtOffers.find(dto.getProduct(), dto.getFrom(), dto.getTo(), dto.getGuests(), geographyService.tree(), fresh != null && fresh.isLive())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         requireDeparture(found, dto.getDeparture());
-        Quote current = quote(found, dto.getGuests(), skippitSettingsService.settings(), now);
-        if (!quote.isFor(dto.getProduct(), current.getFrom(), current.getTo(), dto.getGuests()) || !quote.sameTerms(current)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "quote.changed");
+        Quote current = Objects.requireNonNull(fresh);
+        if (!quote.isFor(dto.getProduct(), current.getFrom(), current.getTo(), dto.getGuests()) || !quote.sameTerms(current)
+                || !GeoRef.of(found.schedule().getDeparture()).equals(GeoRef.of(current.getDeparture()))) {
+            throw new QuoteConflictException("quote.changed");
         }
         return Booking.builder()
                 .product(found.yacht())
@@ -457,6 +484,10 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .departure(current.getDeparture())
                 .returnPoint(current.getReturnPoint())
                 .bookingConnection(current.getBookingConnection())
+                .base(quote.getBase())
+                .checkInTime(quote.getCheckInTime())
+                .checkOutTime(quote.getCheckOutTime())
+                .breakdown(quote.getBreakdown())
                 .build();
     }
 
@@ -495,86 +526,42 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         changeStatus(booking, BookStatus.APPROVED, this::settleApproval);
         if (!booking.isUndecidedTrip()) {
             emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestApprove);
-            Stream.of(booking, booking.getCompanion()).filter(Objects::nonNull).forEach(side -> {
-                pushNotifier.bookingChanged(side, actor.getId());
-                confirmYachtIfPaid(side);
-            });
+            Stream.of(booking, booking.getCompanion()).filter(Objects::nonNull).forEach(side -> pushNotifier.bookingChanged(side, actor.getId()));
         }
         return BookingResponse.from(booking, mediaUrls);
     }
 
-    public void confirmYachtIfPaid(Booking booking) {
-        if (!booking.isPaid() || !yachtSupply.books(booking)) {
-            return;
+    public void requestSupplierWork(Booking booking) {
+        if (booking.getSupplierStatus() != null) {
+            events.publishEvent(new SupplierWorkRequested(booking.getId()));
         }
-        afterCommit(() -> {
-            try {
-                newTransaction.executeWithoutResult(status -> confirmYacht(booking.getId()));
-            }
-            catch (RuntimeException e) {
-                logger.error("Could not confirm the supplier hold of booking {}", booking.getId(), e);
-            }
-        });
-    }
-
-    private void confirmYacht(Long bookingId) {
-        repo.findForUpdateById(bookingId)
-                .filter(this::isApprovedAndPaid)
-                .ifPresent(yachtSupply::confirm);
-    }
-
-    private boolean isApprovedAndPaid(Booking booking) {
-        return booking.getBookStatus() == BookStatus.APPROVED && booking.isPaid();
-    }
-
-    public void bookWithSupplier(Long bookingId) {
-        Booking booking = repo.findForUpdateById(bookingId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (!isApprovedAndPaid(booking) || !yachtSupply.books(booking)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT);
-        }
-        yachtSupply.hold(booking);
-        yachtSupply.confirm(booking);
-    }
-
-    public SupplierState checkWithSupplier(Long bookingId) {
-        Booking booking = repo.findById(bookingId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (!yachtSupply.books(booking)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT);
-        }
-        return yachtSupply.check(booking)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "The supplier holds nothing for this booking"));
     }
 
     private void settleApproval(Booking booking) {
         Booking companion = booking.getCompanion();
+        Booking yacht = booking.getProductType() == ProductType.YACHT ? booking : companion;
+        if (yacht != null && yachtSupply.books(yacht)) {
+            boolean yachtAccepted = yacht == booking || yacht.getBookStatus() == BookStatus.APPROVED;
+            if (yachtAccepted && yacht.getSupplierStatus() == null) {
+                yacht.setSupplierStatus(SupplierProgress.HOLDING);
+            }
+            requestSupplierWork(yacht);
+            return;
+        }
         if (companion == null) {
-            holdYachtAndCapturePayment(booking);
+            capturePayment(booking);
             return;
         }
         if (companion.getBookStatus() == BookStatus.APPROVAL_PENDING) {
-            yachtSupply.hold(booking);
             return;
         }
-        Booking yacht = booking.getProductType() == ProductType.YACHT ? booking : companion;
         Booking skipper = yacht == booking ? companion : booking;
-        if (yacht == booking) {
-            holdYachtAndCapturePayment(yacht);
-        }
-        else {
-            // not released when the card fails: this side stays accepted
-            yachtSupply.hold(yacht);
-            capturePayment(yacht);
-        }
+        capturePayment(yacht);
         try {
             capturePayment(skipper);
         }
         catch (ResponseStatusException e) {
             if (!yacht.isPaid()) {
-                if (yacht == booking) {
-                    releaseYacht(yacht);
-                }
                 throw e;
             }
             // the yacht is already charged, so the trip stays approved and the customer can pay the skipper again
@@ -583,24 +570,69 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
     }
 
-    private void holdYachtAndCapturePayment(Booking booking) {
-        yachtSupply.hold(booking);
-        try {
-            capturePayment(booking);
+    public void closeForSupplier(Booking booking, String reason) {
+        booking.setSupplierStatus(SupplierProgress.FAILED);
+        booking.setSupplierTask(reason);
+        if (booking.getBookStatus().canChangeTo(BookStatus.CANCELED)) {
+            changeStatus(booking, BookStatus.CANCELED, this::returnWholePayment);
+            pushNotifier.bookingChanged(booking, null);
+            emailAfterCommit(booking.getUser(), emailFacade::sendBookingCanceled);
         }
-        catch (ResponseStatusException e) {
-            releaseYacht(booking);
-            throw e;
+        Booking companion = booking.getCompanion();
+        if (companion != null && companion.getBookStatus().canChangeTo(BookStatus.CANCELED)) {
+            changeStatus(companion, BookStatus.CANCELED, this::returnWholePayment);
+            pushNotifier.bookingChanged(companion, null);
+            emailHostsAfterCommit(companion, recipient -> emailFacade.sendBookingCanceledBusiness(recipient, companion.getFrom(), companion.getTo()));
         }
     }
 
-    private void releaseYacht(Booking booking) {
-        try {
-            yachtSupply.release(booking);
+    public AdminBookingResponse acknowledgeSupplierCancellation(AuthUser actor, Long bookingId) {
+        Booking booking = repo.findForUpdateById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (booking.getSupplierStatus() != SupplierProgress.CANCELLATION_REQUESTED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The supplier has no cancellation to acknowledge");
         }
-        catch (RuntimeException e) {
-            logger.error("Could not release the supplier hold of booking {}", booking.getId(), e);
+        booking.setSupplierCancellationAcknowledgedBy(userService.findById(actor.getId()).orElse(null));
+        booking.setSupplierCancellationAcknowledgedAt(LocalDateTime.now());
+        booking.setSupplierTask("The operator's cancellation is acknowledged; waiting until the supplier shows the reservation released");
+        requestSupplierWork(booking);
+        return adminResponse(booking);
+    }
+
+    @Transactional(readOnly = true)
+    public AdminBookingResponse findForAdmin(Long bookingId) {
+        return repo.findById(bookingId).map(this::adminResponse).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private AdminBookingResponse adminResponse(Booking booking) {
+        return AdminBookingResponse.from(booking, yachtSupply.books(booking), yachtSupply.states(List.of(booking)).get(booking.getId()));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Long> findOpenSupplierWork() {
+        return repo.findIdsWithSupplierWork(SupplierProgress.OPEN);
+    }
+
+    public void refundLateCapture(Booking booking) {
+        booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
+        returnWholePayment(booking);
+    }
+
+    public void releaseAuthorization(Booking booking) {
+        voidPayment(booking);
+        booking.setBraintreeId(null);
+    }
+
+    private void markSupplierRelease(Booking booking) {
+        SupplierProgress progress = booking.getSupplierStatus();
+        if (progress == null || progress == SupplierProgress.FAILED || progress == SupplierProgress.RELEASED) return;
+        if (progress == SupplierProgress.HOLDING) {
+            booking.setSupplierStatus(SupplierProgress.RELEASED);
+            booking.setSupplierTask(null);
+            return;
         }
+        booking.setSupplierStatus(progress == SupplierProgress.CONFIRMED ? SupplierProgress.CANCELLATION_REQUESTED : SupplierProgress.RELEASING);
+        requestSupplierWork(booking);
     }
 
     public BookingResponse reject(AuthUser actor, Long bookingId) {
@@ -716,7 +748,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         settlePayment.accept(booking);
         booking.setBookStatus(status);
         if (status != BookStatus.APPROVED) {
-            afterCommit(() -> releaseYacht(booking));
+            markSupplierRelease(booking);
         }
         if (endsTrip) {
             Booking companion = booking.getCompanion();

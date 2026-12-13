@@ -15,6 +15,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,6 +30,13 @@ public interface BookingRepository extends AbstractRepository<Booking> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Booking> findForUpdateById(Long id);
+
+    @Query("SELECT b.id FROM Booking b LEFT JOIN b.companion c WHERE b.supplierStatus IN :statuses " +
+            "OR b.supplierStatus = com.skippit.booking.SupplierProgress.CONFIRMED AND c.bookStatus = com.skippit.booking.BookStatus.APPROVED " +
+            "AND c.braintreeId IS NOT NULL AND c.paymentStatus = com.skippit.booking.PaymentStatus.PAYMENT_PENDING " +
+            "OR EXISTS (SELECT o.id FROM SupplierOperation o WHERE o.booking = b AND o.state IN (com.skippit.booking.SupplierOperation.State.PENDING, com.skippit.booking.SupplierOperation.State.UNKNOWN)) " +
+            "ORDER BY b.id")
+    List<Long> findIdsWithSupplierWork(@Param("statuses") Collection<SupplierProgress> statuses);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Booking> findForUpdateByIdAndProductUserId(Long id, Long userId);

@@ -6,7 +6,11 @@ import com.skippit.messaging.Conversation;
 import com.skippit.payment.Payout;
 import com.skippit.product.Product;
 import com.skippit.product.ProductType;
+import com.skippit.provider.OperatorBase;
+import com.skippit.provider.PriceBreakdown;
 import com.skippit.provider.ProviderConnection;
+import io.hypersistence.utils.hibernate.type.json.JsonType;
+import org.hibernate.annotations.Type;
 import com.skippit.user.User;
 import com.skippit.yacht.Vessel;
 import jakarta.persistence.*;
@@ -15,6 +19,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -129,6 +134,47 @@ public class Booking extends BaseModel {
 
     @Embedded
     private Payout payout;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "base_fk")
+    private OperatorBase base;
+
+    @Column(name = "check_in_time")
+    private LocalTime checkInTime;
+
+    @Column(name = "check_out_time")
+    private LocalTime checkOutTime;
+
+    @Type(JsonType.class)
+    @Column(name = "breakdown", columnDefinition = "jsonb")
+    private PriceBreakdown breakdown;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "supplier_status")
+    private SupplierProgress supplierStatus;
+
+    @Column(name = "supplier_deadline")
+    private LocalDateTime supplierDeadline;
+
+    @Column(name = "supplier_task")
+    private String supplierTask;
+
+    @Column(name = "supplier_evidence")
+    private String supplierEvidence;
+
+    @Column(name = "supplier_checked_at")
+    private LocalDateTime supplierCheckedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "supplier_cancellation_acknowledged_by_fk")
+    private User supplierCancellationAcknowledgedBy;
+
+    @Column(name = "supplier_cancellation_acknowledged_at")
+    private LocalDateTime supplierCancellationAcknowledgedAt;
+
+    public BookingConfirmation confirmation() {
+        return supplierStatus == null ? null : supplierStatus.confirmation();
+    }
 
     public boolean isApprovedOrPaid() {
         return bookStatus == BookStatus.APPROVED || paymentStatus == PaymentStatus.PAYMENT_CONFIRMED || braintreeId != null;

@@ -25,15 +25,9 @@ public class CatalogueSyncService {
     private EntityManager entityManager;
 
     private final NausysMappings mappings;
-    private final NssLocationService nssLocationService;
 
-    public CatalogueSyncService(NausysMappings mappings, NssLocationService nssLocationService) {
+    public CatalogueSyncService(NausysMappings mappings) {
         this.mappings = mappings;
-        this.nssLocationService = nssLocationService;
-    }
-
-    public void syncLocations(List<NAUSYS_RestLocation> locations) {
-        nssLocationService.saveLocations(locations.stream().map(TransformNssLocation::fromNausys).toList());
     }
 
     public void syncSailTypes(List<NAUSYS_RestSailType> sailTypes) {

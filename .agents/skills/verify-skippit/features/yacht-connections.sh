@@ -9,7 +9,7 @@
 # expects: an admin links the look-alike's reference to the boat, which absorbs the held listing, and the second connection then supplies only what it is selected for; a reference of a published boat is refused (AdminYachtsRest.java: link, put; YachtListingService.java: link, absorb, update) -> Link a second source
 # expects: the days the absorbed boat was blocked move to the boat that absorbs it (YachtListingService.java: absorb; VesselOccupancyRepository.java: moveToVessel) -> Link a second source
 # expects: only the booking source lifts the pause of a yacht it left out; another source listing it changes nothing (YachtImporter.java: update, withdrawMissing) -> Link a second source
-# expects: an admin's owner, capacity and suspension survive the next import, and a Skippit-managed listing has no owner (YachtListingService.java: update; ProviderConnectionService.java: owner; YachtImporter.java: update) -> Local edits stay
+# expects: an admin's owner, capacity, charter type and suspension survive the next import, which leaves the terms version alone, and a Skippit-managed listing has no owner (YachtListingService.java: update; ProviderConnectionService.java: owner; YachtImporter.java: update; TransformLocalYacht.java: toSupplied) -> Local edits stay
 # expects: a continuous import pauses the yachts it no longer lists, and lifts the pause when it lists them again (YachtImporter.java: withdrawMissing, update) -> Turn connections off
 # expects: an admin lists the connections with their switches; a connection that may no longer sync refuses a continuous import but takes a one-off one, a connection keeps its provider, and a disabled connection stops selling the yachts it books (AdminYachtConnectionsRest.java: get, put, delete; ProviderConnectionService.java: update, disable, importYachts; ProviderConnection.java: usableForBooking) -> Turn connections off
 # expects: an admin still edits a listing whose unchanged source was disabled (YachtListingService.java: update, source) -> Turn connections off
@@ -99,11 +99,12 @@ listing "$alpha" | jq -e '.paused == "WITHDRAWN_BY_SOURCE"' > /dev/null
 import $conn_a SYNC SKIPPIT null "$(supplied k1 Alpha 5 https://images.example.test/a/alpha.jpg),$(supplied k9 Other 3 https://images.example.test/a/other.jpg)" > /dev/null
 listing "$alpha" | jq -e '.paused == null' > /dev/null
 
-step "Local edits stay" "The admin hands Alpha to the owner, takes its specification local with eight guests and suspends it. Connection A imports it again with six guests: the owner, the eight guests and the suspension stay. A Skippit-managed listing with an owner is refused."
-edit "$alpha" ".manager = \"OWNER\" | .owner = $owner_id | .specsSource = null | .maxPersons = 8 | .status = \"DISABLED\"" > /dev/null
+step "Local edits stay" "The admin hands Alpha to the owner, takes its specification local with eight guests, makes it skippered and suspends it. Connection A imports it again with six guests: the owner, the eight guests, the skippered charter, the terms version and the suspension stay. A Skippit-managed listing with an owner is refused."
+edit "$alpha" ".manager = \"OWNER\" | .owner = $owner_id | .specsSource = null | .maxPersons = 8 | .charterType = \"SKIPPERED\" | .status = \"DISABLED\"" > /dev/null
+terms=$(listing "$alpha" | jq -er .termsVersion)
 import $conn_a SYNC SKIPPIT null "$(supplied k1 Alpha 5 https://images.example.test/a/alpha.jpg)" > /dev/null
 listing "$alpha" > "$EVIDENCE/alpha-local-edits.json"
-jq -e --argjson o "$owner_id" '.manager == "OWNER" and .owner == $o and .maxPersons == 8 and .status == "DISABLED" and (.sellable | not)' "$EVIDENCE/alpha-local-edits.json" > /dev/null
+jq -e --argjson o "$owner_id" --argjson t "$terms" '.manager == "OWNER" and .owner == $o and .maxPersons == 8 and .charterType == "SKIPPERED" and .termsVersion == $t and .status == "DISABLED" and (.sellable | not)' "$EVIDENCE/alpha-local-edits.json" > /dev/null
 api --as $adm --expect 400 --json "$(listing "$alpha" | jq -c '{status, manager: "SKIPPIT", owner, charterType, maxPersons, specsSource, presentationSource, bookingSource}')" PUT /api/admin/yachts/$alpha > /dev/null
 
 step "Turn connections off" "The admin's list shows both connections and their switches. Connection A may no longer sync: a continuous import answers 409, a one-off one still runs, and it cannot become a Nausys connection. Beta, which B's last import left out, is paused until B lists it again. Then connection B is disabled: Beta is no longer for sale, and the admin can still hide it without changing its sources."

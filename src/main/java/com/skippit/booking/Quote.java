@@ -1,13 +1,19 @@
 package com.skippit.booking;
 
 import com.skippit.location.Place;
+import com.skippit.provider.OperatorBase;
+import com.skippit.provider.PriceBreakdown;
 import com.skippit.provider.ProviderConnection;
 import com.skippit.yacht.Yacht;
+import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnTransformer;
+import org.hibernate.annotations.Type;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -67,6 +73,25 @@ public class Quote {
     @Embedded
     private Cancellation cancellation;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "base_fk")
+    private OperatorBase base;
+
+    private LocalTime checkInTime;
+
+    private LocalTime checkOutTime;
+
+    private boolean live;
+
+    @Type(JsonType.class)
+    @Column(columnDefinition = "jsonb")
+    private PriceBreakdown breakdown;
+
+    @ToString.Exclude
+    @Column(columnDefinition = "jsonb")
+    @ColumnTransformer(write = "?::jsonb")
+    private String supplierTerms;
+
     public boolean isExpired(LocalDateTime now) {
         return !expiresAt.isAfter(now);
     }
@@ -84,7 +109,10 @@ public class Quote {
                 && offer.equals(other.offer)
                 && currency.equals(other.currency)
                 && highSeason.equals(other.highSeason)
-                && cancellation.equals(other.cancellation);
+                && cancellation.equals(other.cancellation)
+                && Objects.equals(checkInTime, other.checkInTime)
+                && Objects.equals(checkOutTime, other.checkOutTime)
+                && Objects.equals(breakdown, other.breakdown);
     }
 
     private Long connectionId() {

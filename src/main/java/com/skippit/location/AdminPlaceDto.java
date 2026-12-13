@@ -18,7 +18,6 @@ public record AdminPlaceDto(
         @HasEnglishText(message = "place.nameTranslations.textEN.null") Translation nameTranslations,
         List<@NotBlank(message = "place.aliases.blank") String> aliases,
         @DecimalMin(value = "-90", message = "place.latitude.invalid") @DecimalMax(value = "90", message = "place.latitude.invalid") Double latitude,
-        @DecimalMin(value = "-180", message = "place.longitude.invalid") @DecimalMax(value = "180", message = "place.longitude.invalid") Double longitude,
-        Long nausysLocationId
+        @DecimalMin(value = "-180", message = "place.longitude.invalid") @DecimalMax(value = "180", message = "place.longitude.invalid") Double longitude
 ) {
 }

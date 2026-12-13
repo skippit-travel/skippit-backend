@@ -59,13 +59,14 @@ public class TransformLocalYacht {
                 dto.maxPersons(),
                 photos.isEmpty() ? null : photos.getFirst(),
                 photos.stream().map(src -> YachtImage.builder().src(src).build()).toList(),
-                new SuppliedYacht.Schedule(
+                null,
+                List.of(SuppliedYacht.Schedule.anyTime(
                         departure,
                         dto.checkInTime(),
                         dto.checkOutTime(),
                         Objects.requireNonNullElse(dto.checkInDays(), Set.of()),
                         Objects.requireNonNullElse(dto.checkOutDays(), Set.of())
-                ),
+                )),
                 rates.stream()
                         .flatMap(rate -> DateUtils.getDateRangeInclusive(rate.from(), rate.to()).stream()
                                 .map(date -> new SuppliedYacht.Rate(date, rate.amount(), rate.currency())))

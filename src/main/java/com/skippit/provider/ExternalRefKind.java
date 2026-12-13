@@ -2,5 +2,9 @@ package com.skippit.provider;
 
 public enum ExternalRefKind {
     VESSEL,
-    OPERATOR
+    OPERATOR,
+    COUNTRY,
+    REGION,
+    LOCATION,
+    BASE
 }

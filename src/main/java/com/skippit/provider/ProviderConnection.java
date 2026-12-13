@@ -47,10 +47,10 @@ public class ProviderConnection extends BaseModel {
     private LocalDateTime readAt;
 
     public boolean usableForBooking() {
-        return getStatus() == Status.ACTIVE && canBook && failure == null;
+        return getStatus() == Status.ACTIVE && canBook;
     }
 
     public boolean readCalendarSince(LocalDateTime moment) {
-        return failure == null && readAt != null && readAt.isAfter(moment);
+        return readAt != null && readAt.isAfter(moment);
     }
 }

@@ -15,6 +15,7 @@ import com.skippit.common.DateUtils;
 import com.skippit.common.Status;
 import com.skippit.location.Place;
 import com.skippit.location.PlaceTree;
+import com.skippit.provider.AvailabilityFreshness;
 import com.skippit.provider.QProviderConnection;
 import com.skippit.search.SearchProductPredicates;
 import com.skippit.settings.SkippitSettings;
@@ -25,11 +26,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 @Transactional(readOnly = true)
@@ -38,9 +41,11 @@ public class YachtOffers {
     private EntityManager entityManager;
 
     private final SkippitSettingsService skippitSettingsService;
+    private final AvailabilityFreshness freshness;
 
-    public YachtOffers(SkippitSettingsService skippitSettingsService) {
+    public YachtOffers(SkippitSettingsService skippitSettingsService, AvailabilityFreshness freshness) {
         this.skippitSettingsService = skippitSettingsService;
+        this.freshness = freshness;
     }
 
     public record Trip(LocalDate from, LocalDate checkout) {
@@ -61,6 +66,10 @@ public class YachtOffers {
     public record YachtOffer(Yacht yacht, YachtSchedule schedule, Offer offer, Trip trip) {}
 
     public Optional<YachtOffer> find(Long yachtId, LocalDate from, LocalDate to, Integer guests, PlaceTree tree) {
+        return find(yachtId, from, to, guests, tree, false);
+    }
+
+    public Optional<YachtOffer> find(Long yachtId, LocalDate from, LocalDate to, Integer guests, PlaceTree tree, boolean verifiedLive) {
         Optional<Trip> requested = Trip.of(from, to);
         List<Long> points = openPoints(tree);
         if (requested.isEmpty() || points.isEmpty()) return Optional.empty();
@@ -73,7 +82,7 @@ public class YachtOffers {
                 .join(schedule).on(schedule.yacht.id.eq(yacht.id))
                 .where(
                         yacht.id.eq(yachtId),
-                        eligible(yacht, trip, guests, null, null),
+                        eligible(yacht, trip, guests, null, null, verifiedLive ? Set.of() : freshness.staleVessels()),
                         departs(schedule, yacht, points, trip)
                 )
                 .fetchFirst();
@@ -97,7 +106,7 @@ public class YachtOffers {
             LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
             return sellable(yacht).and(departs).and(SearchProductPredicates.isAvailableFrom(yacht._super, today, priceFrom, priceTo));
         }
-        return eligible(yacht, trip, null, priceFrom, priceTo).and(departs);
+        return eligible(yacht, trip, null, priceFrom, priceTo, freshness.staleVessels()).and(departs);
     }
 
     public Offer offer(Yacht listing, Trip trip) {
@@ -111,6 +120,7 @@ public class YachtOffers {
     }
 
     public List<LocalDate> freeDays(Long yachtId) {
+        Set<Long> stale = freshness.staleVessels();
         QYacht yacht = QYacht.yacht;
         QAvailabilityDate date = QAvailabilityDate.availabilityDate;
         QBooking booking = QBooking.booking;
@@ -122,6 +132,7 @@ public class YachtOffers {
                 .where(
                         yacht.id.eq(yachtId),
                         sellable(yacht),
+                        fresh(yacht, stale),
                         JPAExpressions.selectOne().from(booking).where(
                                 booking.vessel.id.eq(yacht.vessel.id),
                                 booking.status.eq(Status.ACTIVE),
@@ -132,11 +143,23 @@ public class YachtOffers {
                         JPAExpressions.selectOne().from(occupancy).where(
                                 occupancy.vessel.id.eq(yacht.vessel.id),
                                 occupancy.from.loe(date.date),
-                                occupancy.to.gt(date.date)
+                                occupancy.to.gt(date.date),
+                                blocking(occupancy)
                         ).notExists()
                 )
                 .orderBy(date.date.asc())
                 .fetch();
+    }
+
+    public long countSearchable(Collection<Long> vesselIds, PlaceTree tree) {
+        if (vesselIds.isEmpty()) return 0;
+        QYacht yacht = QYacht.yacht;
+        Long count = new JPAQuery<>(entityManager)
+                .select(yacht.count())
+                .from(yacht)
+                .where(yacht.vessel.id.in(vesselIds), searchable(yacht, openPoints(tree), null, null, null))
+                .fetchOne();
+        return count == null ? 0 : count;
     }
 
     public static List<Long> openPoints(PlaceTree tree) {
@@ -152,12 +175,19 @@ public class YachtOffers {
                 .and(yacht.bookingConnection.isNull().or(JPAExpressions.selectOne().from(connection).where(
                         connection.id.eq(yacht.bookingConnection.id),
                         connection.status.eq(Status.ACTIVE),
-                        connection.canBook.isTrue(),
-                        connection.failure.isNull()
+                        connection.canBook.isTrue()
                 ).exists()));
     }
 
-    private static BooleanExpression eligible(QYacht yacht, Trip trip, Integer guests, Integer priceFrom, Integer priceTo) {
+    private static BooleanExpression fresh(QYacht yacht, Set<Long> stale) {
+        return stale.isEmpty() ? yacht.id.isNotNull() : yacht.vessel.id.notIn(stale);
+    }
+
+    private static BooleanExpression blocking(QVesselOccupancy occupancy) {
+        return occupancy.optionExpiresAt.isNull().or(occupancy.optionExpiresAt.after(LocalDateTime.now()));
+    }
+
+    private static BooleanExpression eligible(QYacht yacht, Trip trip, Integer guests, Integer priceFrom, Integer priceTo, Set<Long> stale) {
         QAvailability availability = new QAvailability("tripAvailability");
         QAvailabilityDate priced = new QAvailabilityDate("pricedNight");
         QBooking booking = new QBooking("vesselBooking");
@@ -168,6 +198,7 @@ public class YachtOffers {
             priceInRange = priceInRange.and(AvailabilityDate.finalAmount(priced).loe(priceTo));
         }
         BooleanExpression eligible = sellable(yacht)
+                .and(fresh(yacht, stale))
                 .and(JPAExpressions.select(priced.date.countDistinct()).from(priced).where(
                         priced.availability.product.id.eq(yacht.id),
                         priced.date.goe(trip.from()),
@@ -188,7 +219,8 @@ public class YachtOffers {
                 .and(JPAExpressions.selectOne().from(occupancy).where(
                         occupancy.vessel.id.eq(yacht.vessel.id),
                         occupancy.from.lt(trip.checkout()),
-                        occupancy.to.gt(trip.from())
+                        occupancy.to.gt(trip.from()),
+                        blocking(occupancy)
                 ).notExists());
         return guests == null ? eligible : eligible.and(yacht.maxPersons.isNull().or(yacht.maxPersons.goe(guests)));
     }
@@ -199,7 +231,11 @@ public class YachtOffers {
             LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
             return departs.and(schedule.validTo.isNull().or(schedule.validTo.gt(today)));
         }
+        long nights = trip.nights();
+        BooleanExpression rateUnit = nights % 7 == 0 ? schedule.id.isNotNull() : schedule.weeklyRates.isFalse();
         return departs
+                .and(rateUnit)
+                .and(schedule.minNights.isNull().or(schedule.minNights.loe((int) nights)))
                 .and(schedule.validFrom.isNull().or(schedule.validFrom.loe(trip.from())))
                 .and(schedule.validTo.isNull().or(schedule.validTo.goe(trip.checkout())))
                 .and(schedule.checkInDays.isEmpty().or(schedule.checkInDays.contains(trip.from().getDayOfWeek())))

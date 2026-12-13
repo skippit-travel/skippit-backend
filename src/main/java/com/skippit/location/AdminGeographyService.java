@@ -1,6 +1,7 @@
 package com.skippit.location;
 
 import com.skippit.common.Status;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,11 +27,18 @@ public class AdminGeographyService {
     private final GeographyService geographyService;
     private final PlaceRepository placeRepository;
     private final CountryRepository countryRepository;
+    private final ApplicationEventPublisher events;
 
-    public AdminGeographyService(GeographyService geographyService, PlaceRepository placeRepository, CountryRepository countryRepository) {
+    public AdminGeographyService(
+            GeographyService geographyService,
+            PlaceRepository placeRepository,
+            CountryRepository countryRepository,
+            ApplicationEventPublisher events
+    ) {
         this.geographyService = geographyService;
         this.placeRepository = placeRepository;
         this.countryRepository = countryRepository;
+        this.events = events;
     }
 
     private record Usage(Map<GeoRef, Set<Long>> crew, Map<Long, Set<Long>> yachts, Map<Long, Set<Long>> bookings) {
@@ -84,8 +92,12 @@ public class AdminGeographyService {
         country.setIso(iso);
         country.setCode(dto.code());
         country.setName(dto.nameTranslations());
+        boolean marketChanged = country.isMarketEnabled() != Boolean.TRUE.equals(dto.marketEnabled());
         country.setMarketEnabled(Boolean.TRUE.equals(dto.marketEnabled()));
         countryRepository.save(country);
+        if (marketChanged) {
+            events.publishEvent(new MarketsChanged());
+        }
         return countryResponse(geographyService.tree(), usage(), country);
     }
 
@@ -103,16 +115,10 @@ public class AdminGeographyService {
     public List<AdminPlaceResponse> findPlaces() {
         PlaceTree tree = geographyService.tree();
         Usage usage = usage();
-        Map<Long, Long> nausysIds = nausysLocationIds();
-        return tree.places().stream().map(place -> placeResponse(tree, usage, nausysIds, place)).toList();
+        return tree.places().stream().map(place -> placeResponse(tree, usage, place)).toList();
     }
 
-    private Map<Long, Long> nausysLocationIds() {
-        return placeRepository.findNausysLocationIds().stream()
-                .collect(Collectors.toMap(row -> ((Number) row[0]).longValue(), row -> ((Number) row[1]).longValue(), (first, second) -> first));
-    }
-
-    private AdminPlaceResponse placeResponse(PlaceTree tree, Usage usage, Map<Long, Long> nausysIds, Place place) {
+    private AdminPlaceResponse placeResponse(PlaceTree tree, Usage usage, Place place) {
         List<Place> subtree = Stream.concat(Stream.of(place), tree.descendants(place)).toList();
         GeoImpact impact = impact(usage, subtree, Stream.empty());
         List<String> ancestors = new ArrayList<>(tree.ancestors(place).stream().map(each -> each.getName().getTextEN()).toList());
@@ -131,7 +137,6 @@ public class AdminGeographyService {
                 place.getAliases(),
                 place.getLatitude(),
                 place.getLongitude(),
-                nausysIds.get(place.getId()),
                 tree.isOpen(place),
                 new GeoImpact(impact.places() - 1, impact.crew(), impact.yachts(), impact.upcomingBookings())
         );
@@ -171,12 +176,6 @@ public class AdminGeographyService {
         if (taken) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A place named " + name + " already sits there");
         }
-        if (dto.nausysLocationId() != null && dto.kind() != PlaceKind.DEPARTURE_POINT) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only a departure point links to a Nausys location");
-        }
-        if (dto.nausysLocationId() != null && placeRepository.findPlaceIdsByNausysLocationId(dto.nausysLocationId()).stream().anyMatch(other -> !other.equals(id))) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Another place links to Nausys location " + dto.nausysLocationId());
-        }
 
         place.setStatus(dto.status());
         place.setKind(dto.kind());
@@ -188,12 +187,8 @@ public class AdminGeographyService {
         place.setLatitude(dto.latitude());
         place.setLongitude(dto.longitude());
         Place saved = placeRepository.saveAndFlush(place);
-        placeRepository.deleteNausysMapping(saved.getId());
-        if (dto.nausysLocationId() != null) {
-            placeRepository.insertNausysMapping(saved.getId(), dto.nausysLocationId());
-        }
         PlaceTree updated = geographyService.tree();
-        return placeResponse(updated, usage(), nausysLocationIds(), updated.place(saved.getId()).orElseThrow());
+        return placeResponse(updated, usage(), updated.place(saved.getId()).orElseThrow());
     }
 
     public void deletePlace(Long id) {
@@ -202,7 +197,6 @@ public class AdminGeographyService {
         if (hasDependents(tree, place)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Crew, yachts, bookings or places depend on this place");
         }
-        placeRepository.deleteNausysMapping(id);
         placeRepository.delete(place);
     }
 
@@ -210,7 +204,8 @@ public class AdminGeographyService {
         return !tree.children(place).isEmpty()
                 || placeRepository.hasCrewAreas(place.getId())
                 || placeRepository.hasYachts(place.getId())
-                || placeRepository.hasBookings(place.getId());
+                || placeRepository.hasBookings(place.getId())
+                || placeRepository.hasSupplierLinks(place.getId());
     }
 
     private static Long parentIdOf(Place place) {

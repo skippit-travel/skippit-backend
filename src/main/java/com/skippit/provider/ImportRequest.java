@@ -5,5 +5,5 @@ import com.skippit.yacht.ListingManager;
 
 import java.util.List;
 
-public record ImportRequest(ImportMode mode, ListingManager manager, User owner, List<SuppliedYacht> yachts) {
+public record ImportRequest(ImportMode mode, ImportTrigger trigger, ListingManager manager, User owner, List<SuppliedYacht> yachts) {
 }

@@ -1,12 +1,12 @@
 # An admin moves a Nausys yacht's bookings to Skippit's own calendar and back: sales stop until the admin confirms the old channel is settled and the new source blocks every commitment, old quotes are refused, earlier bookings keep their nights and still act through Nausys.
-# touches: src/main/java/com/skippit/yacht/YachtListingService.java src/main/java/com/skippit/yacht/AdminYachtsRest.java src/main/java/com/skippit/yacht/ResumeYachtDto.java src/main/java/com/skippit/yacht/BookingSourceSwitch.java src/main/java/com/skippit/yacht/VesselOccupancyRepository.java src/main/java/com/skippit/yacht/Yacht.java src/main/java/com/skippit/yacht/YachtOffers.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Quote.java src/main/java/com/skippit/provider/ProviderConnection.java src/main/java/com/skippit/provider/ProviderConnectionService.java src/main/java/com/skippit/provider/YachtSupply.java src/main/java/com/skippit/provider/YachtImporter.java src/main/java/com/skippit/nausys/NausysFacade.java src/main/java/com/skippit/nausys/NausysBookingProvider.java
-# covers: PUT /api/admin/yachts/{yachtId}, POST /api/admin/yachts/{yachtId}/references, POST /api/admin/yachts/{yachtId}/resume, POST /api/admin/nausys/sync/reservations, GET /api/bookings/overview, POST /api/bookings, PUT /api/bookings/{bookingId}/cancel, POST /api/admin/bookings/{bookingId}/supplier-check
+# touches: src/main/java/com/skippit/yacht/YachtListingService.java src/main/java/com/skippit/yacht/AdminYachtsRest.java src/main/java/com/skippit/yacht/ResumeYachtDto.java src/main/java/com/skippit/yacht/BookingSourceSwitch.java src/main/java/com/skippit/yacht/VesselOccupancyRepository.java src/main/java/com/skippit/yacht/Yacht.java src/main/java/com/skippit/yacht/YachtOffers.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Quote.java src/main/java/com/skippit/provider/ProviderConnection.java src/main/java/com/skippit/provider/ProviderConnectionService.java src/main/java/com/skippit/provider/YachtSupply.java src/main/java/com/skippit/provider/YachtImporter.java src/main/java/com/skippit/nausys/NausysOccupancy.java src/main/java/com/skippit/nausys/NausysOccupancyStore.java src/main/java/com/skippit/nausys/NausysBookingProvider.java
+# covers: PUT /api/admin/yachts/{yachtId}, POST /api/admin/yachts/{yachtId}/references, POST /api/admin/yachts/{yachtId}/resume, POST /api/admin/yacht-connections/{connectionId}/occupancy, GET /api/bookings/overview, POST /api/bookings, PUT /api/bookings/{bookingId}/cancel, POST /api/admin/bookings/{bookingId}/supplier-check
 # expects: changing a listing's booking source pauses its sales and raises its source version: it leaves search and its trips cannot be quoted or booked (AdminYachtsRest.java: put, link; YachtListingService.java: update, link; Yacht.java: isSellable; YachtOffers.java: find) -> Switch the booking source
 # expects: resuming needs the admin's confirmation of the paused switch's version, that the old channel is closed or shares the calendar, and that every commitment is reconciled; a bare, negative or stale one is refused and the listing stays paused (AdminYachtsRest.java: resume; ResumeYachtDto.java: ResumeYachtDto; YachtListingService.java: resume) -> Resume needs a confirmation, Switch back
-# expects: a source that still reads a Nausys calendar must have read it since the switch, and one whose read fails cannot take the yacht's sales back (YachtListingService.java: resume; ProviderConnection.java: readCalendarSince; ProviderConnectionService.java: recordSuccess; NausysFacade.java: syncReservations) -> Resume needs a confirmation, Switch back
+# expects: a source that still reads a Nausys calendar must have read it since the switch, and one whose read fails cannot take the yacht's sales back (YachtListingService.java: resume; ProviderConnection.java: readCalendarSince; NausysOccupancy.java: refresh; NausysOccupancyStore.java: recordRead) -> Resume needs a confirmation, Switch back
 # expects: once resumed, a quote from before the switch answers 409 quote.changed, the nights of an earlier booking and the dates Nausys sold elsewhere stay taken, and a new booking goes through the new source without a Nausys call (BookingService.java: yachtTerms; Quote.java: sameTerms; YachtSupply.java: provider; YachtOffers.java: find) -> Resume on the local calendar
 # expects: the confirmation is recorded with its admin, time, version, old and new source (YachtListingService.java: update, resume; BookingSourceSwitch.java: BookingSourceSwitch) -> Resume on the local calendar, Switch back
-# expects: a booking made before the switch still acts through Nausys: an admin's check reads its option there, and canceling it releases the option there (YachtSupply.java: provider, check, release; NausysBookingProvider.java: check, release) -> Earlier booking stays with Nausys
+# expects: a booking made before the switch still acts through Nausys: an admin's check reads its option there, and canceling it releases the option there (YachtSupply.java: provider, lookup, release; NausysBookingProvider.java: lookup, release) -> Earlier booking stays with Nausys
 # expects: switching back to Nausys may resume only once Nausys blocks every later commitment made elsewhere, also across adjacent periods, and a second change during the pause keeps the source that sold before it (YachtListingService.java: update, resume; VesselOccupancyRepository.java: findOfVesselEndingAfter) -> Switch back
 # expects: a yacht Nausys books always needs approval, even when its listing still says instant booking from a local source (BookingService.java: yachtOverview, request; YachtSupply.java: books) -> Switch back
 # shares: nausys-data: Stub Breeze's source, its June 2027 days and the stub's reservations
@@ -25,9 +25,9 @@ cleanup() {
   db "update skp_yacht set booking_connection_fk = $nausys, specs_connection_fk = $nausys, presentation_connection_fk = $nausys, paused = null where id = $breeze" > /dev/null || true
   db "delete from skp_booking_source_switch where yacht_fk = $breeze" > /dev/null || true
   curl -fsS -X POST "$stub/stub/reset" > /dev/null || true
-  api --as $adm POST /api/admin/nausys/sync/reservations > /dev/null || true
+  yacht nausys-occupancy > /dev/null || true
   db "delete from skp_nausys_reservation where booking_id in ($mine)" > /dev/null || true
-  db "delete from skp_booking where id in ($mine)" > /dev/null || true
+  db "delete from skp_supplier_operation where booking_fk in ($mine); delete from skp_booking where id in ($mine)" > /dev/null || true
   [[ -z "$conn" ]] || yacht forget "$conn" || true
 }
 
@@ -35,8 +35,8 @@ account $adm admin > /dev/null
 account $cust user > /dev/null
 account $other user > /dev/null
 curl -fsS -X POST "$stub/stub/reset" > /dev/null
-api --as $adm POST /api/admin/nausys/sync/reservations > /dev/null
-sync() { api --as $adm "$@" POST /api/admin/nausys/sync/reservations > /dev/null; }
+yacht nausys-occupancy > /dev/null
+sync() { api --as $adm "$@" POST "/api/admin/yacht-connections/$nausys/occupancy" > /dev/null; }
 reserve() { curl -fsS -X POST "$stub/stub/reserve" -H 'Content-Type: application/json' -d "$(jq -nc --arg f "$1" --arg t "$2" '{yachtId: 4001, from: $f, to: $t}')" > /dev/null; }
 confirm() { jq -nc --argjson v "$1" --arg o "${2:-CLOSED}" --argjson r "${3:-true}" '{bookingSourceVersion: $v, oldChannel: $o, commitmentsReconciled: $r}'; }
 resume() { api --as $adm "${@:2}" --json "$1" POST /api/admin/yachts/$breeze/resume; }
@@ -107,7 +107,7 @@ echo "Nausys booking calls before $calls, after $(booking_calls)" > "$EVIDENCE/l
 
 step "Earlier booking stays with Nausys" "The 5-12 June booking still names Nausys: the admin's check reads its option there, and when the customer cancels it Nausys releases the option."
 test "$(db "select booking_connection_fk from skp_booking where id = $first")" = "$nausys"
-api --as $adm POST /api/admin/bookings/$first/supplier-check | tee "$EVIDENCE/old-check.json" | jq -e '.status == "HELD" and (.reference | length > 0)' > /dev/null
+api --as $adm POST /api/admin/bookings/$first/supplier-check | tee "$EVIDENCE/old-check.json" | jq -e '.supplier.status == "HELD" and (.supplier.reference | length > 0)' > /dev/null
 api --as $cust PUT /api/bookings/$first/cancel > /dev/null
 test "$(at_nausys 05.06.2027)" = '["STORNO"]'
 
@@ -124,7 +124,7 @@ move_switch "$(db "select timestamp '$switched' + interval '1 hour'")"
   resume "$(confirm "$version" SHARES_CALENDAR)" --expect 409 | jq -c '{status, message}'
   move_switch "$switched"
   curl -fsS -X POST "$stub/stub/fail/yachtReservation/v6/occupancy/1001" > /dev/null
-  sync --expect 502
+  sync
   resume "$(confirm "$version" SHARES_CALENDAR)" --expect 409 | jq -c '{status, message}'
   curl -fsS -X POST "$stub/stub/pass/yachtReservation/v6/occupancy/1001" > /dev/null
   sync
@@ -133,7 +133,7 @@ move_switch "$(db "select timestamp '$switched' + interval '1 hour'")"
   sync
   resume "$(confirm "$version" SHARES_CALENDAR)" --expect 409 | jq -c '{status, message}'
 } | tee "$EVIDENCE/resume-refused.txt" > /dev/null
-test "$(jq -r .message "$EVIDENCE/resume-refused.txt" | paste -sd'|')" = "The switch waiting for confirmation is booking source version $version|Connection $nausys has not read its calendar since the switch|The new booking source cannot take bookings|The new booking source does not block booking $second yet|The new booking source does not block booking $second yet"
+test "$(jq -r .message "$EVIDENCE/resume-refused.txt" | paste -sd'|')" = "The switch waiting for confirmation is booking source version $version|Connection $nausys has not read its calendar since the switch|Connection $nausys has not read its calendar since the switch|The new booking source does not block booking $second yet|The new booking source does not block booking $second yet"
 reserve 18.06.2027 22.06.2027
 sync
 resume "$(confirm "$version" SHARES_CALENDAR)" | jq -e --argjson n "$nausys" '.paused == null and .sellable and .bookingSource == $n' > /dev/null

@@ -16,4 +16,6 @@ public interface PaymentGateway {
     void release(String paymentId);
 
     boolean refundOnce(String paymentId, int amount);
+
+    PaymentState state(String paymentId);
 }

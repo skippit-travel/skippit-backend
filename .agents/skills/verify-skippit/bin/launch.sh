@@ -19,9 +19,10 @@ echo "$VERIFY_APP" > "$run/mode"
 echo "$VERIFY_RUN_ID" > "$run/stack"
 
 export SKIPPIT_NAUSYS_SCHEDULER_ENABLED=true
-export SKIPPIT_NAUSYS_SCHEDULER_INTERVAL=PT15S
 export SKIPPIT_NAUSYS_RESERVATIONS_ENABLED=true
 export SKIPPIT_NAUSYS_RESERVATIONS_INTERVAL=PT5S
+export SKIPPIT_NAUSYS_RESERVATIONS_STALEAFTER=PT20S
+export SKIPPIT_BOOKING_SUPPLIERRECOVERY_CHECKINTERVAL=PT2S
 export SKIPPIT_NAUSYS_BOOKINGS_ENABLED=true
 export SKIPPIT_STORAGE_DELETIONDRAIN_INITIALDELAY=PT5S
 export SKIPPIT_STORAGE_DELETIONDRAIN_DELAY=PT5S
@@ -84,5 +85,5 @@ if [[ -z "$("$VERIFY_SKILL/bin/db" "select id from skp_settings limit 1")" ]]; t
   "$VERIFY_SKILL/bin/api" --as verify-fixtures --json '{"vat":24,"commission":10,"commissionType":"PERCENTAGE","skipPayment":false,"highSeasonDateFrom":"2027-07-01","highSeasonDateTo":"2027-08-31","lowSeasonFullRefundDays":60,"lowSeasonPartialRefundDays":30,"highSeasonFullRefundDays":90,"highSeasonPartialRefundDays":60}' \
     PUT /api/admin/settings > /dev/null
 fi
-"$VERIFY_SKILL/bin/place" stub-marina > /dev/null
+"$VERIFY_SKILL/bin/yacht" nausys-sync > /dev/null
 echo "launch.sh: $VERIFY_RUN_ID up ($VERIFY_APP) at $SKIPPIT_API_URL after $((SECONDS - began))s"

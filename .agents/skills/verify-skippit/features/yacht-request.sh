@@ -1,9 +1,9 @@
 # A customer asks for a yacht from Nausys: the admins hear about it, see the customer's message and whom to call at the charter company, and decide.
-# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/AdminBookingResponse.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/nausys/NausysCatalogue.java src/main/java/com/skippit/provider/YachtImporter.java src/main/java/com/skippit/nausys/NausysFacade.java src/main/java/com/skippit/nausys/NausysMappings.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/user/UserRepository.java src/main/resources/db/migration/V23__yacht_requests.sql local-stack/stubs/nausys/server.py
+# touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/AdminBookingResponse.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/nausys/NausysCatalogue.java src/main/java/com/skippit/provider/YachtImporter.java src/main/java/com/skippit/nausys/NausysApply.java src/main/java/com/skippit/nausys/NausysMappings.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/user/UserRepository.java src/main/resources/db/migration/V23__yacht_requests.sql local-stack/stubs/nausys/server.py
 # covers: GET /api/search/yachts, POST /api/bookings, GET /api/admin/bookings, PUT /api/bookings/{bookingId}/cancel, job BookingRequestExpirer.expireRequests
 # expects: a visitor who searches the destination above the marina a Nausys location is linked to, without dates, finds the yacht Nausys has there (YachtService.java: search; NausysMappings.java: find; PlaceTree.java: openPointsWithin) -> Find
 # expects: every admin gets the host's email about a request for a yacht, which has no host, and a customer who is no admin does not (BookingService.java: emailHostsAfterCommit; UserService.java: findAllAdmins) -> Request
-# expects: the admin's list holds the request's message, the yacht's departure point as its marina and its operator's name, phone and email as Nausys gave them for the charter company (AdminBookingResponse.java: from; YachtImporter.java: operator; NausysCatalogue.java: importYachts) -> Request
+# expects: the admin's list holds the request's message, the yacht's departure point as its marina and its operator's name, phone and email as Nausys gave them for the charter company (AdminBookingResponse.java: from; YachtImporter.java: operator; NausysCatalogue.java: apply) -> Request
 # expects: an admin approves the request and the customer gets an email (BookingService.java: approve) -> Approve
 # expects: the admins get the host's email when the customer cancels a yacht request (BookingService.java: cancel) -> Cancel
 # expects: the admins get the host's email when a yacht request expires unanswered (BookingService.java: expireRequest) -> Expire
@@ -23,9 +23,9 @@ cleanup() {
   [[ -z "$sid" ]] || search-product --delete "$sid" || true
   for c in $convs; do conversation --delete "$c" || true; done
   curl -fsS -X POST "http://localhost:$NAUSYS_STUB_PORT/stub/reset" > /dev/null || true
-  api --as $adm POST /api/admin/nausys/sync/reservations > /dev/null || true
+  yacht nausys-occupancy > /dev/null || true
   db "delete from skp_nausys_reservation where booking_id in ($yacht_bookings)" > /dev/null || true
-  db "delete from skp_booking where id in ($yacht_bookings)" > /dev/null || true
+  db "delete from skp_supplier_operation where booking_fk in ($yacht_bookings); delete from skp_booking where id in ($yacht_bookings)" > /dev/null || true
   search-product --delete-geo "$p" || true
 }
 
@@ -40,7 +40,7 @@ row() { api --as $adm GET /api/admin/bookings | jq -e --argjson id "$1" '.[] | s
 emails() { curl -sS --max-time 10 -G "$SKIPPIT_MAIL_UI_URL/api/v1/search" --data-urlencode "query=to:\"$1@example.test\" subject:\"$2\"" | jq .messages_count; }
 
 step "Find" "Stub Marina is linked to Alimos Marina. After a yachts sync a visitor who searches Athens, the destination above it, without dates finds Stub Breeze."
-api --as $adm POST /api/admin/nausys/sync/yachts > /dev/null
+yacht nausys-sync > /dev/null
 test "$(db "select name->>'textEN' from skp_place where id = $(yacht marina "$breeze")")" = "Alimos Marina"
 api GET "/api/search/yachts?size=100&place=$(place ref Athens)" > "$EVIDENCE/search.json"
 jq -e --argjson id "$breeze" 'any(.content[]; .id == $id and (has("offer") | not))' "$EVIDENCE/search.json" > /dev/null
