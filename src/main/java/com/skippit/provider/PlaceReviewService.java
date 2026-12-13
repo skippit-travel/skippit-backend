@@ -74,7 +74,7 @@ public class PlaceReviewService {
                 yield "Excluded";
             }
             case LINK -> {
-                GeoRef target = GeoRef.parse(Objects.requireNonNull(decision.place(), "place"));
+                GeoRef target = GeoRef.parse(decision.place());
                 if (review.getKind() == ExternalRefKind.COUNTRY) {
                     Country country = tree.country(target.id()).filter(found -> target.country())
                             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "A country review links to a country"));
@@ -108,7 +108,7 @@ public class PlaceReviewService {
     private Place create(PlaceTree tree, PlaceReview review, PlaceReviewDecision decision) {
         String name = Optional.ofNullable(decision.name()).map(String::trim).filter(text -> !text.isEmpty()).orElse(review.getSupplierName());
         if (name == null || name.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The new place needs a name");
-        GeoRef parentRef = GeoRef.parse(Objects.requireNonNull(decision.parent(), "parent"));
+        GeoRef parentRef = GeoRef.parse(decision.parent());
         PlaceKind kind = review.getKind() == ExternalRefKind.REGION ? PlaceKind.REGION : PlaceKind.DEPARTURE_POINT;
         Place parent = parentRef.country() ? null : tree.place(parentRef.id())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown parent " + parentRef));

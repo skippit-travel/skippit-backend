@@ -65,11 +65,11 @@ post_stub discount/10
 overview "$breeze" 2027-06-05 2027-06-12 | tee "$EVIDENCE/discounted.json" | jq -e '.quote.breakdown | .listPrice == 140000 and .discount == 14000 and .boatPrice == 126000' > /dev/null
 post_stub discount/0
 
-step "Changed terms" "The customer took a quote for 12-19 June; Nausys then asks 1,500 EUR. Booking with the old quote answers 409 quote.changed; the new overview shows 1,500 EUR and booking on it works."
+step "Changed terms" "The customer took a quote for 12-19 June; Nausys then asks 1,500 EUR. Booking with the old quote answers 409 quote.changed; the new overview shows 1,500 EUR, with no list price below it, and booking on it works."
 old=$(overview "$breeze" 2027-06-12 2027-06-19 | jq -er .quote.id)
 post_stub price/1500
 api --as $cust --expect 409 --json "$(jq -nc --argjson p "$breeze" --arg q "$old" '{product: $p, from: "2027-06-12", to: "2027-06-19", guests: 4, quote: $q}')" POST /api/bookings | tee "$EVIDENCE/changed.json" | jq -e '.message | contains("quote.changed")' > /dev/null
-overview "$breeze" 2027-06-12 2027-06-19 | jq -e '.quote.breakdown.boatPrice == 150000' > /dev/null
+overview "$breeze" 2027-06-12 2027-06-19 | jq -e '.quote.breakdown | .boatPrice == 150000 and .listPrice == 150000 and .discount == 0' > /dev/null
 changed=$(book 2027-06-12 2027-06-19)
 api --as $cust GET "/api/bookings/$changed" | jq -e '.breakdown.boatPrice == 150000' > /dev/null
 api --as $cust PUT "/api/bookings/$changed/cancel" > /dev/null

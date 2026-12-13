@@ -379,6 +379,7 @@ public class SupplierWorkflow {
         operation.setDetail(failure.getMessage());
         if (failure.kind() == SupplierException.Kind.BUSY) {
             if (plan.action() != Action.RECONCILE) operation.setState(State.FAILED);
+            else if (operation.getState() == State.PENDING) operation.setUpdatedAt(LocalDateTime.now().minus(LEASE));
             return;
         }
         if (failure.kind() == SupplierException.Kind.UNKNOWN) {

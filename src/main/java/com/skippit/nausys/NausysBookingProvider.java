@@ -93,11 +93,12 @@ public class NausysBookingProvider implements BookingProvider {
         }
         JsonNode price = free.path("price");
         BigDecimal clientPrice = money(price.path("clientPrice"));
-        BigDecimal listPrice = Optional.ofNullable(money(price.path("priceListPrice"))).orElse(clientPrice);
+        BigDecimal listed = money(price.path("priceListPrice"));
         BigDecimal agencyPrice = money(free.path("totalPriceWithExtras"));
         if (!CURRENCY.equals(price.path("currency").asString()) || clientPrice == null || agencyPrice == null || clientPrice.signum() <= 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "quote.unsupported");
         }
+        BigDecimal listPrice = listed == null || listed.compareTo(clientPrice) < 0 ? clientPrice : listed;
         List<PriceBreakdown.Extra> payNow = new ArrayList<>();
         List<PriceBreakdown.Extra> included = new ArrayList<>();
         List<PriceBreakdown.Extra> atBase = new ArrayList<>();
