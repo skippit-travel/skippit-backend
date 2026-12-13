@@ -80,25 +80,6 @@ public class ProviderConnectionService extends AbstractService<ProviderConnectio
         return repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void recordFailure(Long id, String failure) {
-        repo.findById(id).ifPresent(connection -> {
-            if (connection.getFailure() == null) {
-                connection.setFailedAt(LocalDateTime.now());
-            }
-            connection.setFailure(failure);
-        });
-    }
-
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void recordSuccess(Long id, LocalDateTime readAt) {
-        repo.findById(id).ifPresent(connection -> {
-            connection.setFailure(null);
-            connection.setFailedAt(null);
-            connection.setReadAt(readAt);
-        });
-    }
-
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public List<ImportRunResponse> importYachts(Long id, ImportDto dto) {
         ProviderConnection connection = newTransaction.execute(status -> requirePermitted(id, dto));
@@ -151,6 +132,7 @@ public class ProviderConnectionService extends AbstractService<ProviderConnectio
         catalogue(connection).refreshOccupancy(connection);
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public List<ImportRunResponse> reprocess(Long id) {
         return applySync(require(id), ImportTrigger.REPROCESS).stream().map(ImportRunResponse::from).toList();
     }

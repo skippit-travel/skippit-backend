@@ -29,7 +29,7 @@ test -n "$breeze"
 
 cleanup() {
   curl -fsS -X POST "$stub/stub/reset" > /dev/null || true
-  api --as $adm POST /api/admin/nausys/sync/reservations > /dev/null || true
+  yacht nausys-occupancy > /dev/null || true
   convs=$(db "select conversation_fk from skp_booking where product_fk = ${sid:-0} and conversation_fk is not null" || true)
   db "delete from skp_nausys_reservation where booking_id in ($mine)" > /dev/null || true
   db "delete from skp_booking where id in ($mine)" > /dev/null || true
@@ -42,7 +42,7 @@ account $adm admin > /dev/null
 account $cust user > /dev/null
 account $own business > /dev/null
 curl -fsS -X POST "$stub/stub/reset" > /dev/null
-api --as $adm POST /api/admin/nausys/sync/reservations > /dev/null
+yacht nausys-occupancy > /dev/null
 sid=$(search-product skipper $own --types SKIPPER --region Attica --days 2027-06-01..2027-06-30:100)
 yid=$(search-product yacht $p-yacht --region Attica --location $p-marina --days 2027-06-01..2027-06-30:200)
 marina=$(yacht marina "$breeze")

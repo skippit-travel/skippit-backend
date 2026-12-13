@@ -25,7 +25,7 @@ cleanup() {
   db "update skp_yacht set booking_connection_fk = $nausys, specs_connection_fk = $nausys, presentation_connection_fk = $nausys, paused = null where id = $breeze" > /dev/null || true
   db "delete from skp_booking_source_switch where yacht_fk = $breeze" > /dev/null || true
   curl -fsS -X POST "$stub/stub/reset" > /dev/null || true
-  api --as $adm POST /api/admin/nausys/sync/reservations > /dev/null || true
+  yacht nausys-occupancy > /dev/null || true
   db "delete from skp_nausys_reservation where booking_id in ($mine)" > /dev/null || true
   db "delete from skp_booking where id in ($mine)" > /dev/null || true
   [[ -z "$conn" ]] || yacht forget "$conn" || true
@@ -35,7 +35,7 @@ account $adm admin > /dev/null
 account $cust user > /dev/null
 account $other user > /dev/null
 curl -fsS -X POST "$stub/stub/reset" > /dev/null
-api --as $adm POST /api/admin/nausys/sync/reservations > /dev/null
+yacht nausys-occupancy > /dev/null
 sync() { api --as $adm "$@" POST /api/admin/nausys/sync/reservations > /dev/null; }
 reserve() { curl -fsS -X POST "$stub/stub/reserve" -H 'Content-Type: application/json' -d "$(jq -nc --arg f "$1" --arg t "$2" '{yachtId: 4001, from: $f, to: $t}')" > /dev/null; }
 confirm() { jq -nc --argjson v "$1" --arg o "${2:-CLOSED}" --argjson r "${3:-true}" '{bookingSourceVersion: $v, oldChannel: $o, commitmentsReconciled: $r}'; }

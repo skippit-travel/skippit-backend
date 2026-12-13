@@ -21,7 +21,7 @@ customer_bookings="select b.id from skp_booking b join skp_user u on u.id = b.us
 
 cleanup() {
   curl -fsS -X POST "http://localhost:$NAUSYS_STUB_PORT/stub/reset" > /dev/null || true
-  api --as $adm POST /api/admin/nausys/sync/reservations > /dev/null || true
+  yacht nausys-occupancy > /dev/null || true
   db "delete from skp_nausys_reservation where booking_id in ($customer_bookings)" > /dev/null || true
   db "delete from skp_booking where id in ($customer_bookings)" > /dev/null || true
   [[ ! -s "$tmp/files" ]] || db "delete from skp_file where id in ($(paste -sd, "$tmp/files"))" > /dev/null || true
@@ -33,10 +33,10 @@ cleanup() {
 account $adm admin > /dev/null
 account $cust user > /dev/null
 curl -fsS -X POST "http://localhost:$NAUSYS_STUB_PORT/stub/reset" > /dev/null
-api --as $adm POST /api/admin/nausys/sync/reservations > /dev/null
+yacht nausys-occupancy > /dev/null
 owner_id=$(account $own business)
 booking_calls() { curl -fsS "http://localhost:$NAUSYS_STUB_PORT/stub/calls" | jq '[to_entries[] | select(.key | startswith("booking/")) | .value] | add // 0'; }
-marina=$(place stub-marina)
+marina=$(place ref "Alimos Marina")
 convert -size 80x40 xc:blue "$tmp/$p.jpg"
 attach() {
   local file

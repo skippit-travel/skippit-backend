@@ -61,8 +61,10 @@ public class NausysOccupancy {
                       String kind, LocalDateTime optionExpiresAt) {}
 
     public List<String> refresh(ProviderConnection connection) {
+        LocalDateTime startedAt = LocalDateTime.now();
         List<String> failures = new ArrayList<>();
         relevantScopes(connection.getId()).forEach(scope -> refreshScope(connection, scope).ifPresent(failures::add));
+        if (failures.isEmpty()) store.markRead(connection.getId(), startedAt);
         return failures;
     }
 

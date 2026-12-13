@@ -51,4 +51,12 @@ public class NausysOccupancyStore {
                         .build())
                 .toList());
     }
+
+    public void markRead(Long connectionId, LocalDateTime readAt) {
+        connections.findById(connectionId).ifPresent(connection -> {
+            connection.setReadAt(readAt);
+            connection.setFailure(null);
+            connection.setFailedAt(null);
+        });
+    }
 }

@@ -6,6 +6,10 @@
 #                                     make the listing depart from and return to that place, or give it no schedule
 # yacht marina <listing id>           print the place id the listing departs from
 # yacht nausys-connection             print the id of the default Nausys connection
+# yacht nausys-sync                   sync the default Nausys connection through POST /api/admin/yacht-connections/{id}/imports as
+#                                     the verify-fixtures admin, and print the import runs
+# yacht nausys-occupancy              read the default Nausys connection's occupancy now through
+#                                     POST /api/admin/yacht-connections/{id}/occupancy as the verify-fixtures admin, and print its health
 # yacht quote <account> <listing id> <from> <to> <guests>
 #                                     print the id of the quote the account's overview of that trip gives
 # yacht connection <admin> <LOCAL|NAUSYS> <account> [owner user id]
@@ -17,7 +21,7 @@ set -euo pipefail
 db() { "$VERIFY_SKILL/bin/db" "$1"; }
 q() { printf "'%s'" "${1//\'/\'\'}"; }
 nausys="select id from skp_provider_connection where provider = 'NAUSYS' and account = 'default' order by id limit 1"
-case ${1:?yacht nausys|named|departure|marina|nausys-connection|quote|connection|forget} in
+case ${1:?yacht nausys|named|departure|marina|nausys-connection|nausys-sync|nausys-occupancy|quote|connection|forget} in
   nausys)
     db "select y.id from skp_external_ref r join skp_yacht y on y.vessel_fk = r.vessel_fk and y.is_current
         where r.kind = 'VESSEL' and r.connection_fk = ($nausys) and r.external_key = $(q "${2:?Nausys yacht id}") order by r.id limit 1" ;;
@@ -37,6 +41,13 @@ case ${1:?yacht nausys|named|departure|marina|nausys-connection|quote|connection
     db "select departure_fk from skp_yacht_schedule where yacht_fk = ${2:?listing id} order by valid_from nulls first limit 1" ;;
   nausys-connection)
     db "$nausys" ;;
+  nausys-sync)
+    "$VERIFY_SKILL/bin/account" verify-fixtures admin > /dev/null
+    "$VERIFY_SKILL/bin/api" --as verify-fixtures --json '{"mode":"SYNC","manager":"SKIPPIT"}' \
+      POST "/api/admin/yacht-connections/$(db "$nausys")/imports" ;;
+  nausys-occupancy)
+    "$VERIFY_SKILL/bin/account" verify-fixtures admin > /dev/null
+    "$VERIFY_SKILL/bin/api" --as verify-fixtures POST "/api/admin/yacht-connections/$(db "$nausys")/occupancy" ;;
   quote)
     "$VERIFY_SKILL/bin/api" --as "${2:?account}" GET "/api/bookings/overview?product=${3:?listing id}&from=${4:?from}&to=${5:?to}&guests=${6:?guests}" \
       | jq -er .quote.id ;;
@@ -54,7 +65,15 @@ case ${1:?yacht nausys|named|departure|marina|nausys-connection|quote|connection
         update skp_booking set booking_connection_fk = null where booking_connection_fk = $c;
         update skp_quote set booking_connection_fk = null where booking_connection_fk = $c;
         delete from skp_vessel_occupancy where connection_fk = $c;
+        delete from skp_place_review where connection_fk = $c;
+        delete from skp_supplier_record where connection_fk = $c;
+        delete from skp_import_scope where connection_fk = $c;
+        create temp table gone_bases as select base_fk from skp_external_ref where connection_fk = $c and kind = 'BASE';
         delete from skp_external_ref where connection_fk = $c;
+        update skp_yacht_schedule set base_fk = null where base_fk in (select base_fk from gone_bases);
+        update skp_quote set base_fk = null where base_fk in (select base_fk from gone_bases);
+        update skp_booking set base_fk = null where base_fk in (select base_fk from gone_bases);
+        delete from skp_operator_base where id in (select base_fk from gone_bases);
         delete from skp_import_run where connection_fk = $c;
         update skp_yacht set operator_fk = null where operator_fk in (select operator_fk from gone);
         delete from skp_operator where id in (select operator_fk from gone);

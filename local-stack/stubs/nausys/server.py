@@ -2,25 +2,85 @@ import itertools
 import json
 import os
 import struct
+import threading
+import time
 import zlib
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 REST = "/CBMS-external/rest/"
 CATALOGUE_PATH = "catalogue/v6/"
 OCCUPANCY_PATH = "yachtReservation/v6/occupancy/"
-COMPANIES = {1001: ("Stub Charter", 4001, "Stub Breeze"), 1002: ("Stub Fleet", 4002, "Stub Gale")}
+FREE_YACHTS_PATH = "yachtReservation/v6/freeYachts"
+PHOTO_PATH = "/skippit-media/nausys/"
+PHOTO_URL = os.environ.get("PHOTO_URL", "http://localhost:8080/skippit-media/nausys")
+DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 
 def text(english):
     return {"textEN": english}
 
 
+def parse_day(value):
+    return datetime.strptime(value[:10], "%d.%m.%Y").date()
+
+
+def show_day(value):
+    return value.strftime("%d.%m.%Y")
+
+
+COUNTRIES = [
+    {"id": 1, "code": "GRC", "code2": "GR", "name": text("Greece")},
+    {"id": 2, "code": "HRV", "code2": "HR", "name": text("Croatia")},
+]
+REGIONS = [
+    {"id": 11, "countryId": 1, "name": text("Attica")},
+    {"id": 12, "countryId": 1, "name": text("Dodecanese")},
+    {"id": 21, "countryId": 2, "name": text("Dalmatia")},
+]
+LOCATIONS = [
+    {"id": 2001, "regionId": 11, "name": text("Alimos Marina"), "lat": 37.91, "lon": 23.71},
+    {"id": 2002, "regionId": 12, "name": text("Kos Marina"), "lat": 36.89, "lon": 27.30},
+    {"id": 2004, "regionId": 12, "name": text("Kos"), "lat": 36.78, "lon": 27.14},
+    {"id": 2010, "regionId": 21, "name": text("ACI Marina Split"), "lat": 43.50, "lon": 16.43},
+]
+COMPANIES = [
+    {"id": 1001, "name": "Stub Charter", "phone": "+30 210 000 1001", "email": "bookings-1001@example.test", "countryId": 1,
+     "username": "private", "bankAccounts": [{"iban": "private"}]},
+    {"id": 1002, "name": "Stub Fleet", "phone": "+30 210 000 1002", "email": "bookings-1002@example.test", "countryId": 1},
+    {"id": 1003, "name": "Stub Adriatic", "phone": "+385 21 000 1003", "email": "bookings-1003@example.test", "countryId": 2},
+]
+BASES = [
+    {"id": 5001, "companyId": 1001, "locationId": 2001, "checkInTime": "17:00", "checkOutTime": "09:00", "lat": 37.91, "lon": 23.71,
+     "secondaryBase": False, "disabled": False, "returnToBaseNote": text("Return to pontoon C by 09:00.")},
+    {"id": 5002, "companyId": 1002, "locationId": 2001, "checkInTime": "18:00", "checkOutTime": "08:30", "lat": 37.91, "lon": 23.71,
+     "secondaryBase": False, "disabled": False},
+    {"id": 5003, "companyId": 1001, "locationId": 2002, "checkInTime": "16:00", "checkOutTime": "09:00", "lat": 36.89, "lon": 27.30,
+     "secondaryBase": True, "disabled": False},
+    {"id": 5004, "companyId": 1002, "locationId": 2004, "checkInTime": "17:00", "checkOutTime": "09:00", "lat": 36.78, "lon": 27.14,
+     "secondaryBase": True, "disabled": False},
+    {"id": 5010, "companyId": 1003, "locationId": 2010, "checkInTime": "17:00", "checkOutTime": "09:00", "lat": 43.50, "lon": 16.43,
+     "secondaryBase": False, "disabled": False},
+]
+SEASONS = [
+    {"id": 61, "charterCompanyId": 1001, "season": "2027", "from": "01.12.2026", "to": "31.12.2027", "defaultSeason": True},
+    {"id": 62, "charterCompanyId": 1002, "season": "2027", "from": "01.12.2026", "to": "31.12.2027", "defaultSeason": True},
+    {"id": 63, "charterCompanyId": 1003, "season": "2027", "from": "01.12.2026", "to": "31.12.2027", "defaultSeason": True},
+]
+SERVICES = [
+    {"id": 7001, "name": text("Transit log")},
+    {"id": 7002, "name": text("Final cleaning")},
+    {"id": 7003, "name": text("Skipper insurance")},
+]
+
 CATALOGUE = {
-    "charterCompanies": {"companies": [
-        {"id": company_id, "name": name, "companyName": f"{name} Ltd", "phone": f"+30 210 000 {company_id}", "email": f"bookings-{company_id}@example.test"}
-        for company_id, (name, _, _) in COMPANIES.items()]},
-    "locations": {"locations": [{"id": 2001, "name": text("Stub Marina"), "lat": 37.94, "lon": 23.64, "regionId": 1}]},
+    "countries": {"countries": COUNTRIES},
+    "regions": {"regions": REGIONS},
+    "locations": {"locations": LOCATIONS},
+    "charterCompanies": {"companies": COMPANIES},
+    "charterBases": {"bases": BASES},
+    "seasons": {"seasons": SEASONS},
+    "services": {"services": SERVICES},
     "sailTypes": {"sailTypes": [{"id": 3001, "name": text("Full batten")}]},
     "steeringTypes": {"steeringTypes": [{"id": 3101, "name": text("Wheel")}]},
     "yachtCategories": {"categories": [{"id": 3201, "name": text("Sailing yacht")}]},
@@ -33,41 +93,86 @@ CATALOGUE = {
     "equipment": {"equipment": [{"id": 3601, "categoryId": 3501, "name": text("GPS")}]},
 }
 
-DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-PHOTO_URL = os.environ.get("PHOTO_URL", "http://localhost:8080/skippit-media/nausys")
+
+def check_in_period(first, last, days, check_in="17:00:00", check_out="09:00:00", minimum=None):
+    return {"dateFrom": first, "dateTo": last, "checkInTime": check_in, "checkOutTime": check_out,
+            **({"minimalReservationDuration": minimum} if minimum else {}),
+            **{f"checkIn{day}": day in days for day in DAYS},
+            **{f"checkOut{day}": day in days for day in DAYS}}
 
 
-def yacht(yacht_id, name, company_id, check_in_days):
+def price(price_id, first, last, amount, unit="DAILY", currency="EUR"):
+    return {"id": price_id, "dateFrom": first, "dateTo": last, "price": amount, "currency": currency, "type": unit}
+
+
+def yacht(yacht_id, name, company_id, base_id, location_id, seasons, periods, approval=False, fixed=True):
     return {
-        "id": yacht_id, "name": name, "companyId": company_id, "locationId": 2001, "yachtModelId": 3401,
+        "id": yacht_id, "name": name, "companyId": company_id, "baseId": base_id, "locationId": location_id, "yachtModelId": 3401,
         "draft": 2.0, "cabins": 3, "berthsTotal": 8, "maxPersons": 8, "wc": 2, "enginePower": 40.0,
         "steeringTypeId": 3101, "sailTypeId": 3001, "genoaTypeId": 1, "fuelTank": 150, "waterTank": 300,
+        "charterType": "BAREBOAT", "needsOptionApproval": approval, "canMakeBookingFixed": fixed,
+        "deposit": 2000.0, "depositCurrency": "EUR",
         "standardYachtEquipment": [{"id": 1, "quantity": 1, "equipmentId": 3601}],
         "mainPictureUrl": f"{PHOTO_URL}/{yacht_id}/main.png",
         "pictures": [{"src": f"{PHOTO_URL}/{yacht_id}/main.png", "mainPicture": True},
                      {"src": f"{PHOTO_URL}/{yacht_id}/deck.png"}],
-        "checkInPeriods": [{
-            "dateFrom": "01.01.2027", "dateTo": "31.12.2027", "checkInTime": "17:00:00", "checkOutTime": "09:00:00",
-            **{f"checkIn{day}": day in check_in_days for day in DAYS},
-            **{f"checkOut{day}": day in check_in_days for day in DAYS}}],
-        "seasonSpecificData": [{"seasonId": 1, "prices": [
-            {"id": 1, "dateFrom": "05.06.2027", "dateTo": "25.06.2027", "price": 1400.0, "currency": "EUR", "type": "WEEKLY"}]}],
+        "checkInPeriods": periods,
+        "seasonSpecificData": seasons,
     }
 
 
-CHECK_IN_DAYS = {4001: DAYS, 4002: ["Saturday"]}
+WHOLE_SEASON = ("01.12.2026", "31.12.2027")
+YACHTS = [
+    yacht(4001, "Stub Breeze", 1001, 5001, 2001,
+          [{"seasonId": 61, "baseId": 5001, "prices": [price(1, *WHOLE_SEASON, 200.0)]}],
+          [check_in_period(*WHOLE_SEASON, DAYS)]),
+    yacht(4002, "Stub Gale", 1002, 5002, 2001,
+          [{"seasonId": 62, "baseId": 5002, "prices": [price(2, *WHOLE_SEASON, 1400.0, "WEEKLY")]}],
+          [check_in_period(*WHOLE_SEASON, ["Saturday"], "18:00:00", "08:30:00")], approval=True),
+    yacht(4003, "Stub Drift", 1001, 5001, 2001,
+          [{"seasonId": 61, "baseId": 5001, "prices": [price(3, "01.12.2026", "30.06.2027", 180.0)]},
+           {"seasonId": 61, "baseId": 5003, "prices": [price(4, "01.07.2027", "31.12.2027", 240.0)]}],
+          [check_in_period(*WHOLE_SEASON, DAYS)]),
+    yacht(4004, "Stub Kos", 1001, 5003, 2002,
+          [{"seasonId": 61, "baseId": 5003, "prices": [price(5, *WHOLE_SEASON, 210.0)]}],
+          [check_in_period(*WHOLE_SEASON, DAYS)], fixed=False),
+    yacht(4005, "Stub Bay", 1002, 5004, 2004,
+          [{"seasonId": 62, "baseId": 5004, "prices": [price(6, *WHOLE_SEASON, 190.0)]}],
+          [check_in_period(*WHOLE_SEASON, DAYS)]),
+    yacht(4006, "Stub Split", 1003, 5010, 2010,
+          [{"seasonId": 63, "baseId": 5010, "prices": [price(7, *WHOLE_SEASON, 230.0)]}],
+          [check_in_period(*WHOLE_SEASON, DAYS)]),
+    yacht(4007, "Stub Patchwork", 1002, 5002, 2001,
+          [{"seasonId": 62, "baseId": 5002, "prices": [
+              price(8, *WHOLE_SEASON, 160.0),
+              price(9, "10.06.2027", "16.06.2027", 175.0),
+              price(10, "01.10.2027", "31.10.2027", 150.0, "DAILY", "USD")]}],
+          [check_in_period("01.12.2026", "31.07.2027", DAYS),
+           check_in_period("01.08.2027", "31.08.2027", []),
+           check_in_period("01.09.2027", "31.12.2027", DAYS, minimum=3)]),
+]
+YACHT_BY_ID = {y["id"]: y for y in YACHTS}
+BASE_BY_ID = {b["id"]: b for b in BASES}
+EXTRAS = [
+    {"serviceId": 7001, "calculationType": "ADVANCE_PAYMENT", "currency": "EUR", "amount": "150.00", "totalPrice": "150.00"},
+    {"serviceId": 7002, "calculationType": "SEPARATE_PAYMENT", "currency": "EUR", "amount": "120.00", "totalPrice": "120.00"},
+    {"serviceId": 7003, "calculationType": "INCLUDED_IN_PRICE", "currency": "EUR", "amount": "0.00", "totalPrice": "0.00"},
+]
 
-YACHT_LISTS = {
-    f"yachts/{company_id}": {"yachts": [yacht(yacht_id, yacht_name, company_id, CHECK_IN_DAYS[yacht_id])]}
-    for company_id, (_, yacht_id, yacht_name) in COMPANIES.items()}
-
-
+lock = threading.Lock()
 path_modes = {}
 reservations = {}
 reservation_ids = itertools.count(70001)
-settings = {"price": None, "approved": True, "unnamed": set()}
 calls = {}
-PHOTO_PATH = "/skippit-media/nausys/"
+traffic = {"current": 0, "max": 0}
+settings = {}
+
+
+def reset_settings():
+    settings.update({"price": None, "discount": 0, "approved": True, "unnamed": set(), "delay": 0.0, "hidden": set()})
+
+
+reset_settings()
 
 
 def png(size, rgb):
@@ -81,44 +186,106 @@ def png(size, rgb):
 PHOTO = png(64, bytes.fromhex("2a6f97"))
 
 
-def day(text):
-    return datetime.strptime(text, "%d.%m.%Y")
+def location_on(y, day):
+    for season in y["seasonSpecificData"]:
+        for p in season["prices"]:
+            if parse_day(p["dateFrom"]) <= day <= parse_day(p["dateTo"]):
+                return BASE_BY_ID[season["baseId"]]["locationId"]
+    return BASE_BY_ID[y["baseId"]]["locationId"]
 
 
-def company_of(yacht_id):
-    return next((company_id for company_id, (_, yacht, _) in COMPANIES.items() if yacht == yacht_id), None)
+def nightly(y, day):
+    found = [p for season in y["seasonSpecificData"] for p in season["prices"]
+             if p["currency"] == "EUR" and parse_day(p["dateFrom"]) <= day <= parse_day(p["dateTo"])]
+    if not found:
+        return None
+    p = found[-1]
+    return p["price"] / 7 if p["type"] == "WEEKLY" else p["price"]
 
 
 def is_taken(yacht_id, first, last, own_id=None):
     return any(
-        r["yachtId"] == yacht_id and r["reservationStatus"] in ("OPTION", "RESERVATION", "SERVICE") and r["id"] != own_id
-        and day(r["from"]) < day(last) and day(r["to"]) > day(first)
+        r["yachtId"] == yacht_id and r["id"] != own_id and blocks(r)
+        and parse_day(r["from"]) < parse_day(last) and parse_day(r["to"]) > parse_day(first)
         for r in reservations.values())
 
 
-def add_reservation(yacht_id, first, last, status):
-    reservation = {"id": next(reservation_ids), "yachtId": yacht_id, "from": first, "to": last, "reservationStatus": status, "version": 1}
-    reservations[reservation["id"]] = reservation
-    return reservation
+def blocks(r):
+    return r["reservationStatus"] in ("OPTION", "RESERVATION", "SERVICE")
+
+
+def add_reservation(yacht_id, first, last, status, guests=None, client_price=None, agency_price=None):
+    y = YACHT_BY_ID[yacht_id]
+    location = location_on(y, parse_day(first))
+    r = {"id": next(reservation_ids), "yachtId": yacht_id, "from": first, "to": last, "reservationStatus": status, "version": 1,
+         "location": location, "guests": guests, "clientPrice": client_price, "agencyPrice": agency_price, "approved": True,
+         "optionTill": show_day(date.today() + timedelta(days=3)) + " 23:59:00"}
+    reservations[r["id"]] = r
+    return r
+
+
+def money(amount):
+    return f"{amount:.2f}"
+
+
+def offer(y, first, last):
+    start, end = parse_day(first), parse_day(last)
+    nights = [nightly(y, start + timedelta(days=n)) for n in range((end - start).days)]
+    if not nights or None in nights:
+        return None
+    list_price = round(sum(nights), 2)
+    client_price = float(settings["price"]) if settings["price"] else round(list_price * (100 - settings["discount"]) / 100, 2)
+    return list_price, client_price, round(client_price * 0.8, 2)
+
+
+def free_yachts(body):
+    first, last = body.get("periodFrom"), body.get("periodTo")
+    if not first or not last or body.get("currency", "EUR") != "EUR":
+        return refused("INSUFFICIENT_DATA", 201)
+    answer = []
+    for yacht_id in body.get("yachts", []):
+        y = YACHT_BY_ID.get(yacht_id)
+        if y is None or yacht_id in settings["hidden"] or is_taken(yacht_id, first, last):
+            continue
+        priced = offer(y, first, last)
+        if priced is None:
+            continue
+        list_price, client_price, agency_price = priced
+        location = location_on(y, parse_day(first))
+        advance = sum(float(e["totalPrice"]) for e in EXTRAS if e["calculationType"] == "ADVANCE_PAYMENT")
+        answer.append({
+            "yachtId": yacht_id, "periodFrom": first, "periodTo": last, "locationFromId": location, "locationToId": location,
+            "status": "FREE",
+            "price": {"priceListPrice": money(list_price), "clientPrice": money(client_price), "currency": "EUR",
+                      "discounts": [{"type": "EARLY_BOOKING", "value": settings["discount"]}] if settings["discount"] else [],
+                      "depositAmount": money(y["deposit"]), "depositWhenInsuredAmount": "500.00",
+                      "agencyCommission": money(client_price - agency_price)},
+            "totalPriceWithExtras": money(agency_price + advance),
+            "paymentPlans": [{"date": show_day(date.today() + timedelta(days=3)), "percentage": 50},
+                             {"date": show_day(parse_day(first) - timedelta(days=30)), "percentage": 50}],
+            "obligatoryExtras": EXTRAS,
+        })
+    return {"status": "OK", "freeYachts": answer}
 
 
 def shown(r):
-    price = settings["price"] or f"{170 * (day(r['to']) - day(r['from'])).days}.00"
     return {
         "id": r["id"], "uuid": f"stub-{r['id']}-{r['version']}", "reservationStatus": r["reservationStatus"], "yachtId": r["yachtId"],
-        "periodFrom": f"{r['from']} 17:00", "periodTo": f"{r['to']} 09:00", "agency": "Stub Agency", "client": r.get("client"),
-        **({"optionTill": "01.06.2027 23:59"} if r["reservationStatus"] == "OPTION" else {}),
-        "priceListPrice": price, "agencyPrice": price, "clientPrice": price, "paymentCurrency": "EUR", "approved": r.get("approved", True)}
+        "periodFrom": f"{r['from']} 17:00", "periodTo": f"{r['to']} 09:00", "locationFromId": r["location"], "locationToId": r["location"],
+        **({"numberOfGuests": r["guests"]} if r.get("guests") is not None else {}),
+        **({"optionTill": r["optionTill"]} if r["reservationStatus"] == "OPTION" else {}),
+        **({"clientPrice": r["clientPrice"], "agencyPrice": r["agencyPrice"], "currency": "EUR"} if r.get("clientPrice") else {}),
+        "approved": r.get("approved", True), "status": "OK"}
 
 
 def occupancy(path):
     company_id, _, year = path.removeprefix(OCCUPANCY_PATH).partition("/")
-    return {"companyId": int(company_id), "year": int(year), "reservations": [
-        {"id": r["id"], "yachtId": r["yachtId"], "locationFromId": 2001, "locationToId": 2001, "reservationType": r["reservationStatus"],
-         "periodFrom": r["from"], "checkInTime": "17:00:00", "periodTo": r["to"], "checkOutTime": "09:00:00"}
+    return {"status": "OK", "reservations": [
+        {"id": r["id"], "yachtId": r["yachtId"], "locationFromId": r["location"], "locationToId": r["location"],
+         "reservationType": r["reservationStatus"], "periodFrom": r["from"], "checkInTime": "17:00:00", "periodTo": r["to"],
+         "checkOutTime": "09:00:00", **({"optionValidTill": r["optionTill"]} if r["reservationStatus"] == "OPTION" else {})}
         for r in reservations.values()
-        if r["reservationStatus"] in ("OPTION", "RESERVATION", "SERVICE")
-        and company_of(r["yachtId"]) == int(company_id) and year in (r["from"][-4:], r["to"][-4:])]}
+        if blocks(r) and YACHT_BY_ID[r["yachtId"]]["companyId"] == int(company_id) and year in (r["from"][-4:], r["to"][-4:])]}
 
 
 def refused(status, code):
@@ -132,12 +299,15 @@ def found(body, *statuses):
 
 def change(body, before, after):
     r = reservations.get(body.get("id"))
-    if r is None or r["reservationStatus"] != before or body.get("uuid") != f"stub-{r['id']}-{r['version']}":
+    if r is None or r["reservationStatus"] not in before or body.get("uuid") != f"stub-{r['id']}-{r['version']}":
         return refused("OPERATION_NOT_ALLOWED", 101)
+    y = YACHT_BY_ID[r["yachtId"]]
     if after == "OPTION" and is_taken(r["yachtId"], r["from"], r["to"], r["id"]):
         return refused("OPERATION_NOT_ALLOWED", 101)
     if after == "OPTION":
-        r["approved"] = settings["approved"]
+        r["approved"] = settings["approved"] and not y["needsOptionApproval"]
+    if after == "RESERVATION" and (not y["canMakeBookingFixed"] or not r["approved"]):
+        return refused("OPERATION_NOT_ALLOWED", 101)
     r["reservationStatus"] = after
     r["version"] += 1
     return shown(r)
@@ -145,11 +315,18 @@ def change(body, before, after):
 
 def create_info(body):
     client = body.get("client", {})
-    if not all((client.get("name"), client.get("surname"), client.get("email"), body.get("periodFrom"), body.get("periodTo"))):
+    first, last = body.get("periodFrom"), body.get("periodTo")
+    if not all((client.get("name"), client.get("surname"), client.get("email"), first, last)):
         return refused("INSUFFICIENT_DATA", 201)
-    if company_of(body.get("yachtID")) is None:
+    y = YACHT_BY_ID.get(body.get("yachtID"))
+    if y is None:
         return refused("INVALID_YACHT_ID", 402)
-    r = add_reservation(body["yachtID"], body["periodFrom"], body["periodTo"], "INFO")
+    priced = offer(y, first, last)
+    if priced is None:
+        return refused("INVALID_PERIOD", 403)
+    _, client_price, agency_price = priced
+    advance = sum(float(e["totalPrice"]) for e in EXTRAS if e["calculationType"] == "ADVANCE_PAYMENT")
+    r = add_reservation(y["id"], first, last, "INFO", body.get("numberOfGuests"), money(client_price), money(agency_price + advance))
     r["client"] = client
     return shown(r)
 
@@ -157,10 +334,13 @@ def create_info(body):
 BOOKING_CALLS = {
     "yachtReservation/v6/reservations": lambda body: found(body, "RESERVATION"),
     "yachtReservation/v6/options": lambda body: found(body, "OPTION"),
+    "yachtReservation/v6/stornos": lambda body: found(body, "STORNO"),
+    "yachtReservation/v6/infos": lambda body: found(body, "INFO"),
+    FREE_YACHTS_PATH: free_yachts,
     "booking/v6/createInfo/": create_info,
-    "booking/v6/createOption": lambda body: change(body, "INFO", "OPTION"),
-    "booking/v6/createBooking": lambda body: change(body, "OPTION", "RESERVATION"),
-    "booking/v6/stornoOption": lambda body: change(body, "OPTION", "STORNO"),
+    "booking/v6/createOption": lambda body: change(body, ("INFO",), "OPTION"),
+    "booking/v6/createBooking": lambda body: change(body, ("OPTION",), "RESERVATION"),
+    "booking/v6/stornoOption": lambda body: change(body, ("OPTION",), "STORNO"),
 }
 
 
@@ -170,10 +350,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             return self.reply(200, {"status": "OK"})
-        if self.path == "/stub/reservations":
-            return self.reply(200, list(reservations.values()))
-        if self.path == "/stub/calls":
-            return self.reply(200, calls)
+        with lock:
+            if self.path == "/stub/reservations":
+                return self.reply(200, list(reservations.values()))
+            if self.path == "/stub/calls":
+                return self.reply(200, calls)
+            if self.path == "/stub/concurrency":
+                return self.reply(200, traffic)
         if self.path.startswith(PHOTO_PATH):
             return self.photo()
         self.reply(404, {"status": "ERROR"})
@@ -181,60 +364,104 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")
         if self.path.startswith("/stub/"):
-            return self.stub(body)
+            with lock:
+                return self.stub(body)
         path = self.path.removeprefix(REST) if self.path.startswith(REST) else ""
-        calls[path] = calls.get(path, 0) + 1
-        if path in BOOKING_CALLS:
-            return self.book(path, body)
-        if path.startswith(OCCUPANCY_PATH):
-            return self.reply(200, refused("ERROR", 999) if path_modes.get(path.rpartition("/")[0]) == "fail" else occupancy(path))
-        path = path.removeprefix(CATALOGUE_PATH) if path.startswith(CATALOGUE_PATH) else None
-        answer = YACHT_LISTS.get(path, CATALOGUE.get(path))
-        if answer is None:
-            return self.reply(404, {"status": "ERROR", "errorCode": 404})
+        with lock:
+            calls[path] = calls.get(path, 0) + 1
+            traffic["current"] += 1
+            traffic["max"] = max(traffic["max"], traffic["current"])
+            delay = settings["delay"]
+        try:
+            if delay:
+                time.sleep(delay)
+            with lock:
+                status, answer = self.answer(path, body)
+            self.reply(status, answer)
+        finally:
+            with lock:
+                traffic["current"] -= 1
+
+    def answer(self, path, body):
+        if not (body.get("password") or body.get("credentials", {}).get("password")):
+            return 200, refused("AUTHENTICATION_ERROR", 100)
         mode = path_modes.get(path)
+        if path.startswith(OCCUPANCY_PATH):
+            mode = path_modes.get(path, path_modes.get(path.rpartition("/")[0]))
+        if mode == "fail":
+            return 200, refused("ERROR", 999)
+        if mode == "down":
+            return 503, {}
+        if path in BOOKING_CALLS:
+            answer = BOOKING_CALLS[path](body)
+        elif path.startswith(OCCUPANCY_PATH):
+            answer = occupancy(path)
+        else:
+            answer = self.catalogue(path.removeprefix(CATALOGUE_PATH) if path.startswith(CATALOGUE_PATH) else None, mode)
+            if answer is None:
+                return 404, {"status": "ERROR", "errorCode": 404}
+        if mode == "drop":
+            return 504, {}
+        return 200, answer
+
+    def catalogue(self, path, mode):
+        if path is None:
+            return None
+        if path.startswith("yachts/"):
+            company_id = int(path.removeprefix("yachts/"))
+            items = [{**y, "name": ""} if y["id"] in settings["unnamed"] else y
+                     for y in YACHTS if y["companyId"] == company_id and y["id"] not in settings["hidden"]]
+            answer = {"yachts": items}
+        elif path in CATALOGUE:
+            answer = CATALOGUE[path]
+        else:
+            return None
+        list_field = next(iter(answer))
         if mode == "empty":
-            answer = {key: [] for key in answer}
-        if path in YACHT_LISTS:
-            answer = {"yachts": [{**y, "name": ""} if y["id"] in settings["unnamed"] else y for y in answer["yachts"]]}
-        self.reply(200, {"status": "ERROR" if mode == "fail" else "OK", **answer})
+            answer = {list_field: []}
+        elif mode == "shrink":
+            answer = {list_field: answer[list_field][:1]}
+        elif mode == "malformed":
+            answer = {list_field: [{**answer[list_field][0], "id": "not-a-number"}, *answer[list_field][1:]]}
+        return {"status": "OK", **answer}
 
     def stub(self, body):
         mode, _, target = self.path.removeprefix("/stub/").partition("/")
         if mode == "reset":
             path_modes.clear()
             reservations.clear()
-            settings["price"] = None
-            settings["approved"] = True
-            settings["unnamed"].clear()
+            reset_settings()
+            traffic["max"] = traffic["current"]
         elif mode == "pass":
             path_modes.pop(target, None)
-        elif mode in ("fail", "empty", "drop"):
+        elif mode in ("fail", "empty", "drop", "down", "shrink", "malformed"):
             path_modes[target] = mode
         elif mode == "reserve":
-            return self.reply(200, add_reservation(body["yachtId"], body["from"], body["to"], body.get("type", "RESERVATION")))
+            r = add_reservation(body["yachtId"], body["from"], body["to"], body.get("type", "RESERVATION"))
+            if body.get("optionTill"):
+                r["optionTill"] = body["optionTill"]
+            return self.reply(200, r)
         elif mode == "price":
-            settings["price"] = target
+            settings["price"] = target or None
+        elif mode == "discount":
+            settings["discount"] = int(target)
+        elif mode == "delay":
+            settings["delay"] = int(target) / 1000
         elif mode == "lapse":
             reservations[int(target)]["reservationStatus"] = "STORNO"
         elif mode == "unnamed":
             settings["unnamed"].add(int(target))
+        elif mode == "hide":
+            settings["hidden"].add(int(target))
         elif mode == "unapproved":
             settings["approved"] = False
         elif mode == "approve":
             reservations[int(target)]["approved"] = True
+        elif mode == "concurrency":
+            traffic["max"] = traffic["current"]
         else:
             return self.reply(404, {"status": "ERROR", "errorCode": 404})
         self.reply(200, path_modes)
-
-    def book(self, path, body):
-        mode = path_modes.get(path)
-        if mode == "fail" or not body.get("credentials", {}).get("password"):
-            return self.reply(200, refused("AUTHENTICATION_ERROR", 100))
-        answer = BOOKING_CALLS[path](body)
-        if mode == "drop":
-            return self.reply(504, {})
-        self.reply(200, answer)
 
     def photo(self):
         self.send_response(200)

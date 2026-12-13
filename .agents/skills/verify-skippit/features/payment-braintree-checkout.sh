@@ -38,7 +38,7 @@ cleanup() {
   db "delete from skp_booking where user_fk in (select id from skp_user where email like '$prefix-%')" > /dev/null || true
   [[ -z "$own_yacht" ]] || search-product --delete "$own_yacht" || true
   curl -fsS -X POST "http://localhost:$NAUSYS_STUB_PORT/stub/reset" > /dev/null || true
-  api --as $prefix-ad POST /api/admin/nausys/sync/reservations > /dev/null || true
+  yacht nausys-occupancy > /dev/null || true
   [[ -n "$settings_before" ]] || return 0
   id=$(db "select id from skp_settings order by id limit 1")
   api --as $prefix-ad --json "$(jq -c --argjson id "${id:-null}" '. + {id: $id}' <<< "$settings_before")" PUT /api/admin/settings > /dev/null

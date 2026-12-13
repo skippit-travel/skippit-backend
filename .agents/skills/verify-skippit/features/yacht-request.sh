@@ -23,7 +23,7 @@ cleanup() {
   [[ -z "$sid" ]] || search-product --delete "$sid" || true
   for c in $convs; do conversation --delete "$c" || true; done
   curl -fsS -X POST "http://localhost:$NAUSYS_STUB_PORT/stub/reset" > /dev/null || true
-  api --as $adm POST /api/admin/nausys/sync/reservations > /dev/null || true
+  yacht nausys-occupancy > /dev/null || true
   db "delete from skp_nausys_reservation where booking_id in ($yacht_bookings)" > /dev/null || true
   db "delete from skp_booking where id in ($yacht_bookings)" > /dev/null || true
   search-product --delete-geo "$p" || true
@@ -40,7 +40,7 @@ row() { api --as $adm GET /api/admin/bookings | jq -e --argjson id "$1" '.[] | s
 emails() { curl -sS --max-time 10 -G "$SKIPPIT_MAIL_UI_URL/api/v1/search" --data-urlencode "query=to:\"$1@example.test\" subject:\"$2\"" | jq .messages_count; }
 
 step "Find" "Stub Marina is linked to Alimos Marina. After a yachts sync a visitor who searches Athens, the destination above it, without dates finds Stub Breeze."
-api --as $adm POST /api/admin/nausys/sync/yachts > /dev/null
+yacht nausys-sync > /dev/null
 test "$(db "select name->>'textEN' from skp_place where id = $(yacht marina "$breeze")")" = "Alimos Marina"
 api GET "/api/search/yachts?size=100&place=$(place ref Athens)" > "$EVIDENCE/search.json"
 jq -e --argjson id "$breeze" 'any(.content[]; .id == $id and (has("offer") | not))' "$EVIDENCE/search.json" > /dev/null
