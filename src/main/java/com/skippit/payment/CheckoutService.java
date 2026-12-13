@@ -5,7 +5,6 @@ import com.skippit.booking.Booking;
 import com.skippit.booking.BookingService;
 import com.skippit.booking.PaymentStatus;
 import com.skippit.booking.SupplierProgress;
-import com.skippit.common.Status;
 import com.skippit.provider.YachtSupply;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,7 +38,7 @@ public class CheckoutService {
     @Transactional
     public void checkout(Long userId, Long bookingId, String cardNonce) {
         Booking booking = lockedCustomerBooking(bookingId, userId);
-        if (!isPayable(booking) || booking.getBraintreeId() != null) {
+        if (!booking.isPayable()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
         bookingService.refuseIfDatesTaken(booking);
@@ -105,12 +104,6 @@ public class CheckoutService {
         catch (PessimisticLockingFailureException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The booking is being updated, try again");
         }
-    }
-
-    private boolean isPayable(Booking booking) {
-        return booking.getStatus() == Status.ACTIVE
-                && booking.getPaymentStatus() == PaymentStatus.PAYMENT_PENDING
-                && (booking.getBookStatus() == BookStatus.APPROVAL_PENDING || booking.getBookStatus() == BookStatus.APPROVED);
     }
 
     private void releaseIfRolledBack(String paymentId, Long bookingId) {

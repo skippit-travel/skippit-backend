@@ -1,7 +1,8 @@
 package com.skippit.booking;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.skippit.messaging.ConversationResponse;
+import com.skippit.location.PlaceResponse;
+import com.skippit.messaging.ConversationRefResponse;
 import com.skippit.product.ProductTeaserResponse;
 import com.skippit.product.ProductType;
 import com.skippit.storage.MediaUrls;
@@ -10,6 +11,8 @@ import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record BookingResponse(
@@ -25,13 +28,17 @@ public record BookingResponse(
         @NotNull LocalDate from,
         @NotNull LocalDate to,
         @NotNull Integer guests,
+        PlaceResponse departure,
+        LocalTime checkInTime,
+        LocalTime checkOutTime,
         @NotNull OfferResponse offer,
-        ConversationResponse conversation,
+        ConversationRefResponse conversation,
         CancellationResponse cancellation,
-        BookingConfirmation confirmation
+        BookingConfirmation confirmation,
+        CompanionBookingResponse companion,
+        @NotNull @JsonInclude List<BookingAction> actions
 ) {
-    public static BookingResponse from(Booking booking, MediaUrls mediaUrls) {
-        if (booking == null) return null;
+    public static BookingResponse from(Booking booking, PlaceResponse departure, List<BookingAction> actions, MediaUrls mediaUrls) {
         return new BookingResponse(
                 booking.getId(),
                 booking.getInsertedAt(),
@@ -45,10 +52,15 @@ public record BookingResponse(
                 booking.getFrom(),
                 booking.getTo(),
                 booking.getGuests(),
+                departure,
+                booking.getCheckInTime(),
+                booking.getCheckOutTime(),
                 OfferResponse.from(booking.getOffer()),
-                ConversationResponse.from(booking.getConversation(), mediaUrls),
+                ConversationRefResponse.from(booking.getConversation()),
                 CancellationResponse.from(booking.getCancellation()),
-                booking.confirmation()
+                booking.confirmation(),
+                CompanionBookingResponse.from(booking.getCompanion(), mediaUrls),
+                actions
         );
     }
 }

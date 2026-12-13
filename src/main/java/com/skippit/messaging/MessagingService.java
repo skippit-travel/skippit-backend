@@ -1,5 +1,6 @@
 package com.skippit.messaging;
 
+import com.skippit.booking.BookingViews;
 import com.skippit.storage.MediaUrls;
 import com.skippit.user.User;
 import org.springframework.data.domain.Page;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -20,10 +22,12 @@ public class MessagingService {
     private static final Duration MAX_EMAILED_MESSAGE_AGE = Duration.ofDays(1);
 
     private final MediaUrls mediaUrls;
+    private final BookingViews bookingViews;
     private final MessageRepository messageRepository;
     private final ConversationRepository conversationRepository;
 
-    public MessagingService(MessageRepository messageRepository, ConversationRepository conversationRepository, MediaUrls mediaUrls) {
+    public MessagingService(MessageRepository messageRepository, ConversationRepository conversationRepository, MediaUrls mediaUrls, BookingViews bookingViews) {
+        this.bookingViews = bookingViews;
         this.mediaUrls = mediaUrls;
         this.messageRepository = messageRepository;
         this.conversationRepository = conversationRepository;
@@ -44,9 +48,9 @@ public class MessagingService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<ConversationResponse> getConversationResponse(Long conversationId, Long userId) {
+    public Optional<ConversationResponse> getConversationResponse(Long conversationId, Long userId, Locale locale) {
         return getConversation(conversationId, userId)
-                .map(conversation -> ConversationResponse.from(conversation, mediaUrls));
+                .map(conversation -> response(conversation, userId, locale));
     }
 
     @Transactional(readOnly = true)
@@ -57,9 +61,13 @@ public class MessagingService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ConversationResponse> getConversations(Long userId, Pageable pageable) {
+    public Page<ConversationResponse> getConversations(Long userId, Pageable pageable, Locale locale) {
         return conversationRepository.findAllByParticipant1IdOrParticipant2Id(userId, userId, pageable)
-                .map(conversation -> ConversationResponse.from(conversation, mediaUrls));
+                .map(conversation -> response(conversation, userId, locale));
+    }
+
+    private ConversationResponse response(Conversation conversation, Long userId, Locale locale) {
+        return ConversationResponse.from(conversation, bookingViews.forConversation(conversation.getBooking(), userId, locale), mediaUrls);
     }
 
     @Transactional(readOnly = true)

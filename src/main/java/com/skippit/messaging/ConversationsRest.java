@@ -15,6 +15,8 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Locale;
+
 import java.time.ZonedDateTime;
 
 @RestController
@@ -32,14 +34,15 @@ public class ConversationsRest {
     public Page<ConversationResponse> getConversations(
             @CurrentUser AuthUser user,
             @Valid PageFilters pageFilters,
-            @RequestParam(defaultValue = "updatedAt:DESC") String[] sort
+            @RequestParam(defaultValue = "updatedAt:DESC") String[] sort,
+            @RequestParam(defaultValue = "en") Locale locale
     ) {
         Pageable pageable = PageRequest.of(
                 pageFilters.getPage(),
                 pageFilters.getSize(),
                 RepositoryUtils.getOrderList(sort, "updatedAt")
         );
-        return messagingService.getConversations(user.getId(), pageable);
+        return messagingService.getConversations(user.getId(), pageable, locale);
     }
 
     @GetMapping("/unread-count")
@@ -48,8 +51,8 @@ public class ConversationsRest {
     }
 
     @GetMapping("/{conversationId}")
-    public ConversationResponse getConversation(@CurrentUser AuthUser user, @PathVariable Long conversationId) {
-        return messagingService.getConversationResponse(conversationId, user.getId())
+    public ConversationResponse getConversation(@CurrentUser AuthUser user, @PathVariable Long conversationId, @RequestParam(defaultValue = "en") Locale locale) {
+        return messagingService.getConversationResponse(conversationId, user.getId(), locale)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 

@@ -1,6 +1,7 @@
 package com.skippit.booking;
 
 import com.skippit.common.BaseModel;
+import com.skippit.common.Status;
 import com.skippit.location.Place;
 import com.skippit.messaging.Conversation;
 import com.skippit.payment.Payout;
@@ -20,7 +21,9 @@ import lombok.experimental.SuperBuilder;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 @Getter
@@ -213,6 +216,35 @@ public class Booking extends BaseModel {
 
     public boolean isUnansweredRequest() {
         return isPendingRequest() && paymentStatus == PaymentStatus.PAYMENT_PENDING;
+    }
+
+    public List<BookingAction> actionsFor(Long viewerId, LocalDate today, boolean reviewed) {
+        List<BookingAction> actions = new ArrayList<>();
+        if (user.getId().equals(viewerId)) {
+            if (isPayable()) actions.add(BookingAction.PAY);
+            if (isCancelableByCustomer(today)) actions.add(BookingAction.CANCEL);
+            if (!reviewed && isCompletedSkipperTrip(today)) actions.add(BookingAction.REVIEW);
+        }
+        else if (product.getUser() != null && product.getUser().getId().equals(viewerId)) {
+            if (awaitsHostDecision()) actions.addAll(List.of(BookingAction.APPROVE, BookingAction.REJECT));
+            if (isCancelableByHost(today)) actions.add(BookingAction.CANCEL);
+        }
+        return actions;
+    }
+
+    public boolean isPayable() {
+        return getStatus() == Status.ACTIVE
+                && paymentStatus == PaymentStatus.PAYMENT_PENDING
+                && braintreeId == null
+                && (bookStatus == BookStatus.APPROVAL_PENDING || bookStatus == BookStatus.APPROVED);
+    }
+
+    public boolean awaitsHostDecision() {
+        return bookStatus == BookStatus.APPROVAL_PENDING && !isUnpaidInstant();
+    }
+
+    public boolean isCancelableByHost(LocalDate today) {
+        return bookStatus.canChangeTo(BookStatus.CANCELED) && !isPaidAndEnded(today);
     }
 
     public boolean isCancelableByCustomer(LocalDate today) {

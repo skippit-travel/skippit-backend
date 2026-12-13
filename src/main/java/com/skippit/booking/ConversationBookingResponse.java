@@ -1,6 +1,7 @@
 package com.skippit.booking;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.skippit.location.PlaceResponse;
 import com.skippit.product.ProductTeaserResponse;
 import com.skippit.product.ProductType;
 import com.skippit.storage.MediaUrls;
@@ -9,6 +10,8 @@ import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record ConversationBookingResponse(
@@ -24,11 +27,15 @@ public record ConversationBookingResponse(
         @NotNull LocalDate from,
         @NotNull LocalDate to,
         @NotNull Integer guests,
+        PlaceResponse departure,
+        LocalTime checkInTime,
+        LocalTime checkOutTime,
         @NotNull OfferResponse offer,
-        CancellationResponse cancellation
+        CancellationResponse cancellation,
+        CompanionBookingResponse companion,
+        @NotNull @JsonInclude List<BookingAction> actions
 ) {
-    public static ConversationBookingResponse from(Booking booking, MediaUrls mediaUrls) {
-        if (booking == null) return null;
+    public static ConversationBookingResponse from(Booking booking, PlaceResponse departure, List<BookingAction> actions, MediaUrls mediaUrls) {
         return new ConversationBookingResponse(
                 booking.getId(),
                 booking.getInsertedAt(),
@@ -42,8 +49,13 @@ public record ConversationBookingResponse(
                 booking.getFrom(),
                 booking.getTo(),
                 booking.getGuests(),
+                departure,
+                booking.getCheckInTime(),
+                booking.getCheckOutTime(),
                 OfferResponse.from(booking.getOffer()),
-                CancellationResponse.from(booking.getCancellation())
+                CancellationResponse.from(booking.getCancellation()),
+                CompanionBookingResponse.from(booking.getCompanion(), mediaUrls),
+                actions
         );
     }
 }

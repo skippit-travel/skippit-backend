@@ -28,7 +28,6 @@ import com.skippit.provider.SupplierQuote;
 import com.skippit.provider.SupplierState;
 import com.skippit.provider.YachtSupply;
 import com.skippit.push.PushNotifier;
-import com.skippit.review.ReviewRepository;
 import com.skippit.security.model.AuthUser;
 import com.skippit.settings.SkippitSettings;
 import com.skippit.settings.SkippitSettingsService;
@@ -93,7 +92,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private final GenericAvailabilityService genericAvailabilityService;
     private final PushNotifier pushNotifier;
     private final UserService userService;
-    private final ReviewRepository reviewRepository;
+    private final BookingViews bookingViews;
     private final YachtSupply yachtSupply;
     private final YachtOffers yachtOffers;
     private final YachtRepository yachtRepository;
@@ -115,7 +114,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             GenericAvailabilityService genericAvailabilityService,
             PushNotifier pushNotifier,
             UserService userService,
-            ReviewRepository reviewRepository,
+            BookingViews bookingViews,
             YachtSupply yachtSupply,
             YachtOffers yachtOffers,
             YachtRepository yachtRepository,
@@ -136,7 +135,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         this.genericAvailabilityService = genericAvailabilityService;
         this.pushNotifier = pushNotifier;
         this.userService = userService;
-        this.reviewRepository = reviewRepository;
+        this.bookingViews = bookingViews;
         this.yachtSupply = yachtSupply;
         this.yachtOffers = yachtOffers;
         this.yachtRepository = yachtRepository;
@@ -146,13 +145,12 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     @Transactional(readOnly = true)
-    public Page<BookingResponse> findForUser(Long userId, Pageable pageable) {
-        return repo.findAllByUserId(userId, pageable)
-                .map(booking -> BookingResponse.from(booking, mediaUrls));
+    public Page<BookingResponse> findForUser(Long userId, Pageable pageable, Locale locale) {
+        return bookingViews.summaries(repo.findAllByUserId(userId, pageable), userId, locale);
     }
 
     @Transactional(readOnly = true)
-    public Page<BookingResponse> findForUser(Long userId, PageFilters pageFilters, String quickFilter, String @Nullable [] sort) {
+    public Page<BookingResponse> findForUser(Long userId, PageFilters pageFilters, String quickFilter, String @Nullable [] sort, Locale locale) {
         LocalDate now = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
         Specification<Booking> specs = BookingsSpecs.forProductUser(userId);
         if ("pending".equals(quickFilter)) {
@@ -166,9 +164,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
 
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort, "insertedAt"));
-        return repo
-                .findAll(specs, pageable)
-                .map(mediaItem -> BookingResponse.from(mediaItem, mediaUrls));
+        return bookingViews.summaries(repo.findAll(specs, pageable), userId, locale);
     }
 
     @Transactional(readOnly = true)
@@ -191,18 +187,13 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     @Transactional(readOnly = true)
     public Optional<BookingDetailsResponse> findDetailsByIdAndProductUser(Long id, Long productUserId, Locale locale) {
         return repo.findByIdAndProductUserId(id, productUserId)
-                .map(booking -> toDetails(booking, locale));
+                .map(booking -> bookingViews.details(booking, productUserId, locale));
     }
 
     @Transactional(readOnly = true)
     public Optional<BookingDetailsResponse> findDetailsForUser(Long id, Long userId, Locale locale) {
         return repo.findOneByIdAndUserId(id, userId)
-                .map(booking -> toDetails(booking, locale));
-    }
-
-    private BookingDetailsResponse toDetails(Booking booking, Locale locale) {
-        PlaceResponse departure = booking.getDeparture() == null ? null : geographyService.tree().response(booking.getDeparture().getId(), locale);
-        return BookingDetailsResponse.from(booking, departure, reviewRepository.findByBookingId(booking.getId()).orElse(null), mediaUrls);
+                .map(booking -> bookingViews.details(booking, userId, locale));
     }
 
     public Offer createOffer(Long productId, LocalDate from, LocalDate to) {
@@ -509,7 +500,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         emailHostsAfterCommit(booking, recipient -> emailFacade.sendInstantBookingBusiness(recipient, booking.getFrom(), booking.getTo()));
     }
 
-    public BookingResponse approve(AuthUser actor, Long bookingId) {
+    public BookingResponse approve(AuthUser actor, Long bookingId, Locale locale) {
         Booking booking = findForHostUpdate(actor, bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         changeStatus(booking, BookStatus.APPROVED, this::settleApproval);
@@ -517,7 +508,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestApprove);
             Stream.of(booking, booking.getCompanion()).filter(Objects::nonNull).forEach(side -> pushNotifier.bookingChanged(side, actor.getId()));
         }
-        return BookingResponse.from(booking, mediaUrls);
+        return bookingViews.summary(booking, actor.getId(), locale);
     }
 
     public void requestSupplierWork(Booking booking) {
@@ -624,22 +615,22 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         requestSupplierWork(booking);
     }
 
-    public BookingResponse reject(AuthUser actor, Long bookingId) {
+    public BookingResponse reject(AuthUser actor, Long bookingId, Locale locale) {
         Booking booking = findForHostUpdate(actor, bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         changeStatus(booking, BookStatus.REJECTED, this::returnWholePayment);
         pushNotifier.bookingChanged(booking, actor.getId());
         emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestReject);
-        return BookingResponse.from(booking, mediaUrls);
+        return bookingViews.summary(booking, actor.getId(), locale);
     }
 
-    public BookingResponse cancel(AuthUser actor, Long bookingId) {
+    public BookingResponse cancel(AuthUser actor, Long bookingId, Locale locale) {
         Booking booking = findForHostUpdate(actor, bookingId)
                 .or(() -> repo.findForUpdateByIdAndUserId(bookingId, actor.getId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         boolean byCustomer = !actor.isAdmin() && booking.getUser().getId().equals(actor.getId());
         LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
-        boolean tooLate = byCustomer ? !booking.isCancelableByCustomer(today) : !actor.isAdmin() && booking.isPaidAndEnded(today);
+        boolean tooLate = byCustomer ? !booking.isCancelableByCustomer(today) : !actor.isAdmin() && !booking.isCancelableByHost(today);
         if (tooLate) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
@@ -653,7 +644,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         if (byCustomer && ownerKnows) {
             emailHostsAfterCommit(booking, recipient -> emailFacade.sendBookingCanceledBusiness(recipient, booking.getFrom(), booking.getTo()));
         }
-        return BookingResponse.from(booking, mediaUrls);
+        return bookingViews.summary(booking, actor.getId(), locale);
     }
 
     @Transactional(readOnly = true)

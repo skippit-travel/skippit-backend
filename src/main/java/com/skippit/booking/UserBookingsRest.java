@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Locale;
+
 @RestController
 @RequestMapping(value = "/api/user/bookings")
 public class UserBookingsRest {
@@ -26,10 +28,11 @@ public class UserBookingsRest {
     public Page<BookingResponse> get(
             @CurrentUser AuthUser user,
             @Valid PageFilters pageFilters,
-            @RequestParam(defaultValue = "insertedAt:DESC") String[] sort
+            @RequestParam(defaultValue = "insertedAt:DESC") String[] sort,
+            @RequestParam(defaultValue = "en") Locale locale
     ) {
         Pageable pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize(), RepositoryUtils.getOrderList(sort, "insertedAt"));
-        return bookingService.findForUser(user.getId(), pageable);
+        return bookingService.findForUser(user.getId(), pageable, locale);
     }
 }
 

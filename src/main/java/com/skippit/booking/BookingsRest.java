@@ -67,17 +67,17 @@ public class BookingsRest {
     }
 
     @PutMapping("/{bookingId}/approve")
-    public BookingResponse approve(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return bookingService.approve(user, bookingId);
+    public BookingResponse approve(@CurrentUser AuthUser user, @PathVariable Long bookingId, @RequestParam(defaultValue = "en") Locale locale) {
+        return bookingService.approve(user, bookingId, locale);
     }
 
     @PutMapping("/{bookingId}/reject")
-    public BookingResponse reject(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return bookingService.reject(user, bookingId);
+    public BookingResponse reject(@CurrentUser AuthUser user, @PathVariable Long bookingId, @RequestParam(defaultValue = "en") Locale locale) {
+        return bookingService.reject(user, bookingId, locale);
     }
 
     @PutMapping("/{bookingId}/cancel")
-    public BookingResponse cancel(@CurrentUser AuthUser user, @PathVariable Long bookingId) {
-        return bookingService.cancel(user, bookingId);
+    public BookingResponse cancel(@CurrentUser AuthUser user, @PathVariable Long bookingId, @RequestParam(defaultValue = "en") Locale locale) {
+        return bookingService.cancel(user, bookingId, locale);
     }
 }
