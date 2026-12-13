@@ -127,16 +127,20 @@ echo "createOption $options -> $(calls booking/v6/createOption), createBooking $
 test "$(calls booking/v6/createOption)" = $((options + 1))
 test "$(calls booking/v6/createBooking)" = $((bookings + 1))
 
-step "Card not captured" "The customer's card for 26 June - 3 July authorizes but cannot be captured: the authorization is voided, the option stays held, and the admin sees that the customer can pay again. A second card is captured once and the booking is confirmed. For 24-31 July the first capture gets no answer (HTTP 500): the authorization is kept, the recovery job captures it on its next pass, and the booking is confirmed without a void. For 21-28 August the capture goes through but its answer is lost: the card is read back as captured, so the booking is confirmed with one capture and no void."
+step "Card not captured" "The customer's card for 26 June - 3 July authorizes but cannot be captured: the authorization is voided, the option stays held, and the admin's task says the customer can pay again before the option's deadline, the one stored on the booking. A second card is captured once and the booking is confirmed. For 24-31 July the first capture gets no answer (HTTP 500): the authorization is kept, the recovery job captures it on its next pass, and the booking is confirmed without a void. For 21-28 August the capture goes through but its answer is lost: the card is read back as captured, so the booking is confirmed with one capture and no void."
 c=$(book 2027-06-26 2027-07-03)
 pay "$c" "stubnosettle$$x$c"
 approve "$c"
 wait_for 10 reaches "$c" "APPROVED|PAYMENT_PENDING|HELD"
-row "$c" | tee "$EVIDENCE/capture-failed-row.json" | jq -e '.supplierTask | contains("pay again")' > /dev/null
+db "select to_char(supplier_deadline, 'YYYY-MM-DD HH24:MI:SS') || '|' || to_char(supplier_deadline, 'DD.MM.YYYY HH24:MI') from skp_booking where id = $c" | tee "$EVIDENCE/capture-failed-deadline.txt"
+IFS='|' read -r stored shown < "$EVIDENCE/capture-failed-deadline.txt"
+row "$c" | tee "$EVIDENCE/capture-failed-row.json" | jq -e --arg stored "$stored" --arg task "The card could not be charged; the customer can pay again before $shown" '.supplierDeadline == $stored and .supplierTask == $task' > /dev/null
 wait_for 10 shows 26.06.2027 '["OPTION"]'
 pay "$c"
 wait_for 10 reaches "$c" "APPROVED|PAYMENT_CONFIRMED|CONFIRMED"
 settled "nb$$x$c"
+settled "stubnosettle$$x$c"
+curl -sf "localhost:$BRAINTREE_STUB_PORT/voids" | jq -e --arg declined "stubnosettle$$x$c" --arg paid "nb$$x$c" 'index($declined) != null and index($paid) == null' > /dev/null
 f=$(book 2027-07-24 2027-07-31)
 pay "$f" "stubflaky$$x$f"
 approve "$f"

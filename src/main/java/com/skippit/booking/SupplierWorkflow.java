@@ -359,7 +359,7 @@ public class SupplierWorkflow {
         }
         operation.setDetail("The card could not be charged: " + payment);
         bookingService.releaseAuthorization(booking);
-        if (active) booking.setSupplierTask(task("The card could not be charged; the customer can pay again before %s", booking, null));
+        if (active) booking.setSupplierTask(task("The card could not be charged; the customer can pay again before %3$s", booking, null));
     }
 
     private void failed(Booking booking, SupplierOperation operation, Plan plan, SupplierException failure) {
