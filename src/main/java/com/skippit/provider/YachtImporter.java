@@ -144,7 +144,10 @@ public class YachtImporter {
         }
         if (isSource(listing.getBookingConnection(), connection)) {
             listing.setOperator(operator(connection, supplied.operator()));
-            listing.setCharterType(Objects.requireNonNullElse(supplied.charterType(), CharterType.BAREBOAT));
+            if (supplied.charterType() != null && supplied.charterType() != listing.getCharterType()) {
+                listing.setCharterType(supplied.charterType());
+                listing.setTermsVersion(listing.getTermsVersion() + 1);
+            }
             applyCalendar(listing, supplied);
             if (listing.getPaused() == ListingPause.WITHDRAWN_BY_SOURCE) {
                 listing.setPaused(null);

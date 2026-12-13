@@ -1,6 +1,5 @@
 package com.skippit.provider;
 
-import com.skippit.yacht.CharterType;
 import com.skippit.common.DateUtils;
 import com.skippit.location.Place;
 import com.skippit.yacht.Equipment;
@@ -60,7 +59,7 @@ public class TransformLocalYacht {
                 dto.maxPersons(),
                 photos.isEmpty() ? null : photos.getFirst(),
                 photos.stream().map(src -> YachtImage.builder().src(src).build()).toList(),
-                CharterType.BAREBOAT,
+                null,
                 List.of(SuppliedYacht.Schedule.anyTime(
                         departure,
                         dto.checkInTime(),
