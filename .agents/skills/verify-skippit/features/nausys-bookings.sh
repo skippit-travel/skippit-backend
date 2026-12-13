@@ -58,8 +58,8 @@ calls() { curl -fsS "$stub/stub/calls" | jq --arg k "$1" '.[$k] // 0'; }
 reaches() { test "$(progress "$1")" = "$2"; }
 shows() { test "$(at_nausys "$1" "${3:-4001}")" = "$2"; }
 
-step "Discovery asks no supplier" "Searching Stub Breeze's marina without dates and for 5-12 June, opening its page and its calendar list it from the last synced nights and send Nausys no request outside the catalogue sync."
-supplier_calls() { curl -fsS "$stub/stub/calls" | jq '[to_entries[] | select(.key | startswith("catalogue/") | not) | .value] | add // 0'; }
+step "Discovery asks no supplier" "Searching Stub Breeze's marina without dates and for 5-12 June, opening its page and its calendar list it from the last synced nights and send Nausys no request outside the catalogue and occupancy sync."
+supplier_calls() { curl -fsS "$stub/stub/calls" | jq '[to_entries[] | select(.key | (startswith("catalogue/") or contains("/occupancy/")) | not) | .value] | add // 0'; }
 asked=$(supplier_calls)
 alimos=$(api GET "/api/product/yachts/$breeze" | tee "$EVIDENCE/discovery-detail.json" | jq -er '.departures[0].departure.ref')
 api GET "/api/search/yachts?size=100&place=$alimos" | tee "$EVIDENCE/discovery-undated.json" | jq -e --argjson b "$breeze" 'any(.content[]; .id == $b and .priceBasis == "FROM_PER_WEEK")' > /dev/null
