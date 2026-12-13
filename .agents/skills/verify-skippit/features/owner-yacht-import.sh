@@ -9,7 +9,7 @@
 # expects: Skippit's own sync does not list boats granted to an owner (YachtImporter.java: apply) -> Reveal the fleet
 # expects: the preview shows each granted boat as new, known, a possible match, the owner's, conflicted or unavailable, creates nothing, and is the owner's alone (OwnerImportService.java: preview, match, known) -> Preview
 # expects: committing revalidates every boat: concurrent and repeated imports create one listing, an ungranted boat is refused, and siblings in the same fleet are not withdrawn (OwnerImportService.java: commit; YachtImporter.java: apply, create; ProviderConnectionService.java: applySync) -> Import to sync, Import once
-# expects: a synced import is a draft the owner manages with specs, photos and calendar from Nausys, which the owner cannot edit (YachtImporter.java: create; OwnerYachtService.java: requireSpecsEditable) -> Import to sync
+# expects: a synced import is a draft the owner manages with specs, photos and calendar from Nausys, which the owner cannot edit (YachtImporter.java: create; OwnerYachtService.java: saveDetails, synced) -> Import to sync
 # expects: a one-time import copies the boat into local, editable groups and waits for staff to reconcile its calendar before it sells (YachtImporter.java: create; OwnerImportService.java: commit) -> Import once
 # expects: a published synced listing takes calendar updates from Nausys (YachtImporter.java: update; YachtOffers.java: find) -> Publish the synced boat
 # expects: a later sync updates and withdraws the synced listing with Nausys, and leaves the one-time import as the owner edited it (YachtImporter.java: apply, update, withdrawMissing) -> Once and sync differ

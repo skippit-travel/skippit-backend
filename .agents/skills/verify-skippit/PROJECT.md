@@ -115,7 +115,9 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
   and a minimum stay. `freeYachts` quotes the list price, the client price after a discount, the agency price, the deposit
   and the obligatory extras. The yachts have two remote
   photos, `main.png` and `deck.png`, that the stub itself serves at `http://localhost:$NAUSYS_STUB_PORT/skippit-media/nausys/<yacht id>/`
-  (a path the web app accepts as a remote image). Stub Breeze takes check-in and check-out on any day, Stub Gale only on Saturdays. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`. `POST /stub/fail/<path>`
+  (a path the web app accepts as a remote image). Stub Breeze takes check-in and check-out on any day, Stub Gale only on Saturdays. Stub Fleet also
+  has an owner fleet, `Stub Harbour` (4008), `Stub Lagoon` (4009) and `Stub Cove` (4010) at Alimos Marina, left out of the catalogue
+  until `POST /stub/show/<yacht id>`, so the launch sync never lists them; `POST /stub/reset` leaves them out again. Check: `curl -s localhost:$NAUSYS_STUB_PORT/health`. `POST /stub/fail/<path>`
   (such as `yachts/1001` or `charterCompanies`) makes that call answer `"status":"ERROR"`, `empty/<path>` an empty list,
   `down/<path>` 503, `shrink/<path>` a shorter list and `malformed/<path>` a body that is not JSON. Each lasts until
   `POST /stub/pass/<path>` or `POST /stub/reset`. `POST /stub/unnamed/<yacht id>` lists that yacht with an empty name and
