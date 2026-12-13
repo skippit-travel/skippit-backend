@@ -12,6 +12,7 @@
 # expects: Nausys refusing the hold, in its answer or with an HTTP 400, closes the booking and voids the authorization (SupplierWorkflow.java: failed; NausysBookingProvider.java: write; BookingService.java: closeForSupplier) -> Refused by Nausys
 # expects: canceling a fixed booking asks the admin to have the operator cancel it, the admin acknowledges, and it is released only once Nausys shows it released (BookingService.java: markSupplierRelease, acknowledgeSupplierCancellation; SupplierWorkflow.java: observe) -> Fixed cancellation
 # expects: a fixed booking's row lists the supplier check while its supplier side is open and the acknowledgement only until it is given; a second acknowledgement and a check once released answer 409 and change nothing (Booking.java: adminActions; BookingService.java: acknowledgeSupplierCancellation, requireSupplierCheck) -> Fixed cancellation
+# expects: an admin row lists the supplier check exactly while the booking has supplier work (open progress, an operation in progress, a companion capture), and a check without it answers 409 (Booking.java: adminActions; BookingService.java: hasSupplierWork, requireSupplierCheck; BookingRepository.java: findIdsWithSupplierWork) -> Supplier work
 # expects: only an admin checks a booking with the supplier or acknowledges a cancellation, and an acknowledgement without a requested cancellation answers 409 (AdminBookingsRest.java: checkWithSupplier, acknowledgeSupplierCancellation) -> Refuse others
 # expects: a customer who cancels while the card is being captured gets the whole amount back, and the option is released; a booking Nausys refuses to book releases its option before it closes; a hold whose answer was lost and whose booking was then canceled ends released (SupplierWorkflow.java: captured, failed, record; BookingService.java: refundLateCapture) -> Canceled mid-way
 # expects: an approval while the supplier gate is full leaves the hold waiting for the next pass instead of marking it uncertain, and an option whose terms no longer match the booking is still released (SupplierWorkflow.java: execute, failed; ProviderGate.java: call; NausysBookingProvider.java: release, find) -> Supplier busy
@@ -195,6 +196,17 @@ uncharged "nb$$x$j"
 row "$j" | tee "$EVIDENCE/rejected-row.json" | jq -e '.supplierTask | contains("HTTP 400")' > /dev/null
 shows 17.07.2027 '[]'
 post_stub pass/booking/v6/createInfo/
+
+step "Supplier work" "The admin is offered a supplier check only while the booking has supplier work. The refused 10-17 July booking and the confirmed 5-12 June booking list none and a check answers 409. While the confirmed booking has an operation still in progress, it lists the check and the check is accepted; once the operation is gone it lists none again."
+row "$r" | tee "$EVIDENCE/failed-actions.json" | jq -e '.supplierProgress == "FAILED" and .actions == []' > /dev/null
+api --as $adm --expect 409 POST "/api/admin/bookings/$r/supplier-check" > /dev/null
+row "$a" | jq -e '.supplierProgress == "CONFIRMED" and .actions == []' > /dev/null
+api --as $adm --expect 409 POST "/api/admin/bookings/$a/supplier-check" > /dev/null
+db "insert into skp_supplier_operation (id, inserted_at, updated_at, booking_fk, kind, state) values (gen_random_uuid(), now(), now() + interval '1 day', $a, 'CONFIRM', 'PENDING')" > /dev/null
+row "$a" | tee "$EVIDENCE/open-operation-actions.json" | jq -e '.supplierProgress == "CONFIRMED" and .actions == ["SUPPLIER_CHECK"]' > /dev/null
+check "$a" | jq -e '.supplierProgress == "CONFIRMED"' > /dev/null
+db "delete from skp_supplier_operation where booking_fk = $a and state = 'PENDING'" > /dev/null
+row "$a" | jq -e '.actions == []' > /dev/null
 
 step "Fixed cancellation" "The customer cancels the confirmed 5-12 June booking: Nausys keeps the fixed reservation, so the admin gets a task to have Stub Charter cancel it. The admin acknowledges; the task waits until Nausys shows the reservation released, then the booking's supplier side is released."
 api --as $cust PUT "/api/bookings/$a/cancel" > /dev/null

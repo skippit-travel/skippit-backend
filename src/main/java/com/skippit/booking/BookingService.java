@@ -69,6 +69,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -175,8 +176,10 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     public List<AdminBookingResponse> findAllForAdmin() {
         List<Booking> bookings = repo.findAll();
         Map<Long, SupplierState> states = yachtSupply.states(bookings);
+        Set<Long> withSupplierWork = Set.copyOf(findOpenSupplierWork());
         return bookings.stream()
-                .map(booking -> AdminBookingResponse.from(booking, yachtSupply.books(booking), states.get(booking.getId())))
+                .map(booking -> AdminBookingResponse.from(booking, yachtSupply.books(booking),
+                        yachtSupply.books(booking) && withSupplierWork.contains(booking.getId()), states.get(booking.getId())))
                 .toList();
     }
 
@@ -621,7 +624,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     public AdminBookingResponse acknowledgeSupplierCancellation(AuthUser actor, Long bookingId) {
         Booking booking = repo.findForUpdateById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (!booking.adminActions(yachtSupply.books(booking)).contains(BookingAction.ACKNOWLEDGE_CANCELLATION)) {
+        if (!booking.awaitsCancellationAcknowledgement()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The supplier has no cancellation to acknowledge");
         }
         booking.setSupplierCancellationAcknowledgedBy(userService.findById(actor.getId()).orElse(null));
@@ -634,7 +637,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     public void requireSupplierCheck(Long bookingId) {
         Booking booking = repo.findForUpdateById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (!booking.adminActions(yachtSupply.books(booking)).contains(BookingAction.SUPPLIER_CHECK)) {
+        if (!hasSupplierWork(booking)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The booking has no supplier work to check");
         }
     }
@@ -645,7 +648,11 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     private AdminBookingResponse adminResponse(Booking booking) {
-        return AdminBookingResponse.from(booking, yachtSupply.books(booking), yachtSupply.states(List.of(booking)).get(booking.getId()));
+        return AdminBookingResponse.from(booking, yachtSupply.books(booking), hasSupplierWork(booking), yachtSupply.states(List.of(booking)).get(booking.getId()));
+    }
+
+    private boolean hasSupplierWork(Booking booking) {
+        return yachtSupply.books(booking) && repo.findIdsWithSupplierWork(SupplierProgress.OPEN).contains(booking.getId());
     }
 
     @Transactional(readOnly = true)

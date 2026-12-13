@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.Period;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -49,6 +50,7 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class YachtOffers {
     public static final int WEEK = 7;
+    private static final Period INDICATIVE_HORIZON = Period.ofYears(2);
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -99,7 +101,7 @@ public class YachtOffers {
                 .toList();
         if (open.isEmpty()) return open;
         List<Long> points = open.stream().map(period -> period.getDeparture().getId()).distinct().toList();
-        NavigableMap<LocalDate, Integer> free = lastKnownFreeNights(QYacht.yacht.id.eq(listing.getId()), points).getOrDefault(listing.getId(), new TreeMap<>());
+        NavigableMap<LocalDate, Integer> free = lastKnownFreeNights(QYacht.yacht.id.eq(listing.getId()), points, null).getOrDefault(listing.getId(), new TreeMap<>());
         Availability limits = listing.getAvailability();
         return open.stream()
                 .filter(period -> stays(period, minDays(limits), maxDays(limits), free, today).shortest() != null)
@@ -140,7 +142,7 @@ public class YachtOffers {
                 .fetch()
                 .stream()
                 .collect(Collectors.groupingBy(period -> period.getYacht().getId(), LinkedHashMap::new, Collectors.toList()));
-        Map<Long, NavigableMap<LocalDate, Integer>> free = lastKnownFreeNights(candidates, points);
+        Map<Long, NavigableMap<LocalDate, Integer>> free = lastKnownFreeNights(candidates, points, today.plus(INDICATIVE_HORIZON));
         SkippitSettings settings = skippitSettingsService.settings();
         List<Indicative> found = new ArrayList<>();
         insertedAt.forEach((id, inserted) -> {
@@ -288,7 +290,7 @@ public class YachtOffers {
         return availability == null ? null : availability.getMaxDays();
     }
 
-    private Map<Long, NavigableMap<LocalDate, Integer>> lastKnownFreeNights(BooleanExpression yachts, Collection<Long> points) {
+    private Map<Long, NavigableMap<LocalDate, Integer>> lastKnownFreeNights(BooleanExpression yachts, Collection<Long> points, LocalDate until) {
         QYacht yacht = QYacht.yacht;
         QAvailabilityDate date = new QAvailabilityDate("freeNight");
         QYachtSchedule schedule = new QYachtSchedule("freeNightSchedule");
@@ -303,6 +305,7 @@ public class YachtOffers {
                 .where(
                         yachts,
                         date.date.goe(today()),
+                        until == null ? null : date.date.lt(until),
                         JPAExpressions.selectOne().from(schedule).where(
                                 schedule.yacht.id.eq(yacht.id),
                                 schedule.departure.id.in(points),

@@ -232,16 +232,16 @@ public class Booking extends BaseModel {
         return actions;
     }
 
-    public List<BookingAction> adminActions(boolean booksWithSupplier) {
+    public List<BookingAction> adminActions(boolean hasSupplierWork) {
         List<BookingAction> actions = new ArrayList<>();
         if (awaitsHostDecision()) actions.addAll(List.of(BookingAction.APPROVE, BookingAction.REJECT));
-        if (booksWithSupplier && supplierStatus != null && supplierStatus != SupplierProgress.CONFIRMED && supplierStatus != SupplierProgress.RELEASED) {
-            actions.add(BookingAction.SUPPLIER_CHECK);
-        }
-        if (supplierStatus == SupplierProgress.CANCELLATION_REQUESTED && supplierCancellationAcknowledgedAt == null) {
-            actions.add(BookingAction.ACKNOWLEDGE_CANCELLATION);
-        }
+        if (hasSupplierWork) actions.add(BookingAction.SUPPLIER_CHECK);
+        if (awaitsCancellationAcknowledgement()) actions.add(BookingAction.ACKNOWLEDGE_CANCELLATION);
         return actions;
+    }
+
+    public boolean awaitsCancellationAcknowledgement() {
+        return supplierStatus == SupplierProgress.CANCELLATION_REQUESTED && supplierCancellationAcknowledgedAt == null;
     }
 
     public boolean isPayable() {

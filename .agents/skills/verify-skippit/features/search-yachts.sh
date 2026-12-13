@@ -7,6 +7,7 @@
 # expects: without dates the active yachts with a stay they can sail ahead are listed, priced from their cheapest free seven nights in a row, labelled per week, and otherwise from their shortest stay as a labelled weekly equivalent that names the stay's nights and total (YachtService.java: search; YachtOffers.java: indicative, stays) -> Search without dates, Undated stays
 # expects: without dates a price range and a sort by price use that weekly price, and a place still narrows (PricedResults.java: page) -> Search without dates
 # expects: the undated weekly price follows changing nightly rates, ignores an isolated cheap night, skips a week a booking blocks or whose arrival day the schedule forbids, keeps a weekly-only yacht's week, and a yacht that only takes shorter stays gets a weekly equivalent (YachtOffers.java: indicative, stays, allows, lastKnownFreeNights) -> Undated stays
+# expects: the undated search looks at stays ending within two years, and a yacht free only later is found by its dates (YachtOffers.java: indicative, lastKnownFreeNights) -> Undated stays
 # expects: a departure point whose season has no stay the yacht can sail is not offered in search, detail or the calendar, while the yacht's other point is (YachtOffers.java: upcoming, indicative; YachtService.java: findDetails, calendar) -> Undated stays
 # expects: a from without a to, a to before the from, no guests, a negative price and a lowest price above the highest are refused with 400 (Trip.java: optional; YachtService.java: requireGuests, requirePriceRange; YachtSearchFilters.java: YachtSearchFilters) -> Refuse bad criteria
 # expects: from and to on the same day search that one night (Trip.java: of) -> One day trip
@@ -167,7 +168,7 @@ check "$april_window"
 db "update skp_place set status = 'ACTIVE' where name->>'textEN' = '$p-reg'" > /dev/null
 check "$april_window&place=place:999999999"
 
-step "Undated stays" "Without dates, a yacht whose nights cost 50 on 1 May, 150 to 7 May and 120 from 8 to 14 May is priced 840 for 8-14 May, not from the cheap night; the same yacht with 10 May booked is priced 950, and with arrivals only on Tuesdays 1020. A weekly-only yacht that takes Saturday arrivals is priced 700 a week and its calendar offers only Saturdays and whole weeks. A yacht that takes only three nights shows 700 as a weekly equivalent of its 3-night stay of 300. A yacht that sails from one point in April, unpriced, and another in May is found and shown only at the May point, and its calendar refuses the April one."
+step "Undated stays" "Without dates, a yacht whose nights cost 50 on 1 May, 150 to 7 May and 120 from 8 to 14 May is priced 840 for 8-14 May, not from the cheap night; the same yacht with 10 May booked is priced 950, and with arrivals only on Tuesdays 1020. A weekly-only yacht that takes Saturday arrivals is priced 700 a week and its calendar offers only Saturdays and whole weeks. A yacht that takes only three nights shows 700 as a weekly equivalent of its 3-night stay of 300. A yacht that sails from one point in April, unpriced, and another in May is found and shown only at the May point, and its calendar refuses the April one. A yacht free only more than two years ahead is left out of the undated search, which looks two years ahead, and found by its dates."
 may=2028-05-01..2028-05-14
 rated() {
   local id
@@ -188,7 +189,10 @@ season=$(mk $p-season --region $p-reg --location $p-loc2 --days "$may:100")
 db "update skp_yacht_schedule set valid_from = '2028-05-01', valid_to = '2028-05-31' where yacht_fk = $season;
     insert into skp_yacht_schedule (id, inserted_at, updated_at, status, yacht_fk, departure_fk, return_fk, time_zone, valid_from, valid_to)
     select nextval('skp_yacht_schedule_seq'), now(), now(), 'ACTIVE', $season, id, id, 'Europe/Athens', '2028-04-01', '2028-04-30' from skp_place where name->>'textEN' = '$p-loc1'" > /dev/null
-mine=$(jq -nc '[$ARGS.positional[]|tonumber]' --args "$rates" "$blocked" "$tuesdays" "$weekly" "$short" "$season")
+far_from=$(date -d '+2 years +10 days' +%F)
+far_to=$(date -d '+2 years +20 days' +%F)
+far=$(mk $p-far --days "$far_from..$far_to:100")
+mine=$(jq -nc '[$ARGS.positional[]|tonumber]' --args "$rates" "$blocked" "$tuesdays" "$weekly" "$short" "$season" "$far")
 check "" "$rates" "$blocked" "$tuesdays" "$weekly" "$short" "$season"
 cp "$EVIDENCE/last.json" "$EVIDENCE/undated-stays.json"
 test "$(basis "$rates")" = '["FROM_PER_WEEK",840,null,null]'
@@ -198,6 +202,7 @@ test "$(basis "$weekly")" = '["FROM_PER_WEEK",700,null,null]'
 test "$(basis "$short")" = '["FROM_PER_WEEK_EQUIVALENT",700,3,300]'
 jq -e --argjson id "$season" --arg n "$p-loc2" '(.content[] | select(.id == $id) | .departures | map(.name)) == [$n]' "$EVIDENCE/undated-stays.json" > /dev/null
 ordered "sort=price:ASC" "$weekly" "$short" "$season" "$rates" "$blocked" "$tuesdays"
+check "from=$far_from&to=$(date -d "$far_from +7 days" +%F)" "$far"
 check "place=$(place ref $p-loc1)"
 check "place=$(place ref $p-loc2)" "$season"
 api GET "/api/product/yachts/$season" > "$EVIDENCE/season-detail.json"

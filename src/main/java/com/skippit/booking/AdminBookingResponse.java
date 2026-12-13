@@ -49,7 +49,7 @@ public record AdminBookingResponse(
         PriceBreakdown breakdown,
         @NotNull @JsonInclude List<BookingAction> actions
 ) {
-    public static AdminBookingResponse from(Booking booking, boolean booksWithSupplier, SupplierState supplier) {
+    public static AdminBookingResponse from(Booking booking, boolean booksWithSupplier, boolean hasSupplierWork, SupplierState supplier) {
         Yacht yacht = booking.getProduct() instanceof Yacht bookedYacht ? bookedYacht : null;
         Booking companion = booking.getCompanion();
         User customer = booking.getUser();
@@ -84,7 +84,7 @@ public record AdminBookingResponse(
                 booking.getCheckInTime(),
                 booking.getCheckOutTime(),
                 booking.getBreakdown(),
-                booking.adminActions(booksWithSupplier)
+                booking.adminActions(hasSupplierWork)
         );
     }
 
