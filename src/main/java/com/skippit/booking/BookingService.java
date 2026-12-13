@@ -460,7 +460,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "quote.unknown"));
         LocalDateTime now = LocalDateTime.now();
         if (quote.isExpired(now)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "quote.expired");
+            throw new QuoteConflictException("quote.expired");
         }
         YachtOffers.YachtOffer found = yachtOffers.find(dto.getProduct(), dto.getFrom(), dto.getTo(), dto.getGuests(), geographyService.tree(), fresh != null && fresh.isLive())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -468,7 +468,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         Quote current = Objects.requireNonNull(fresh);
         if (!quote.isFor(dto.getProduct(), current.getFrom(), current.getTo(), dto.getGuests()) || !quote.sameTerms(current)
                 || !GeoRef.of(found.schedule().getDeparture()).equals(GeoRef.of(current.getDeparture()))) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "quote.changed");
+            throw new QuoteConflictException("quote.changed");
         }
         return Booking.builder()
                 .product(found.yacht())
