@@ -1,6 +1,7 @@
 # A visitor searches the active yachts that can sail a trip, narrowed by place, guests, boat type and the trip's price.
 # touches: src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/search/YachtSearchFilters.java src/main/java/com/skippit/search/PricedResults.java src/main/java/com/skippit/yacht/YachtService.java src/main/java/com/skippit/yacht/YachtOffers.java src/main/java/com/skippit/yacht/YachtSearchResultResponse.java src/main/java/com/skippit/yacht/YachtCategoriesRest.java src/main/java/com/skippit/yacht/YachtRepository.java src/main/java/com/skippit/location/PlaceTree.java src/main/java/com/skippit/common/Trip.java src/main/java/com/skippit/search/PriceBasis.java src/main/java/com/skippit/yacht/YachtCategoryResponse.java
-# covers: GET /api/search/yachts, GET /api/commons/yacht-categories
+# covers: GET /api/search/yachts/nearby, GET /api/search/yachts, GET /api/commons/yacht-categories
+# expects: nearby dates respect the filters and weekly schedule and each suggestion finds a yacht (SearchRest.java: nearby; YachtService.java: nearby; YachtOffers.java: nearby) -> Nearby dates
 # expects: an anonymous visitor gets the active yachts that have a price on every night of the trip, each with the trip's total offer, its matched departure, boat type, capacity and charter type (SearchRest.java: searchYachts; YachtService.java: search; YachtSearchResultResponse.java: from) -> Search by dates
 # expects: a yacht that is not active (a draft) is not listed (YachtOffers.java: sellable) -> Search by dates
 # expects: a yacht missing a price on one night of the trip is not listed (YachtOffers.java: eligible) -> Search by dates
@@ -182,7 +183,7 @@ blocked=$(rated $p-blocked)
 search-product booking "$blocked" $p-booker 2028-05-10 2028-05-11 APPROVED > /dev/null
 tuesdays=$(rated $p-tuesdays)
 db "insert into skp_yacht_schedule_check_in_day (schedule_fk, day) values ($(schedule "$tuesdays"), 'TUESDAY')" > /dev/null
-weekly=$(mk $p-weekly --days "2028-05-01..2028-05-20:100")
+weekly=$(mk $p-weekly --category "$p-weekly-type" --max-persons 6 --days "2028-05-01..2028-05-20:100")
 db "update skp_yacht_schedule set weekly_rates = true where yacht_fk = $weekly; insert into skp_yacht_schedule_check_in_day (schedule_fk, day) values ($(schedule "$weekly"), 'SATURDAY')" > /dev/null
 short=$(mk $p-short --days "2028-05-01..2028-05-20:100" --min 3 --max 3)
 season=$(mk $p-season --region $p-reg --location $p-loc2 --days "$may:100")
@@ -227,3 +228,16 @@ api GET "/api/product/yachts/$weekly/calendar?departure=place:$weekly_departure"
 jq -e '.arrivals == ["2028-05-06", "2028-05-13"]' "$EVIDENCE/weekly-calendar.json" > /dev/null
 api GET "/api/product/yachts/$weekly/calendar?departure=place:$weekly_departure&from=2028-05-06" > "$EVIDENCE/weekly-returns.json"
 jq -e '.returns == ["2028-05-13", "2028-05-20"]' "$EVIDENCE/weekly-returns.json" > /dev/null
+
+step "Nearby dates" "For six nights the weekly yacht offers its two Saturday weeks. Both dates find it, while a lower budget, too many guests or another place exclude it."
+weekly_type=$(db "select id from ycht_category where name->>'textEN' = '$p-weekly-type'")
+nearby="/api/search/yachts/nearby?categories=$weekly_type&from=2028-05-01&to=2028-05-07"
+filters="place=place:$weekly_departure&guests=6&priceTo=954"
+api GET "$nearby&$filters" > "$EVIDENCE/nearby.json"
+jq -e '. == [{"from":"2028-05-06","to":"2028-05-13"},{"from":"2028-05-13","to":"2028-05-20"}]' "$EVIDENCE/nearby.json" > /dev/null
+while read -r from to; do
+  check "categories=$weekly_type&$filters&from=$from&to=$to" "$weekly"
+done < <(jq -r '.[] | [.from, .to] | @tsv' "$EVIDENCE/nearby.json")
+for filter in 'guests=7' 'priceTo=953' 'priceFrom=955' "place=$(place ref $p-loc1)"; do
+  api GET "$nearby&$filter" | jq -e '. == []' > /dev/null
+done
