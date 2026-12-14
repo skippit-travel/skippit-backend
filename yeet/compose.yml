@@ -21,6 +21,7 @@ services:
       SKIPPIT_STORAGE_ENDPOINT: https://media.skippit.gr
       SKIPPIT_STORAGE_REGION: us-east-1
       SKIPPIT_STORAGE_BUCKET: skippit-media
+      SKIPPIT_STORAGE_PRIVATEBUCKET: skippit-proofs
       SKIPPIT_STORAGE_PATHSTYLE: 'true'
       SKIPPIT_STORAGE_PUBLICURL: https://media.skippit.gr/skippit-media
       BRAINTREE_ENVIRONMENT: sandbox
