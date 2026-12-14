@@ -157,7 +157,7 @@ public class OwnershipReviewService {
     private Proof proof(OwnershipReview review, Long fileId) {
         SkippitFile file = review.getProofs().stream().filter(proof -> proof.getId().equals(fileId)).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        byte[] content = storage.get(MediaKeys.key(file.getFilename(), file.getContentType(), SkippitFile.SIZE.ORIGINAL));
+        byte[] content = storage.getPrivate(MediaKeys.key(file.getFilename(), file.getContentType(), SkippitFile.SIZE.ORIGINAL));
         return new Proof(content, file.getContentType().getType(), ProofResponse.from(file).name());
     }
 

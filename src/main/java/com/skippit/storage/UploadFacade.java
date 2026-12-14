@@ -48,16 +48,19 @@ public class UploadFacade {
             throws IOException {
         var file = TransformFile.get(multipartFile, uploadType);
         var objects = processor.prepare(file, multipartFile.getBytes(), meta);
+        boolean storedPrivately = uploadType.isStoredPrivately();
         Written written;
         try {
             for (var object : objects.entrySet()) {
-                storage.put(object.getKey(), object.getValue(), file.getContentType().getType());
+                if (storedPrivately) storage.putPrivate(object.getKey(), object.getValue(), file.getContentType().getType());
+                else storage.put(object.getKey(), object.getValue(), file.getContentType().getType());
             }
             written = transaction.execute(status -> writeToDatabase(owner, uploadType, file));
         } catch (RuntimeException exception) {
             for (String key : MediaKeys.keys(file.getFilename(), file.getContentType())) {
                 try {
-                    storage.delete(key);
+                    if (storedPrivately) storage.deletePrivate(key);
+                    else storage.delete(key);
                 } catch (RuntimeException cleanupFailure) {
                     log.error("Failed to remove abandoned upload object {}.", key, cleanupFailure);
                     exception.addSuppressed(cleanupFailure);

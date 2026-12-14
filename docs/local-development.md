@@ -14,8 +14,8 @@ entry, Nginx, or Node certificate configuration are required.
    docker compose -f dev_setup/docker-compose.yml ps -a
    docker compose -f dev_setup/docker-compose.yml logs minio-init
    ```
-   `minio-init` must exit with code 0. It creates the bucket and enables public
-   downloads without deleting objects. `--remove-orphans` removes the old local
+   `minio-init` must exit with code 0. It creates the public bucket with public
+   downloads and the private `skippit-proofs` bucket, without deleting objects. `--remove-orphans` removes the old local
    Nginx container when upgrading. Keep the same Compose directory/project name
    to retain the existing PostgreSQL and MinIO volumes. Do not use `down -v`.
 2. Start Spring from your IDE with profile `dev`, or in a terminal:
