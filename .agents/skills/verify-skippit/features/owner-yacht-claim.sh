@@ -118,7 +118,7 @@ api --as $own --expect 404 PUT /api/bookings/$early/approve > /dev/null
 api --as $own GET /api/business/bookings | jq -e --argjson b "$early" 'all(.content[]; .id != $b)' > /dev/null
 echo "listing $harbour: $(state "$harbour"); references $(refs "$harbour")" > "$EVIDENCE/approved-claim.txt"
 
-step "Pay the earlier week" "Staff approve the week booked before the claim and the customer pays. The owner adds a bank account, yet once the trip has ended (its dates moved into the past) the admin's payouts list it with no owner and no account, and the admin settles it by hand; the customer still reads the booking, and the owner still gets 404."
+step "Pay the earlier week" "Staff approve the week booked before the claim and the customer pays. The owner adds a bank account, yet once the trip has ended (its dates moved into the past) the admin's payouts list it with no owner and no account, and the admin settles it by hand; the customer still reads the booking, while the owner still gets 404 and gains no conversation of it, as the booking never had a host to message."
 api --as $adm PUT /api/bookings/$early/approve | jq -e '.bookStatus == "APPROVED"' > /dev/null
 api --as $cust POST "/api/payments/braintree/checkout?bookingId=$early&nonce=stub-tx-$p" > /dev/null
 db "update skp_booking set date_from = current_date - 9, date_to = current_date - 2 where id = $early" > /dev/null
@@ -129,7 +129,8 @@ api --as $adm --json "$(jq -c '{amount}' "$EVIDENCE/earlier-payout.json")" PUT /
 api --as $adm GET /api/admin/payouts | jq -e --argjson b "$early" '.[] | select(.bookingId == $b) | .paidAt != null and .iban == null' > /dev/null
 api --as $cust GET /api/bookings/$early | jq -e --argjson b "$early" '.id == $b and .bookStatus == "APPROVED"' > /dev/null
 api --as $own --expect 404 GET /api/business/bookings/$early > /dev/null
-test "$(db "select coalesce(host_fk::text, 'none') from skp_booking where id = $early")" = none
+test "$(db "select coalesce(host_fk::text, 'none') || ' ' || coalesce(conversation_fk::text, 'none') from skp_booking where id = $early")" = "none none"
+api --as $own GET /api/conversations | jq -e --argjson b "$early" 'all(.content[]; .booking.id != $b)' > /dev/null
 
 step "Second sync keeps photos" "The owner uploads two photos, and Skippit syncs Nausys twice: the specs follow Nausys (3 cabins instead of the local 2) while the owner's photos stay exactly as uploaded."
 for n in 1 2; do api --as $own POST /api/business/listings/yachts/$harbour/photos -F "file=@$files/boat.png;type=image/png" > /dev/null; done

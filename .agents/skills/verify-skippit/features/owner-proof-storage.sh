@@ -3,7 +3,7 @@
 # touches: src/main/java/com/skippit/yacht/OwnershipReviewService.java src/main/java/com/skippit/yacht/OwnerYachtReviewsRest.java src/main/java/com/skippit/yacht/AdminYachtReviewsRest.java src/main/resources/db/migration/V33__storage_deletion_upload_type.sql src/main/resources/application-dev.yml local-stack/compose.yaml
 # covers: POST /api/business/yacht-reviews/{reviewId}/proofs, DELETE /api/business/yacht-reviews/{reviewId}/proofs/{fileId}, GET /api/business/yacht-reviews/{reviewId}/proofs/{fileId}, GET /api/admin/yacht-reviews/{reviewId}/proofs/{fileId}
 # expects: a PDF proof and an image proof with its four resized variants are written to the private bucket only, never to the public bucket, and no response names a storage key (UploadFacade.java: upload; S3ObjectStorage.java: putPrivate; UploadType.java: isStoredPrivately) -> Store privately
-# expects: the owner and staff download each proof byte for byte with no-store, while an anonymous caller, another owner and a direct anonymous storage read of every exact key are refused, and the yacht's public photo stays readable (OwnershipReviewService.java: ownerProof, adminProof, proof; S3ObjectStorage.java: getPrivate) -> Read proofs
+# expects: the owner and staff download each proof byte for byte with no-store, while an anonymous caller, another owner and a direct anonymous storage read of every exact key are refused, and the yacht's public photo stays readable; the generic media delete cannot remove a proof (OwnershipReviewService.java: ownerProof, adminProof, proof; S3ObjectStorage.java: getPrivate; UploadFacade.java: delete) -> Read proofs
 # expects: deleting a proof removes every private object and its queue row (OwnershipReviewService.java: deleteProof; StorageDeletionListener.java: removed; StorageDeletionService.java: deletePending; S3ObjectStorage.java: deletePrivate) -> Delete a proof
 # expects: a proof whose review closes while it uploads is refused, and the objects it already wrote are removed from the private bucket (OwnershipReviewService.java: addProof; UploadFacade.java: upload) -> Failed attach
 # expects: a queued proof deletion whose file row is already gone is retried by the drain against the private bucket and never touches the public one (StorageDeletionDrain.java: drain; StorageDeletionService.java: deletePending) -> Retry a deletion
@@ -59,7 +59,7 @@ for body in "$EVIDENCE/owner-review.json" "$EVIDENCE/admin-review.json"; do
   if grep -q -F -e "$pdf_name" -e "$image_name" -e "$proofs" "$body"; then false; fi
 done
 
-step "Read proofs" "The owner and the admin download both proofs byte for byte with no-store; an anonymous caller gets 403, another owner 404, and an anonymous read of every exact key answers 403 in the private bucket and 404 in the public one, while the yacht's public photo is readable."
+step "Read proofs" "The owner and the admin download both proofs byte for byte with no-store; an anonymous caller gets 403, another owner 404, and an anonymous read of every exact key answers 403 in the private bucket and 404 in the public one, the yacht's public photo is readable, and the generic media delete leaves a proof in place."
 api --as $own GET /api/business/yacht-reviews/$review/proofs/$pdf -D "$files/owner-headers" | cmp - "$files/registration.pdf"
 api --as $adm GET /api/admin/yacht-reviews/$review/proofs/$pdf -D "$files/admin-headers" | cmp - "$files/registration.pdf"
 grep -qi '^cache-control: no-store' "$files/owner-headers"
@@ -77,6 +77,9 @@ for key in "${pdf_keys[@]}" "${image_keys[@]}"; do
 done > "$EVIDENCE/anonymous-reads.txt"
 if grep -v -x '403 404' "$EVIDENCE/anonymous-reads.txt"; then false; fi
 test "$(code "$photo")" = 200
+api --as $own DELETE /api/media/$pdf > /dev/null
+api --as $own GET /api/business/yacht-reviews/$review/proofs/$pdf | cmp - "$files/registration.pdf"
+test "$(s3 GET "$proofs/${pdf_keys[0]}" -o /dev/null -w '%{http_code}')" = 200
 
 step "Delete a proof" "The owner deletes the deed photo: its five private objects and its file row are gone and nothing waits in the deletion queue, while the PDF stays readable."
 api --as $own DELETE /api/business/yacht-reviews/$review/proofs/$image | jq -e '[.proofs[].name] == ["registration.pdf"]' > /dev/null
