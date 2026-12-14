@@ -64,12 +64,15 @@ public class ConnectionHealthService {
                 .filter(ref -> ref.getStatus() == Status.ACTIVE && ref.getVessel() != null)
                 .map(ref -> ref.getVessel().getId())
                 .collect(Collectors.toSet());
-        long searchable = offers.countSearchable(vessels, geography.tree());
+        Set<Long> searchable = offers.searchableVessels(vessels, geography.tree());
         CatalogueProvider catalogue = catalogues.get(connection.getProvider());
-        Set<Long> stale = catalogue == null ? Set.of() : catalogue.staleVessels(connection);
-        int staleListings = (int) vessels.stream().filter(stale::contains).count();
+        var coverage = catalogue == null ? CatalogueProvider.Occupancy.EMPTY : catalogue.occupancy(connection, null, null);
+        int staleListings = !connection.isCanSync() || connection.getStatus() != Status.ACTIVE ? 0
+                : (int) searchable.stream().filter(coverage.staleYears()::containsKey).count();
         long openReviews = reviews.countByConnectionIdAndStatus(id, Status.ACTIVE);
-        List<ImportScope> connectionScopes = scopes.findAllByConnectionIdOrderByKindAscScopeAsc(id);
+        List<ImportScope> connectionScopes = scopes.findAllByConnectionIdOrderByKindAscScopeAsc(id).stream()
+                .filter(scope -> scope.getKind() != ImportScopeKind.OCCUPANCY || coverage.scopes().contains(scope.getScope()))
+                .toList();
 
         List<String> warnings = new ArrayList<>();
         if (connection.getProvider() != ProviderType.LOCAL && connection.isCanSync()) {
@@ -81,8 +84,8 @@ public class ConnectionHealthService {
         }
         connectionScopes.stream().filter(scope -> scope.getFailure() != null)
                 .forEach(scope -> warnings.add(scope.getKind() + " " + scope.getScope() + " failed: " + scope.getFailure()));
-        if (!yachts.isEmpty() && searchable == 0) warnings.add("No listing from this connection is searchable");
-        if (staleListings > 0) warnings.add(staleListings + " listings hide dated availability until occupancy refreshes");
+        if (!yachts.isEmpty() && searchable.isEmpty()) warnings.add("No listing from this connection is searchable");
+        if (staleListings > 0) warnings.add("Some dates are hidden on " + staleListings + " of " + searchable.size() + " searchable listings until availability refreshes");
         if (openReviews > 0) warnings.add(openReviews == 1 ? "1 place review is waiting" : openReviews + " place reviews are waiting");
 
         Long hoursSinceComplete = complete.map(ImportRun::getFinishedAt).map(finished -> Duration.between(finished, now).toHours()).orElse(null);
@@ -94,7 +97,7 @@ public class ConnectionHealthService {
                 yachts.size(),
                 outcomes,
                 vessels.size(),
-                searchable,
+                searchable.size(),
                 staleListings,
                 openReviews,
                 warnings,
