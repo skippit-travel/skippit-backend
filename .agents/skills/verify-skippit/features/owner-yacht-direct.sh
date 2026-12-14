@@ -17,7 +17,7 @@
 # expects: a rejection carries its reason to the owner, a resubmission goes back to the queue, and the approval publishes the listing with who decided and when (AdminYachtReviewsRest.java: reject; OwnerYachtReviewsRest.java: list, get; OwnershipReviewService.java: reject, approve, decide) -> Staff review
 # expects: the approved yacht is found in search, shows its Greek description, refuses the owner's blocked week, and takes a request with a message that reaches the owner as host, without any call to Nausys (YachtDetailsResponse.java: from; BookingService.java: create) -> Find and book
 # expects: the owner approves and the paid trip is owed to the owner once it ends (Booking.java: payee, actionsFor; PayoutService.java: findAll) -> Approve and pay
-# expects: the owner of a published listing renames it only through a reviewed proposal with a proof: the listing keeps its name and stays on sale until staff approve, and a second proposal waits for the first (OwnerYachtsRest.java: proposeIdentity; OwnerYachtService.java: proposeIdentity; OwnershipReviewService.java: submit, approve) -> Rename
+# expects: the owner of a published listing renames it only through a reviewed proposal with a proof: the listing keeps its name and stays on sale until staff approve, a second proposal waits for the first, rate edits while it waits do not block the approval, and a review keeps at most ten proofs (OwnerYachtsRest.java: proposeIdentity; OwnerYachtService.java: proposeIdentity, saveRates; OwnershipReviewService.java: submit, approve, addProof) -> Rename
 # expects: the owner hides and relists the approved yacht, but cannot relist a yacht staff suspended (OwnerYachtsRest.java: changeStatus; OwnerYachtService.java: changeStatus) -> Hide and suspend
 # expects: an unsubmitted draft without bookings can be deleted by its owner (OwnerYachtsRest.java: delete; OwnerYachtService.java: delete) -> Create a draft
 
@@ -172,12 +172,15 @@ db "update skp_booking set date_from = current_date - 9, date_to = current_date 
 api --as $adm GET /api/admin/payouts | jq -c --argjson b "$booking" '.[] | select(.bookingId == $b)' | tee "$EVIDENCE/payout.json" \
   | jq -e --arg e "$own@example.test" '.ownerEmail == $e and .due' > /dev/null
 
-step "Rename" "The owner proposes to rename the published yacht to Breeze; submitting needs a proof, and while staff review it the yacht keeps its name and stays in search, and another proposal is refused. Staff approve and the yacht is called Breeze."
+step "Rename" "The owner proposes to rename the published yacht to Breeze; submitting needs a proof, an eleventh proof is refused and not kept, and while staff review it the owner changes a rate, the yacht keeps its name and stays in search, and another proposal is refused. Staff approve and the yacht is called Breeze."
 identity=$(jq -c --arg n "$p Breeze" '{name: $n, category, builder, model}' <<< "$details")
 rename=$(api --as $own --json "$identity" POST /api/business/listings/yachts/$yid/identity | jq -er --arg n "$p Breeze" 'select(.kind == "IDENTITY" and .state == "DRAFT" and .proposal.name == $n) | .id')
 api --as $own --expect 409 POST /api/business/yacht-reviews/$rename/submit > /dev/null
-api --as $own POST /api/business/yacht-reviews/$rename/proofs -F "file=@$files/registration.pdf;type=application/pdf;filename=registration.pdf" > /dev/null
+for n in $(seq 10); do api --as $own POST /api/business/yacht-reviews/$rename/proofs -F "file=@$files/registration.pdf;type=application/pdf;filename=registration-$n.pdf" > /dev/null; done
+api --as $own --expect 409 POST /api/business/yacht-reviews/$rename/proofs -F "file=@$files/registration.pdf;type=application/pdf;filename=$p-eleventh.pdf" | jq -e '.message | contains("at most 10")' > /dev/null
+test "$(db "select count(*) from skp_file where original_filename = '$p-eleventh.pdf'")" = 0
 api --as $own POST /api/business/yacht-reviews/$rename/submit | jq -e '.state == "PENDING"' > /dev/null
+api --as $own --json '{"from":"2027-11-01","to":"2027-11-30","amount":180}' PUT /api/business/listings/yachts/$yid/rates > /dev/null
 api --as $own --expect 409 --json "$identity" POST /api/business/listings/yachts/$yid/identity > /dev/null
 listing | jq -e --arg n "$p Wind" '.name == $n and .status == "ACTIVE"' > /dev/null
 api GET "/api/search/yachts?size=100&place=$(place ref Athens)" | jq -e --argjson id "$yid" 'any(.content[]; .id == $id)' > /dev/null

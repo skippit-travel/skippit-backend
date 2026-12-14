@@ -112,17 +112,25 @@ public class OwnershipReviewService {
         if (file == null || file.isEmpty() || !PROOF_TYPES.contains(SkippitFile.ContentType.get(file.getContentType()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A proof is a PDF, JPEG or PNG file");
         }
-        transaction.executeWithoutResult(status -> requireEditable(userId, reviewId));
+        transaction.executeWithoutResult(status -> requireRoomForProof(requireEditable(userId, reviewId)));
         SkippitFile uploaded = uploadFacade.upload(userId, UploadType.OWNERSHIP_PROOF, file, null);
-        return transaction.execute(status -> {
-            OwnershipReview review = requireEditable(userId, reviewId);
-            if (review.getProofs().size() >= MAX_PROOFS) {
-                files.deleteById(uploaded.getId());
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "A review holds at most " + MAX_PROOFS + " proofs");
-            }
-            review.getProofs().add(files.findById(uploaded.getId()).orElseThrow());
-            return OwnerReviewResponse.from(review);
-        });
+        try {
+            return transaction.execute(status -> {
+                OwnershipReview review = requireRoomForProof(requireEditable(userId, reviewId));
+                review.getProofs().add(files.findById(uploaded.getId()).orElseThrow());
+                return OwnerReviewResponse.from(review);
+            });
+        } catch (ResponseStatusException refused) {
+            transaction.executeWithoutResult(status -> files.deleteById(uploaded.getId()));
+            throw refused;
+        }
+    }
+
+    private static OwnershipReview requireRoomForProof(OwnershipReview review) {
+        if (review.getProofs().size() >= MAX_PROOFS) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A review holds at most " + MAX_PROOFS + " proofs");
+        }
+        return review;
     }
 
     public OwnerReviewResponse deleteProof(Long userId, Long reviewId, Long fileId) {
@@ -247,7 +255,7 @@ public class OwnershipReviewService {
                 yacht.getStatus(),
                 yacht.getRevision(),
                 review.getRevision(),
-                review.getRevision() != null && !review.getRevision().equals(yacht.getRevision()),
+                review.getKind() == ReviewKind.LISTING && review.getRevision() != null && !review.getRevision().equals(yacht.getRevision()),
                 ownerYachtService.response(yacht, locale),
                 claim,
                 matches(review),
@@ -258,7 +266,7 @@ public class OwnershipReviewService {
     public AdminReviewResponse approve(Long reviewId, ReviewApproveDto dto, Long adminId, Locale locale) {
         OwnershipReview review = lockPending(reviewId);
         Yacht yacht = lockYacht(review.getYacht().getId());
-        if (!yacht.getRevision().equals(dto.revision()) || !yacht.getRevision().equals(review.getRevision())) {
+        if (!yacht.getRevision().equals(dto.revision()) || review.getKind() == ReviewKind.LISTING && !yacht.getRevision().equals(review.getRevision())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The listing changed since it was submitted or loaded: reload it");
         }
         switch (review.getKind()) {
@@ -286,6 +294,12 @@ public class OwnershipReviewService {
                 yacht.setUser(review.getOwner());
                 yacht.setSpecsConnection(sync ? connection : null);
                 yacht.setPresentationConnection(sync && Boolean.TRUE.equals(review.getProposal().presentation()) ? connection : null);
+                boolean booksThroughGrant = sync && Boolean.TRUE.equals(review.getProposal().calendar());
+                if (booksThroughGrant) {
+                    listingService.switchBooking(yacht, connection);
+                } else if (yacht.getBookingConnection() != null && yacht.getBookingConnection().getId().equals(connection.getId())) {
+                    listingService.switchBooking(yacht, null);
+                }
             }
         }
         yacht.setRevision(yacht.getRevision() + 1);
@@ -327,6 +341,9 @@ public class OwnershipReviewService {
         }
         if (Boolean.TRUE.equals(review.getProposal().presentation()) && !grant.isPresentation()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The provider access does not cover the yacht's photos and description");
+        }
+        if (review.getProposal().mode() == ImportMode.SYNC && Boolean.TRUE.equals(review.getProposal().calendar()) && !grant.permitsBooking()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The provider access does not cover bookings");
         }
     }
 

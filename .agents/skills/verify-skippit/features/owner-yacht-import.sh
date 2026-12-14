@@ -3,7 +3,7 @@
 # touches: src/main/java/com/skippit/nausys/NausysApply.java src/main/java/com/skippit/nausys/NausysCatalogue.java src/main/java/com/skippit/nausys/CatalogueSyncService.java src/main/java/com/skippit/yacht/YachtListingService.java src/main/java/com/skippit/yacht/OwnerYachtService.java src/main/resources/db/migration/V32__owner_yacht_publishing.sql local-stack/stubs/nausys/server.py
 # covers: GET /api/business/yacht-connections/providers, GET /api/business/yacht-connections, POST /api/business/yacht-connections, POST /api/business/yacht-connections/{grantId}/consent, POST /api/business/yacht-connections/{grantId}/disconnect, GET /api/business/yacht-connections/{grantId}/preview, POST /api/business/yacht-connections/{grantId}/imports, DELETE /api/business/listings/yachts/{yachtId}/remote-photos
 # covers: GET /api/admin/yacht-grants, PUT /api/admin/yacht-grants/{grantId}, POST /api/admin/yacht-grants/{grantId}/reject, POST /api/admin/yacht-grants/{grantId}/revoke, GET /api/admin/yacht-grants/catalogue/{connectionId}, POST /api/admin/yachts/{yachtId}/resume
-# expects: an owner asks for access to a provider that supports owners, with no credentials; a second open request and an unsupported provider are refused, and the owner can withdraw a request (OwnerConnectionsRest.java: providers, request, list, disconnect; ProviderGrantService.java: providers, request, disconnect) -> Request access
+# expects: an owner asks for access to a provider that supports owners, with no credentials; a second open request and an unsupported provider are refused, and the owner can withdraw a request, but not one that already ended (OwnerConnectionsRest.java: providers, request, list, disconnect; ProviderGrantService.java: providers, request, disconnect) -> Request access
 # expects: staff read the connection's boats without raw supplier data, and grant chosen boats and actions through an active Skippit connection; a booking right without calendar sync, a rejected request and another owner's boat are refused (AdminProviderGrantsRest.java: list, catalogue, grant, reject; ProviderGrantService.java: catalogue, grant, reject) -> Grant access
 # expects: granted access is usable only after the owner consents to its scope (ProviderGrant.java: isUsable; OwnerConnectionsRest.java: consent; ProviderGrantService.java: consent) -> Grant access
 # expects: Skippit's own sync does not list boats granted to an owner (YachtImporter.java: apply) -> Reveal the fleet
@@ -16,6 +16,7 @@
 # expects: a published synced listing takes calendar updates from Nausys (YachtImporter.java: update; YachtOffers.java: find) -> Publish the synced boat
 # expects: a later sync updates and withdraws the synced listing with Nausys, and leaves the one-time import as the owner edited it (YachtImporter.java: apply, update, withdrawMissing) -> Once and sync differ
 # expects: revoking access pauses sales at once, raises the booking source version so quotes fail, keeps synced values locally, and leaves the earlier booking with its host and Nausys (AdminProviderGrantsRest.java: revoke; ProviderGrantService.java: revoke, withdraw; Yacht.java: isSellable; BookingService.java: yachtTerms) -> Lose access
+# expects: an owner who deletes an imported draft can import the boat again as new (OwnerYachtService.java: delete; OwnerImportService.java: match) -> Import a deleted draft again
 # expects: staff resume a listing that lost access only once the owner has accepted booking access again, and the owner reconnects the listing to sync without a new listing (YachtListingService.java: resume; ProviderGrantService.java: permitsBooking; OwnerImportService.java: connect) -> Restore access
 # shares: nausys-data: the stub's owner fleet (Stub Lagoon and Stub Cove), its reservations and the default connection's references to them
 
@@ -62,6 +63,7 @@ api --as $own --expect 409 --json '{"provider":"NAUSYS","account":"again"}' POST
 api --as $own --expect 400 --json '{"provider":"LOCAL","account":"mine"}' POST /api/business/yacht-connections > /dev/null
 first=$(api --as $rival --json '{"provider":"NAUSYS","account":"Stub Fleet too"}' POST /api/business/yacht-connections | jq -er .id)
 api --as $rival POST /api/business/yacht-connections/$first/disconnect | jq -e '.state == "REJECTED" and .reason == "Disconnected by the owner"' > /dev/null
+api --as $rival --expect 409 POST /api/business/yacht-connections/$first/disconnect > /dev/null
 api --as $own GET /api/business/yacht-connections | jq -e --argjson g "$grant" '[.[].id] == [$g] and .[0].state == "REQUESTED"' > /dev/null
 rival_grant=$(api --as $rival --json '{"provider":"NAUSYS","account":"Stub Fleet, rival"}' POST /api/business/yacht-connections | jq -er .id)
 
@@ -178,3 +180,15 @@ commit SYNC '[{"scope":"1002","key":"4009","expected":"MINE"}]' | jq -e --argjso
 test "$(row "$lagoon")" = "ACTIVE - $nausys $nausys $nausys"
 commit ONCE '[{"scope":"1002","key":"4009","expected":"MINE"}]' | jq -e '.results[0].outcome == "REFUSED"' > /dev/null
 test "$(vessels_named "Stub Lagoon")" = 1
+
+step "Import a deleted draft again" "The owner deletes the one-time import of Stub Cove, still a draft, and staff add Stub Cove to the renewed grant: the owner's preview shows it as new again, and importing it once creates a fresh draft of the boat."
+api --as $own DELETE /api/business/listings/yachts/$cove > /dev/null
+test "$(db "select v.status from skp_vessel v join skp_yacht y on y.vessel_fk = v.id where y.id = $cove")" = DELETED
+api --as $adm --json "$(grant_body "$nausys" '[{"scope":"1002","key":"4009"},{"scope":"1002","key":"4010"}]')" PUT /api/admin/yacht-grants/$grant > /dev/null
+api --as $own POST /api/business/yacht-connections/$grant/consent > /dev/null
+api --as $own GET /api/business/yacht-connections/$grant/preview | tee "$EVIDENCE/cove-preview-after-delete.json" | jq -e '.boats[] | select(.key == "4010") | .outcome == "NEW"' > /dev/null
+again=$(commit ONCE '[{"scope":"1002","key":"4010","expected":"NEW"}]' | jq -er '.results[] | select(.outcome == "IMPORTED") | .listing')
+test "$again" != "$cove"
+test "$(row "$again")" = "DRAFT SOURCE_SWITCH local local local"
+test "$(db "select coalesce(review, '-') from skp_yacht where id = $again")" = -
+test "$(vessels_named "Stub Cove")" = 1

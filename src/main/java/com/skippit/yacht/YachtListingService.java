@@ -82,17 +82,7 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
         ProviderConnection specs = source(yacht, dto.specsSource(), yacht.getSpecsConnection(), false);
         ProviderConnection presentation = source(yacht, dto.presentationSource(), yacht.getPresentationConnection(), false);
         ProviderConnection booking = source(yacht, dto.bookingSource(), yacht.getBookingConnection(), true);
-        if (!Objects.equals(id(yacht.getBookingConnection()), id(booking))) {
-            BookingSourceSwitch pending = switches.findByYachtIdAndAcknowledgedAtIsNull(id)
-                    .orElseGet(() -> BookingSourceSwitch.builder().yacht(yacht).from(yacht.getBookingConnection()).build());
-            yacht.setBookingConnection(booking);
-            yacht.setBookingSourceVersion(yacht.getBookingSourceVersion() + 1);
-            yacht.setPaused(ListingPause.SOURCE_SWITCH);
-            pending.setTo(booking);
-            pending.setVersion(yacht.getBookingSourceVersion());
-            pending.setSwitchedAt(LocalDateTime.now());
-            switches.save(pending);
-        }
+        switchBooking(yacht, booking);
         if (yacht.getCharterType() != dto.charterType()) {
             yacht.setCharterType(dto.charterType());
             yacht.setTermsVersion(yacht.getTermsVersion() + 1);
@@ -113,6 +103,19 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
         }
         yacht.setStatus(dto.status());
         return response(yacht);
+    }
+
+    public void switchBooking(Yacht yacht, ProviderConnection booking) {
+        if (Objects.equals(id(yacht.getBookingConnection()), id(booking))) return;
+        BookingSourceSwitch pending = switches.findByYachtIdAndAcknowledgedAtIsNull(yacht.getId())
+                .orElseGet(() -> BookingSourceSwitch.builder().yacht(yacht).from(yacht.getBookingConnection()).build());
+        yacht.setBookingConnection(booking);
+        yacht.setBookingSourceVersion(yacht.getBookingSourceVersion() + 1);
+        yacht.setPaused(ListingPause.SOURCE_SWITCH);
+        pending.setTo(booking);
+        pending.setVersion(yacht.getBookingSourceVersion());
+        pending.setSwitchedAt(LocalDateTime.now());
+        switches.save(pending);
     }
 
     public AdminYachtResponse link(Long id, AdminYachtReferenceDto dto) {

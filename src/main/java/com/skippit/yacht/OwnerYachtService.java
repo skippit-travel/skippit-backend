@@ -11,6 +11,7 @@ import com.skippit.common.Status;
 import com.skippit.common.Translation;
 import com.skippit.location.GeographyService;
 import com.skippit.location.PlaceTree;
+import com.skippit.provider.ExternalRefRepository;
 import com.skippit.storage.ImageResponse;
 import com.skippit.storage.MediaUrls;
 import com.skippit.storage.SkippitFile;
@@ -60,6 +61,7 @@ public class OwnerYachtService {
     private final UploadFacade uploadFacade;
     private final SkippitFileRepository files;
     private final MediaUrls mediaUrls;
+    private final ExternalRefRepository refs;
     private final TransactionTemplate transaction;
 
     public OwnerYachtService(
@@ -76,6 +78,7 @@ public class OwnerYachtService {
             UploadFacade uploadFacade,
             SkippitFileRepository files,
             MediaUrls mediaUrls,
+            ExternalRefRepository refs,
             TransactionTemplate transaction
     ) {
         this.yachts = yachts;
@@ -91,6 +94,7 @@ public class OwnerYachtService {
         this.uploadFacade = uploadFacade;
         this.files = files;
         this.mediaUrls = mediaUrls;
+        this.refs = refs;
         this.transaction = transaction;
     }
 
@@ -321,12 +325,17 @@ public class OwnerYachtService {
         }
         transaction.executeWithoutResult(status -> requirePresentationEditable(userId, id));
         SkippitFile uploaded = uploadFacade.upload(id, UploadType.GALLERY, file, null);
-        return transaction.execute(status -> {
-            Yacht yacht = requirePresentationEditable(userId, id);
-            SkippitFile photo = files.findById(uploaded.getId()).orElseThrow();
-            photo.setPosition(uploadedPhotos(yacht).stream().map(SkippitFile::getPosition).filter(Objects::nonNull).max(Integer::compare).orElse(0) + 1);
-            return changed(yacht, locale);
-        });
+        try {
+            return transaction.execute(status -> {
+                Yacht yacht = requirePresentationEditable(userId, id);
+                SkippitFile photo = files.findById(uploaded.getId()).orElseThrow();
+                photo.setPosition(uploadedPhotos(yacht).stream().map(SkippitFile::getPosition).filter(Objects::nonNull).max(Integer::compare).orElse(0) + 1);
+                return changed(yacht, locale);
+            });
+        } catch (ResponseStatusException refused) {
+            transaction.executeWithoutResult(status -> files.deleteById(uploaded.getId()));
+            throw refused;
+        }
     }
 
     public OwnerYachtResponse orderPhotos(Long userId, Long id, OwnerPhotoOrderDto dto, Locale locale) {
@@ -389,6 +398,8 @@ public class OwnerYachtService {
                 .forEach(review -> review.setState(ReviewState.WITHDRAWN));
         yacht.setStatus(Status.DELETED);
         yacht.setCurrent(false);
+        yacht.getVessel().setStatus(Status.DELETED);
+        refs.deleteAll(refs.findAllByVesselIdOrderById(yacht.getVessel().getId()));
     }
 
     public OwnerReviewSummaryResponse proposeIdentity(Long userId, Long id, OwnerIdentityDto dto) {

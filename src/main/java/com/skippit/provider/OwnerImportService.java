@@ -3,8 +3,7 @@ package com.skippit.provider;
 import com.skippit.common.Status;
 import com.skippit.user.User;
 import com.skippit.user.UserFacade;
-import com.skippit.yacht.BookingSourceSwitch;
-import com.skippit.yacht.BookingSourceSwitchRepository;
+import com.skippit.yacht.YachtListingService;
 import com.skippit.yacht.ListingManager;
 import com.skippit.yacht.ListingPause;
 import com.skippit.yacht.OwnershipReview;
@@ -24,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
@@ -42,7 +40,7 @@ public class OwnerImportService {
     private final YachtImporter importer;
     private final OwnershipReviewService reviewService;
     private final OwnershipReviewRepository reviews;
-    private final BookingSourceSwitchRepository switches;
+    private final YachtListingService listingService;
     private final UserFacade userFacade;
 
     public OwnerImportService(
@@ -55,7 +53,7 @@ public class OwnerImportService {
             YachtImporter importer,
             OwnershipReviewService reviewService,
             OwnershipReviewRepository reviews,
-            BookingSourceSwitchRepository switches,
+            YachtListingService listingService,
             UserFacade userFacade
     ) {
         this.grants = grants;
@@ -67,7 +65,7 @@ public class OwnerImportService {
         this.importer = importer;
         this.reviewService = reviewService;
         this.reviews = reviews;
-        this.switches = switches;
+        this.listingService = listingService;
         this.userFacade = userFacade;
     }
 
@@ -148,6 +146,7 @@ public class OwnerImportService {
             }
             case KNOWN -> {
                 if (!Objects.equals(boat.listing(), matchedId)) return refused(vessel, "The yacht changed since the preview: preview again");
+                if (yacht == null) return refused(vessel, "The provider does not offer this yacht right now");
                 return claim(grant, owner, request, vessel, yacht, match.listing());
             }
             default -> {
@@ -186,16 +185,8 @@ public class OwnerImportService {
         if (request.presentation()) {
             listing.setPresentationConnection(connection);
         }
-        if (request.calendar() && !Objects.equals(id(listing.getBookingConnection()), connection.getId())) {
-            BookingSourceSwitch pending = switches.findByYachtIdAndAcknowledgedAtIsNull(listing.getId())
-                    .orElseGet(() -> BookingSourceSwitch.builder().yacht(listing).from(listing.getBookingConnection()).build());
-            listing.setBookingConnection(connection);
-            listing.setBookingSourceVersion(listing.getBookingSourceVersion() + 1);
-            listing.setPaused(ListingPause.SOURCE_SWITCH);
-            pending.setTo(connection);
-            pending.setVersion(listing.getBookingSourceVersion());
-            pending.setSwitchedAt(LocalDateTime.now());
-            switches.save(pending);
+        if (request.calendar()) {
+            listingService.switchBooking(listing, connection);
         }
         listing.setRevision(listing.getRevision() + 1);
         return new OwnerImportResponse.ImportResult(vessel.scope(), vessel.key(), OwnerImportResponse.ImportResultOutcome.CONNECTED, listing.getId(), null,
@@ -273,9 +264,5 @@ public class OwnerImportService {
 
     private static OwnerImportResponse.ImportResult refused(GrantedVessel vessel, String detail) {
         return new OwnerImportResponse.ImportResult(vessel.scope(), vessel.key(), OwnerImportResponse.ImportResultOutcome.REFUSED, null, null, detail);
-    }
-
-    private static Long id(ProviderConnection connection) {
-        return connection == null ? null : connection.getId();
     }
 }

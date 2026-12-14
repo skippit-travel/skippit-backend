@@ -104,6 +104,9 @@ public class ProviderGrantService {
 
     public OwnerGrantResponse disconnect(Long ownerId, Long grantId) {
         ProviderGrant grant = lockOwned(ownerId, grantId);
+        if (grant.getState() != GrantState.REQUESTED && grant.getState() != GrantState.GRANTED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This access has already ended");
+        }
         end(grant, grant.getState() == GrantState.REQUESTED ? GrantState.REJECTED : GrantState.REVOKED,
                 "Disconnected by the owner", grant.getOwner());
         return OwnerGrantResponse.from(grant);
