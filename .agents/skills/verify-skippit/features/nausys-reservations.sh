@@ -4,8 +4,8 @@
 # expects: the scheduler reads the reservations on its own (NausysSchedules.java: refresh; NausysOccupancy.java: refresh) -> Read on its own
 # expects: a yacht reserved at Nausys is not found, offered or booked on those days, and its check-out day is free (NausysOccupancyStore.java: replace; YachtOffers.java: eligible, freeDays, calendar) -> Taken at Nausys
 # expects: an option and a service period at Nausys take the yacht too, and an option past its deadline does not (NausysOccupancy.java: parse; YachtOffers.java: blocking; AdminYachtConnectionsRest.java: refreshOccupancy) -> Read by hand
-# expects: each company's reservations are read per year, and one crossing New Year takes the yacht in both years (NausysOccupancy.java: relevantScopes, refreshScope) -> Across New Year
-# expects: when Nausys refuses one company, the other companies are still read, the health names the failed year, and that company's yachts leave dated search once their reservations are older than two missed reads, while a live overview still quotes them (NausysOccupancy.java: staleVessels; AvailabilityFreshness.java: staleVessels; YachtOffers.java: find, searchable; ConnectionHealthService.java: health) -> One company refused
+# expects: each company's reservations are read for years with priced nights, and one crossing New Year takes the yacht in both years (NausysOccupancy.java: relevantScopes, refreshScope) -> Across New Year
+# expects: when Nausys refuses one company, the other companies are still read, the health names the failed year, and only dates in the affected years leave search once their reservations are older than two missed reads, while a live overview still quotes them (NausysOccupancy.java: coverage; AvailabilityFreshness.java: staleVessels; YachtOffers.java: find, searchable; ConnectionHealthService.java: health) -> One company refused
 # expects: days freed at Nausys are free here after the next read, a full read records the connection's calendar read, and a failed one clears it and shows the failure on the connection until a full read (NausysOccupancyStore.java: replace, recordRead) -> Freed at Nausys
 # expects: a reservation that starts and ends on the same day is skipped (NausysOccupancyStore.java: replace) -> Same-day reservation
 # shares: nausys-data: the stub's reservations and switches, and the days of its yachts
@@ -79,7 +79,7 @@ test "$(rows_of "$gale" 2027-07-03)" = 1
 test "$(rows_of "$breeze" 2027-06-07)" = 1
 stale() { is_taken "$breeze" 2027-06-19 2027-06-26; }
 wait_for 40 stale # slow: the last good read must age past the run's 20 s stale limit while the 5 s reads keep failing
-api --as $adm GET "/api/admin/yacht-connections/$connection/health" | tee "$EVIDENCE/stale-health.json" | jq -e '.staleListings > 0 and any(.warnings[]; contains("hide dated availability"))' > /dev/null
+api --as $adm GET "/api/admin/yacht-connections/$connection/health" | tee "$EVIDENCE/stale-health.json" | jq -e '.staleListings > 0 and any(.warnings[]; contains("searchable listings until availability refreshes"))' > /dev/null
 api --as $cust GET "/api/bookings/overview?product=$breeze&from=2027-06-19&to=2027-06-26&guests=2" | jq -e '.quote.live' > /dev/null
 api GET "/api/search/yachts?size=100" | jq -e --argjson id "$breeze" 'any(.content[]; .id == $id)' > /dev/null
 finds "$gale" 2027-06-05 2027-06-12

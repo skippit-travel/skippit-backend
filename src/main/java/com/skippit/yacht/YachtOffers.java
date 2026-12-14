@@ -74,7 +74,7 @@ public class YachtOffers {
                 .join(schedule).on(schedule.yacht.id.eq(yacht.id))
                 .where(
                         yacht.id.eq(yachtId),
-                        eligible(yacht, trip, guests, verifiedLive ? Set.of() : freshness.staleVessels()),
+                        eligible(yacht, trip, guests, verifiedLive ? Set.of() : freshness.staleVessels(trip)),
                         departsWithin(schedule, points, trip)
                 )
                 .orderBy(schedule.validFrom.asc().nullsFirst(), schedule.id.asc())
@@ -253,7 +253,7 @@ public class YachtOffers {
 
     public YachtCalendarResponse calendar(Yacht listing, Place point, LocalDate arrival) {
         LocalDate today = today();
-        NavigableSet<LocalDate> free = new TreeSet<>(freeDays(listing.getId())).tailSet(today, true);
+        NavigableSet<LocalDate> free = new TreeSet<>(freeDays(listing)).tailSet(today, true);
         List<YachtSchedule> schedules = listing.getSchedules().stream()
                 .filter(period -> period.getDeparture().getId().equals(point.getId()))
                 .toList();
@@ -340,8 +340,8 @@ public class YachtOffers {
         return free;
     }
 
-    private List<LocalDate> freeDays(Long yachtId) {
-        Set<Long> stale = freshness.staleVessels();
+    private List<LocalDate> freeDays(Yacht listing) {
+        Set<Integer> stale = freshness.staleYears(listing.getVessel().getId());
         QYacht yacht = QYacht.yacht;
         QAvailabilityDate date = QAvailabilityDate.availabilityDate;
         QBooking booking = QBooking.booking;
@@ -351,9 +351,9 @@ public class YachtOffers {
                 .from(date)
                 .join(yacht).on(yacht.id.eq(date.availability.product.id))
                 .where(
-                        yacht.id.eq(yachtId),
+                        yacht.id.eq(listing.getId()),
                         sellable(yacht),
-                        fresh(yacht, stale),
+                        stale.isEmpty() ? null : date.date.year().notIn(stale),
                         JPAExpressions.selectOne().from(booking).where(
                                 booking.vessel.id.eq(yacht.vessel.id),
                                 booking.status.eq(Status.ACTIVE),
@@ -372,15 +372,14 @@ public class YachtOffers {
                 .fetch();
     }
 
-    public long countSearchable(Collection<Long> vesselIds, PlaceTree tree) {
-        if (vesselIds.isEmpty()) return 0;
+    public Set<Long> searchableVessels(Collection<Long> vesselIds, PlaceTree tree) {
+        if (vesselIds.isEmpty()) return Set.of();
         QYacht yacht = QYacht.yacht;
-        Long count = new JPAQuery<>(entityManager)
-                .select(yacht.count())
+        return new JPAQuery<>(entityManager)
+                .select(yacht.vessel.id)
                 .from(yacht)
                 .where(yacht.vessel.id.in(vesselIds), searchable(yacht, openPoints(tree), null, null, List.of()))
-                .fetchOne();
-        return count == null ? 0 : count;
+                .fetch().stream().collect(Collectors.toSet());
     }
 
     public static List<Long> openPoints(PlaceTree tree) {
@@ -396,7 +395,7 @@ public class YachtOffers {
         BooleanExpression searchable = JPAExpressions.selectOne().from(schedule)
                 .where(schedule.yacht.id.eq(yacht.id), departsWithin(schedule, points, trip))
                 .exists()
-                .and(trip == null ? sellable(yacht).and(fits(yacht, guests)) : eligible(yacht, trip, guests, freshness.staleVessels()));
+                .and(trip == null ? sellable(yacht).and(fits(yacht, guests)) : eligible(yacht, trip, guests, freshness.staleVessels(trip)));
         if (categories.isEmpty()) {
             return searchable;
         }

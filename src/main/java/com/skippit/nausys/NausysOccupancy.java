@@ -2,9 +2,8 @@ package com.skippit.nausys;
 
 import com.skippit.common.ActiveTimezones;
 import com.skippit.common.DateUtils;
-import com.skippit.provider.ExternalRef;
-import com.skippit.provider.ExternalRefKind;
-import com.skippit.provider.ExternalRefRepository;
+import com.skippit.common.Trip;
+import com.skippit.provider.CatalogueProvider.Occupancy;
 import com.skippit.provider.ImportScope;
 import com.skippit.provider.ImportScopeKind;
 import com.skippit.provider.ImportScopeRepository;
@@ -35,7 +34,6 @@ public class NausysOccupancy {
     private final SupplierCopy copy;
     private final NausysOccupancyStore store;
     private final ImportScopeRepository scopes;
-    private final ExternalRefRepository refs;
     private final VesselOccupancyRepository occupancies;
     private final Duration staleAfter;
 
@@ -44,7 +42,6 @@ public class NausysOccupancy {
             SupplierCopy copy,
             NausysOccupancyStore store,
             ImportScopeRepository scopes,
-            ExternalRefRepository refs,
             VesselOccupancyRepository occupancies,
             @Value("${skippit.nausys.reservations.stale-after}") Duration staleAfter
     ) {
@@ -52,7 +49,6 @@ public class NausysOccupancy {
         this.copy = copy;
         this.store = store;
         this.scopes = scopes;
-        this.refs = refs;
         this.occupancies = occupancies;
         this.staleAfter = staleAfter;
     }
@@ -63,7 +59,9 @@ public class NausysOccupancy {
     public List<String> refresh(ProviderConnection connection) {
         LocalDateTime startedAt = LocalDateTime.now();
         List<String> failures = new ArrayList<>();
-        relevantScopes(connection.getId()).forEach(scope -> refreshScope(connection, scope).ifPresent(failures::add));
+        var years = relevantScopes(connection.getId(), null, null);
+        if (years.isEmpty()) return List.of();
+        years.keySet().forEach(scope -> refreshScope(connection, scope).ifPresent(failures::add));
         store.recordRead(connection.getId(), startedAt, failures);
         return failures;
     }
@@ -90,41 +88,29 @@ public class NausysOccupancy {
         return Optional.of("occupancy " + scope + ": " + failure);
     }
 
-    public Set<Long> staleVessels(Long connectionId) {
+    public Occupancy coverage(Long connectionId, Trip trip, Long vesselId) {
         LocalDateTime freshSince = LocalDateTime.now().minus(staleAfter);
-        Map<String, ImportScope> known = scopes.findAllByConnectionIdAndKind(connectionId, ImportScopeKind.OCCUPANCY).stream()
-                .collect(Collectors.toMap(ImportScope::getScope, scope -> scope));
-        Set<String> staleCompanies = relevantScopes(connectionId).stream()
-                .filter(scope -> Optional.ofNullable(known.get(scope)).map(ImportScope::getLastSuccessAt).filter(at -> at.isAfter(freshSince)).isEmpty())
-                .map(scope -> scope.substring(0, scope.indexOf('/')))
+        Set<String> fresh = scopes.findAllByConnectionIdAndKind(connectionId, ImportScopeKind.OCCUPANCY).stream()
+                .filter(scope -> scope.getLastSuccessAt() != null && scope.getLastSuccessAt().isAfter(freshSince))
+                .map(ImportScope::getScope)
                 .collect(Collectors.toSet());
-        if (staleCompanies.isEmpty()) return Set.of();
-        return refs.findAllByConnectionIdAndKind(connectionId, ExternalRefKind.VESSEL).stream()
-                .filter(ref -> staleCompanies.contains(ref.getScope()))
-                .map(ref -> ref.getVessel().getId())
-                .collect(Collectors.toSet());
-    }
-
-    private List<String> relevantScopes(Long connectionId) {
-        LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
-        Map<String, Integer> lastYear = new TreeMap<>();
-        for (ExternalRef ref : refs.findAllByConnectionIdAndKind(connectionId, ExternalRefKind.VESSEL)) {
-            lastYear.merge(ref.getScope(), today.getYear(), Math::max);
-        }
-        for (Object[] row : occupancies.findLastScheduledDays(connectionId)) {
-            LocalDate last = (LocalDate) row[1];
-            if (last != null && lastYear.containsKey((String) row[0])) {
-                lastYear.merge((String) row[0], last.getYear(), Math::max);
-            }
-        }
-        List<String> relevant = new ArrayList<>();
-        lastYear.forEach((company, until) -> {
-            int last = today.getMonthValue() == 12 ? Math.max(until, today.getYear() + 1) : until;
-            for (int year = today.getYear(); year <= last; year++) {
-                relevant.add(company + "/" + year);
+        var relevant = relevantScopes(connectionId, trip, vesselId);
+        Map<Long, Set<Integer>> staleYears = new HashMap<>();
+        relevant.forEach((scope, years) -> {
+            if (!fresh.contains(scope)) {
+                for (var year : years) {
+                    staleYears.computeIfAbsent(year.vesselId(), key -> new HashSet<>()).add(year.year());
+                }
             }
         });
-        return relevant;
+        return new Occupancy(relevant.keySet(), staleYears);
+    }
+
+    private Map<String, List<VesselOccupancyRepository.ScheduledYear>> relevantScopes(Long connectionId, Trip trip, Long vesselId) {
+        LocalDate firstNight = trip == null ? DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS) : trip.from();
+        LocalDate checkout = trip == null ? null : trip.checkout();
+        return occupancies.findScheduledYears(connectionId, firstNight, checkout, vesselId).stream()
+                .collect(Collectors.groupingBy(year -> year.company() + "/" + year.year(), TreeMap::new, Collectors.toList()));
     }
 
     private static List<Row> parse(JsonNode answer) {

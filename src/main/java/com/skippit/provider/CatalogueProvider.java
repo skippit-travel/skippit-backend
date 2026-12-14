@@ -1,5 +1,6 @@
 package com.skippit.provider;
 
+import com.skippit.common.Trip;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -30,7 +31,11 @@ public interface CatalogueProvider {
     default void refreshOccupancy(ProviderConnection connection) {
     }
 
-    default Set<Long> staleVessels(ProviderConnection connection) {
-        return Set.of();
+    record Occupancy(Set<String> scopes, Map<Long, Set<Integer>> staleYears) {
+        public static final Occupancy EMPTY = new Occupancy(Set.of(), Map.of());
+    }
+
+    default Occupancy occupancy(ProviderConnection connection, Trip trip, Long vesselId) {
+        return Occupancy.EMPTY;
     }
 }

@@ -1,5 +1,6 @@
 package com.skippit.nausys;
 
+import com.skippit.common.Trip;
 import com.skippit.provider.CatalogueProvider;
 import com.skippit.provider.ImportRequest;
 import com.skippit.provider.ImportRun;
@@ -14,7 +15,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Component
 public class NausysCatalogue implements CatalogueProvider {
@@ -74,8 +74,8 @@ public class NausysCatalogue implements CatalogueProvider {
     }
 
     @Override
-    public Set<Long> staleVessels(ProviderConnection connection) {
-        return occupancy.staleVessels(connection.getId());
+    public Occupancy occupancy(ProviderConnection connection, Trip trip, Long vesselId) {
+        return occupancy.coverage(connection.getId(), trip, vesselId);
     }
 
     static void requireAccount(ProviderConnection connection) {
