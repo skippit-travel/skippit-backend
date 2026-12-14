@@ -7,7 +7,7 @@
 # expects: parallel requests for the same dates store one booking and refuse the rest with 404 (BookingService.java: create, ProductService.java: lockForBooking) -> Parallel requests
 # expects: a booking may start on the day another one ends, and the database refuses a pending or approved booking that shares a night with another one of the same product (V14__booking_overlap_constraint.sql: skp_booking_no_overlap) -> Database refuses overlaps
 # expects: an old booking that overlaps an approved or paid one cannot be approved or paid (409, nothing charged) until the other is canceled (BookingService.java: refuseIfDatesTaken, changeStatus; BookingRepository.java: findOverlappingForUpdate; Booking.java: isApprovedOrPaid; CheckoutService.java: checkout) -> Old double booking
-# expects: a parallel approve and reject of one pending booking let only one through, the other gets 409 (BookingService.java: changeStatus, BookingRepository.java: findForUpdateByIdAndProductUserId) -> Parallel decisions
+# expects: a parallel approve and reject of one pending booking let only one through, the other gets 409 (BookingService.java: changeStatus, BookingRepository.java: findForUpdateByIdAndHostId) -> Parallel decisions
 
 p=verify-booking-rules
 own=$p-own ca=$p-ca cb=$p-cb

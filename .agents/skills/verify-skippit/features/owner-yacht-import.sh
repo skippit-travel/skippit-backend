@@ -3,17 +3,19 @@
 # touches: src/main/java/com/skippit/nausys/NausysApply.java src/main/java/com/skippit/nausys/NausysCatalogue.java src/main/java/com/skippit/nausys/CatalogueSyncService.java src/main/java/com/skippit/yacht/YachtListingService.java src/main/java/com/skippit/yacht/OwnerYachtService.java src/main/resources/db/migration/V32__owner_yacht_publishing.sql local-stack/stubs/nausys/server.py
 # covers: GET /api/business/yacht-connections/providers, GET /api/business/yacht-connections, POST /api/business/yacht-connections, POST /api/business/yacht-connections/{grantId}/consent, POST /api/business/yacht-connections/{grantId}/disconnect, GET /api/business/yacht-connections/{grantId}/preview, POST /api/business/yacht-connections/{grantId}/imports
 # covers: GET /api/admin/yacht-grants, PUT /api/admin/yacht-grants/{grantId}, POST /api/admin/yacht-grants/{grantId}/reject, POST /api/admin/yacht-grants/{grantId}/revoke, GET /api/admin/yacht-grants/catalogue/{connectionId}, POST /api/admin/yachts/{yachtId}/resume
-# expects: an owner asks for access to a provider that supports owners, with no credentials; a second open request and an unsupported provider are refused, and the owner can withdraw a request (ProviderGrantService.java: providers, request, disconnect) -> Request access
-# expects: staff read the connection's boats without raw supplier data, and grant chosen boats and actions through an active Skippit connection; a booking right without calendar sync, a rejected request and another owner's boat are refused (ProviderGrantService.java: catalogue, grant, reject) -> Grant access
-# expects: granted access is usable only after the owner consents to its scope (ProviderGrant.java: isUsable; ProviderGrantService.java: consent) -> Grant access
+# expects: an owner asks for access to a provider that supports owners, with no credentials; a second open request and an unsupported provider are refused, and the owner can withdraw a request (OwnerConnectionsRest.java: providers, request, list, disconnect; ProviderGrantService.java: providers, request, disconnect) -> Request access
+# expects: staff read the connection's boats without raw supplier data, and grant chosen boats and actions through an active Skippit connection; a booking right without calendar sync, a rejected request and another owner's boat are refused (AdminProviderGrantsRest.java: list, catalogue, grant, reject; ProviderGrantService.java: catalogue, grant, reject) -> Grant access
+# expects: granted access is usable only after the owner consents to its scope (ProviderGrant.java: isUsable; OwnerConnectionsRest.java: consent; ProviderGrantService.java: consent) -> Grant access
 # expects: Skippit's own sync does not list boats granted to an owner (YachtImporter.java: apply) -> Reveal the fleet
-# expects: the preview shows each granted boat as new, known, a possible match, the owner's, conflicted or unavailable, creates nothing, and is the owner's alone (OwnerImportService.java: preview, match, known) -> Preview
-# expects: committing revalidates every boat: concurrent and repeated imports create one listing, an ungranted boat is refused, and siblings in the same fleet are not withdrawn (OwnerImportService.java: commit; YachtImporter.java: apply, create; ProviderConnectionService.java: applySync) -> Import to sync, Import once
+# expects: the Nausys catalogue sync adopts the seeded categories, equipment, sail and steering types of the same English name, so the owner's editor offers each once (CatalogueSyncService.java: upsert, unmapped, normalized) -> Reveal the fleet
+# expects: the preview shows each granted boat as new, known, a possible match, the owner's, conflicted or unavailable, creates nothing, and is the owner's alone (OwnerConnectionsRest.java: preview; OwnerImportService.java: preview, match, known) -> Preview
+# expects: committing revalidates every boat: concurrent and repeated imports create one listing, an ungranted boat is refused, and siblings in the same fleet are not withdrawn (OwnerConnectionsRest.java: commit; OwnerImportService.java: commit; YachtImporter.java: apply, create; ProviderConnectionService.java: applySync) -> Import to sync, Import once
 # expects: a synced import is a draft the owner manages with specs, photos and calendar from Nausys, which the owner cannot edit (YachtImporter.java: create; OwnerYachtService.java: saveDetails, synced) -> Import to sync
 # expects: a one-time import copies the boat into local, editable groups and waits for staff to reconcile its calendar before it sells (YachtImporter.java: create; OwnerImportService.java: commit) -> Import once
+# expects: the owner removes a photo copied from the provider from a one-time import, an unknown photo answers 404, and a synced listing's provider photos cannot be removed (OwnerYachtsRest.java: deleteRemotePhoto; OwnerYachtService.java: deleteRemotePhoto) -> Import once
 # expects: a published synced listing takes calendar updates from Nausys (YachtImporter.java: update; YachtOffers.java: find) -> Publish the synced boat
 # expects: a later sync updates and withdraws the synced listing with Nausys, and leaves the one-time import as the owner edited it (YachtImporter.java: apply, update, withdrawMissing) -> Once and sync differ
-# expects: revoking access pauses sales at once, raises the booking source version so quotes fail, keeps synced values locally, and leaves the earlier booking with its host and Nausys (ProviderGrantService.java: revoke, withdraw; Yacht.java: isSellable; BookingService.java: yachtTerms) -> Lose access
+# expects: revoking access pauses sales at once, raises the booking source version so quotes fail, keeps synced values locally, and leaves the earlier booking with its host and Nausys (AdminProviderGrantsRest.java: revoke; ProviderGrantService.java: revoke, withdraw; Yacht.java: isSellable; BookingService.java: yachtTerms) -> Lose access
 # expects: staff resume a listing that lost access only once the owner has accepted booking access again, and the owner reconnects the listing to sync without a new listing (YachtListingService.java: resume; ProviderGrantService.java: permitsBooking; OwnerImportService.java: connect) -> Restore access
 # shares: nausys-data: the stub's owner fleet (Stub Lagoon and Stub Cove), its reservations and the default connection's references to them
 
@@ -60,6 +62,7 @@ api --as $own --expect 409 --json '{"provider":"NAUSYS","account":"again"}' POST
 api --as $own --expect 400 --json '{"provider":"LOCAL","account":"mine"}' POST /api/business/yacht-connections > /dev/null
 first=$(api --as $rival --json '{"provider":"NAUSYS","account":"Stub Fleet too"}' POST /api/business/yacht-connections | jq -er .id)
 api --as $rival POST /api/business/yacht-connections/$first/disconnect | jq -e '.state == "REJECTED" and .reason == "Disconnected by the owner"' > /dev/null
+api --as $own GET /api/business/yacht-connections | jq -e --argjson g "$grant" '[.[].id] == [$g] and .[0].state == "REQUESTED"' > /dev/null
 rival_grant=$(api --as $rival --json '{"provider":"NAUSYS","account":"Stub Fleet, rival"}' POST /api/business/yacht-connections | jq -er .id)
 
 step "Grant access" "The admin sees both requests and reads the default connection's boats with their listings and no supplier payload; granting through a local connection, booking without calendar sync and a rival's grant of the owner's boats are refused, the rival is rejected with a reason, and the owner's grant covers Stub Lagoon, Stub Cove and a boat Nausys does not offer. It is unusable until the owner consents."
@@ -78,10 +81,12 @@ api --as $own --expect 409 GET /api/business/yacht-connections/$grant/preview > 
 api --as $own POST /api/business/yacht-connections/$grant/consent | tee "$EVIDENCE/consented.json" | jq -e '.usable and .vessels == 3 and .canSync and .canBook and .consentedAt != null' > /dev/null
 yacht forget "$local_conn"
 
-step "Reveal the fleet" "Stub Lagoon and Stub Cove appear at Nausys and Skippit syncs the connection: it skips both, as they are granted to the owner, and lists neither."
+step "Reveal the fleet" "Stub Lagoon and Stub Cove appear at Nausys and Skippit syncs the connection: it skips both, as they are granted to the owner, and lists neither. The owner's editor still offers each category, equipment, sail and steering type once."
 for id in 4009 4010; do curl -fsS -X POST "$stub/stub/show/$id" > /dev/null; done
 yacht nausys-sync > "$EVIDENCE/skippit-sync.json"
 test "$(db "select count(*) from ($fleet) f")" = 0
+api --as $own GET /api/business/listings/yachts/options | tee "$EVIDENCE/options-after-sync.json" \
+  | jq -e 'all(.categories, .equipment, .sailTypes, .steeringTypes; ([.[].name | ascii_downcase] | length) == ([.[].name | ascii_downcase] | unique | length)) and (.categories | length > 0)' > /dev/null
 
 step "Preview" "The owner's preview shows Stub Lagoon and Stub Cove as new with their model and departures and the third boat as unavailable, and creates nothing; the rival gets 404."
 vessels=$(db "select count(*) from skp_vessel")
@@ -105,7 +110,7 @@ listing $lagoon | tee "$EVIDENCE/lagoon.json" | jq -e 'all(.sources[]; .editable
 api --as $own --expect 409 --json '{"name":"Renamed","charterType":"BAREBOAT"}' PUT /api/business/listings/yachts/$lagoon | jq -e '.message == "listing.source.specs.synced"' > /dev/null
 for id in $(yacht nausys 4002) $(yacht nausys 4007); do test "$(row "$id" | cut -d' ' -f1-2)" = "ACTIVE -"; done
 
-step "Import once" "The owner imports Stub Cove once: a draft with local specs, photos and calendar copied from Nausys, paused until staff reconcile its calendar; importing it again is refused and the owner edits its capacity and description."
+step "Import once" "The owner imports Stub Cove once: a draft with local specs, photos and calendar copied from Nausys, paused until staff reconcile its calendar; importing it again is refused and the owner edits its capacity and description and removes the copied deck photo, while Stub Lagoon's synced photos cannot be removed."
 cove=$(commit ONCE '[{"scope":"1002","key":"4010","expected":"NEW"}]' | jq -er '.results[] | select(.outcome == "IMPORTED") | .listing')
 test "$(row "$cove")" = "DRAFT SOURCE_SWITCH local local local"
 test "$(db "select from_connection_fk || ' ' || coalesce(to_connection_fk::text, 'local') from skp_booking_source_switch where yacht_fk = $cove and acknowledged_at is null")" = "$nausys local"
@@ -114,6 +119,12 @@ test "$(vessels_named "Stub Cove")" = 1
 listing $cove | jq -c '{name, category, builder, model, cabins, berths, wc, draught, enginePower, fuelTank, waterTank, sailType, steeringType, charterType, equipment}' > "$files/cove.json"
 api --as $own --json "$(jq -c '.maxPersons = 5 | .descriptionEn = "Our own words" | .equipment = (.equipment | map({id, quantity}))' "$files/cove.json")" PUT /api/business/listings/yachts/$cove \
   | jq -e '.maxPersons == 5 and .descriptionEn == "Our own words" and all(.sources[]; .editable)' > /dev/null
+deck=$(listing $cove | jq -er '.photos[] | select(.remote and (.image.original | endswith("/deck.png"))) | .image.original')
+api --as $own DELETE "/api/business/listings/yachts/$cove/remote-photos?src=$(jq -rn --arg s "$deck" '$s | @uri')" \
+  | jq -e '[.photos[] | select(.remote)] | length == 1 and all(.image.original | endswith("/main.png"))' > /dev/null
+api --as $own --expect 404 DELETE "/api/business/listings/yachts/$cove/remote-photos?src=$(jq -rn --arg s "$deck" '$s | @uri')" > /dev/null
+lagoon_photo=$(listing $lagoon | jq -er '[.photos[] | select(.remote)][0].image.original')
+api --as $own --expect 409 DELETE "/api/business/listings/yachts/$lagoon/remote-photos?src=$(jq -rn --arg s "$lagoon_photo" '$s | @uri')" > /dev/null
 
 step "Publish the synced boat" "The owner submits Stub Lagoon with a title deed and staff approve it: it is on sale. Nausys then sells 5-12 June 2027 elsewhere; once Skippit reads the calendar, that week is no longer offered."
 api --as $own POST /api/business/yacht-reviews/$lagoon_review/proofs -F "file=@$files/deed.pdf;type=application/pdf;filename=deed.pdf" > /dev/null
@@ -126,12 +137,12 @@ curl -fsS -X POST "$stub/stub/reserve" -H 'Content-Type: application/json' -d '{
 yacht nausys-occupancy > /dev/null
 api --as $cust --expect 404 GET "/api/bookings/overview?product=$lagoon&from=2027-06-05&to=2027-06-12&guests=2" | jq -e '.message == "trip.unavailable"' > /dev/null
 
-step "Once and sync differ" "Nausys stops offering both boats and Skippit syncs: Stub Lagoon is withdrawn, while Stub Cove keeps the owner's capacity and description and its pause. When Nausys offers them again, the next sync puts Stub Lagoon back on sale."
+step "Once and sync differ" "Nausys stops offering both boats and Skippit syncs: Stub Lagoon is withdrawn, while Stub Cove keeps the owner's capacity, description and photos and its pause. When Nausys offers them again, the next sync puts Stub Lagoon back on sale."
 for id in 4009 4010; do curl -fsS -X POST "$stub/stub/hide/$id" > /dev/null; done
 yacht nausys-sync > /dev/null
 test "$(row "$lagoon")" = "ACTIVE WITHDRAWN_BY_SOURCE $nausys $nausys $nausys"
 test "$(row "$cove")" = "DRAFT SOURCE_SWITCH local local local"
-listing $cove | tee "$EVIDENCE/cove-after-sync.json" | jq -e '.maxPersons == 5 and .descriptionEn == "Our own words"' > /dev/null
+listing $cove | tee "$EVIDENCE/cove-after-sync.json" | jq -e '.maxPersons == 5 and .descriptionEn == "Our own words" and ([.photos[] | select(.remote)] | length == 1)' > /dev/null
 for id in 4009 4010; do curl -fsS -X POST "$stub/stub/show/$id" > /dev/null; done
 yacht nausys-sync > /dev/null
 test "$(row "$lagoon")" = "ACTIVE - $nausys $nausys $nausys"

@@ -7,7 +7,7 @@
 # expects: an anonymous caller is refused the list, the booking and me-info (403) (UserBookingsRest.java: get, BookingsRest.java: get, BookingsRest.java: getMeInfo) -> Refuse others
 # expects: a customer opens their booking with its status, dates, guests, offer, cancellation and conversation reference (BookingsRest.java: get; BookingService.java: findDetailsForUser) -> Open booking
 # expects: another customer, the product's owner and an unknown id get 404 for the booking (BookingsRest.java: get; BookingService.java: findDetailsForUser) -> Refuse others
-# expects: me-info says business for the owner of the booked product and not for the customer, another customer or an unknown booking (BookingsRest.java: getMeInfo; BookingService.java: findByIdAndProductUser) -> Me info
+# expects: me-info says business for the owner of the booked product and not for the customer, another customer or an unknown booking (BookingsRest.java: getMeInfo; BookingService.java: findByIdAndHost) -> Me info
 
 p=verify-booking-cust-view
 own=$p-own c1=$p-c1 c2=$p-c2 c3=$p-c3

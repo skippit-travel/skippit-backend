@@ -5,20 +5,21 @@
 # covers: GET /api/business/listings/yachts, GET /api/business/listings/yachts/options, POST /api/business/listings/yachts, GET /api/business/listings/yachts/{yachtId}, PUT /api/business/listings/yachts/{yachtId}, PUT /api/business/listings/yachts/{yachtId}/schedules, PUT /api/business/listings/yachts/{yachtId}/rates, DELETE /api/business/listings/yachts/{yachtId}/rates, PUT /api/business/listings/yachts/{yachtId}/limits, POST /api/business/listings/yachts/{yachtId}/blocks, DELETE /api/business/listings/yachts/{yachtId}/blocks/{blockId}, POST /api/business/listings/yachts/{yachtId}/photos, PUT /api/business/listings/yachts/{yachtId}/photos, DELETE /api/business/listings/yachts/{yachtId}/photos/{photoId}, PUT /api/business/listings/yachts/{yachtId}/status, DELETE /api/business/listings/yachts/{yachtId}
 # covers: GET /api/business/yacht-reviews, GET /api/business/yacht-reviews/{reviewId}, POST /api/business/yacht-reviews/{reviewId}/proofs, DELETE /api/business/yacht-reviews/{reviewId}/proofs/{fileId}, GET /api/business/yacht-reviews/{reviewId}/proofs/{fileId}, POST /api/business/yacht-reviews/{reviewId}/submit, POST /api/business/yacht-reviews/{reviewId}/withdraw
 # covers: GET /api/admin/yacht-reviews, GET /api/admin/yacht-reviews/{reviewId}, GET /api/admin/yacht-reviews/{reviewId}/proofs/{fileId}, POST /api/admin/yacht-reviews/{reviewId}/approve, POST /api/admin/yacht-reviews/{reviewId}/reject
-# expects: the editor offers the seeded categories, equipment, sail and steering types on a fresh database (OwnerYachtService.java: options) -> Create a draft
-# expects: a new listing is a private draft of the owner with an open listing review and the list of what it still misses, and it is neither searchable nor shown (OwnerYachtService.java: create, list, missing) -> Create a draft
-# expects: the owner saves the name, category, builder, model, specs, capacity, charter type with skipper, equipment and a description in English and Greek, and reads each back (OwnerYachtService.java: saveDetails, model, response) -> Edit the listing
-# expects: photos upload as images only, keep the owner's order and can be deleted (OwnerYachtService.java: addPhoto, orderPhotos, deletePhoto; YachtPhotos.java: uploaded) -> Edit the listing
-# expects: departures from an enabled shared point with local times, weekdays and minimum nights, EUR rates by date range that can be cleared again, stay limits and owner blocks are stored, and an unknown point is refused (OwnerYachtService.java: saveSchedules, saveRates, deleteRates, saveLimits, addBlock, deleteBlock) -> Edit the listing
+# expects: the editor offers the seeded categories, equipment, sail and steering types on a fresh database (OwnerYachtsRest.java: options; OwnerYachtService.java: options) -> Create a draft
+# expects: a new listing is a private draft of the owner with an open listing review and the list of what it still misses, and it is neither searchable nor shown (OwnerYachtsRest.java: create, list, get; OwnerYachtService.java: create, list, missing) -> Create a draft
+# expects: the owner saves the name, category, builder, model, specs, capacity, charter type with skipper, equipment and a description in English and Greek, and reads each back (OwnerYachtsRest.java: saveDetails; OwnerYachtService.java: saveDetails, model, response) -> Edit the listing
+# expects: photos upload as images only, keep the owner's order and can be deleted (OwnerYachtsRest.java: addPhoto, orderPhotos, deletePhoto; OwnerYachtService.java: addPhoto, orderPhotos, deletePhoto; YachtPhotos.java: uploaded) -> Edit the listing
+# expects: departures from an enabled shared point with local times, weekdays and minimum nights, EUR rates by date range that can be cleared again, stay limits and owner blocks are stored, and an unknown point is refused (OwnerYachtsRest.java: saveSchedules, saveRates, deleteRates, saveLimits, addBlock, deleteBlock; OwnerYachtService.java: saveSchedules, saveRates, deleteRates, saveLimits, addBlock, deleteBlock) -> Edit the listing
 # expects: another user, an unknown listing and a guessed file get 404 and change nothing; the public upload cannot store a proof and the generic media delete leaves a yacht photo alone (OwnerYachtService.java: requireOwned; OwnershipReviewService.java: requireOwned; UploadRest.java: upload; SkippitFileService.java: deleteForOwner) -> Refuse others
 # expects: neither the owner nor an admin can publish an unreviewed listing (OwnerYachtService.java: changeStatus; YachtListingService.java: update, requireOwnerRules) -> Refuse others
-# expects: submitting needs a proof and a complete listing; a submitted listing waits for review and cannot be edited until the owner withdraws it (OwnershipReviewService.java: submit, withdraw, addProof, deleteProof; OwnerYachtService.java: requireEditable) -> Submit for review
-# expects: staff see the queue, the owner's evidence and the listing, download a proof that only the owner and staff can read, and an approval of an outdated revision is refused (OwnershipReviewService.java: queue, detail, adminProof, ownerProof, approve; ProofDownload.java: of) -> Staff review
-# expects: a rejection carries its reason to the owner, a resubmission goes back to the queue, and the approval publishes the listing with who decided and when (OwnershipReviewService.java: reject, approve, decide) -> Staff review
+# expects: submitting needs a proof and a complete listing; a submitted listing waits for review and cannot be edited until the owner withdraws it (OwnerYachtReviewsRest.java: submit, withdraw, addProof, deleteProof; OwnershipReviewService.java: submit, withdraw, addProof, deleteProof; OwnerYachtService.java: requireEditable) -> Submit for review
+# expects: staff see the queue, the owner's evidence and the listing, download a proof that only the owner and staff can read, and an approval of an outdated revision is refused (AdminYachtReviewsRest.java: list, get, proof, approve; OwnerYachtReviewsRest.java: proof; OwnershipReviewService.java: queue, detail, adminProof, ownerProof, approve; ProofDownload.java: of) -> Staff review
+# expects: a rejection carries its reason to the owner, a resubmission goes back to the queue, and the approval publishes the listing with who decided and when (AdminYachtReviewsRest.java: reject; OwnerYachtReviewsRest.java: list, get; OwnershipReviewService.java: reject, approve, decide) -> Staff review
 # expects: the approved yacht is found in search, shows its Greek description, refuses the owner's blocked week, and takes a request with a message that reaches the owner as host, without any call to Nausys (YachtDetailsResponse.java: from; BookingService.java: create) -> Find and book
 # expects: the owner approves and the paid trip is owed to the owner once it ends (Booking.java: payee, actionsFor; PayoutService.java: findAll) -> Approve and pay
-# expects: the owner hides and relists the approved yacht, but cannot relist a yacht staff suspended (OwnerYachtService.java: changeStatus) -> Hide and suspend
-# expects: an unsubmitted draft without bookings can be deleted by its owner (OwnerYachtService.java: delete) -> Create a draft
+# expects: the owner of a published listing renames it only through a reviewed proposal with a proof: the listing keeps its name and stays on sale until staff approve, and a second proposal waits for the first (OwnerYachtsRest.java: proposeIdentity; OwnerYachtService.java: proposeIdentity; OwnershipReviewService.java: submit, approve) -> Rename
+# expects: the owner hides and relists the approved yacht, but cannot relist a yacht staff suspended (OwnerYachtsRest.java: changeStatus; OwnerYachtService.java: changeStatus) -> Hide and suspend
+# expects: an unsubmitted draft without bookings can be deleted by its owner (OwnerYachtsRest.java: delete; OwnerYachtService.java: delete) -> Create a draft
 
 p=voyd-$$
 own=$p-own other=$p-other cust=$p-cust adm=$p-adm
@@ -139,6 +140,7 @@ api --as $adm --expect 409 --json "{\"revision\":$((revision - 1))}" POST /api/a
 api --as $adm --expect 400 --json '{"reason":" "}' POST /api/admin/yacht-reviews/$review/reject > /dev/null
 api --as $adm --json '{"reason":"The registration does not name you"}' POST /api/admin/yacht-reviews/$review/reject | jq -e '.review.state == "REJECTED" and .listingStatus == "REJECTED"' > /dev/null
 api --as $own GET /api/business/yacht-reviews/$review | jq -e '.state == "REJECTED" and .reason == "The registration does not name you"' > /dev/null
+api --as $own GET /api/business/yacht-reviews | jq -e --argjson r "$review" 'any(.[]; .id == $r and .state == "REJECTED")' > /dev/null
 listing | jq -e '.status == "REJECTED"' > /dev/null
 api --as $own POST /api/business/yacht-reviews/$review/submit > /dev/null
 revision=$(api --as $adm GET /api/admin/yacht-reviews/$review | jq .revision)
@@ -169,6 +171,19 @@ api --as $cust POST "/api/payments/braintree/checkout?bookingId=$booking&nonce=s
 db "update skp_booking set date_from = current_date - 9, date_to = current_date - 2 where id = $booking" > /dev/null
 api --as $adm GET /api/admin/payouts | jq -c --argjson b "$booking" '.[] | select(.bookingId == $b)' | tee "$EVIDENCE/payout.json" \
   | jq -e --arg e "$own@example.test" '.ownerEmail == $e and .due' > /dev/null
+
+step "Rename" "The owner proposes to rename the published yacht to Breeze; submitting needs a proof, and while staff review it the yacht keeps its name and stays in search, and another proposal is refused. Staff approve and the yacht is called Breeze."
+identity=$(jq -c --arg n "$p Breeze" '{name: $n, category, builder, model}' <<< "$details")
+rename=$(api --as $own --json "$identity" POST /api/business/listings/yachts/$yid/identity | jq -er --arg n "$p Breeze" 'select(.kind == "IDENTITY" and .state == "DRAFT" and .proposal.name == $n) | .id')
+api --as $own --expect 409 POST /api/business/yacht-reviews/$rename/submit > /dev/null
+api --as $own POST /api/business/yacht-reviews/$rename/proofs -F "file=@$files/registration.pdf;type=application/pdf;filename=registration.pdf" > /dev/null
+api --as $own POST /api/business/yacht-reviews/$rename/submit | jq -e '.state == "PENDING"' > /dev/null
+api --as $own --expect 409 --json "$identity" POST /api/business/listings/yachts/$yid/identity > /dev/null
+listing | jq -e --arg n "$p Wind" '.name == $n and .status == "ACTIVE"' > /dev/null
+api GET "/api/search/yachts?size=100&place=$(place ref Athens)" | jq -e --argjson id "$yid" 'any(.content[]; .id == $id)' > /dev/null
+revision=$(api --as $adm GET /api/admin/yacht-reviews/$rename | jq -er 'select(.review.kind == "IDENTITY") | .revision')
+api --as $adm --json "{\"revision\":$revision}" POST /api/admin/yacht-reviews/$rename/approve | jq -e '.review.state == "APPROVED"' > /dev/null
+listing | tee "$EVIDENCE/renamed.json" | jq -e --arg n "$p Breeze" '.name == $n and .status == "ACTIVE"' > /dev/null
 
 step "Hide and suspend" "The owner hides the yacht, which leaves search, and relists it; an admin suspends it and the owner can no longer relist it."
 api --as $own --json '{"status":"HIDDEN"}' PUT /api/business/listings/yachts/$yid/status | jq -e '.status == "HIDDEN"' > /dev/null
