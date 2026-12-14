@@ -153,6 +153,12 @@ public class ProviderGrantService {
         if (!changed) return AdminGrantResponse.from(grant);
         Set<GrantedVessel> before = Set.copyOf(grant.getVessels());
         boolean wasGranted = grant.getState() == GrantState.GRANTED;
+        boolean widened = !wasGranted || !before.containsAll(granted)
+                || dto.canImport() && !grant.isCanImport()
+                || dto.canSync() && !grant.isCanSync()
+                || dto.canBook() && !grant.isCanBook()
+                || dto.presentation() && !grant.isPresentation()
+                || dto.calendar() && !grant.isCalendar();
         grant.setConnection(connection);
         grant.getVessels().clear();
         grant.getVessels().addAll(granted);
@@ -165,7 +171,9 @@ public class ProviderGrantService {
         grant.setReason(null);
         grant.setDecidedBy(users.getReferenceById(adminId));
         grant.setDecidedAt(LocalDateTime.now());
-        grant.setConsentedAt(null);
+        if (widened) {
+            grant.setConsentedAt(null);
+        }
         if (wasGranted) {
             before.forEach(vessel -> withdraw(grant, vessel, !granted.contains(vessel)));
         }
@@ -228,6 +236,9 @@ public class ProviderGrantService {
 
     private void withdraw(ProviderGrant grant, GrantedVessel granted, boolean lost) {
         ProviderConnection connection = grant.getConnection();
+        boolean coveredByAnother = grants.findGrantedOf(grant.getOwner().getId(), connection.getId()).stream()
+                .anyMatch(other -> !other.getId().equals(grant.getId()) && other.isUsable() && other.covers(granted.scope(), granted.key()));
+        if (coveredByAnother) return;
         Optional<Yacht> found = refs.findByConnectionIdAndKindAndScopeAndExternalKey(connection.getId(), ExternalRefKind.VESSEL, granted.scope(), granted.key())
                 .flatMap(ref -> {
                     vessels.lockById(ref.getVessel().getId());

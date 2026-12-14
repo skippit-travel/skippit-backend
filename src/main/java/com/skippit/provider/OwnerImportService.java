@@ -205,7 +205,7 @@ public class OwnerImportService {
             return known(listing.get(), ownerId, PreviewOutcome.KNOWN);
         }
         if (yacht == null) return new Match(PreviewOutcome.UNAVAILABLE, null, "The provider does not offer this yacht right now");
-        List<Yacht> similar = similar(yacht);
+        List<Yacht> similar = similar(yacht, ownerId);
         if (similar.isEmpty()) return new Match(PreviewOutcome.NEW, null, null);
         Match first = known(similar.getFirst(), ownerId, PreviewOutcome.POSSIBLE_MATCH);
         if (first.outcome() == PreviewOutcome.MINE) return new Match(PreviewOutcome.POSSIBLE_MATCH, first.listing(), "Looks like your listing " + first.listing().getName());
@@ -224,13 +224,17 @@ public class OwnerImportService {
                 : "Skippit lists a yacht with the same name and model: claim it with proof, or import a new listing");
     }
 
-    private List<Yacht> similar(SuppliedYacht yacht) {
+    private List<Yacht> similar(SuppliedYacht yacht, Long ownerId) {
         String name = yacht.specs().name();
         String model = modelName(yacht);
         if (name == null || name.isBlank() || model == null) return List.of();
-        return entityManager.createQuery("select y from Yacht y where y.current = true and y.status <> :deleted and lower(y.vessel.name) = lower(:name) "
-                        + "and lower(y.vessel.model.name) = lower(:model) order by y.id", Yacht.class)
+        return entityManager.createQuery("select y from Yacht y left join y.user u where y.current = true and y.status <> :deleted and lower(y.vessel.name) = lower(:name) "
+                        + "and lower(y.vessel.model.name) = lower(:model) and (y.manager <> :ownerManaged or u.id = :owner or y.status = :active) "
+                        + "order by case when u.id = :owner then 0 else 1 end, y.id", Yacht.class)
                 .setParameter("deleted", Status.DELETED)
+                .setParameter("ownerManaged", ListingManager.OWNER)
+                .setParameter("owner", ownerId)
+                .setParameter("active", Status.ACTIVE)
                 .setParameter("name", name.trim())
                 .setParameter("model", model)
                 .getResultList();

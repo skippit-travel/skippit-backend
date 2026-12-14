@@ -200,7 +200,7 @@ public class OwnerYachtService {
             yacht.setCharterType(dto.charterType());
             yacht.setTermsVersion(yacht.getTermsVersion() + 1);
         }
-        return changed(yacht, locale, "description");
+        return changed(yacht, locale, "description", "maxPersons");
     }
 
     public OwnerYachtResponse saveSchedules(Long userId, Long id, List<OwnerScheduleDto> dtos, Locale locale) {
@@ -247,7 +247,7 @@ public class OwnerYachtService {
                     .build()));
         }
         yacht.setTermsVersion(yacht.getTermsVersion() + 1);
-        return changed(yacht, locale, "departures");
+        return changed(yacht, locale, "departures", "trip");
     }
 
     public OwnerYachtResponse saveRates(Long userId, Long id, OwnerRatesDto dto, Locale locale) {
@@ -291,7 +291,7 @@ public class OwnerYachtService {
         availability.setMaxDays(dto.maxDays());
         availability.setRequireApproval(true);
         yacht.setTermsVersion(yacht.getTermsVersion() + 1);
-        return changed(yacht, locale);
+        return changed(yacht, locale, "trip");
     }
 
     public OwnerYachtResponse addBlock(Long userId, Long id, OwnerBlockDto dto, Locale locale) {

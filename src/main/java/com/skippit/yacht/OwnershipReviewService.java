@@ -286,6 +286,9 @@ public class OwnershipReviewService {
             }
             case IDENTITY -> {
                 requireOwnedListing(yacht, review.getOwner().getId());
+                if (yacht.getSpecsConnection() != null) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "The yacht's name and model now come from its provider: reject this proposal");
+                }
                 ReviewProposal proposal = review.getProposal();
                 yacht.getVessel().setName(proposal.name());
                 yacht.getVessel().setModel(ownerYachtService.model(new OwnerYachtService.Identity(proposal.name(), proposal.category(), proposal.builder(), proposal.model())));

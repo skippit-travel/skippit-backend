@@ -73,8 +73,7 @@ public class YachtImporter {
         Set<Long> seen = new HashSet<>();
         for (SuppliedYacht yacht : supplied) {
             Optional<ExternalRef> known = refs.findByConnectionIdAndKindAndScopeAndExternalKey(connection.getId(), ExternalRefKind.VESSEL, scope, yacht.key());
-            boolean reservedForOwner = !request.byOwner() && !grants.findGrantedFor(connection.getId(), scope, yacht.key()).isEmpty();
-            if (known.isEmpty() && (reservedForOwner || yacht.schedules().isEmpty() && !request.byOwner())) {
+            if (known.isEmpty() && !request.byOwner() && (yacht.schedules().isEmpty() || !grants.findGrantedFor(connection.getId(), scope, yacht.key()).isEmpty())) {
                 run.setSkipped(run.getSkipped() + 1);
                 continue;
             }
