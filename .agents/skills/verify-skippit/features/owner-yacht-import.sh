@@ -1,6 +1,6 @@
 # An owner asks staff for access to their boats at Nausys, previews them, imports chosen boats once or to keep in sync, and loses and regains the right to sell them through Nausys.
 # touches: src/main/java/com/skippit/provider/ProviderGrantService.java src/main/java/com/skippit/provider/ProviderGrant.java src/main/java/com/skippit/provider/OwnerConnectionsRest.java src/main/java/com/skippit/provider/AdminProviderGrantsRest.java src/main/java/com/skippit/provider/OwnerImportService.java src/main/java/com/skippit/provider/YachtImporter.java src/main/java/com/skippit/provider/ImportRequest.java src/main/java/com/skippit/provider/ProviderConnectionService.java
-# touches: src/main/java/com/skippit/nausys/NausysApply.java src/main/java/com/skippit/nausys/NausysCatalogue.java src/main/java/com/skippit/nausys/CatalogueSyncService.java src/main/java/com/skippit/yacht/YachtListingService.java src/main/java/com/skippit/yacht/OwnerYachtService.java src/main/resources/db/migration/V32__owner_yacht_publishing.sql local-stack/stubs/nausys/server.py
+# touches: src/main/java/com/skippit/nausys/NausysApply.java src/main/java/com/skippit/nausys/NausysCatalogue.java src/main/java/com/skippit/nausys/CatalogueSyncService.java src/main/java/com/skippit/yacht/YachtListingService.java src/main/java/com/skippit/yacht/OwnerYachtService.java src/main/resources/db/migration/V32__owner_yacht_publishing.sql local-stack/stubs/nausys/server.py src/main/java/com/skippit/payment/PayoutService.java
 # covers: GET /api/business/yacht-connections/providers, GET /api/business/yacht-connections, POST /api/business/yacht-connections, POST /api/business/yacht-connections/{grantId}/consent, POST /api/business/yacht-connections/{grantId}/disconnect, GET /api/business/yacht-connections/{grantId}/preview, POST /api/business/yacht-connections/{grantId}/imports, DELETE /api/business/listings/yachts/{yachtId}/remote-photos
 # covers: GET /api/admin/yacht-grants, PUT /api/admin/yacht-grants/{grantId}, POST /api/admin/yacht-grants/{grantId}/reject, POST /api/admin/yacht-grants/{grantId}/revoke, GET /api/admin/yacht-grants/catalogue/{connectionId}, POST /api/admin/yachts/{yachtId}/resume
 # expects: an owner asks for access to a provider that supports owners, with no credentials; a second open request and an unsupported provider are refused, and the owner can withdraw a request, but not one that already ended (OwnerConnectionsRest.java: providers, request, list, disconnect; ProviderGrantService.java: providers, request, disconnect) -> Request access
@@ -18,6 +18,7 @@
 # expects: revoking access pauses sales at once, raises the booking source version so quotes fail, keeps synced values locally, and leaves the earlier booking with its host and Nausys (AdminProviderGrantsRest.java: revoke; ProviderGrantService.java: revoke, withdraw; Yacht.java: isSellable; BookingService.java: yachtTerms) -> Lose access
 # expects: an owner who deletes an imported draft can import the boat again as new, and narrowing a grant keeps the owner's consent while widening it asks again; a boat the grant no longer covers loses the sync and booking that no other grant of the owner allows (OwnerYachtService.java: delete; OwnerImportService.java: match; ProviderGrantService.java: grant, withdraw) -> Import a deleted draft again
 # expects: staff resume a listing that lost access only once the owner has accepted booking access again, and the owner reconnects the listing to sync without a new listing (YachtListingService.java: resume; ProviderGrantService.java: permitsBooking; OwnerImportService.java: connect) -> Restore access
+# expects: a booking settled through Nausys, paid before the owner lost access, never routes to the owner's bank account in the admin's payouts, and its conversation stays with the customer and the owner (Booking.java: payee; PayoutService.java: findAll, account) -> Settle outside Skippit
 # shares: nausys-data: the stub's owner fleet (Stub Lagoon and Stub Cove), its reservations and the default connection's references to them
 
 p=voyi-$$
@@ -30,6 +31,7 @@ owners="select id from skp_user where email in ('$own@example.test', '$rival@exa
 fleet="select vessel_fk from skp_external_ref where connection_fk = $nausys and kind = 'VESSEL' and external_key in ('4009', '4010')"
 
 cleanup() {
+  db "delete from skp_payout_option where user_fk in ($owners)" > /dev/null || true
   db "update skp_provider_grant set state = 'REVOKED', reason = 'verify cleanup', decided_at = now() where owner_fk in ($owners) and state <> 'REVOKED'" > /dev/null || true
   db "delete from skp_nausys_reservation where booking_id in ($mine); delete from skp_supplier_operation where booking_fk in ($mine); delete from skp_booking where id in ($mine)" > /dev/null || true
   db "create temp table gone as $fleet;
@@ -149,10 +151,11 @@ for id in 4009 4010; do curl -fsS -X POST "$stub/stub/show/$id" > /dev/null; don
 yacht nausys-sync > /dev/null
 test "$(row "$lagoon")" = "ACTIVE - $nausys $nausys $nausys"
 
-step "Lose access" "A customer books Stub Lagoon for 19-26 June 2027 and the owner approves, then another week is quoted. Staff revoke the owner's access: Stub Lagoon stops selling at once, leaves search, keeps its synced values locally, and the quote and the week are refused; the earlier booking keeps the owner as host and Nausys as its supplier."
+step "Lose access" "A customer books Stub Lagoon for 19-26 June 2027 with a question, the owner approves and the customer pays, then another week is quoted. Staff revoke the owner's access: Stub Lagoon stops selling at once, leaves search, keeps its synced values locally, and the quote and the week are refused; the earlier booking keeps the owner as host and Nausys as its supplier, and its conversation still shows the question to the customer and the owner."
 quote=$(yacht quote $cust "$lagoon" 2027-06-19 2027-06-26 2)
-booking=$(api --as $cust --expect 201 --json "$(jq -nc --argjson y "$lagoon" --arg q "$quote" '{product: $y, from: "2027-06-19", to: "2027-06-26", guests: 2, quote: $q}')" POST /api/bookings | jq -er .bookingId)
+booking=$(api --as $cust --expect 201 --json "$(jq -nc --argjson y "$lagoon" --arg q "$quote" '{product: $y, from: "2027-06-19", to: "2027-06-26", guests: 2, quote: $q, message: "Is the dinghy included?"}')" POST /api/bookings | jq -er .bookingId)
 api --as $own PUT /api/bookings/$booking/approve | jq -e '.bookStatus == "APPROVED"' > /dev/null
+api --as $cust POST "/api/payments/braintree/checkout?bookingId=$booking&nonce=stub-tx-$p" > /dev/null
 later=$(yacht quote $cust "$lagoon" 2027-07-03 2027-07-10 2)
 version=$(db "select booking_source_version from skp_yacht where id = $lagoon")
 api --as $adm --json '{"reason":"Stub Fleet ended the owner'"'"'s mandate"}' POST /api/admin/yacht-grants/$grant/revoke | jq -e '.state == "REVOKED" and .usable == false' > /dev/null
@@ -165,6 +168,9 @@ api GET "/api/search/yachts?size=100&place=$(place ref Athens)" | jq -e --argjso
 db "select (select email from skp_user where id = host_fk) || ' ' || booking_connection_fk || ' ' || book_status from skp_booking where id = $booking" | tee "$EVIDENCE/earlier-booking.txt"
 test "$(cat "$EVIDENCE/earlier-booking.txt")" = "$own@example.test $nausys APPROVED"
 api --as $own GET /api/business/bookings/$booking | jq -e '.bookStatus == "APPROVED"' > /dev/null
+for who in $cust $own; do
+  api --as $who GET /api/conversations | jq -e --argjson b "$booking" 'any(.content[]; .booking.id == $b and .lastMessage.content == "Is the dinghy included?")' > /dev/null
+done
 
 step "Restore access" "Staff cannot resume Stub Lagoon while the owner has no accepted booking access, nor reuse the revoked grant; the owner asks again, staff grant Stub Lagoon and the owner consents, and staff resume sales. The owner reconnects the listing to sync without creating another, while a one-time import of their own listing is refused."
 resume() { api --as $adm --expect "$1" --json "{\"bookingSourceVersion\":$((version + 1)),\"oldChannel\":\"CLOSED\",\"commitmentsReconciled\":true}" POST /api/admin/yachts/$lagoon/resume; }
@@ -200,3 +206,13 @@ test "$(row "$lagoon")" = "ACTIVE - $nausys $nausys $nausys"
 api --as $adm --json "$(grant_body "$nausys" '[{"scope":"1002","key":"4010"}]')" PUT /api/admin/yacht-grants/$grant > /dev/null
 api --as $own GET /api/business/yacht-connections | jq -e --argjson g "$grant" '.[] | select(.id == $g) | .usable' > /dev/null
 test "$(row "$lagoon")" = "ACTIVE ACCESS_LOST local local $nausys"
+
+step "Settle outside Skippit" "The owner adds a bank account and the trip booked through Nausys ends (its dates moved into the past): the admin's payouts never route it to the owner's account, and the owner and the customer still read its conversation."
+api --as $own --expect 201 --json '{"type":"BANK_ACCOUNT","holderName":"Importer Holder","bankName":"Verify Bank","swift":"VRFYGRAA","iban":"GR1601101250000000012300695"}' POST /api/settings/payouts > /dev/null
+db "update skp_booking set date_from = current_date - 9, date_to = current_date - 2 where id = $booking" > /dev/null
+api --as $adm GET /api/admin/payouts | jq -c --argjson b "$booking" '[.[] | select(.bookingId == $b)]' | tee "$EVIDENCE/nausys-payout.json" \
+  | jq -e 'all(.[]; .ownerName == null and .ownerEmail == null and .holderName == null and .iban == null)' > /dev/null
+test "$(db "select payment_status || ' ' || (select email from skp_user where id = host_fk) || ' ' || booking_connection_fk from skp_booking where id = $booking")" = "PAYMENT_CONFIRMED $own@example.test $nausys"
+for who in $cust $own; do
+  api --as $who GET /api/conversations | jq -e --argjson b "$booking" 'any(.content[]; .booking.id == $b and .lastMessage.content == "Is the dinghy included?")' > /dev/null
+done

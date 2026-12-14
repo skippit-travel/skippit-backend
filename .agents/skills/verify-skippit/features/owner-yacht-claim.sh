@@ -1,11 +1,12 @@
 # An owner whose boat Skippit already sells through another source claims it through their Nausys access: staff verify the proof, the listing keeps its id, bookings and booking source, the owner's photos survive later syncs, and an unauthorised claim changes nothing.
 # touches: src/main/java/com/skippit/yacht/OwnershipReviewService.java src/main/java/com/skippit/yacht/YachtListingService.java src/main/java/com/skippit/yacht/ReviewProposal.java src/main/java/com/skippit/yacht/AdminReviewResponse.java src/main/java/com/skippit/provider/OwnerImportService.java src/main/java/com/skippit/provider/ProviderGrantService.java src/main/java/com/skippit/provider/YachtImporter.java
-# touches: src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/BookingsSpecs.java src/main/java/com/skippit/booking/BookingRepository.java src/main/java/com/skippit/yacht/OwnerYachtService.java local-stack/stubs/nausys/server.py
+# touches: src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/BookingsSpecs.java src/main/java/com/skippit/booking/BookingRepository.java src/main/java/com/skippit/yacht/OwnerYachtService.java local-stack/stubs/nausys/server.py src/main/java/com/skippit/payment/PayoutService.java
 # expects: a boat Skippit lists through a local connection shows in the owner's Nausys preview as a possible match by name and model, never merged on its own (OwnerImportService.java: match, similar) -> Grant and preview
 # expects: a claim is a private draft of the owner until submitted with proof; while it waits the listing is unchanged (OwnershipReviewService.java: claim, submit; OwnerImportService.java: claim) -> Claim with proof
 # expects: a claim cannot target a listing the owner neither matched nor owns, staff cannot grant the boat to a second owner, and a rejected claim leaves the listing, its manager, sources and references as they were (OwnerImportService.java: commit, target; ProviderGrantService.java: grant; OwnershipReviewService.java: reject) -> Refuse unauthorised claims
 # expects: the approval links the owner's Nausys reference to the same boat and listing, hands it to the owner with specs synced and photos local as chosen, and keeps the booking source (OwnershipReviewService.java: approve, requireClaimable; YachtListingService.java: attach) -> Approve the claim
 # expects: a booking made before the claim keeps no host, so the new owner neither sees nor approves it (BookingService.java: findForHostUpdate; BookingsSpecs.java: forHost; Booking.java: isHostedBy) -> Approve the claim
+# expects: once that earlier booking is paid and its trip has ended, the payout names no owner and no bank account although the new owner has one, the admin settles it by hand, and only the customer and staff see it (Booking.java: payee; PayoutService.java: findAll, account, markPaid) -> Pay the earlier week
 # expects: a later sync updates the synced specs and leaves the owner's uploaded photos untouched (YachtImporter.java: update; YachtPhotos.java: all) -> Second sync keeps photos
 # expects: an owner connects their own direct listing to a Nausys boat later through a claim (OwnerImportService.java: commit, target) -> Connect a direct listing
 # shares: nausys-data: the stub's owner fleet (Stub Harbour and Stub Cove) and the default connection's references to them
@@ -22,6 +23,7 @@ owners="select id from skp_user where email in ('$own@example.test', '$rival@exa
 fleet="select vessel_fk from skp_external_ref where connection_fk = $nausys and kind = 'VESSEL' and external_key in ('4008', '4010')"
 
 cleanup() {
+  db "delete from skp_payout_option where user_fk in ($owners)" > /dev/null || true
   db "update skp_provider_grant set state = 'REVOKED', reason = 'verify cleanup', decided_at = now() where owner_fk in ($owners) and state <> 'REVOKED'" > /dev/null || true
   db "delete from skp_booking where id in ($mine)" > /dev/null || true
   db "create temp table gone as $fleet;
@@ -115,6 +117,19 @@ api --as $own --expect 404 GET /api/business/bookings/$early > /dev/null
 api --as $own --expect 404 PUT /api/bookings/$early/approve > /dev/null
 api --as $own GET /api/business/bookings | jq -e --argjson b "$early" 'all(.content[]; .id != $b)' > /dev/null
 echo "listing $harbour: $(state "$harbour"); references $(refs "$harbour")" > "$EVIDENCE/approved-claim.txt"
+
+step "Pay the earlier week" "Staff approve the week booked before the claim and the customer pays. The owner adds a bank account, yet once the trip has ended (its dates moved into the past) the admin's payouts list it with no owner and no account, and the admin settles it by hand; the customer still reads the booking, and the owner still gets 404."
+api --as $adm PUT /api/bookings/$early/approve | jq -e '.bookStatus == "APPROVED"' > /dev/null
+api --as $cust POST "/api/payments/braintree/checkout?bookingId=$early&nonce=stub-tx-$p" > /dev/null
+db "update skp_booking set date_from = current_date - 9, date_to = current_date - 2 where id = $early" > /dev/null
+api --as $own --expect 201 --json '{"type":"BANK_ACCOUNT","holderName":"Claimant Holder","bankName":"Verify Bank","swift":"VRFYGRAA","iban":"GR1601101250000000012300695"}' POST /api/settings/payouts > /dev/null
+api --as $adm GET /api/admin/payouts | jq -c --argjson b "$early" '.[] | select(.bookingId == $b)' | tee "$EVIDENCE/earlier-payout.json" \
+  | jq -e '.due and .amount > 0 and .ownerName == null and .ownerEmail == null and .holderName == null and .iban == null' > /dev/null
+api --as $adm --json "$(jq -c '{amount}' "$EVIDENCE/earlier-payout.json")" PUT /api/admin/payouts/$early > /dev/null
+api --as $adm GET /api/admin/payouts | jq -e --argjson b "$early" '.[] | select(.bookingId == $b) | .paidAt != null and .iban == null' > /dev/null
+api --as $cust GET /api/bookings/$early | jq -e --argjson b "$early" '.id == $b and .bookStatus == "APPROVED"' > /dev/null
+api --as $own --expect 404 GET /api/business/bookings/$early > /dev/null
+test "$(db "select coalesce(host_fk::text, 'none') from skp_booking where id = $early")" = none
 
 step "Second sync keeps photos" "The owner uploads two photos, and Skippit syncs Nausys twice: the specs follow Nausys (3 cabins instead of the local 2) while the owner's photos stay exactly as uploaded."
 for n in 1 2; do api --as $own POST /api/business/listings/yachts/$harbour/photos -F "file=@$files/boat.png;type=image/png" > /dev/null; done

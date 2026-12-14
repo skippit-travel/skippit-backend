@@ -17,7 +17,7 @@
 # expects: staff see the queue, the owner's evidence and the listing, download a proof that only the owner and staff can read, and an approval of an outdated revision is refused (AdminYachtReviewsRest.java: list, get, proof, approve; OwnerYachtReviewsRest.java: proof; OwnershipReviewService.java: queue, detail, adminProof, ownerProof, approve; ProofDownload.java: of) -> Staff review
 # expects: a rejection carries its reason to the owner, a resubmission goes back to the queue, and the approval publishes the listing with who decided and when (AdminYachtReviewsRest.java: reject; OwnerYachtReviewsRest.java: list, get; OwnershipReviewService.java: reject, approve, decide) -> Staff review
 # expects: the approved yacht is found in search, shows its Greek description, refuses the owner's blocked week, prices a week at seven nights of the owner's EUR rate, and takes a request with a message that reaches the owner as host, without any call to Nausys (YachtDetailsResponse.java: from; BookingService.java: create) -> Find and book
-# expects: the owner approves and the paid trip is owed to the owner once it ends (Booking.java: payee, actionsFor; PayoutService.java: findAll) -> Approve and pay
+# expects: the owner approves and the paid trip is owed to the owner's own bank account once it ends, and the admin marks it paid to that account (Booking.java: payee, actionsFor; PayoutService.java: findAll, account, markPaid) -> Approve and pay
 # expects: the owner of a published listing renames it only through a reviewed proposal with a proof: the listing keeps its name and stays on sale until staff approve, a second proposal waits for the first, rate edits while it waits do not block the approval, and a review keeps at most ten proofs (OwnerYachtsRest.java: proposeIdentity; OwnerYachtService.java: proposeIdentity, saveRates; OwnershipReviewService.java: submit, approve, addProof) -> Rename
 # expects: the owner hides and relists the approved yacht, but cannot relist a yacht staff suspended, and an edit that leaves a yacht on sale incomplete is refused (OwnerYachtsRest.java: changeStatus; OwnerYachtService.java: changeStatus, changed) -> Hide and suspend
 # expects: an unsubmitted draft without bookings can be deleted by its owner (OwnerYachtsRest.java: delete; OwnerYachtService.java: delete) -> Create a draft
@@ -30,6 +30,7 @@ files=$(mktemp -d)
 yid="" spare=""
 
 cleanup() {
+  db "delete from skp_payout_option where user_fk = (select id from skp_user where email = '$own@example.test')" > /dev/null || true
   for id in $yid $spare; do
     db "update skp_product set status = 'DELETED' where id = $id; update skp_yacht set is_current = false where id = $id" > /dev/null || true
   done
@@ -172,12 +173,15 @@ api --as $other --expect 404 GET /api/business/bookings/$booking > /dev/null
 test "$(supplier_calls)" = "$calls"
 echo "Nausys catalogue, quote and booking calls: before $calls, after $(supplier_calls)" > "$EVIDENCE/supplier-calls.txt"
 
-step "Approve and pay" "The owner approves and the customer pays; once the trip has ended (its dates moved into the past) the admin's payouts owe it to the owner."
+step "Approve and pay" "The owner approves and the customer pays; once the trip has ended (its dates moved into the past) the admin's payouts owe it to the owner's own bank account, and the admin marks it paid to that account."
 api --as $own PUT /api/bookings/$booking/approve | jq -e '.bookStatus == "APPROVED"' > /dev/null
 api --as $cust POST "/api/payments/braintree/checkout?bookingId=$booking&nonce=stub-tx-$p" > /dev/null
 db "update skp_booking set date_from = current_date - 9, date_to = current_date - 2 where id = $booking" > /dev/null
+api --as $own --expect 201 --json '{"type":"BANK_ACCOUNT","holderName":"Owner Holder","bankName":"Verify Bank","swift":"VRFYGRAA","iban":"GR1601101250000000012300695"}' POST /api/settings/payouts > /dev/null
 api --as $adm GET /api/admin/payouts | jq -c --argjson b "$booking" '.[] | select(.bookingId == $b)' | tee "$EVIDENCE/payout.json" \
-  | jq -e --arg e "$own@example.test" '.ownerEmail == $e and .due' > /dev/null
+  | jq -e --arg e "$own@example.test" '.ownerEmail == $e and .due and .holderName == "Owner Holder" and .iban == "GR1601101250000000012300695"' > /dev/null
+api --as $adm --json "$(jq -c '{amount, iban}' "$EVIDENCE/payout.json")" PUT /api/admin/payouts/$booking > /dev/null
+api --as $adm GET /api/admin/payouts | jq -e --argjson b "$booking" '.[] | select(.bookingId == $b) | .paidAt != null and .iban == "GR1601101250000000012300695"' > /dev/null
 
 step "Rename" "The owner proposes to rename the published yacht to Breeze; submitting needs a proof, an eleventh proof is refused and not kept, and while staff review it the owner changes a rate, the yacht keeps its name and stays in search, and another proposal is refused. Staff approve and the yacht is called Breeze."
 identity=$(jq -c --arg n "$p Breeze" '{name: $n, category, builder, model}' <<< "$details")
