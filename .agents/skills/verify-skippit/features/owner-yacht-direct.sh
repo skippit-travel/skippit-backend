@@ -9,7 +9,7 @@
 # expects: a new listing is a private draft of the owner with an open listing review and the list of what it still misses, and it is neither searchable nor shown (OwnerYachtsRest.java: create, list, get; OwnerYachtService.java: create, list, missing) -> Create a draft
 # expects: the owner saves the name, category, builder, model, specs, capacity, charter type with skipper, equipment and a description in English and Greek, and reads each back (OwnerYachtsRest.java: saveDetails; OwnerYachtService.java: saveDetails, model, response) -> Edit the listing
 # expects: photos upload as images only, keep the owner's order and can be deleted (OwnerYachtsRest.java: addPhoto, orderPhotos, deletePhoto; OwnerYachtService.java: addPhoto, orderPhotos, deletePhoto; YachtPhotos.java: uploaded) -> Edit the listing
-# expects: departures from an enabled shared point with local times, weekdays and minimum nights, EUR rates by date range that can be cleared again, stay limits and owner blocks are stored, and an unknown point is refused (OwnerYachtsRest.java: saveSchedules, saveRates, deleteRates, saveLimits, addBlock, deleteBlock; OwnerYachtService.java: saveSchedules, saveRates, deleteRates, saveLimits, addBlock, deleteBlock) -> Edit the listing
+# expects: departures from an enabled shared point with local times, weekdays and minimum nights, EUR rates by date range that can be cleared again, stay limits and owner blocks from their first to their last blocked day (a single day too) are stored, and an unknown point is refused (OwnerYachtsRest.java: saveSchedules, saveRates, deleteRates, saveLimits, addBlock, deleteBlock; OwnerYachtService.java: saveSchedules, saveRates, deleteRates, saveLimits, addBlock, deleteBlock) -> Edit the listing
 # expects: another user, an unknown listing and a guessed file get 404 and change nothing; the public upload cannot store a proof and the generic media delete leaves a yacht photo alone (OwnerYachtService.java: requireOwned; OwnershipReviewService.java: requireOwned; UploadRest.java: upload; SkippitFileService.java: deleteForOwner) -> Refuse others
 # expects: neither the owner nor an admin can publish an unreviewed listing (OwnerYachtService.java: changeStatus; YachtListingService.java: update, requireOwnerRules) -> Refuse others
 # expects: submitting needs a proof and a complete listing; a submitted listing waits for review and cannot be edited until the owner withdraws it (OwnerYachtReviewsRest.java: submit, withdraw, addProof, deleteProof; OwnershipReviewService.java: submit, withdraw, addProof, deleteProof; OwnerYachtService.java: requireEditable) -> Submit for review
@@ -62,7 +62,7 @@ spare=$(api --as $own POST /api/business/listings/yachts | jq -er .id)
 api --as $own DELETE /api/business/listings/yachts/$spare > /dev/null
 api --as $own --expect 404 GET /api/business/listings/yachts/$spare > /dev/null
 
-step "Edit the listing" "The owner saves every detail, uploads three photos, puts the second first and deletes the third, departs from Alimos Marina on Saturdays for at least seven nights, prices May to October in EUR and clears a week again, limits stays to 7-14 days and blocks 5-12 June 2027; an unknown departure point is refused, and the listing reads back every value with nothing missing."
+step "Edit the listing" "The owner saves every detail, uploads three photos, puts the second first and deletes the third, departs from Alimos Marina on Saturdays for at least seven nights, prices May to October in EUR and clears a week again, limits stays to 7-14 days, blocks 26 June alone and unblocks it, and blocks 5-11 June 2027; an unknown departure point is refused, and the listing reads back every value with nothing missing."
 api --as $own --json "$details" PUT /api/business/listings/yachts/$yid > /dev/null
 for n in 1 2 3; do api --as $own POST /api/business/listings/yachts/$yid/photos -F "file=@$files/boat.png;type=image/png" > /dev/null; done
 photos=($(listing | jq -r '.photos[].id'))
@@ -75,10 +75,9 @@ api --as $own --json "[{\"departure\":\"$alimos\",\"checkInTime\":\"17:00\",\"ch
 api --as $own --json '{"from":"2027-05-01","to":"2027-10-31","amount":250}' PUT /api/business/listings/yachts/$yid/rates | jq -e '.rates == [{"from":"2027-05-01","to":"2027-10-31","amount":250}]' > /dev/null
 api --as $own DELETE "/api/business/listings/yachts/$yid/rates?from=2027-10-01&to=2027-10-31" > /dev/null
 api --as $own --json '{"minDays":7,"maxDays":14}' PUT /api/business/listings/yachts/$yid/limits > /dev/null
-api --as $own --json '{"from":"2027-06-26","to":"2027-07-03"}' POST /api/business/listings/yachts/$yid/blocks > /dev/null
-gone=$(listing | jq -er '.blocks[0].id')
+gone=$(api --as $own --json '{"from":"2027-06-26","to":"2027-06-26"}' POST /api/business/listings/yachts/$yid/blocks | jq -er '.blocks[] | select(.from == "2027-06-26" and .to == "2027-06-26") | .id')
 api --as $own DELETE /api/business/listings/yachts/$yid/blocks/$gone > /dev/null
-api --as $own --json '{"from":"2027-06-05","to":"2027-06-12"}' POST /api/business/listings/yachts/$yid/blocks > /dev/null
+api --as $own --json '{"from":"2027-06-05","to":"2027-06-11"}' POST /api/business/listings/yachts/$yid/blocks > /dev/null
 listing > "$EVIDENCE/edited.json"
 jq -e --arg n "$p Wind" --arg b "$p Yards" --arg m "$p 38" --argjson want "$details" --arg a "$alimos" --argjson ph "[${photos[1]},${photos[0]}]" '
   .name == $n and .builder == $b and .model == $m and .category == $want.category and .cabins == 3 and .berths == 6 and .wc == 2
@@ -87,7 +86,7 @@ jq -e --arg n "$p Wind" --arg b "$p Yards" --arg m "$p 38" --argjson want "$deta
   and (.equipment | sort_by(.id)) == ($want.equipment | sort_by(.id)) and [.photos[].id] == $ph and all(.photos[]; .remote == false)
   and .schedules == [{"departure": .schedules[0].departure, "checkInTime":"17:00:00","checkOutTime":"09:00:00","checkInDays":["SATURDAY"],"checkOutDays":["SATURDAY"],"minNights":7,"weeklyRates":false}]
   and .schedules[0].departure.ref == $a and .rates == [{"from":"2027-05-01","to":"2027-09-30","amount":250}] and .minDays == 7 and .maxDays == 14
-  and [.blocks[] | {from, to}] == [{"from":"2027-06-05","to":"2027-06-12"}] and .missing == []' "$EVIDENCE/edited.json" > /dev/null
+  and [.blocks[] | {from, to}] == [{"from":"2027-06-05","to":"2027-06-11"}] and .missing == []' "$EVIDENCE/edited.json" > /dev/null
 
 step "Refuse others" "Another business user gets 404 for the listing, its edits, photos, review and a guessed proof; the public upload refuses an ownership proof and the generic media delete leaves the yacht's photo alone; neither the owner nor an admin can publish the unreviewed listing, and nothing changes."
 review=$(listing | jq -er .review.id)

@@ -296,11 +296,11 @@ public class OwnerYachtService {
 
     public OwnerYachtResponse addBlock(Long userId, Long id, OwnerBlockDto dto, Locale locale) {
         Yacht yacht = requireBookingEditable(userId, id);
-        requireRange(dto.from(), dto.to());
+        requireRange(dto.from(), dto.to().plusDays(1));
         occupancies.save(VesselOccupancy.builder()
                 .vessel(yacht.getVessel())
                 .from(dto.from())
-                .to(dto.to())
+                .to(dto.to().plusDays(1))
                 .kind(LOCAL_BLOCK)
                 .retrievedAt(LocalDateTime.now())
                 .build());
@@ -498,7 +498,7 @@ public class OwnerYachtService {
                 yacht.getAvailability() == null ? null : yacht.getAvailability().getMaxDays(),
                 occupancies.findOfVesselEndingAfter(vessel.getId(), DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS)).stream()
                         .filter(block -> block.getConnection() == null && LOCAL_BLOCK.equals(block.getKind()))
-                        .map(block -> new OwnerYachtResponse.OwnerYachtBlock(block.getId(), block.getFrom(), block.getTo()))
+                        .map(block -> new OwnerYachtResponse.OwnerYachtBlock(block.getId(), block.getFrom(), block.getTo().minusDays(1)))
                         .toList(),
                 List.of(
                         ListingSourceResponse.of(SourceGroup.SPECS, yacht.getSpecsConnection()),
