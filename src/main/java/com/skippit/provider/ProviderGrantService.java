@@ -200,6 +200,7 @@ public class ProviderGrantService {
 
     public List<CatalogueBoatResponse> catalogue(Long connectionId) {
         ProviderConnection connection = connectionService.require(connectionId);
+        // reading the supply stores the provider's dictionaries; a read-only view must leave them unchanged
         TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
         return connectionService.catalogue(connection).supply(connection).entrySet().stream()
                 .flatMap(fleet -> fleet.getValue().stream().map(yacht -> new CatalogueBoatResponse(

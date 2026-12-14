@@ -75,6 +75,7 @@ public class OwnerImportService {
         ProviderGrant grant = requireUsable(grants.findByIdAndOwnerId(grantId, ownerId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
         ProviderConnection connection = grant.getConnection();
         Map<GrantedVessel, SuppliedYacht> supplied = supplied(grant);
+        // reading the supply stores the provider's dictionaries; a read-only view must leave them unchanged
         TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
         List<OwnerImportPreviewResponse.PreviewBoat> boats = grant.getVessels().stream()
                 .sorted(Comparator.comparing(GrantedVessel::scope).thenComparing(GrantedVessel::key))
