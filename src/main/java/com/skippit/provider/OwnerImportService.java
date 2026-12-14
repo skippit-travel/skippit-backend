@@ -178,6 +178,9 @@ public class OwnerImportService {
         if (request.mode() != ImportMode.SYNC) {
             return refused(vessel, "This yacht is already your listing: choose continuous sync to connect it");
         }
+        if (reviews.findOpen(listing.getId(), ReviewKind.LISTING).filter(open -> open.getState() == ReviewState.PENDING).isPresent()) {
+            return refused(vessel, "This listing waits for review: withdraw it before connecting");
+        }
         vessels.lockById(listing.getVessel().getId());
         entityManager.refresh(listing);
         ProviderConnection connection = grant.getConnection();

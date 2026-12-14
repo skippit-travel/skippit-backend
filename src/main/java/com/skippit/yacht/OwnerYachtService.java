@@ -200,7 +200,7 @@ public class OwnerYachtService {
             yacht.setCharterType(dto.charterType());
             yacht.setTermsVersion(yacht.getTermsVersion() + 1);
         }
-        return changed(yacht, locale);
+        return changed(yacht, locale, "description");
     }
 
     public OwnerYachtResponse saveSchedules(Long userId, Long id, List<OwnerScheduleDto> dtos, Locale locale) {
@@ -247,7 +247,7 @@ public class OwnerYachtService {
                     .build()));
         }
         yacht.setTermsVersion(yacht.getTermsVersion() + 1);
-        return changed(yacht, locale);
+        return changed(yacht, locale, "departures");
     }
 
     public OwnerYachtResponse saveRates(Long userId, Long id, OwnerRatesDto dto, Locale locale) {
@@ -278,7 +278,7 @@ public class OwnerYachtService {
         yacht.setTermsVersion(yacht.getTermsVersion() + 1);
         entityManager.flush();
         entityManager.refresh(availability(yacht));
-        return changed(yacht, locale);
+        return changed(yacht, locale, "rates");
     }
 
     public OwnerYachtResponse saveLimits(Long userId, Long id, OwnerLimitsDto dto, Locale locale) {
@@ -332,9 +332,9 @@ public class OwnerYachtService {
                 photo.setPosition(uploadedPhotos(yacht).stream().map(SkippitFile::getPosition).filter(Objects::nonNull).max(Integer::compare).orElse(0) + 1);
                 return changed(yacht, locale);
             });
-        } catch (ResponseStatusException refused) {
+        } catch (RuntimeException failure) {
             transaction.executeWithoutResult(status -> files.deleteById(uploaded.getId()));
-            throw refused;
+            throw failure;
         }
     }
 
@@ -356,7 +356,7 @@ public class OwnerYachtService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         yacht.getFiles().remove(photo);
         files.delete(photo);
-        return changed(yacht, locale);
+        return changed(yacht, locale, "photos");
     }
 
     public OwnerYachtResponse deleteRemotePhoto(Long userId, Long id, String src, Locale locale) {
@@ -369,7 +369,7 @@ public class OwnerYachtService {
         if (src.equals(yacht.getMainImage())) {
             yacht.setMainImage(kept.isEmpty() ? null : kept.getFirst().getSrc());
         }
-        return changed(yacht, locale);
+        return changed(yacht, locale, "photos");
     }
 
     public OwnerYachtResponse changeStatus(Long userId, Long id, Status status, Locale locale) {
@@ -444,10 +444,10 @@ public class OwnerYachtService {
     }
 
     public Yacht requireOwnedLocked(Long userId, Long id) {
-        Long vesselId = yachts.findVesselId(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        vessels.lockById(vesselId);
         Yacht yacht = requireOwned(userId, id);
+        vessels.lockById(yacht.getVessel().getId());
         entityManager.refresh(yacht);
+        if (!isOwnedBy(yacht, userId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         return yacht;
     }
 
@@ -514,9 +514,15 @@ public class OwnerYachtService {
         );
     }
 
-    private OwnerYachtResponse changed(Yacht yacht, Locale locale) {
+    private OwnerYachtResponse changed(Yacht yacht, Locale locale, String... keptOnSale) {
         yacht.setRevision(yacht.getRevision() + 1);
         entityManager.flush();
+        if (yacht.getStatus() == Status.ACTIVE) {
+            List<String> missing = missing(yacht);
+            for (String part : keptOnSale) {
+                if (missing.contains(part)) throw new ResponseStatusException(HttpStatus.CONFLICT, "A listing on sale needs its " + part + ": hide it first");
+            }
+        }
         return response(yacht, locale);
     }
 
@@ -663,10 +669,10 @@ public class OwnerYachtService {
         static Identity of(Vessel vessel) {
             YachtModel model = vessel.getModel();
             return new Identity(
-                    vessel.getName(),
+                    blankToNull(vessel.getName()),
                     model == null || model.getCategory() == null ? null : model.getCategory().getId(),
-                    model == null || model.getBuilder() == null ? null : model.getBuilder().getName(),
-                    model == null ? null : model.getName());
+                    model == null || model.getBuilder() == null ? null : blankToNull(model.getBuilder().getName()),
+                    model == null ? null : blankToNull(model.getName()));
         }
     }
 

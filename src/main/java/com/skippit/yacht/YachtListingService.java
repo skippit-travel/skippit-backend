@@ -155,6 +155,10 @@ public class YachtListingService extends AbstractService<Yacht, YachtRepository>
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "The owner has no accepted booking access through this source: grant it again or switch the booking source");
             }
             yacht.setPaused(null);
+            switches.findByYachtIdAndAcknowledgedAtIsNull(id).ifPresent(pending -> {
+                pending.setVersion(yacht.getBookingSourceVersion());
+                yacht.setPaused(ListingPause.SOURCE_SWITCH);
+            });
             return response(yacht);
         }
         BookingSourceSwitch pending = switches.findByYachtIdAndAcknowledgedAtIsNull(id)

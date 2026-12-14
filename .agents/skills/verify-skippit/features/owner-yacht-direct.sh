@@ -18,7 +18,7 @@
 # expects: the approved yacht is found in search, shows its Greek description, refuses the owner's blocked week, and takes a request with a message that reaches the owner as host, without any call to Nausys (YachtDetailsResponse.java: from; BookingService.java: create) -> Find and book
 # expects: the owner approves and the paid trip is owed to the owner once it ends (Booking.java: payee, actionsFor; PayoutService.java: findAll) -> Approve and pay
 # expects: the owner of a published listing renames it only through a reviewed proposal with a proof: the listing keeps its name and stays on sale until staff approve, a second proposal waits for the first, rate edits while it waits do not block the approval, and a review keeps at most ten proofs (OwnerYachtsRest.java: proposeIdentity; OwnerYachtService.java: proposeIdentity, saveRates; OwnershipReviewService.java: submit, approve, addProof) -> Rename
-# expects: the owner hides and relists the approved yacht, but cannot relist a yacht staff suspended (OwnerYachtsRest.java: changeStatus; OwnerYachtService.java: changeStatus) -> Hide and suspend
+# expects: the owner hides and relists the approved yacht, but cannot relist a yacht staff suspended, and an edit that leaves a yacht on sale incomplete is refused (OwnerYachtsRest.java: changeStatus; OwnerYachtService.java: changeStatus, changed) -> Hide and suspend
 # expects: an unsubmitted draft without bookings can be deleted by its owner (OwnerYachtsRest.java: delete; OwnerYachtService.java: delete) -> Create a draft
 
 p=voyd-$$
@@ -188,8 +188,13 @@ revision=$(api --as $adm GET /api/admin/yacht-reviews/$rename | jq -er 'select(.
 api --as $adm --json "{\"revision\":$revision}" POST /api/admin/yacht-reviews/$rename/approve | jq -e '.review.state == "APPROVED"' > /dev/null
 listing | tee "$EVIDENCE/renamed.json" | jq -e --arg n "$p Breeze" '.name == $n and .status == "ACTIVE"' > /dev/null
 
-step "Hide and suspend" "The owner hides the yacht, which leaves search, and relists it; an admin suspends it and the owner can no longer relist it."
+step "Hide and suspend" "Removing every departure of the yacht on sale is refused; the owner hides the yacht, which leaves search, can then remove and restore its departures, and relists it; an admin suspends it and the owner can no longer relist it."
+api --as $own --expect 409 --json '[]' PUT /api/business/listings/yachts/$yid/schedules | jq -e '.message == "A listing on sale needs its departures: hide it first"' > /dev/null
+listing | jq -e '(.schedules | length) == 1 and .status == "ACTIVE"' > /dev/null
 api --as $own --json '{"status":"HIDDEN"}' PUT /api/business/listings/yachts/$yid/status | jq -e '.status == "HIDDEN"' > /dev/null
+schedules=$(listing | jq -c '[.schedules[] | {departure: .departure.ref, checkInTime, checkOutTime, checkInDays, checkOutDays, minNights}]')
+api --as $own --json '[]' PUT /api/business/listings/yachts/$yid/schedules | jq -e '.schedules == []' > /dev/null
+api --as $own --json "$schedules" PUT /api/business/listings/yachts/$yid/schedules | jq -e '(.schedules | length) == 1' > /dev/null
 api GET "/api/search/yachts?size=100&place=$(place ref Athens)" | jq -e --argjson id "$yid" 'all(.content[]; .id != $id)' > /dev/null
 api --as $own --json '{"status":"ACTIVE"}' PUT /api/business/listings/yachts/$yid/status | jq -e '.status == "ACTIVE"' > /dev/null
 api --as $adm GET /api/admin/yachts | jq -c --argjson id "$yid" '.[] | select(.id == $id) | {status: "DISABLED", manager, owner, charterType, maxPersons, specsSource, presentationSource, bookingSource}' > "$files/admin.json"

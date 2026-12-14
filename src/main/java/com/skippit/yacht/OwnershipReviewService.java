@@ -33,6 +33,7 @@ import java.util.*;
 @Transactional
 public class OwnershipReviewService {
     private static final int MAX_PROOFS = 10;
+    private static final Set<Status> PUBLISHED = Set.of(Status.ACTIVE, Status.HIDDEN, Status.DISABLED);
     private static final List<SkippitFile.ContentType> PROOF_TYPES = List.of(SkippitFile.ContentType.PDF, SkippitFile.ContentType.JPEG, SkippitFile.ContentType.PJPEG, SkippitFile.ContentType.PNG);
 
     @PersistenceContext
@@ -120,9 +121,9 @@ public class OwnershipReviewService {
                 review.getProofs().add(files.findById(uploaded.getId()).orElseThrow());
                 return OwnerReviewResponse.from(review);
             });
-        } catch (ResponseStatusException refused) {
+        } catch (RuntimeException failure) {
             transaction.executeWithoutResult(status -> files.deleteById(uploaded.getId()));
-            throw refused;
+            throw failure;
         }
     }
 
@@ -193,6 +194,7 @@ public class OwnershipReviewService {
             entityManager.flush();
         }
         catch (DataIntegrityViolationException | jakarta.persistence.PersistenceException e) {
+            if (review.getKind() != ReviewKind.CLAIM) throw e;
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Another claim of this yacht is waiting for review");
         }
         return OwnerReviewResponse.from(review);
@@ -272,6 +274,9 @@ public class OwnershipReviewService {
         switch (review.getKind()) {
             case LISTING -> {
                 requireOwnedListing(yacht, review.getOwner().getId());
+                if (yacht.getStatus() != Status.PENDING) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "The listing is no longer waiting for review");
+                }
                 List<String> missing = ownerYachtService.missing(yacht);
                 if (!missing.isEmpty()) {
                     throw new ResponseStatusException(HttpStatus.CONFLICT, "The listing is missing " + String.join(", ", missing));
@@ -287,6 +292,9 @@ public class OwnershipReviewService {
             }
             case CLAIM -> {
                 requireClaimable(review, yacht);
+                if (reviews.findOpen(yacht.getId(), ReviewKind.LISTING).filter(open -> open.getState() == ReviewState.PENDING).isPresent()) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "The listing waits for its own review: decide that first");
+                }
                 ProviderConnection connection = review.getGrant().getConnection();
                 listingService.attach(yacht, connection, review.getScope(), review.getExternalKey());
                 boolean sync = review.getProposal().mode() == ImportMode.SYNC;
@@ -299,6 +307,9 @@ public class OwnershipReviewService {
                     listingService.switchBooking(yacht, connection);
                 } else if (yacht.getBookingConnection() != null && yacht.getBookingConnection().getId().equals(connection.getId())) {
                     listingService.switchBooking(yacht, null);
+                }
+                if (!PUBLISHED.contains(yacht.getStatus()) && reviews.findOpen(yacht.getId(), ReviewKind.LISTING).isEmpty()) {
+                    listing(review.getOwner(), yacht);
                 }
             }
         }
@@ -405,7 +416,7 @@ public class OwnershipReviewService {
     }
 
     private OwnershipReview requireEditable(Long userId, Long reviewId) {
-        OwnershipReview review = requireOwned(userId, reviewId);
+        OwnershipReview review = lockOwned(userId, reviewId);
         if (!review.getState().isEditable()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Proofs of a review waiting for a decision or decided cannot change");
         }
