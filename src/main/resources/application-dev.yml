@@ -52,6 +52,7 @@ skippit:
     endpoint: http://localhost:${STORAGE_PORT:9000}
     region: us-east-1
     bucket: skippit-media
+    private-bucket: skippit-proofs
     access-key: skippit-local
     secret-key: skippit-local-secret
     path-style: true

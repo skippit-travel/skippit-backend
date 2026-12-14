@@ -44,7 +44,7 @@ The tests need no stack: they start throwaway containers through Testcontainers 
 | Service | What it runs |
 | --- | --- |
 | `postgres` | PostgreSQL 18, database, user and password `skippit`. Flyway creates the schema on the app's first start. |
-| `minio`, `minio-init` | S3 storage with the public bucket `skippit-media`; console on `STORAGE_CONSOLE_PORT`, user `skippit-local`, password `skippit-local-secret`. |
+| `minio`, `minio-init` | S3 storage with the public bucket `skippit-media` and the private bucket `skippit-proofs` for ownership proofs; console on `STORAGE_CONSOLE_PORT`, user `skippit-local`, password `skippit-local-secret`. |
 | `mailpit` | Catches every email; web UI and API on `MAIL_UI_PORT`. |
 | `app` | The backend from the repo `Dockerfile`, profile `dev` (only with `--app`). |
 | `nausys-stub`, `braintree-stub`, `google-stub`, `facebook-stub`, `x-stub`, `apple-stub`, `expo-stub` | Fakes of the outside APIs, from `stubs/<switch>/`. |

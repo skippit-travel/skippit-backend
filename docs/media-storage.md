@@ -19,6 +19,18 @@ PDF, DOC, or DOCX bytes and extension. Image DTOs keep their existing URL fields
 document DTOs now include `id`, `filename`, `uploadType`, and an absolute `url`.
 Which responses include each file is unchanged. Nausys URLs are unchanged.
 
+## Ownership proofs
+
+Owners' proofs of yacht ownership (PDF, JPEG, PNG and their resized variants) go to a
+second, private bucket on the same service: `SKIPPIT_STORAGE_PRIVATEBUCKET`. Create it
+before owners can submit proofs, grant the backend PutObject, GetObject and DeleteObject
+on it, and give it no anonymous or public-delivery access. Only the backend reads it, and
+it serves a proof only to its owner and to staff through the review endpoints. When the
+private bucket is unset or names the public bucket, proof uploads and downloads answer 503
+and nothing is written to the public bucket. Local Compose creates `skippit-proofs`
+without a public policy. Deletions of proofs are queued like other files (Flyway V33
+records the upload type) and are removed from the private bucket.
+
 Keys retain the three-character directory layout, for example
 `images/a/b/c/abc-uuid--320.jpg` and `docs/a/b/c/abc-uuid.docx`.
 No upload volume or Nginx missing-size fallback is used. The frontend must allow

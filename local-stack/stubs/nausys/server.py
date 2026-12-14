@@ -150,7 +150,17 @@ YACHTS = [
           [check_in_period("01.12.2026", "31.07.2027", DAYS),
            check_in_period("01.08.2027", "31.08.2027", []),
            check_in_period("01.09.2027", "31.12.2027", DAYS, minimum=3)]),
+    yacht(4008, "Stub Harbour", 1002, 5002, 2001,
+          [{"seasonId": 62, "baseId": 5002, "prices": [price(11, *WHOLE_SEASON, 220.0)]}],
+          [check_in_period(*WHOLE_SEASON, DAYS)]),
+    yacht(4009, "Stub Lagoon", 1002, 5002, 2001,
+          [{"seasonId": 62, "baseId": 5002, "prices": [price(12, *WHOLE_SEASON, 205.0)]}],
+          [check_in_period(*WHOLE_SEASON, DAYS)]),
+    yacht(4010, "Stub Cove", 1002, 5002, 2001,
+          [{"seasonId": 62, "baseId": 5002, "prices": [price(13, *WHOLE_SEASON, 195.0)]}],
+          [check_in_period(*WHOLE_SEASON, DAYS)]),
 ]
+OWNER_FLEET = {4008, 4009, 4010}
 YACHT_BY_ID = {y["id"]: y for y in YACHTS}
 BASE_BY_ID = {b["id"]: b for b in BASES}
 EXTRAS = [
@@ -169,7 +179,7 @@ settings = {}
 
 
 def reset_settings():
-    settings.update({"price": None, "discount": 0, "approved": True, "unnamed": set(), "delay": 0.0, "hidden": set()})
+    settings.update({"price": None, "discount": 0, "approved": True, "unnamed": set(), "delay": 0.0, "hidden": set(OWNER_FLEET)})
 
 
 reset_settings()
@@ -455,6 +465,8 @@ class Handler(BaseHTTPRequestHandler):
             settings["unnamed"].add(int(target))
         elif mode == "hide":
             settings["hidden"].add(int(target))
+        elif mode == "show":
+            settings["hidden"].discard(int(target))
         elif mode == "unapproved":
             settings["approved"] = False
         elif mode == "approve":

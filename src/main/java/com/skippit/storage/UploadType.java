@@ -6,5 +6,10 @@ public enum UploadType {
     GALLERY,
     COMPANY_LOGO,
     QUALIFICATION,
-    IDENTITY_CARD
+    IDENTITY_CARD,
+    OWNERSHIP_PROOF;
+
+    public boolean isStoredPrivately() {
+        return this == OWNERSHIP_PROOF;
+    }
 }

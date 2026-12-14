@@ -68,6 +68,9 @@ public class UploadRest {
     }
 
     private boolean canUploadFor(AuthUser user, UploadType uploadType, Long owner) {
+        if (uploadType == UploadType.OWNERSHIP_PROOF) {
+            return false;
+        }
         if (user.isAdmin()) {
             return true;
         }
@@ -75,6 +78,7 @@ public class UploadRest {
             case USER -> owner.equals(user.getId());
             case COMPANY_LOGO -> true;
             case CV, GALLERY, QUALIFICATION, IDENTITY_CARD -> skipperService.isOwner(user, owner);
+            case OWNERSHIP_PROOF -> false;
         };
     }
 }

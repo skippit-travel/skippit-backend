@@ -40,7 +40,7 @@ public class BusinessBookingsRest {
             @PathVariable Long id,
             @RequestParam(defaultValue = "en") Locale locale
     ) {
-        return bookingService.findDetailsByIdAndProductUser(id, user.getId(), locale)
+        return bookingService.findDetailsByIdAndHost(id, user.getId(), locale)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 }

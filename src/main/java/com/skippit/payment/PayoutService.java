@@ -72,7 +72,7 @@ public class PayoutService {
     }
 
     private PayoutOption account(Booking booking) {
-        return Optional.ofNullable(booking.getProduct().getUser())
+        return Optional.ofNullable(booking.payee())
                 .flatMap(owner -> payoutOptionRepository.findFirstByUserIdAndStatusOrderByIdDesc(owner.getId(), Status.ACTIVE))
                 .orElseGet(PayoutOption::new);
     }

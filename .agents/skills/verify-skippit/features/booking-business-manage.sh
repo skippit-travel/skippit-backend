@@ -10,9 +10,9 @@
 # expects: an unknown quick filter lists every booking of the owner (BookingService.java: findForUser) -> Quick filters
 # expects: an account without the business authority is refused the list (403), and so is an anonymous caller (BusinessBookingsRest.java: get, AuthUser.java: isBusiness) -> Refuse others
 # expects: a business owner without bookings gets an empty list (BusinessBookingsRest.java: get) -> List bookings
-# expects: the owner opens a booking of their product with the customer, status, dates, offer and cancellation (BusinessBookingsRest.java: get; BookingService.java: findDetailsByIdAndProductUser) -> Open booking
+# expects: the owner opens a booking of their product with the customer, status, dates, offer and cancellation (BusinessBookingsRest.java: get; BookingService.java: findDetailsByIdAndHost) -> Open booking
 # expects: the owner's details and list name the booking's departure point and offer approve, reject and cancel while it waits for the owner, the customer's own view of it offers no approval, and after approving only cancel is left (BookingViews.java: details, summaries, summary; Booking.java: actionsFor, awaitsHostDecision, isCancelableByHost) -> Open booking, Approve
-# expects: another business, a customer and an unknown id get 404 for a booking details (BusinessBookingsRest.java: get; BookingService.java: findDetailsByIdAndProductUser) -> Refuse others
+# expects: another business, a customer and an unknown id get 404 for a booking details (BusinessBookingsRest.java: get; BookingService.java: findDetailsByIdAndHost) -> Refuse others
 # expects: the owner approves a booking and the customer is told by email (BookingsRest.java: approve; BookingService.java: approve) -> Approve
 # expects: the owner rejects a booking and the customer is told by email (BookingsRest.java: reject; BookingService.java: reject) -> Reject
 # expects: the owner cancels a booking and the customer is told by email (BookingsRest.java: cancel; BookingService.java: cancel) -> Cancel

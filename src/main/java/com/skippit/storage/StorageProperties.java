@@ -15,6 +15,7 @@ public class StorageProperties {
     private String region = "us-east-1";
     @NotBlank
     private String bucket;
+    private String privateBucket;
     private String accessKey;
     private String secretKey;
     private boolean pathStyle = true;

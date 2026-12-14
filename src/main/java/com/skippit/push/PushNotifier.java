@@ -64,7 +64,7 @@ public class PushNotifier {
     }
 
     public void bookingChanged(Booking booking, @Nullable Long actorId) {
-        List<Long> parties = Stream.of(booking.getUser(), booking.getProduct().getUser())
+        List<Long> parties = Stream.of(booking.getUser(), booking.getHost())
                 .filter(Objects::nonNull)
                 .map(User::getId)
                 .filter(id -> !id.equals(actorId))

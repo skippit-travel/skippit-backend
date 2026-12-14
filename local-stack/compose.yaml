@@ -58,6 +58,7 @@ services:
       - |
         mc mb --ignore-existing local/skippit-media
         mc anonymous set download local/skippit-media
+        mc mb --ignore-existing local/skippit-proofs
 
   mailpit:
     image: axllent/mailpit@sha256:ed9b00c609e77e99c79b93f1178255ebc271868920f2c69a8d166bd5634ed10d

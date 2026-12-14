@@ -33,6 +33,8 @@ public class YachtImporter {
     private final YachtScheduleRepository schedules;
     private final ImportRunRepository runs;
     private final AvailabilityService availabilityService;
+    private final ProviderGrantRepository grants;
+    private final BookingSourceSwitchRepository switches;
 
     public YachtImporter(
             ExternalRefRepository refs,
@@ -41,7 +43,9 @@ public class YachtImporter {
             OperatorRepository operators,
             YachtScheduleRepository schedules,
             ImportRunRepository runs,
-            AvailabilityService availabilityService
+            AvailabilityService availabilityService,
+            ProviderGrantRepository grants,
+            BookingSourceSwitchRepository switches
     ) {
         this.refs = refs;
         this.vessels = vessels;
@@ -50,6 +54,8 @@ public class YachtImporter {
         this.schedules = schedules;
         this.runs = runs;
         this.availabilityService = availabilityService;
+        this.grants = grants;
+        this.switches = switches;
     }
 
     public ImportRun apply(ProviderConnection connection, ImportRequest request, String scope, List<SuppliedYacht> supplied, boolean complete) {
@@ -67,7 +73,7 @@ public class YachtImporter {
         Set<Long> seen = new HashSet<>();
         for (SuppliedYacht yacht : supplied) {
             Optional<ExternalRef> known = refs.findByConnectionIdAndKindAndScopeAndExternalKey(connection.getId(), ExternalRefKind.VESSEL, scope, yacht.key());
-            if (known.isEmpty() && yacht.schedules().isEmpty()) {
+            if (known.isEmpty() && !request.byOwner() && (yacht.schedules().isEmpty() || !grants.findGrantedFor(connection.getId(), scope, yacht.key()).isEmpty())) {
                 run.setSkipped(run.getSkipped() + 1);
                 continue;
             }
@@ -82,7 +88,7 @@ public class YachtImporter {
             }
             seen.add(known.get().getVessel().getId());
             Optional<Yacht> listing = yachts.findByVesselIdAndCurrentTrue(known.get().getVessel().getId())
-                    .filter(found -> request.mode() == ImportMode.SYNC && found.isSuppliedBy(connection));
+                    .filter(found -> request.mode() == ImportMode.SYNC && found.isSuppliedBy(connection) && found.getPaused() != ListingPause.ACCESS_LOST);
             if (listing.isEmpty()) {
                 run.setSkipped(run.getSkipped() + 1);
                 continue;
@@ -112,8 +118,10 @@ public class YachtImporter {
                 .build());
 
         ProviderConnection source = request.mode() == ImportMode.SYNC ? connection : null;
+        ProviderConnection bookingSource = request.calendar() ? source : null;
+        boolean reconcile = request.byOwner() && bookingSource == null;
         Yacht listing = Yacht.builder()
-                .status(request.mode() == ImportMode.SYNC && !duplicate ? Status.ACTIVE : Status.DRAFT)
+                .status(request.mode() == ImportMode.SYNC && !duplicate && !request.byOwner() ? Status.ACTIVE : Status.DRAFT)
                 .user(request.owner())
                 .vessel(vessel)
                 .current(true)
@@ -122,15 +130,26 @@ public class YachtImporter {
                 .maxPersons(supplied.maxPersons())
                 .operator(operator(connection, supplied.operator()))
                 .specsConnection(source)
-                .presentationConnection(source)
-                .bookingConnection(source)
+                .presentationConnection(request.presentation() ? source : null)
+                .bookingConnection(bookingSource)
                 .bookingSourceVersion(1)
                 .termsVersion(1)
+                .paused(reconcile ? ListingPause.SOURCE_SWITCH : null)
                 .review(duplicate ? ListingReview.SUSPECTED_DUPLICATE : null)
                 .build();
-        applyPresentation(listing, supplied);
+        if (request.presentation()) {
+            applyPresentation(listing, supplied);
+        }
         listing = yachts.save(listing);
-        applyCalendar(listing, supplied);
+        if (request.calendar()) {
+            applyCalendar(listing, supplied);
+        }
+        else {
+            availabilityService.save(TransformAvailability.get(null, listing));
+        }
+        if (reconcile) {
+            switches.save(BookingSourceSwitch.builder().yacht(listing).from(connection).version(1).switchedAt(LocalDateTime.now()).build());
+        }
         return listing;
     }
 

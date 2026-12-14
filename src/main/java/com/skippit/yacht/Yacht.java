@@ -1,6 +1,7 @@
 package com.skippit.yacht;
 
 import com.skippit.common.Status;
+import com.skippit.common.Translation;
 import com.skippit.product.Product;
 import com.skippit.product.ProductType;
 import com.skippit.provider.ProviderConnection;
@@ -47,6 +48,13 @@ public class Yacht extends Product {
     private Integer maxPersons;
 
     private String mainImage;
+
+    @Type(JsonType.class)
+    @Column(columnDefinition = "jsonb")
+    private Translation description;
+
+    @Builder.Default
+    private Integer revision = 1;
 
     @Builder.Default
     @Type(JsonType.class)
