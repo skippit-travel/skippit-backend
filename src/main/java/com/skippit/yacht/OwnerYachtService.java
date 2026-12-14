@@ -437,6 +437,7 @@ public class OwnerYachtService {
         return !APPROVED.contains(yacht.getStatus());
     }
 
+    @Transactional(readOnly = true)
     public YachtDetailsResponse preview(Long userId, Long id, Locale locale) {
         Yacht yacht = requireOwned(userId, id);
         PlaceTree tree = geographyService.tree();
