@@ -237,9 +237,13 @@ public class ProviderGrantService {
 
     private void withdraw(ProviderGrant grant, GrantedVessel granted, boolean lost) {
         ProviderConnection connection = grant.getConnection();
-        boolean coveredByAnother = grants.findGrantedOf(grant.getOwner().getId(), connection.getId()).stream()
-                .anyMatch(other -> !other.getId().equals(grant.getId()) && other.isUsable() && other.covers(granted.scope(), granted.key()));
-        if (coveredByAnother) return;
+        List<ProviderGrant> others = grants.findGrantedOf(grant.getOwner().getId(), connection.getId()).stream()
+                .filter(other -> !other.getId().equals(grant.getId()) && other.isUsable() && other.covers(granted.scope(), granted.key()))
+                .toList();
+        boolean keepsSync = !lost && grant.permitsSync() || others.stream().anyMatch(ProviderGrant::permitsSync);
+        boolean keepsPresentation = !lost && grant.permitsSync() && grant.isPresentation()
+                || others.stream().anyMatch(other -> other.permitsSync() && other.isPresentation());
+        boolean keepsBooking = !lost && grant.permitsBooking() || others.stream().anyMatch(ProviderGrant::permitsBooking);
         Optional<Yacht> found = refs.findByConnectionIdAndKindAndScopeAndExternalKey(connection.getId(), ExternalRefKind.VESSEL, granted.scope(), granted.key())
                 .flatMap(ref -> {
                     vessels.lockById(ref.getVessel().getId());
@@ -249,14 +253,13 @@ public class ProviderGrantService {
                         && yacht.getUser().getId().equals(grant.getOwner().getId()));
         if (found.isEmpty()) return;
         Yacht yacht = found.get();
-        boolean sync = !lost && grant.permitsSync();
-        if (is(yacht.getSpecsConnection(), connection) && !sync) {
+        if (is(yacht.getSpecsConnection(), connection) && !keepsSync) {
             yacht.setSpecsConnection(null);
         }
-        if (is(yacht.getPresentationConnection(), connection) && !(sync && grant.isPresentation())) {
+        if (is(yacht.getPresentationConnection(), connection) && !keepsPresentation) {
             yacht.setPresentationConnection(null);
         }
-        if (is(yacht.getBookingConnection(), connection) && (lost || !grant.permitsBooking())) {
+        if (is(yacht.getBookingConnection(), connection) && !keepsBooking) {
             yacht.setPaused(ListingPause.ACCESS_LOST);
             yacht.setBookingSourceVersion(yacht.getBookingSourceVersion() + 1);
             LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);

@@ -16,7 +16,7 @@
 # expects: a published synced listing takes calendar updates from Nausys (YachtImporter.java: update; YachtOffers.java: find) -> Publish the synced boat
 # expects: a later sync updates and withdraws the synced listing with Nausys, and leaves the one-time import as the owner edited it (YachtImporter.java: apply, update, withdrawMissing) -> Once and sync differ
 # expects: revoking access pauses sales at once, raises the booking source version so quotes fail, keeps synced values locally, and leaves the earlier booking with its host and Nausys (AdminProviderGrantsRest.java: revoke; ProviderGrantService.java: revoke, withdraw; Yacht.java: isSellable; BookingService.java: yachtTerms) -> Lose access
-# expects: an owner who deletes an imported draft can import the boat again as new, and narrowing a grant keeps the owner's consent while widening it asks again (OwnerYachtService.java: delete; OwnerImportService.java: match; ProviderGrantService.java: grant) -> Import a deleted draft again
+# expects: an owner who deletes an imported draft can import the boat again as new, and narrowing a grant keeps the owner's consent while widening it asks again; a boat the grant no longer covers loses the sync and booking that no other grant of the owner allows (OwnerYachtService.java: delete; OwnerImportService.java: match; ProviderGrantService.java: grant, withdraw) -> Import a deleted draft again
 # expects: staff resume a listing that lost access only once the owner has accepted booking access again, and the owner reconnects the listing to sync without a new listing (YachtListingService.java: resume; ProviderGrantService.java: permitsBooking; OwnerImportService.java: connect) -> Restore access
 # shares: nausys-data: the stub's owner fleet (Stub Lagoon and Stub Cove), its reservations and the default connection's references to them
 
@@ -181,7 +181,7 @@ test "$(row "$lagoon")" = "ACTIVE - $nausys $nausys $nausys"
 commit ONCE '[{"scope":"1002","key":"4009","expected":"MINE"}]' | jq -e '.results[0].outcome == "REFUSED"' > /dev/null
 test "$(vessels_named "Stub Lagoon")" = 1
 
-step "Import a deleted draft again" "The owner deletes the one-time import of Stub Cove, still a draft, and staff add Stub Cove to the renewed grant: the owner's preview shows it as new again, and importing it once creates a fresh draft of the boat. Staff then narrow the grant to Stub Cove, which keeps the owner's consent."
+step "Import a deleted draft again" "The owner deletes the one-time import of Stub Cove, still a draft, and staff add Stub Cove to the renewed grant: the owner's preview shows it as new again, and importing it once creates a fresh draft of the boat. Staff then narrow the grant to Stub Cove, which keeps the owner's consent and takes Stub Lagoon's sync and booking away, although the owner holds a second grant to copy Stub Lagoon once."
 api --as $own DELETE /api/business/listings/yachts/$cove > /dev/null
 test "$(db "select v.status from skp_vessel v join skp_yacht y on y.vessel_fk = v.id where y.id = $cove")" = DELETED
 api --as $adm --json "$(grant_body "$nausys" '[{"scope":"1002","key":"4009"},{"scope":"1002","key":"4010"}]')" PUT /api/admin/yacht-grants/$grant > /dev/null
@@ -193,5 +193,10 @@ test "$again" != "$cove"
 test "$(row "$again")" = "DRAFT SOURCE_SWITCH local local local"
 test "$(db "select coalesce(review, '-') from skp_yacht where id = $again")" = -
 test "$(vessels_named "Stub Cove")" = 1
+once_only=$(api --as $own --json '{"provider":"NAUSYS","account":"Stub Fleet, one-time copy"}' POST /api/business/yacht-connections | jq -er .id)
+api --as $adm --json "$(jq -nc --argjson c "$nausys" '{connection: $c, vessels: [{scope: "1002", key: "4009"}], canImport: true, canSync: false, canBook: false, presentation: false, calendar: false}')" PUT /api/admin/yacht-grants/$once_only > /dev/null
+api --as $own POST /api/business/yacht-connections/$once_only/consent > /dev/null
+test "$(row "$lagoon")" = "ACTIVE - $nausys $nausys $nausys"
 api --as $adm --json "$(grant_body "$nausys" '[{"scope":"1002","key":"4010"}]')" PUT /api/admin/yacht-grants/$grant > /dev/null
 api --as $own GET /api/business/yacht-connections | jq -e --argjson g "$grant" '.[] | select(.id == $g) | .usable' > /dev/null
+test "$(row "$lagoon")" = "ACTIVE ACCESS_LOST local local $nausys"
