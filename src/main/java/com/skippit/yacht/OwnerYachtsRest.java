@@ -41,6 +41,11 @@ public class OwnerYachtsRest {
         return ownerYachtService.get(user.getId(), yachtId, locale);
     }
 
+    @GetMapping("/{yachtId}/preview")
+    public YachtDetailsResponse preview(@CurrentUser AuthUser user, @PathVariable Long yachtId, @RequestParam(defaultValue = "en") Locale locale) {
+        return ownerYachtService.preview(user.getId(), yachtId, locale);
+    }
+
     @PutMapping("/{yachtId}")
     public OwnerYachtResponse saveDetails(@CurrentUser AuthUser user, @PathVariable Long yachtId, @RequestBody @Valid OwnerYachtDetailsDto dto,
                                           @RequestParam(defaultValue = "en") Locale locale) {

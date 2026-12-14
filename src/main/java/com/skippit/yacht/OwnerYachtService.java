@@ -437,6 +437,16 @@ public class OwnerYachtService {
         return !APPROVED.contains(yacht.getStatus());
     }
 
+    public YachtDetailsResponse preview(Long userId, Long id, Locale locale) {
+        Yacht yacht = requireOwned(userId, id);
+        PlaceTree tree = geographyService.tree();
+        List<YachtDepartureResponse> departures = yacht.getSchedules().stream()
+                .filter(period -> tree.place(period.getDeparture().getId()).isPresent())
+                .map(period -> YachtDepartureResponse.from(period, tree, locale))
+                .toList();
+        return YachtDetailsResponse.from(yacht, departures, List.of(), mediaUrls, locale);
+    }
+
     public Yacht requireOwned(Long userId, Long id) {
         return yachts.findById(id)
                 .filter(yacht -> isOwnedBy(yacht, userId))

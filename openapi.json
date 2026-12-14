@@ -3499,6 +3499,40 @@
         "tags" : [ "owner-yachts-rest" ]
       }
     },
+    "/api/business/listings/yachts/{yachtId}/preview" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "yachtId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "locale",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "en"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/YachtDetailsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "owner-yachts-rest" ]
+      }
+    },
     "/api/business/listings/yachts/{yachtId}/rates" : {
       "delete" : {
         "parameters" : [ {
