@@ -5,6 +5,8 @@ import com.skippit.common.Trip;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,6 +27,13 @@ public class AvailabilityFreshness {
 
     public Set<Long> staleVessels(Trip trip) {
         return coverage(trip, null).flatMap(status -> status.staleYears().keySet().stream()).collect(Collectors.toSet());
+    }
+
+    public Map<Long, Set<Integer>> staleYearsByVessel(Trip window) {
+        Map<Long, Set<Integer>> stale = new HashMap<>();
+        coverage(window, null).forEach(status -> status.staleYears().forEach((id, years) ->
+                stale.computeIfAbsent(id, key -> new HashSet<>()).addAll(years)));
+        return stale;
     }
 
     public Set<Integer> staleYears(Long vesselId) {

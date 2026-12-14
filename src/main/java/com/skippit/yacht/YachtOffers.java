@@ -22,6 +22,7 @@ import com.skippit.search.PriceBasis;
 import com.skippit.provider.AvailabilityFreshness;
 import com.skippit.provider.QProviderConnection;
 import com.skippit.search.PricedResults;
+import com.skippit.search.YachtSearchFilters;
 import com.skippit.settings.SkippitSettings;
 import com.skippit.settings.SkippitSettingsService;
 import jakarta.persistence.EntityManager;
@@ -34,6 +35,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,13 +45,16 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.BinaryOperator;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
 public class YachtOffers {
     public static final int WEEK = 7;
-    private static final int INDICATIVE_BATCH = 100;
+    private static final int NEARBY_DAYS = 28;
+    private static final int SEARCH_BATCH = 100;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -100,7 +105,7 @@ public class YachtOffers {
                 .toList();
         if (open.isEmpty()) return open;
         List<Long> points = open.stream().map(period -> period.getDeparture().getId()).distinct().toList();
-        NavigableMap<LocalDate, Integer> free = lastKnownFreeNights(List.of(listing.getId()), points).getOrDefault(listing.getId(), new TreeMap<>());
+        NavigableMap<LocalDate, Integer> free = lastKnownFreeNights(List.of(listing.getId()), points, null).getOrDefault(listing.getId(), new TreeMap<>());
         Availability limits = listing.getAvailability();
         return open.stream()
                 .filter(period -> stays(period, minDays(limits), maxDays(limits), free, today).shortest() != null)
@@ -114,37 +119,85 @@ public class YachtOffers {
     }
 
     public List<Indicative> indicative(Collection<Long> points, Integer guests, Collection<Long> categories) {
-        if (points.isEmpty()) return List.of();
         LocalDate today = today();
+        SkippitSettings settings = skippitSettingsService.settings();
+        List<Indicative> found = new ArrayList<>();
+        forEachCandidate(points, guests, categories, null, candidate -> {
+            Indicative priced = indicative(candidate.id(), candidate.insertedAt(), candidate.schedules(), candidate.minDays(),
+                    candidate.maxDays(), candidate.free(), today, settings);
+            if (priced != null) found.add(priced);
+        });
+        return found;
+    }
+
+    public List<Trip> nearby(Collection<Long> points, Trip requested, YachtSearchFilters filters) {
+        LocalDate today = today();
+        LocalDate first = requested.from().minusDays(NEARBY_DAYS);
+        if (first.isBefore(today)) first = today;
+        LocalDate last = requested.from().plusDays(NEARBY_DAYS);
+        if (first.isAfter(last)) return List.of();
+        Trip window = new Trip(first, requested.checkout().plusDays(NEARBY_DAYS + WEEK - 1));
+        SkippitSettings settings = skippitSettingsService.settings();
+        Comparator<Trip> closest = Comparator.comparingLong((Trip trip) -> Math.abs(ChronoUnit.DAYS.between(requested.from(), trip.from()))
+                        + Math.abs(trip.nights() - requested.nights()))
+                .thenComparingLong(trip -> Math.abs(trip.nights() - requested.nights()))
+                .thenComparing(Trip::from)
+                .thenComparing(Trip::checkout);
+        Map<LocalDate, Trip> choices = new TreeMap<>();
+        forEachCandidate(points, filters.getGuests(), filters.getCategories(), window, candidate -> {
+            NavigableMap<LocalDate, Integer> free = candidate.free();
+            for (YachtSchedule period : candidate.schedules()) {
+                for (LocalDate from : free.headMap(last, true).keySet()) {
+                    for (LocalDate to : returns(period, candidate.minDays(), candidate.maxDays(), free.navigableKeySet(), from)) {
+                        Trip trip = new Trip(from, to);
+                        if (trip.equals(requested) || Math.abs(trip.nights() - requested.nights()) >= WEEK) continue;
+                        if (!withinBudget(free, trip, filters, settings)) continue;
+                        choices.merge(from, trip, BinaryOperator.minBy(closest));
+                    }
+                }
+            }
+        });
+        return choices.values().stream().sorted(closest).limit(3).toList();
+    }
+
+    private static boolean withinBudget(NavigableMap<LocalDate, Integer> free, Trip trip, YachtSearchFilters filters, SkippitSettings settings) {
+        if (filters.getPriceFrom() == null && filters.getPriceTo() == null) return true;
+        long amount = free.subMap(trip.from(), trip.checkout()).values().stream().mapToLong(Integer::longValue).sum();
+        if (amount > Integer.MAX_VALUE) return false;
+        int total = Offer.of((int) amount, settings).getTotal();
+        return (filters.getPriceFrom() == null || total >= filters.getPriceFrom())
+                && (filters.getPriceTo() == null || total <= filters.getPriceTo());
+    }
+
+    private record Candidate(Long id, LocalDateTime insertedAt, Integer minDays, Integer maxDays,
+                             List<YachtSchedule> schedules, NavigableMap<LocalDate, Integer> free) {}
+
+    private void forEachCandidate(Collection<Long> points, Integer guests, Collection<Long> categories, Trip window, Consumer<Candidate> accept) {
+        if (points.isEmpty()) return;
         QYacht yacht = QYacht.yacht;
-        BooleanExpression candidates = searchable(yacht, points, null, guests, categories);
-        Map<Long, LocalDateTime> insertedAt = new LinkedHashMap<>();
-        Map<Long, Integer[]> limits = new LinkedHashMap<>();
         QAvailability availability = new QAvailability("indicativeLimits");
-        for (Tuple row : new JPAQuery<>(entityManager)
-                .select(yacht.id, yacht.insertedAt, availability.minDays, availability.maxDays)
+        List<Tuple> candidates = new JPAQuery<>(entityManager)
+                .select(yacht.id, yacht.vessel.id, yacht.insertedAt, availability.minDays, availability.maxDays)
                 .from(yacht)
                 .leftJoin(availability).on(availability.product.id.eq(yacht.id))
-                .where(candidates)
-                .fetch()) {
-            insertedAt.put(row.get(yacht.id), row.get(yacht.insertedAt));
-            limits.put(row.get(yacht.id), new Integer[]{row.get(availability.minDays), row.get(availability.maxDays)});
-        }
-        SkippitSettings settings = skippitSettingsService.settings();
-        List<Long> ids = List.copyOf(insertedAt.keySet());
-        List<Indicative> found = new ArrayList<>();
-        for (int start = 0; start < ids.size(); start += INDICATIVE_BATCH) {
-            List<Long> batch = ids.subList(start, Math.min(start + INDICATIVE_BATCH, ids.size()));
-            Map<Long, List<YachtSchedule>> schedules = schedulesOf(batch, points);
-            Map<Long, NavigableMap<LocalDate, Integer>> free = lastKnownFreeNights(batch, points);
-            for (Long id : batch) {
-                Integer[] limit = limits.get(id);
-                Indicative priced = indicative(id, insertedAt.get(id), schedules.getOrDefault(id, List.of()), limit[0], limit[1],
-                        free.getOrDefault(id, new TreeMap<>()), today, settings);
-                if (priced != null) found.add(priced);
+                .where(searchable(yacht, points, null, guests, categories))
+                .fetch();
+        Map<Long, Set<Integer>> stale = window == null ? Map.of() : freshness.staleYearsByVessel(window);
+        for (int start = 0; start < candidates.size(); start += SEARCH_BATCH) {
+            List<Tuple> batch = candidates.subList(start, Math.min(start + SEARCH_BATCH, candidates.size()));
+            List<Long> ids = batch.stream().map(row -> row.get(yacht.id)).toList();
+            Map<Long, List<YachtSchedule>> schedules = schedulesOf(ids, points);
+            Map<Long, NavigableMap<LocalDate, Integer>> free = lastKnownFreeNights(ids, points, window);
+            for (Tuple row : batch) {
+                Long id = row.get(yacht.id);
+                NavigableMap<LocalDate, Integer> nights = free.get(id);
+                if (nights == null) continue;
+                Set<Integer> years = stale.get(row.get(yacht.vessel.id));
+                if (years != null) nights.keySet().removeIf(night -> years.contains(night.getYear()));
+                accept.accept(new Candidate(id, row.get(yacht.insertedAt), row.get(availability.minDays), row.get(availability.maxDays),
+                        schedules.getOrDefault(id, List.of()), nights));
             }
         }
-        return found;
     }
 
     private Map<Long, List<YachtSchedule>> schedulesOf(Collection<Long> yachtIds, Collection<Long> points) {
@@ -299,7 +352,7 @@ public class YachtOffers {
         return availability == null ? null : availability.getMaxDays();
     }
 
-    private Map<Long, NavigableMap<LocalDate, Integer>> lastKnownFreeNights(Collection<Long> yachtIds, Collection<Long> points) {
+    private Map<Long, NavigableMap<LocalDate, Integer>> lastKnownFreeNights(Collection<Long> yachtIds, Collection<Long> points, Trip window) {
         QYacht yacht = QYacht.yacht;
         QAvailabilityDate date = new QAvailabilityDate("freeNight");
         QYachtSchedule schedule = new QYachtSchedule("freeNightSchedule");
@@ -313,7 +366,8 @@ public class YachtOffers {
                 .join(yacht).on(yacht.id.eq(date.availability.product.id))
                 .where(
                         yacht.id.in(yachtIds),
-                        date.date.goe(today()),
+                        date.date.goe(window == null ? today() : window.from()),
+                        window == null ? null : date.date.lt(window.checkout()),
                         JPAExpressions.selectOne().from(schedule).where(
                                 schedule.yacht.id.eq(yacht.id),
                                 schedule.departure.id.in(points),

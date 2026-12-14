@@ -76,12 +76,24 @@ public class YachtService extends AbstractService<Yacht, YachtRepository> {
         return repo.findPublishedIds(Status.ACTIVE);
     }
 
+    private List<Long> searchPoints(PlaceTree tree, YachtSearchFilters filters) {
+        return tree.openPointsWithin(geographyService.parseOptional(filters.getPlace()).orElse(null)).stream().map(Place::getId).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Trip> nearby(YachtSearchFilters filters) {
+        Trip trip = Trip.optional(filters.getFrom(), filters.getTo()).orElse(null);
+        requirePriceRange(filters.getPriceFrom(), filters.getPriceTo());
+        if (trip == null) return List.of();
+        return yachtOffers.nearby(searchPoints(geographyService.tree(), filters), trip, filters);
+    }
+
     @Transactional(readOnly = true)
     public Page<YachtSearchResultResponse> search(YachtSearchFilters filters, PageFilters pageFilters, String[] sort, Locale locale) {
         Trip trip = Trip.optional(filters.getFrom(), filters.getTo()).orElse(null);
         requirePriceRange(filters.getPriceFrom(), filters.getPriceTo());
         PlaceTree tree = geographyService.tree();
-        List<Long> points = tree.openPointsWithin(geographyService.parseOptional(filters.getPlace()).orElse(null)).stream().map(Place::getId).toList();
+        List<Long> points = searchPoints(tree, filters);
         PageRequest pageable = PageRequest.of(pageFilters.getPage(), pageFilters.getSize());
         if (trip == null) {
             Map<Long, YachtOffers.Indicative> indicative = yachtOffers.indicative(points, filters.getGuests(), filters.getCategories()).stream()
