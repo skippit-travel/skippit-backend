@@ -112,8 +112,9 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
   (`Stub Charter` 1001 and `Stub Fleet` 1002 sharing Alimos Marina, `Stub Adriatic` 1003 in Split), a second marina and an
   ambiguous location "Kos" on Kos, and the yachts listed above. Stub Drift moves from Alimos to Kos Marina on 1 July 2027,
   Stub Kos cannot be booked fixed, and Stub Patchwork has an overlapping price, a USD price, a check-in period without days
-  and a minimum stay. `freeYachts` quotes the list price, the client price after a discount, the agency price, the deposit
-  and the obligatory extras. The yachts have two remote
+  and a minimum stay. In November 2027 it moves to "Lavrion, main port" in the combined Athens area/Saronic/Peloponese
+  region. `freeYachts` quotes the list price, the client price after a discount, the agency price, the deposit and the
+  obligatory extras. The yachts have two remote
   photos, `main.png` and `deck.png`, that the stub itself serves at `http://localhost:$NAUSYS_STUB_PORT/skippit-media/nausys/<yacht id>/`
   (a path the web app accepts as a remote image). Stub Breeze takes check-in and check-out on any day, Stub Gale only on Saturdays. Stub Fleet also
   has an owner fleet, `Stub Harbour` (4008), `Stub Lagoon` (4009) and `Stub Cove` (4010) at Alimos Marina, left out of the catalogue
