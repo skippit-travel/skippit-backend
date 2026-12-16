@@ -1,17 +1,17 @@
 # An upload becomes stored media: images are rotated and resized into five variants, documents keep their bytes, every upload gets its own url, and a corrupt image is refused.
 # touches: src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/MediaProcessor.java src/main/java/com/skippit/storage/TransformFile.java src/main/java/com/skippit/storage/MediaKeys.java src/main/java/com/skippit/storage/MediaUrls.java src/main/java/com/skippit/storage/FileResponse.java
 # covers: POST /api/media
-# expects: a JPEG with orientation 6 is stored rotated 90 degrees (src/test/java/com/skippit/storage/MediaProcessorTest.java: rotatesJpeg; MediaProcessor.java: prepare) -> Orientation
+# expects: a JPEG with orientation 6 is stored rotated 90 degrees (MediaProcessor.java: prepare) -> Orientation
 # expects: orientation 8 rotates the stored image by -90 degrees (MediaProcessor.java: prepare) -> Orientation
 # expects: orientation 3 rotates the stored image by 180 degrees (MediaProcessor.java: prepare) -> Orientation
 # expects: orientation 1, or no metadata at all, keeps the image as it was sent (MediaProcessor.java: prepare) -> Orientation
 # expects: an image is stored as five JPEG variants (original and four sizes) and answered with a url for each (MediaProcessor.java: variants; FileResponse.java: from) -> Variants
 # expects: a PNG is stored as JPEG on a white background and ignores the orientation metadata (MediaProcessor.java: prepare; TransformFile.java: get) -> PNG
-# expects: a PDF keeps its bytes and its extension, is stored as one object, and is answered with its url (src/test/java/com/skippit/storage/MediaProcessorTest.java: documentsKeepTheirBytesAndActualExtension; MediaProcessor.java: prepare) -> Documents
-# expects: a DOC keeps its bytes and its extension, is stored as one object, and is answered with its url (src/test/java/com/skippit/storage/MediaProcessorTest.java: documentsKeepTheirBytesAndActualExtension; MediaProcessor.java: prepare) -> Documents
-# expects: a DOCX keeps its bytes and its extension, is stored as one object, and is answered with its url (src/test/java/com/skippit/storage/MediaProcessorTest.java: documentsKeepTheirBytesAndActualExtension; MediaProcessor.java: prepare) -> Documents
-# expects: every upload gets its own url under the configured public media url, so uploading the same file twice never overwrites the first (src/test/java/com/skippit/storage/MediaProcessorTest.java: mediaUrlInstancesCannotOverwriteEachOther; TransformFile.java: get) -> Unique urls
-# expects: a corrupt image is refused with 400 before anything is stored: no row is saved (MediaProcessor.java: decode; src/test/java/com/skippit/storage/MediaProcessorTest.java: corruptImageFailsBeforeObjectsAreWritten; UploadFacade.java: upload) -> Corrupt image
+# expects: a PDF keeps its bytes and its extension, is stored as one object, and is answered with its url (MediaProcessor.java: prepare) -> Documents
+# expects: a DOC keeps its bytes and its extension, is stored as one object, and is answered with its url (MediaProcessor.java: prepare) -> Documents
+# expects: a DOCX keeps its bytes and its extension, is stored as one object, and is answered with its url (MediaProcessor.java: prepare) -> Documents
+# expects: every upload gets its own url under the configured public media url, so uploading the same file twice never overwrites the first (TransformFile.java: get) -> Unique urls
+# expects: a corrupt image is refused with 400 before anything is stored: no row is saved (MediaProcessor.java: decode; UploadFacade.java: upload) -> Corrupt image
 
 work=""
 cleanup() {

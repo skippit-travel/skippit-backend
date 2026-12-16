@@ -1,11 +1,11 @@
 # A user removes their own profile photo or a file of their own skipper listing, and cannot remove anyone else's.
 # touches: src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/UploadRest.java src/main/java/com/skippit/storage/SkippitFileService.java
 # covers: DELETE /api/media/{id}
-# expects: another user's delete of a profile photo or a skipper file answers 200, keeps the row and keeps the objects downloadable (src/test/java/com/skippit/storage/StorageIntegrationTest.java: rolledBackDeletionKeepsObjectsAndOwnerChecksStillApply; UploadRest.java: deletePhoto; UploadFacade.java: delete) -> Refuse other users
-# expects: a skipper's owner deletes a file of their skipper, and its row and every stored object are gone (src/test/java/com/skippit/storage/StorageIntegrationTest.java: rolledBackDeletionKeepsObjectsAndOwnerChecksStillApply; UploadRest.java: deletePhoto; UploadFacade.java: delete) -> Delete skipper file
+# expects: another user's delete of a profile photo or a skipper file answers 200, keeps the row and keeps the objects downloadable (UploadRest.java: deletePhoto; UploadFacade.java: delete) -> Refuse other users
+# expects: a skipper's owner deletes a file of their skipper, and its row and every stored object are gone (UploadRest.java: deletePhoto; UploadFacade.java: delete) -> Delete skipper file
 # expects: a user deletes their own profile photo and not another user's, also when user ids and user details ids differ (UploadFacade.java: delete; SkippitFileService.java: deleteForOwner) -> Delete own photo
 # expects: a delete of an id that does not exist, or of a file with neither user nor product, answers 200 and changes nothing (UploadRest.java: deletePhoto; UploadFacade.java: delete) -> Delete missing and ownerless
-# expects: a delete rolled back after the row was removed keeps the row and the objects (src/test/java/com/skippit/storage/StorageIntegrationTest.java: rolledBackDeletionKeepsObjectsAndOwnerChecksStillApply) -> not driven: nothing the run owns can roll back the database transaction of a delete after its statement ran
+# expects: a delete rolled back after the row was removed keeps the row and the objects (UploadFacade.java: delete) -> not driven: nothing the run owns can roll back the database transaction of a delete after its statement ran
 
 tmp=$(mktemp -d)
 ids=()

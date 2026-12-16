@@ -1,26 +1,26 @@
 # Browsers on foreign or unmarked origins cannot call /authentication/** or the API, while the real frontend's preflights and calls work.
 # touches: src/main/java/com/skippit/security/config/AuthenticationRequestGuard.java src/main/java/com/skippit/security/config/SecurityConfig.java
-# expects: a same-origin style request from an origin that is not allowed is refused with 403 and no Set-Cookie, and the refresh token is kept (src/test/java/com/skippit/security/config/AuthenticationRoutingTest.java: guardsSameOriginRequestsThatCorsIgnores) -> Refuse same-origin request
-# expects: a preflight for /authentication/refresh needs no cookie and no marker and answers 200 with the frontend origin and credentials allowed (src/test/java/com/skippit/security/config/AuthenticationRoutingTest.java: preflightNeedsNoCookieOrMarker) -> Preflight without marker
-# expects: a preflight may ask for the timezone header (src/test/java/com/skippit/security/config/AuthenticationRoutingTest.java: preflightAllowsTheTimezoneHeader) -> Preflight headers
-# expects: a preflight asking for an unlisted header is refused with 403 (src/test/java/com/skippit/security/config/AuthenticationRoutingTest.java: preflightAllowsTheTimezoneHeader) -> Preflight headers
-# expects: /api/user from the configured origin reaches the endpoint, from an untrusted origin gets 403 Invalid CORS request (src/test/java/com/skippit/security/config/LocalOriginTest.java: onlyAllowsConfiguredOrigin) -> Cors origins
-# expects: /authentication/token from the configured origin reaches the endpoint, from an untrusted origin gets 403 Invalid CORS request (src/test/java/com/skippit/security/config/LocalOriginTest.java: onlyAllowsConfiguredOrigin) -> Cors origins
-# expects: /authentication/refresh from the configured origin reaches the endpoint, from an untrusted origin gets 403 Invalid CORS request (src/test/java/com/skippit/security/config/LocalOriginTest.java: onlyAllowsConfiguredOrigin) -> Cors origins
-# expects: a POST with the marker 1 and an allowed origin passes the guard (src/test/java/com/skippit/security/config/AuthenticationRequestGuardTest.java: acceptsOnlyMarkedRequestsFromAnExactAllowedOrigin) -> Accept marked request
-# expects: a PUT with the marker 1 and an allowed origin passes the guard (src/test/java/com/skippit/security/config/AuthenticationRequestGuardTest.java: acceptsOnlyMarkedRequestsFromAnExactAllowedOrigin) -> Accept marked request
-# expects: a POST without the marker is refused with 403 (src/test/java/com/skippit/security/config/AuthenticationRequestGuardTest.java: acceptsOnlyMarkedRequestsFromAnExactAllowedOrigin) -> Refuse bad marker or origin
-# expects: a POST with the marker true instead of 1 is refused (src/test/java/com/skippit/security/config/AuthenticationRequestGuardTest.java: acceptsOnlyMarkedRequestsFromAnExactAllowedOrigin) -> Refuse bad marker or origin
-# expects: a POST without an Origin header is refused (src/test/java/com/skippit/security/config/AuthenticationRequestGuardTest.java: acceptsOnlyMarkedRequestsFromAnExactAllowedOrigin) -> Refuse bad marker or origin
-# expects: a POST with the origin null is refused (src/test/java/com/skippit/security/config/AuthenticationRequestGuardTest.java: acceptsOnlyMarkedRequestsFromAnExactAllowedOrigin) -> Refuse bad marker or origin
-# expects: a POST from a foreign origin is refused (src/test/java/com/skippit/security/config/AuthenticationRequestGuardTest.java: acceptsOnlyMarkedRequestsFromAnExactAllowedOrigin) -> Refuse bad marker or origin
-# expects: an allowed origin with a trailing slash is refused (src/test/java/com/skippit/security/config/AuthenticationRequestGuardTest.java: acceptsOnlyMarkedRequestsFromAnExactAllowedOrigin) -> Refuse bad marker or origin
-# expects: an allowed origin with another scheme is refused (src/test/java/com/skippit/security/config/AuthenticationRequestGuardTest.java: acceptsOnlyMarkedRequestsFromAnExactAllowedOrigin) -> Refuse bad marker or origin
-# expects: a DELETE under /authentication without marker and origin is refused (src/test/java/com/skippit/security/config/AuthenticationRequestGuardTest.java: acceptsOnlyMarkedRequestsFromAnExactAllowedOrigin) -> Refuse bad marker or origin
-# expects: a POST to /authentication itself without marker and origin is refused (src/test/java/com/skippit/security/config/AuthenticationRequestGuardTest.java: acceptsOnlyMarkedRequestsFromAnExactAllowedOrigin) -> Refuse bad marker or origin
-# expects: a GET under /authentication needs no marker or origin (src/test/java/com/skippit/security/config/AuthenticationRequestGuardTest.java: acceptsOnlyMarkedRequestsFromAnExactAllowedOrigin) -> Unguarded requests
-# expects: an OPTIONS request under /authentication from a foreign origin is not decided by the guard (src/test/java/com/skippit/security/config/AuthenticationRequestGuardTest.java: acceptsOnlyMarkedRequestsFromAnExactAllowedOrigin) -> Unguarded requests
-# expects: a POST to /authenticationx and to /api/users is not guarded (src/test/java/com/skippit/security/config/AuthenticationRequestGuardTest.java: acceptsOnlyMarkedRequestsFromAnExactAllowedOrigin) -> Unguarded requests
+# expects: a same-origin style request from an origin that is not allowed is refused with 403 and no Set-Cookie, and the refresh token is kept (AuthenticationRequestGuard.java: doFilterInternal) -> Refuse same-origin request
+# expects: a preflight for /authentication/refresh needs no cookie and no marker and answers 200 with the frontend origin and credentials allowed (SecurityConfig.java: corsFilter) -> Preflight without marker
+# expects: a preflight may ask for the timezone header (SecurityConfig.java: corsFilter) -> Preflight headers
+# expects: a preflight asking for an unlisted header is refused with 403 (SecurityConfig.java: corsFilter) -> Preflight headers
+# expects: /api/user from the configured origin reaches the endpoint, from an untrusted origin gets 403 Invalid CORS request (SecurityConfig.java: corsFilter) -> Cors origins
+# expects: /authentication/token from the configured origin reaches the endpoint, from an untrusted origin gets 403 Invalid CORS request (SecurityConfig.java: corsFilter) -> Cors origins
+# expects: /authentication/refresh from the configured origin reaches the endpoint, from an untrusted origin gets 403 Invalid CORS request (SecurityConfig.java: corsFilter) -> Cors origins
+# expects: a POST with the marker 1 and an allowed origin passes the guard (AuthenticationRequestGuard.java: doFilterInternal) -> Accept marked request
+# expects: a PUT with the marker 1 and an allowed origin passes the guard (AuthenticationRequestGuard.java: doFilterInternal) -> Accept marked request
+# expects: a POST without the marker is refused with 403 (AuthenticationRequestGuard.java: doFilterInternal) -> Refuse bad marker or origin
+# expects: a POST with the marker true instead of 1 is refused (AuthenticationRequestGuard.java: doFilterInternal) -> Refuse bad marker or origin
+# expects: a POST without an Origin header is refused (AuthenticationRequestGuard.java: doFilterInternal) -> Refuse bad marker or origin
+# expects: a POST with the origin null is refused (AuthenticationRequestGuard.java: doFilterInternal) -> Refuse bad marker or origin
+# expects: a POST from a foreign origin is refused (AuthenticationRequestGuard.java: doFilterInternal) -> Refuse bad marker or origin
+# expects: an allowed origin with a trailing slash is refused (AuthenticationRequestGuard.java: doFilterInternal) -> Refuse bad marker or origin
+# expects: an allowed origin with another scheme is refused (AuthenticationRequestGuard.java: doFilterInternal) -> Refuse bad marker or origin
+# expects: a DELETE under /authentication without marker and origin is refused (AuthenticationRequestGuard.java: doFilterInternal) -> Refuse bad marker or origin
+# expects: a POST to /authentication itself without marker and origin is refused (AuthenticationRequestGuard.java: doFilterInternal) -> Refuse bad marker or origin
+# expects: a GET under /authentication needs no marker or origin (AuthenticationRequestGuard.java: shouldNotFilter, doFilterInternal) -> Unguarded requests
+# expects: an OPTIONS request under /authentication from a foreign origin is not decided by the guard (AuthenticationRequestGuard.java: shouldNotFilter, doFilterInternal) -> Unguarded requests
+# expects: a POST to /authenticationx and to /api/users is not guarded (AuthenticationRequestGuard.java: shouldNotFilter, doFilterInternal) -> Unguarded requests
 # expects: in the dev profile any http://localhost:<port> origin passes the guard (AuthenticationRequestGuard.java: doFilterInternal) -> Accept marked request
 
 user=verify-auth-request-guard-u$RANDOM

@@ -1,7 +1,7 @@
 # Two chat participants subscribe to their conversation over the STOMP WebSocket and exchange live messages.
 # touches: src/main/java/com/skippit/messaging/MessageController.java src/main/java/com/skippit/messaging/WebSocketConfig.java
 # covers: STOMP SEND /app/chat/{conversationId}, STOMP SUBSCRIBE /topic/conversations/{conversationId}/messages, STOMP SUBSCRIBE /topic/conversations/{conversationId}/messages/updates
-# expects: participants subscribe to their conversation's messages and updates topics (src/test/java/com/skippit/messaging/ChatConnectTest.java: participantsSubscribeToTheirConversation; WebSocketConfig.java: preSend) -> Subscribe
+# expects: participants subscribe to their conversation's messages and updates topics (WebSocketConfig.java: preSend) -> Subscribe
 # expects: a caller outside the conversation is refused both topics with "Subscription not allowed" (WebSocketConfig.java: preSend) -> Refuse subscriptions
 # expects: a conversation that does not exist is refused with "Subscription not allowed" (WebSocketConfig.java: preSend) -> Refuse subscriptions
 # expects: a destination that is not one of the conversation's two topics is refused with "Subscription not allowed" (WebSocketConfig.java: preSend) -> Refuse subscriptions

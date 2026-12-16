@@ -7,7 +7,7 @@
 # expects: invalid fields are refused with 400 and each field's code (RegisterDto.java: RegisterDto) -> Refuse invalid fields
 # expects: the roles a visitor asks for are limited to role.user and role.business, so role.admin is dropped (RegisterService.java: findSelfAssignableRoles) -> Register
 # expects: asking only for role.admin, or for no roles at all, gives the account no role (RegisterService.java: findSelfAssignableRoles) -> Roles dropped
-# expects: the confirmation email carries the first name and a link with the scheme, port and path of the frontend and the token (EmailFacade.java: sendRegister; src/test/java/com/skippit/email/EmailFacadeTest.java: localEmailLinksKeepSchemeAndPort) -> Confirmation email
+# expects: the confirmation email carries the first name and a link with the scheme, port and path of the frontend and the token (EmailFacade.java: sendRegister) -> Confirmation email
 # expects: a failing confirmation email is logged and does not fail the registration (RegisterRest.java: register) -> Register survives mail failure
 # expects: a token that matches no account is refused with 404 CONFIRMATION_TOKEN_NOT_FOUND (ConfirmRest.java: put; UserService.java: findByConfirmationToken) -> Refuse unknown token
 # expects: confirming activates the account, clears the token, updates the last login, answers 200 with a bearer token and the refresh cookie (ConfirmRest.java: put) -> Confirm

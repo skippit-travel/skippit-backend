@@ -10,7 +10,7 @@
 # expects: uploading a logo to another user's or a missing company is refused with 404 and leaves its logo alone (CompanyDetailsRest.java: uploadLogo; CompanyDetailsFacade.java: uploadLogo) -> Refuse foreign company
 # expects: a logo upload without meta is refused with 400 (CompanyDetailsRest.java: uploadLogo) -> Refuse missing meta
 # expects: a logo upload whose file is not an image, by its type or by its content, is refused with 400, creates no company and leaves the old logo (CompanyDetailsFacade.java: createCompanyAndUploadLogo, uploadLogo, storeLogo; MediaProcessor.java: decode) -> Refuse non-image
-# expects: deleting a logo clears the company's reference and deletes the file row and its stored objects (src/test/java/com/skippit/storage/StorageIntegrationTest.java: logoDeleteEndpointClearsReferenceAndDeletesObjects; CompanyDetailsRest.java: deleteLogo; CompanyDetailsFacade.java: deleteLogo) -> Delete logo
+# expects: deleting a logo clears the company's reference and deletes the file row and its stored objects (CompanyDetailsRest.java: deleteLogo; CompanyDetailsFacade.java: deleteLogo) -> Delete logo
 # expects: deleting the logo of a company that has none still answers OK (CompanyDetailsFacade.java: deleteLogo) -> Delete logo again
 # expects: deleting the logo of another user's or a missing company is refused with 404 and leaves the logo (CompanyDetailsRest.java: deleteLogo; CompanyDetailsFacade.java: deleteLogo) -> Refuse foreign delete
 # expects: a company save ignores the logo in its body: a new company gets no logo even when the body names another skipper's identity card file, and the response never shows that file (CompanyDetailsService.java: createUpdate; TransformCompanyDetails.java: fromDto) -> Ignore logo in company save

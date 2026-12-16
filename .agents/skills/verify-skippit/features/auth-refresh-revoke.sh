@@ -8,10 +8,10 @@
 # expects: a refresh body without grant_type or scope is refused with 400 (AuthenticationRest.java: refresh) -> Refuse refresh
 # expects: a refresh with an expired token answers 406 REFRESH_TOKEN_EXPIRED and deletes the stored token (RefreshTokenService.java: validate; AuthenticationRest.java: refresh) -> Expired token
 # expects: a refresh for a disabled or deleted account is refused with 403 and issues no token (AuthenticationRest.java: refresh; User.java: isNotActive) -> Refuse inactive account
-# expects: signing out from the canonical frontend answers 200 with the CORS headers, clears the refresh cookie and deletes the stored token (src/test/java/com/skippit/security/config/AuthenticationRoutingTest.java: revokesFromTheCanonicalFrontend; AuthenticationRest.java: logout; AccessTokenUtils.java: removeRefreshTokenCookie; RefreshTokenService.java: deleteByToken) -> Revoke
+# expects: signing out from the canonical frontend answers 200 with the CORS headers, clears the refresh cookie and deletes the stored token (AuthenticationRest.java: logout; AccessTokenUtils.java: removeRefreshTokenCookie; RefreshTokenService.java: deleteByToken) -> Revoke
 # expects: after sign-out the cleared token cannot be refreshed (RefreshTokenService.java: findByToken) -> Revoke
 # expects: signing out with no cookie or an unknown token still answers 200, clears the cookie and deletes nothing else (AuthenticationRest.java: logout; AccessTokenUtils.java: getRefreshToken) -> Revoke without token
-# expects: the refresh cookie alone does not authenticate an API mutation (403) (src/test/java/com/skippit/security/config/AuthenticationRoutingTest.java: refreshCookieAloneDoesNotAuthenticateApiMutations) -> Cookie alone
+# expects: the refresh cookie alone does not authenticate an API mutation (403) (SecurityConfig.java: securityFilterChain) -> Cookie alone
 # expects: a password reset deletes every refresh token of the user (RefreshTokenService.java: deleteByUserId; ForgotPasswordRest.java: forgotPasswordChange) -> Reset deletes tokens
 
 user=verify-auth-refresh-revoke-user

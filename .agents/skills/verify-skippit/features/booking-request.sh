@@ -23,7 +23,7 @@
 # expects: the booking response gives the booking id, the skip-payment setting and the require-approval option (BookingService.java: create) -> Book skipper
 # expects: the booking stores the same offer and refund dates the overview showed (BookingService.java: create) -> Book skipper
 # expects: the customer's optional message is saved as the first chat message of the skipper booking's conversation (BookingService.java: create) -> Book skipper
-# expects: the booking's conversation shows each side the booking with its departure and the actions that side may take: the customer cancel, the owner approve, reject and cancel (MessagingService.java: getConversationResponse, getConversations; BookingViews.java: forConversation; ConversationBookingResponse.java: from) -> Book skipper
+# expects: the booking's conversation shows each side the booking with its departure and the actions that side may take: the customer cancel, the owner approve, reject and cancel (MessagingService.java: getConversationResponse, getConversations; BookingViews.java: forConversations; ConversationBookingResponse.java: from) -> Book skipper
 # expects: the customer gets a booking-request-sent email and the skipper's owner a new-booking-request email (BookingService.java: create) -> Book skipper
 # expects: dates already booked are no longer offered by the overview (BookingService.java: overview) -> Refuse preview
 # expects: dates overlapping an existing booking are refused with 404 (BookingService.java: create) -> Refuse booking

@@ -1,7 +1,7 @@
 # A signed-in user links their Google profile to their account.
 # touches: src/main/java/com/skippit/security/rest/GoogleRest.java src/main/java/com/skippit/security/service/SocialAuthService.java src/main/java/com/skippit/user/UserService.java src/main/resources/db/migration/V7__unique_social_ids.sql
 # covers: POST /authentication/google/link
-# expects: linking exchanges the code with the link service and stores the Google id and email on the signed-in user (src/test/java/com/skippit/security/rest/SocialCallbackTest.java: googleLinkExchangesWithTheLinkService; GoogleRest.java: link; SocialAuthService.java: link) -> Link Google
+# expects: linking exchanges the code with the link service and stores the Google id and email on the signed-in user (GoogleRest.java: link; SocialAuthService.java: link) -> Link Google
 # expects: linking is refused with 403 without a token (GoogleRest.java: link) -> Refuse anonymous
 # expects: linking a Google profile that belongs to another user answers 409 and leaves the other user's link alone (SocialAuthService.java: link) -> Refuse a taken profile
 # expects: users linking the same Google profile at the same moment leave it on exactly one of them, and every other one gets 409 (SocialAuthService.java: link) -> Simultaneous links

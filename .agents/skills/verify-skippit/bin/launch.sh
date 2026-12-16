@@ -53,7 +53,12 @@ stop_dev_app() {
   rm -f "$run/app.pid"
 }
 
-if [[ "$VERIFY_APP" == dev ]]; then
+dev_app_alive() {
+  local pid
+  pid=$(cat "$run/app.pid" 2> /dev/null) && kill -0 "$pid" 2> /dev/null
+}
+
+if [[ "$VERIFY_APP" == dev ]] && ! { [[ "${VERIFY_KEEP_APP:-}" == 1 ]] && dev_app_alive; }; then
   stop_dev_app
   (
     while IFS= read -r line; do export "$line"; done < "$run/stack.env"

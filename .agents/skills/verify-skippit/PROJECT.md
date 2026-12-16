@@ -44,7 +44,7 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
   image build adds the Maven download and compile (a few minutes). A second `up` with nothing changed: 2 s.
 - A second `up` rebuilds the app image when `src/`, `pom.xml` or `Dockerfile` changed and recreates the app container
   (about 25 s); a stub is rebuilt when its `local-stack/stubs/<name>/` changed. With `VERIFY_APP=dev` it always restarts
-  the dev app. The database keeps its rows: change, rename or renumber an applied migration only after `verify down`.
+  the dev app: `reloads` is empty because `./mvnw spring-boot:run` reloads no folder by itself. The database keeps its rows: change, rename or renumber an applied migration only after `verify down`.
 - One copy uses about 600 MB: app 350–400 MiB (limit 1 GiB, heap 50%), PostgreSQL 60–75 MiB, MinIO 72 MiB, Mailpit and
   each stub about 12 MiB (limits 64 MiB). Lanes are separate stacks with their own ports, so they never clash.
 
