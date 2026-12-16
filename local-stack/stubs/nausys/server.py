@@ -36,12 +36,14 @@ COUNTRIES = [
 REGIONS = [
     {"id": 11, "countryId": 1, "name": text("Attica")},
     {"id": 12, "countryId": 1, "name": text("Dodecanese")},
+    {"id": 13, "countryId": 1, "name": text("Athens area/Saronic/Peloponese")},
     {"id": 21, "countryId": 2, "name": text("Dalmatia")},
 ]
 LOCATIONS = [
     {"id": 2001, "regionId": 11, "name": text("Alimos Marina"), "lat": 37.91, "lon": 23.71},
     {"id": 2002, "regionId": 12, "name": text("Kos Marina"), "lat": 36.89, "lon": 27.30},
     {"id": 2004, "regionId": 12, "name": text("Kos"), "lat": 36.78, "lon": 27.14},
+    {"id": 2005, "regionId": 13, "name": text("Lavrion, main port"), "lat": 37.71, "lon": 24.06},
     {"id": 2010, "regionId": 21, "name": text("ACI Marina Split"), "lat": 43.50, "lon": 16.43},
 ]
 COMPANIES = [
@@ -58,6 +60,8 @@ BASES = [
     {"id": 5003, "companyId": 1001, "locationId": 2002, "checkInTime": "16:00", "checkOutTime": "09:00", "lat": 36.89, "lon": 27.30,
      "secondaryBase": True, "disabled": False},
     {"id": 5004, "companyId": 1002, "locationId": 2004, "checkInTime": "17:00", "checkOutTime": "09:00", "lat": 36.78, "lon": 27.14,
+     "secondaryBase": True, "disabled": False},
+    {"id": 5005, "companyId": 1002, "locationId": 2005, "checkInTime": "17:00", "checkOutTime": "09:00", "lat": 37.71, "lon": 24.06,
      "secondaryBase": True, "disabled": False},
     {"id": 5010, "companyId": 1003, "locationId": 2010, "checkInTime": "17:00", "checkOutTime": "09:00", "lat": 43.50, "lon": 16.43,
      "secondaryBase": False, "disabled": False},
@@ -144,9 +148,10 @@ YACHTS = [
           [check_in_period(*WHOLE_SEASON, DAYS)]),
     yacht(4007, "Stub Patchwork", 1002, 5002, 2001,
           [{"seasonId": 62, "baseId": 5002, "prices": [
-              price(8, *WHOLE_SEASON, 160.0),
+              price(8, "01.12.2026", "31.10.2027", 160.0),
               price(9, "10.06.2027", "16.06.2027", 175.0),
-              price(10, "01.10.2027", "31.10.2027", 150.0, "DAILY", "USD")]}],
+              price(10, "01.10.2027", "31.10.2027", 150.0, "DAILY", "USD")]},
+           {"seasonId": 62, "baseId": 5005, "prices": [price(14, "01.11.2027", "31.12.2027", 160.0)]}],
           [check_in_period("01.12.2026", "31.07.2027", DAYS),
            check_in_period("01.08.2027", "31.08.2027", []),
            check_in_period("01.09.2027", "31.12.2027", DAYS, minimum=3)]),

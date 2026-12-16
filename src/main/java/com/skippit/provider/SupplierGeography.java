@@ -199,21 +199,40 @@ public class SupplierGeography {
             return Optional.empty();
         }
 
+        private Place departureParent(SuppliedLocation supplied, Country country, Place region) {
+            if (connection.getProvider() != ProviderType.NAUSYS || !"GR".equals(country.getIso())
+                    || !normalize(region.getName().getTextEN()).equals("athens area/saronic/peloponese")) return region;
+
+            String[] parts = normalize(supplied.name()).split(",", 2);
+            if (parts.length != 2 || parts[0].isBlank() || parts[1].isBlank()) return region;
+            List<Place> destinations = tree.places().stream()
+                    .filter(place -> place.getKind() == PlaceKind.DESTINATION && place.getCountry().getId().equals(country.getId()))
+                    .filter(named(parts[0].trim()))
+                    .toList();
+            if (destinations.size() != 1) return region;
+            Place destination = destinations.getFirst();
+            return Set.of("attica", "saronic gulf", "peloponnese").contains(normalize(destination.getParent().getName().getTextEN()))
+                    ? destination : region;
+        }
+
         private Resolved point(SuppliedLocation supplied, Country country, Place region, List<String> listings) {
             String fingerprint = supplied.regionKey() + "|" + normalize(supplied.name());
             ExternalRef ref = known.get(ExternalRefKind.LOCATION).get(supplied.key());
-            Set<Long> withinRegion = tree.descendants(region).map(Place::getId).collect(Collectors.toSet());
+            Place parent = departureParent(supplied, country, region);
+            Place localRegion = parent.getKind() == PlaceKind.DESTINATION ? parent.getParent() : region;
             if (ref != null) {
                 if (ref.isExcluded()) return Resolved.not(Outcome.EXCLUDED, "location " + supplied.name() + " excluded by an admin");
                 Optional<Place> linked = tree.place(ref.getPlace().getId())
-                        .filter(place -> place.getKind() == PlaceKind.DEPARTURE_POINT && withinRegion.contains(place.getId()));
+                        .filter(place -> place.getKind() == PlaceKind.DEPARTURE_POINT)
+                        .filter(place -> tree.ancestors(place).stream().anyMatch(ancestor -> ancestor.getId().equals(region.getId())
+                                || ancestor.getId().equals(ref.isReviewed() ? localRegion.getId() : parent.getId())));
                 if (linked.isPresent() && (ref.isReviewed() && ref.getFingerprint() == null || fingerprint.equals(ref.getFingerprint()))) {
                     closeReview(ExternalRefKind.LOCATION, supplied.key());
                     return Resolved.of(linked.get());
                 }
                 queue(ExternalRefKind.LOCATION, supplied.key(), supplied.name(), PlaceReviewReason.CHANGED,
                         linked.isPresent() ? "The supplier renamed or moved this location since it was linked" : "The linked point is no longer in this region",
-                        candidates(ref.getPlace()), listings, fingerprint, country, region);
+                        candidates(ref.getPlace()), listings, fingerprint, country, localRegion);
                 return Resolved.not(Outcome.UNRESOLVED, "location " + supplied.name() + " changed");
             }
             String name = normalize(supplied.name());
@@ -223,10 +242,11 @@ public class SupplierGeography {
                     .filter(named(name))
                     .toList();
             List<Place> points = namesakes.stream()
-                    .filter(place -> place.getKind() == PlaceKind.DEPARTURE_POINT && withinRegion.contains(place.getId()))
+                    .filter(place -> place.getKind() == PlaceKind.DEPARTURE_POINT)
+                    .filter(place -> tree.ancestors(place).stream().anyMatch(ancestor -> ancestor.getId().equals(parent.getId())))
                     .toList();
             if (points.size() == 1 && namesakes.size() == 1) {
-                link(ExternalRefKind.LOCATION, supplied.key(), created -> created.setPlace(points.getFirst()), "Same name in " + region.getName().getTextEN(), fingerprint);
+                link(ExternalRefKind.LOCATION, supplied.key(), created -> created.setPlace(points.getFirst()), "Same name in " + parent.getName().getTextEN(), fingerprint);
                 closeReview(ExternalRefKind.LOCATION, supplied.key());
                 return Resolved.of(points.getFirst());
             }
@@ -241,11 +261,11 @@ public class SupplierGeography {
                 String detail = points.isEmpty() && namesakes.stream().allMatch(place -> place.getKind() == PlaceKind.DESTINATION)
                         ? "The supplier's location carries the name of a destination, not of one departure point"
                         : "Several places carry this name";
-                queue(ExternalRefKind.LOCATION, supplied.key(), supplied.name(), PlaceReviewReason.AMBIGUOUS, detail, candidates, listings, fingerprint, country, region);
+                queue(ExternalRefKind.LOCATION, supplied.key(), supplied.name(), PlaceReviewReason.AMBIGUOUS, detail, candidates, listings, fingerprint, country, localRegion);
                 return Resolved.not(Outcome.UNRESOLVED, "location " + supplied.name() + " is ambiguous");
             }
-            Place point = create(PlaceKind.DEPARTURE_POINT, country, region, supplied.name(), supplied.latitude(), supplied.longitude());
-            link(ExternalRefKind.LOCATION, supplied.key(), created -> created.setPlace(point), "Created in " + region.getName().getTextEN(), fingerprint);
+            Place point = create(PlaceKind.DEPARTURE_POINT, country, parent, supplied.name(), supplied.latitude(), supplied.longitude());
+            link(ExternalRefKind.LOCATION, supplied.key(), created -> created.setPlace(point), "Created in " + parent.getName().getTextEN(), fingerprint);
             closeReview(ExternalRefKind.LOCATION, supplied.key());
             return Resolved.of(point);
         }
