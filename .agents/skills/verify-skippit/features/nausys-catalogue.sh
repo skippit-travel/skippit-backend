@@ -13,7 +13,7 @@
 # expects: requests to Nausys go one at a time, and a quote is served before background downloads waiting for their turn (ProviderGate.java: call; NausysClient.java: readCatalogue, lookup) -> One request at a time
 # expects: an admin reprocesses the local copy: the runs are marked REPROCESS and Nausys gets no catalogue call (AdminYachtConnectionsRest.java: reprocess) -> Reprocess
 # expects: only an admin reads health, records and reviews, or reprocesses (SecurityConfig: /api/admin/**) -> Refuse others
-# expects: the scheduler downloads every catalogue nightly at 02:00 on a fixed UTC+1 clock (NausysSchedules.java: catalogue) -> not driven: the run keeps the production schedule, which no drive waits for
+# expects: the scheduler downloads every catalogue nightly at 02:00 on a fixed UTC+1 clock (NausysSchedules.java: sync) -> not driven: the run keeps the production schedule, which no drive waits for
 # shares: nausys-data: the stub's switches, the catalogue copy and the listings every Nausys feature reads
 
 p=verify-nausys-catalogue-$$

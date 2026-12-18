@@ -1,8 +1,8 @@
 # A signed-in user uploads photos and documents for their profile, company logo or skipper listing, and anyone can download every size.
 # touches: src/main/java/com/skippit/security/model/AuthUser.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/UploadRest.java
 # covers: POST /api/media
-# expects: every upload category stores five decodable image variants, each scaled one at most as wide as its size, twice as wide as tall, with the right edge colour kept (src/test/java/com/skippit/storage/MediaProcessorTest.java: createsEveryVariantForEveryUploadCategory) -> Upload every category
-# expects: a real HTTP upload of every category answers 201, anonymous downloads of every size (or the PDF url) give 200 with bytes, and an identity card is stored HIDDEN (src/test/java/com/skippit/storage/StorageIntegrationTest.java: realHttpUploadsEveryCategoryAndAnonymousDownloadsAllSizes) -> Upload every category
+# expects: every upload category stores five decodable image variants, each scaled one at most as wide as its size, twice as wide as tall, with the right edge colour kept (MediaProcessor.java: prepare) -> Upload every category
+# expects: a real HTTP upload of every category answers 201, anonymous downloads of every size (or the PDF url) give 200 with bytes, and an identity card is stored HIDDEN (UploadRest.java: upload) -> Upload every category
 # expects: an upload without an owner belongs to the caller, answers 201 with an image response for images and a document response with a url for PDFs (UploadRest.java: upload) -> Upload every category
 # expects: a skipper owner uploads a CV, gallery, qualification and identity card for their skipper, which are stored on that product (UploadRest.java: canUploadFor, upload; UploadFacade.java: writeToDatabase; SkipperService.java: isOwner) -> Upload every category
 # expects: a USER upload replaces the previous profile photo, leaving one stored photo (UploadFacade.java: writeToDatabase) -> Replace profile photo

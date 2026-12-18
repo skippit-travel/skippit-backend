@@ -2,7 +2,7 @@
 # touches: src/main/java/com/skippit/security/model/AuthUser.java src/main/java/com/skippit/user/RegisterService.java src/main/java/com/skippit/user/UserService.java src/main/resources/db/migration/V7__unique_social_ids.sql src/main/java/com/skippit/security/rest/GoogleRest.java src/main/java/com/skippit/security/service/SocialAuthService.java src/main/java/com/skippit/security/service/AuthenticationService.java
 # touches: src/main/java/com/skippit/security/service/CurrentUserService.java src/main/java/com/skippit/security/service/CustomUserDetailsService.java
 # covers: POST /authentication/google/url, POST /authentication/google/login, GET /api/settings/personal, POST /authentication/google/link
-# expects: the Google consent URL carries the browser state, for the login and the link context (src/test/java/com/skippit/security/rest/SocialCallbackTest.java: googleUrlCarriesTheBrowserState; GoogleRest.java: url) -> Consent URL
+# expects: the Google consent URL carries the browser state, for the login and the link context (GoogleRest.java: url) -> Consent URL
 # expects: a state that is missing or not 43 URL-safe characters, a missing or unknown context are refused with 400 (GoogleRest.java: url) -> Refuse bad url requests
 # expects: the first Google login registers an active user from the Google profile, keeps only self-assignable roles, and returns a token whose subject is the profile email (GoogleRest.java: google, callGoogle; SocialAuthService.java: Profile, login; AuthUser.java: getUsername) -> First login registers
 # expects: a second Google login signs in the same user and registers no second one (SocialAuthService.java: login; AuthenticationService.java: findOrCreateSocialUser) -> Second login

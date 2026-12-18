@@ -1,11 +1,11 @@
 # A signed-in user opens the chat WebSocket and the server authenticates the session from the bearer token of its CONNECT or STOMP frame.
 # touches: src/main/java/com/skippit/messaging/WebSocketConfig.java
 # covers: STOMP CONNECT /chat
-# expects: a CONNECT frame with a valid bearer token is answered with CONNECTED for that user (src/test/java/com/skippit/messaging/ChatConnectTest.java: connectAndStompFramesAuthenticateTheSession; WebSocketConfig.java: preSend, authenticate) -> Connect
-# expects: a STOMP frame with a valid bearer token authenticates the session like CONNECT (src/test/java/com/skippit/messaging/ChatConnectTest.java: connectAndStompFramesAuthenticateTheSession; WebSocketConfig.java: preSend) -> Stomp frame
+# expects: a CONNECT frame with a valid bearer token is answered with CONNECTED for that user (WebSocketConfig.java: preSend, authenticate) -> Connect
+# expects: a STOMP frame with a valid bearer token authenticates the session like CONNECT (WebSocketConfig.java: preSend) -> Stomp frame
 # expects: a CONNECT without an Authorization header, or with a non-Bearer one, is refused with "Missing chat bearer token" (WebSocketConfig.java: authenticate) -> Refuse missing token
 # expects: a CONNECT with a bearer token that does not decode is refused with "Invalid chat bearer token" (WebSocketConfig.java: authenticate) -> Refuse invalid token
-# expects: a session that never connected can neither subscribe nor send (src/test/java/com/skippit/messaging/ChatConnectTest.java: unauthenticatedSessionsCanNeitherSubscribeNorSend; WebSocketConfig.java: userId) -> Refuse unauthenticated frames
+# expects: a session that never connected can neither subscribe nor send (WebSocketConfig.java: userId) -> Refuse unauthenticated frames
 # expects: a signed-in user is refused a subscription to a conversation they are not in, and to a destination that is not a conversation topic (WebSocketConfig.java: preSend) -> Refuse subscriptions
 # expects: the /chat endpoint accepts a WebSocket upgrade and the SockJS info call from an allowed origin and refuses a foreign origin with 403 (WebSocketConfig.java: registerStompEndpoints) -> Endpoint origins
 # expects: a client that asks for heartbeats is promised one from the server every 10 s and asked for one every 25 s, and receives them; a client that asks for none gets none (WebSocketConfig.java: configureMessageBroker) -> Heartbeats

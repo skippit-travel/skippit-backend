@@ -8,7 +8,7 @@
 # expects: a new account gets only the self-assignable roles asked for, and no role when none is asked (TwitterRest.java: login; SocialAuthService.java: login) -> Login creates account, Login with roles
 # expects: a link without a signed-in user is refused with 403 (TwitterRest.java: link) -> Refuse anonymous link
 # expects: linking an X profile that belongs to another account is refused with 409 and changes nothing (SocialAuthService.java: link) -> Refuse conflict
-# expects: a signed-in user links X: the X id and email are stored on their own account, also when linked again (src/test/java/com/skippit/security/rest/SocialCallbackTest.java: twitterLinkExchangesWithTheLinkService; TwitterRest.java: link, callTwitter; SocialAuthService.java: link) -> Link
+# expects: a signed-in user links X: the X id and email are stored on their own account, also when linked again (TwitterRest.java: link, callTwitter; SocialAuthService.java: link) -> Link
 # expects: a login with an X profile already linked to an account signs in that account (SocialAuthService.java: login) -> Login linked account
 # expects: an X answer without a profile id gives 404 social.twitter.user.not.found on login and 404 on link (SocialAuthService.java: login, link) -> No profile id
 # expects: an X profile without an email is not treated as verified, so no account is found by email (TwitterRest.java: callTwitter) -> No email
