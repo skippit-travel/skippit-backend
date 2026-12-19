@@ -74,7 +74,7 @@ jq -e --arg u "$local_photo" '.trips[0].offer.amount == 45000 and [.images[].ori
 jq -e --arg u "$breeze_photo" --arg port "$NAUSYS_STUB_PORT" '.trips[0].offer.amount == 60000 and [.images[].original] == [$u, "http://localhost:\($port)/skippit-media/nausys/4001/main.png", "http://localhost:\($port)/skippit-media/nausys/4001/deck.png"]' "$EVIDENCE/breeze-details.json" > /dev/null
 
 step "Stale quotes" "Booking Aura for 19-22 June with an expired quote answers 409 quote.expired, with a quote for 19-23 June 409 quote.changed, with an unknown quote or Stub Breeze's 404 quote.unknown; nothing is stored. An overview for no guests answers 400, and one for six months 404."
-stale() { api --as $cust --expect "$1" --json "$(jq -nc --argjson p "$local" --arg q "$2" '{product: $p, from: "2027-06-19", to: "2027-06-22", guests: 4, quote: $q}')" POST /api/bookings | jq -r .message; }
+stale() { api --as $cust --expect "$1" --json "$(jq -nc --argjson p "$local" --arg q "$2" '{product: $p, from: "2027-06-19", to: "2027-06-22", guests: 4, quote: $q}')" POST /api/bookings | jq -r '.message // "none"'; }
 expired=$(yacht quote $cust "$local" 2027-06-19 2027-06-22 4)
 db "update skp_quote set expires_at = now() - interval '1 minute' where id = '$expired'" > /dev/null
 {
@@ -83,7 +83,8 @@ db "update skp_quote set expires_at = now() - interval '1 minute' where id = '$e
   stale 404 00000000-0000-0000-0000-000000000000
   stale 404 "$(yacht quote $cust "$breeze" 2027-06-19 2027-06-22 4)"
 } > "$EVIDENCE/stale-quotes.txt"
-test "$(paste -sd' ' "$EVIDENCE/stale-quotes.txt")" = "quote.expired quote.changed quote.unknown quote.unknown"
+# a 404 carries no message body (Spring hides ResponseStatusException reasons), so the unknown quotes show as "none"
+test "$(paste -sd' ' "$EVIDENCE/stale-quotes.txt")" = "quote.expired quote.changed none none"
 test "$(db "select count(*) from skp_booking where product_fk = $local")" = 0
 quotes=$(db "select count(*) from skp_quote where product_fk = $local")
 api --as $cust --expect 400 GET "/api/bookings/overview?product=$local&from=2027-06-19&to=2027-06-22&guests=0" > "$EVIDENCE/no-guests.json"

@@ -76,4 +76,6 @@ db "update skp_user set google_email = email, email = null where email = '$p-goo
 send "${conversations[-1]}" 1
 mail "$p-google@example.test" "$subject" > "$EVIDENCE/google-email.json"
 test "$(emails "$p-off")" = 0
-emailed_a_times 2
+# Mailpit prunes its oldest mail past 500 messages, which can drop A's first emails: the old message is checked on its own row.
+test "$(db "select count(*) from msg_message where content = '$p-old' and emailed_at is not null")" = 0
+test "$(db "select count(*) from msg_message where conversation_fk = $conv and emailed_at is not null")" = 2

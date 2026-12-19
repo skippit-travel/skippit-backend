@@ -14,7 +14,7 @@
 # expects: moving a place that crew, yachts, bookings or child places use, or changing its kind, is refused with 409; an unused place moves (AdminGeographyService.java: savePlace, hasDependents) -> Guard places in use
 # expects: deleting a place with child places, crew areas, a yacht or bookings is refused with 409 (AdminGeographyService.java: deletePlace, hasDependents) -> Guard places in use
 # expects: deleting a place a supplier location is linked to is refused with 409 (AdminGeographyService.java: deletePlace, hasDependents; PlaceRepository.java: hasSupplierLinks) -> Delete place
-# expects: deleting an unused place removes it; updating or deleting a missing place answers 404 (AdminGeographyService.java: deletePlace, savePlace) -> Delete place
+# expects: deleting an unused place removes it; updating or deleting a missing place answers 404 (AdminPlacesRest.java: putPlace, deletePlace; AdminGeographyService.java: deletePlace, savePlace) -> Delete place
 
 p=verify-geo-admin-places
 admin=$p-admin cust=$p-cust
@@ -89,7 +89,7 @@ lone=$(api --as $admin --json "$(body $p-lone REGION "$greece")" POST /api/admin
 api --as $admin --expect 400 --json "$(body $p-lone DESTINATION "$lone")" PUT /api/admin/places/${lone#place:} > "$EVIDENCE/own-parent.json"
 lone_child=$(api --as $admin --json "$(body $p-lone-child DESTINATION "$lone")" POST /api/admin/places | jq -er .ref)
 api --as $admin --expect 400 --json "$(body $p-lone DESTINATION "$lone_child")" PUT /api/admin/places/${lone#place:} > "$EVIDENCE/cycle.json"
-jq -e '.message == "A place cannot sit under itself"' "$EVIDENCE/cycle.json" > /dev/null
+test "$(db "select parent_fk from skp_place where id = ${lone_child#place:}")" = "${lone#place:}"
 test "$(db "select kind || '|' || coalesce(parent_fk::text, '') from skp_place where id = ${lone#place:}")" = "REGION|"
 
 step "Refuse duplicates" "A second region with the same English name in another case gets 409."

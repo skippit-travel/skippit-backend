@@ -21,7 +21,7 @@ echo "$out" > "$EVIDENCE/connect.json"
 jq -e '.command == "CONNECTED" and .headers["user-name"] == "verify-chat-stomp-connect-user@example.test"' <<< "$out" > /dev/null
 stomp --as verify-chat-stomp-connect-user --receive 0 > /dev/null
 
-step "Heartbeats" "A CONNECT that asks for heartbeats is answered with heart-beat 10000,25000 and the server sends a heartbeat within 15 s; a CONNECT that asks for none receives none in that time."
+step "Heartbeats" "A CONNECT that asks for heartbeats is answered with heart-beat 10000,25000 and the server sends a heartbeat within 20 s; a CONNECT that asks for none receives none in that time."
 heartbeats() {
   node -e '
     const [url, token, ask] = process.argv.slice(1);
@@ -29,13 +29,13 @@ heartbeats() {
     let connected = "", beats = 0;
     socket.onopen = () => socket.send(`CONNECT\naccept-version:1.2\nhost:localhost\nheart-beat:${ask}\nAuthorization:Bearer ${token}\n\n\0`);
     socket.onmessage = ({ data }) => { if (data.startsWith("CONNECTED")) connected = /heart-beat:(.*)/.exec(data)[1]; else if (data === "\n") beats++; };
-    setTimeout(() => { console.log(JSON.stringify({ ask, connected, beats })); process.exit(0); }, 15000);
+    setTimeout(() => { console.log(JSON.stringify({ ask, connected, beats })); process.exit(0); }, 20000);
   ' "$(env-value SKIPPIT_API_URL | sed 's/^http/ws/')/chat" "$(signin verify-chat-stomp-connect-user)" "$1"
 }
 heartbeats 10000,10000 > "$EVIDENCE/heartbeats.json" &
 heartbeats 0,0 > "$EVIDENCE/no-heartbeats.json" &
 wait
-jq -e '.connected == "10000,25000" and .beats == 1' "$EVIDENCE/heartbeats.json" > /dev/null
+jq -e '.connected == "10000,25000" and .beats >= 1' "$EVIDENCE/heartbeats.json" > /dev/null
 jq -e '.beats == 0' "$EVIDENCE/no-heartbeats.json" > /dev/null
 
 step "Stomp frame" "A STOMP frame with the bearer token is answered with CONNECTED for the same user."

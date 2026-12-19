@@ -45,10 +45,11 @@ test "$(api --as $owner GET '/api/companies?status=HIDDEN')" = "[]"
 api --as $owner --expect 400 GET '/api/companies?status=BOGUS' > /dev/null
 
 step "Read company" "The owner opens one company; every stored field is returned."
+iso=$(db "select iso from skp_country where id = $country")
 resp=$(api --as $owner GET /api/companies/$active)
 echo "$resp" > "$EVIDENCE/company.json"
-jq -e --argjson a "$active" --argjson c "$country" '.id == $a and .status == "ACTIVE" and .registeredName == "verify-company-browse-reg" and .brandName == "Brand" and .country.id == $c
-  and .country.iso == "GR" and .state == "Attica" and .city == "Athens" and .zip == "10431" and .address == "1 Main St" and .address2 == "Floor 2"
+jq -e --argjson a "$active" --argjson c "$country" --arg iso "$iso" '.id == $a and .status == "ACTIVE" and .registeredName == "verify-company-browse-reg" and .brandName == "Brand" and .country.id == $c
+  and .country.iso == $iso and .state == "Attica" and .city == "Athens" and .zip == "10431" and .address == "1 Main St" and .address2 == "Floor 2"
   and .phone.dialCode == "+30" and .phone.value == "+302101234567" and .email == "b@example.test" and .vatCode == "EL" and .vatNumber == "123456789"
   and .directorName == "Pat" and .website == "https://b.example.test"' <<< "$resp" > /dev/null
 

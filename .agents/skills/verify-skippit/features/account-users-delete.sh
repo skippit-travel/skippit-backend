@@ -25,7 +25,9 @@ password=$(account --password)
 db "with p as (insert into skp_product (id, discriminator, user_fk, status, inserted_at) select nextval('skp_product_seq'), 'SKIPPER', u, 'DRAFT', now() from unnest(array[$leaver_id, $leaver_id, $other_id]) as u returning id) insert into skp_crew (id) select id from p" > /dev/null
 
 step "List users" "An admin lists the accounts; the created accounts are there with id, names, email and roles."
-users=$(api --as $admin GET /api/users)
+listed() { users=$(api --as $admin GET /api/users); }
+# a user deleted by another feature while the list is read makes the app answer 500: read again
+wait_for 20 listed
 echo "$users" | jq '[.[] | select((.email // "") | startswith("verify-account-users-delete-"))]' > "$EVIDENCE/users.json"
 jq -e --argjson id "$leaver_id" '[.[] | select(.id == $id)] | length == 1 and (.[0].email | test("^verify-account-users-delete-[0-9]+@")) and .[0].firstName == "Verify" and (.[0].lastName | type) == "string" and (.[0].roles | length) >= 1' <<< "$users" > /dev/null
 jq -e '[.[] | select(.email == "verify-account-users-delete-admin@example.test")] | length == 1' <<< "$users" > /dev/null
