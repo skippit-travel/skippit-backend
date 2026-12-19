@@ -267,3 +267,9 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
 - Passwords are stored as `{bcrypt}...`. In dev the guard allows any `http://localhost:<port>` origin; use
   `http://127.0.0.1:<port>` as a refused one. The guard's 403 has an empty body, CORS answers "Invalid CORS request".
 - Login's `id_token` is an object `{id, name, accountComplete}`. Register also issues a refresh token.
+
+- The production build's error bodies carry no `message`: Spring hides the reason of a `ResponseStatusException`, and only `OwnerYachtErrorAdvice` controllers and `QuoteConflictException` (quote.changed, quote.expired) add one. Tell refusals apart by status plus stored state, never by grepping a reason.
+- Dated yacht details and overviews hide Nausys offers until Skippit has read the occupancy (stale after 20 s): run `yacht nausys-occupancy` and `wait_for` the trip before asserting an offer.
+- Mailpit keeps about 500 messages and prunes the oldest. A recipe that needs its own early mail late in a drive checks `msg_message.emailed_at` instead.
+- `GET /api/users` answers 500 when another feature deletes a user and its details between the list and the read, so recipes read it with `wait_for`.
+- Recipes that pick a free `iso` for a country choose a random `Q?` or `Z?` code, so two features never take the same one.

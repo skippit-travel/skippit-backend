@@ -43,12 +43,15 @@ signed=$(api --as $p-owner GET /api/product/yachts/$yacht)
 test "$signed" = "$body"
 
 step "Dates accepted" "With priced dates the details add the trip from Alimos with its offer and times and are otherwise the same; with dates past its prices and season, or nine guests, they carry no trip."
-with_dates=$(api GET "/api/product/yachts/$yacht?from=2027-06-05&to=2027-06-12&guests=2")
+priced() { with_dates=$(api GET "/api/product/yachts/$yacht?from=2027-05-15&to=2027-05-22&guests=2") && jq -e 'has("trips")' <<< "$with_dates"; }
+# the offer is hidden until Skippit has read the supplier's calendar for the year (stale after 20 s)
+yacht nausys-occupancy > /dev/null
+wait_for 20 priced > /dev/null
 echo "$with_dates" > "$EVIDENCE/yacht-dates.json"
 jq -e '.trips == [{departure: .departures[0].departure, returnPoint: .departures[0].returnPoint, checkInTime: "17:00:00", checkOutTime: "09:00:00", offer: {amount: 140000, commission: 14000, vat: 36960, total: 190960}}]' <<< "$with_dates" > /dev/null
 test "$(jq -S 'del(.trips)' <<< "$with_dates")" = "$(jq -S . <<< "$body")"
 test "$(api GET "/api/product/yachts/$yacht?from=2028-02-05&to=2028-02-12" | jq -S .)" = "$(jq -S . <<< "$body")"
-test "$(api GET "/api/product/yachts/$yacht?from=2027-06-05&to=2027-06-12&guests=9" | jq -S .)" = "$(jq -S . <<< "$body")"
+test "$(api GET "/api/product/yachts/$yacht?from=2027-05-15&to=2027-05-22&guests=9" | jq -S .)" = "$(jq -S . <<< "$body")"
 
 step "Two seasons" "Stub Drift departs from Alimos until 1 July 2027 and from Kos Marina after it: both departures are listed, and a July week is offered only from Kos."
 drift=$(yacht nausys 4003)
@@ -62,7 +65,7 @@ alimos=$(place ref "Alimos Marina")
 api GET "/api/product/yachts/$gale/calendar?departure=$alimos&from=2027-06-05" > "$EVIDENCE/calendar-gale.json"
 jq -e '(.arrivals | length) > 0 and all(.arrivals[]; strptime("%Y-%m-%d") | mktime | strftime("%A") == "Saturday")
   and .returns[0:2] == ["2027-06-12", "2027-06-19"] and all(.returns[]; strptime("%Y-%m-%d") | mktime | strftime("%A") == "Saturday")' "$EVIDENCE/calendar-gale.json" > /dev/null
-api GET "/api/product/yachts/$yacht/calendar?departure=$alimos&from=2027-06-05" | jq -e '.returns[0:2] == ["2027-06-06", "2027-06-07"] and (.arrivals | index("2027-06-07")) != null' > /dev/null
+api GET "/api/product/yachts/$yacht/calendar?departure=$alimos&from=2027-02-05" | jq -e '.returns[0:2] == ["2027-02-06", "2027-02-07"] and (.arrivals | index("2027-02-07")) != null' > /dev/null
 api --expect 400 GET "/api/product/yachts/$yacht/calendar" > /dev/null
 api --expect 400 GET "/api/product/yachts/$yacht/calendar?departure=$(place ref Attica)" > /dev/null
 

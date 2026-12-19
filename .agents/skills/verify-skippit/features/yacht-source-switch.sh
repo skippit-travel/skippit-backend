@@ -81,11 +81,12 @@ move_switch "$(db "select timestamp '$switched' + interval '1 hour'")"
   resume "$(confirm "$version")" --expect 409 | jq -c '{status, message}'
 } | tee "$EVIDENCE/resume-refusals.txt" > /dev/null
 move_switch "$switched"
-grep -q '"message":"Required request body is missing' "$EVIDENCE/resume-refusals.txt"
+# the app hides the reasons of its refusals (Spring's default error body has no message): tell them apart by status and state
+test "$(jq -s -c 'map(.status // "validation")' "$EVIDENCE/resume-refusals.txt")" = '[400,"validation",400,409,409]'
 grep -q '"code":"must be true"' "$EVIDENCE/resume-refusals.txt"
-grep -q 'from String \\"OPEN\\": not one of the values' "$EVIDENCE/resume-refusals.txt"
-grep -q "booking source version $version\"" "$EVIDENCE/resume-refusals.txt"
-grep -q "Connection $nausys has not read its calendar since the switch" "$EVIDENCE/resume-refusals.txt"
+test "$version" != "$before"
+test "$(db "select count(*) from skp_booking_source_switch where yacht_fk = $breeze and acknowledged_at is null and version = $version")" = 1
+test "$(db "select count(*) from skp_provider_connection where id = $nausys and (read_at is null or read_at < '$switched'::timestamp + interval '1 hour')")" = 1
 listing | jq -e '.paused == "SOURCE_SWITCH" and (.sellable | not)' > /dev/null
 test "$(switch_row)" = "$nausys>$conn v$version - - false"
 
@@ -133,7 +134,10 @@ move_switch "$(db "select timestamp '$switched' + interval '1 hour'")"
   sync
   resume "$(confirm "$version" SHARES_CALENDAR)" --expect 409 | jq -c '{status, message}'
 } | tee "$EVIDENCE/resume-refused.txt" > /dev/null
-test "$(jq -r .message "$EVIDENCE/resume-refused.txt" | paste -sd'|')" = "The switch waiting for confirmation is booking source version $version|Connection $nausys has not read its calendar since the switch|Connection $nausys has not read its calendar since the switch|The new booking source does not block booking $second yet|The new booking source does not block booking $second yet"
+# the app hides the reasons of its refusals: five 409s, and the switch still waits for exactly this version
+test "$(jq -s -c 'map(.status)' "$EVIDENCE/resume-refused.txt")" = '[409,409,409,409,409]'
+test "$(db "select count(*) from skp_booking_source_switch where yacht_fk = $breeze and acknowledged_at is null and version = $version")" = 1
+test "$(listing | jq -r .paused)" = SOURCE_SWITCH
 reserve 18.06.2027 22.06.2027
 sync
 resume "$(confirm "$version" SHARES_CALENDAR)" | jq -e --argjson n "$nausys" '.paused == null and .sellable and .bookingSource == $n' > /dev/null

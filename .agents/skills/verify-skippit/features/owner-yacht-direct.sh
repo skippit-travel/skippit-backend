@@ -112,7 +112,7 @@ api --as $own DELETE /api/media/${photos[0]} > /dev/null
 api --as $own --expect 409 --json '{"status":"ACTIVE"}' PUT /api/business/listings/yachts/$yid/status > /dev/null
 own_id=$(db "select id from skp_user where email = '$own@example.test'")
 api --as $adm GET /api/admin/yachts | jq -c --argjson id "$yid" '.[] | select(.id == $id) | {status: "ACTIVE", manager, owner, charterType, maxPersons, specsSource, presentationSource, bookingSource}' > "$files/admin.json"
-api --as $adm --expect 409 --json "$(cat "$files/admin.json")" PUT /api/admin/yachts/$yid | jq -e '.message | contains("approving its review")' > /dev/null
+api --as $adm --expect 409 --json "$(cat "$files/admin.json")" PUT /api/admin/yachts/$yid > /dev/null
 api --as $adm --expect 409 --json "$(jq -c --argjson o "$(db "select id from skp_user where email = '$other@example.test'")" '.status = "DRAFT" | .owner = $o' "$files/admin.json")" PUT /api/admin/yachts/$yid > /dev/null
 test "$(listing | jq -c 'del(.review)')" = "$before"
 

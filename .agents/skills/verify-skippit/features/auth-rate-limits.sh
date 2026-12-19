@@ -105,11 +105,11 @@ test -n "$token"
 test "$(db "select forgot_password_token from skp_user where email = '$b'")" = "$token"
 five_mails
 
-step "Limit newsletter sign-ups" "One address signs up once and gets 409 for 19 repeats; its next sign-up gets 429 and stores nothing, and another address signs up."
+step "Limit newsletter sign-ups" "One address signs up once and repeats the unconfirmed sign-up 19 times, each answered 200 with the same id; its next sign-up gets 429 and stores nothing, and another address signs up."
 ip=$(address)
 newsletter() { from "$1" "$2" --json "{\"email\":\"$R-$3@example.test\",\"crewTypes\":[\"OTHER\"]}" POST /api/newsletter; }
-newsletter "$ip" 200 n1 > /dev/null
-for _ in {1..19}; do newsletter "$ip" 409 n1 > /dev/null; done
+first=$(newsletter "$ip" 200 n1)
+for _ in {1..19}; do test "$(newsletter "$ip" 200 n1)" = "$first"; done
 newsletter "$ip" 429 n2 > "$EVIDENCE/newsletter-429.json"
 test "$(db "select count(*) from skp_newsletter where email = '$R-n2@example.test'")" = 0
 newsletter "$(address)" 200 n2 > /dev/null

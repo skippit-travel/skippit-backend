@@ -33,7 +33,7 @@ account $admin admin > /dev/null
 account $p-business business > /dev/null
 account $cust user > /dev/null
 cleanup
-free_iso() { local taken; taken=$(db "select iso from skp_country"); for a in X Q Z; do for b in {A..Z}; do grep -qx "$a$b" <<< "$taken" || { echo "$a$b"; return; }; done; done; }
+free_iso() { local taken; taken=$(db "select iso from skp_country"); for a in Q Z; do for b in $(printf '%s\n' {A..Z} | shuf); do grep -qx "$a$b" <<< "$taken" || { echo "$a$b"; return; }; done; done; }
 iso1=$(free_iso)
 
 step "Refuse others" "A business account and an anonymous caller get 403 on every country route."
