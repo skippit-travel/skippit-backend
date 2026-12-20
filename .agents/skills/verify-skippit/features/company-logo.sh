@@ -160,7 +160,7 @@ for n in "${!bad_urls[@]}"; do
     while IFS= read -r line; do export "$line"; done < "$VERIFY_RUN_DIR/stack.env"
     export SKIPPIT_STORAGE_PUBLICURL=${bad_urls[$n]}
     exec timeout 90 java -Dspring.devtools.restart.enabled=false -Xmx384m -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -cp "target/classes:$(cat "$EVIDENCE/classpath")" \
-      com.skippit.SkippitBackendApplication --spring.profiles.active=dev --server.address=127.0.0.1 --server.port=0 --management.server.port=-1
+      com.skippit.SkippitBackendApplication --spring.profiles.active=dev --server.address=127.0.0.1 --server.port=0 --management.server.port=-1 --spring.datasource.hikari.maximum-pool-size=5
   ) > "$EVIDENCE/bad-url-$n.log" 2>&1 &
   pids+=($!)
 done
