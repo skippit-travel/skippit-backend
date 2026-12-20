@@ -13,6 +13,7 @@
 # expects: signing up for the newsletter again in another language sends the confirmation in that language (NewsletterRest.java: launchNewsletter) -> Newsletter in Greek
 # expects: an email with no translation for the person's language goes out in English (EmailTemplate.java: findTranslation) -> Missing translation
 # expects: every seeded email has a Greek translation (V27__greek_language.sql) -> Seeded translations
+# shares: email-templates: checks registration mail in English and Greek
 
 p=verify-email-language-$$
 greek=$p-el@example.test

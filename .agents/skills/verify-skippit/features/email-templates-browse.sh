@@ -8,6 +8,7 @@
 # expects: an admin opens one template with its test settings and every translation (EmailTemplateRest.java: get) -> Open template
 # expects: a template without test settings shows no test (EmailTemplateRest.java: get) -> Open template without test
 # expects: an unknown template id answers 404 (EmailTemplateRest.java: get) -> Open unknown template
+# shares: email-templates: checks the active REGISTER template
 
 account verify-email-templates-browse-admin admin > /dev/null
 account verify-email-templates-browse-user user > /dev/null
