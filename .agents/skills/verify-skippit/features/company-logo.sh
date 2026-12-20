@@ -18,11 +18,13 @@
 # expects: deleting the logo of a company saved with another skipper's identity card file id leaves that file in place (CompanyDetailsFacade.java: deleteLogo) -> Ignore logo in company save
 # expects: a skipper draft save ignores the company logo in its body: a new draft company gets no logo and an own draft company keeps its stored logo (SkippersListingFacade.java: saveDraft; TransformCompanyDetails.java: fromDto) -> Ignore logo in draft save
 # expects: the owner reads the name of their skipper listing, and another user is refused with 403 (SkippersListingFacade.java: getName) -> Read skipper name
-# expects: the public image base URL must be an absolute HTTP(S) URL without query, fragment or credentials, or the app refuses to start (MediaUrls.java: MediaUrls) -> not driven: the app starts only with a valid base URL and the run has no way to restart the shared app with a broken one
+# expects: the public image base URL must be an absolute HTTP(S) URL without query, fragment or credentials, or the app refuses to start (MediaUrls.java: MediaUrls) -> Refuse bad public URL
 
 owner=verify-company-logo-owner-$$
 other=verify-company-logo-other-$$
+pids=()
 cleanup() {
+  kill "${pids[@]}" 2> /dev/null || true
   db "update skp_crew set company_fk = null where company_fk in (select id from skp_company_details where user_fk in (select id from skp_user where email like 'verify-company-logo-%'))" || true
   db "delete from skp_company_details where user_fk in (select id from skp_user where email like 'verify-company-logo-%')" || true
 }
@@ -149,3 +151,23 @@ for file in "not-an-image.txt;type=image/jpeg" "not-an-image.txt;type=image/png"
   done
 done
 test "$(owned)" = "$before"
+
+step "Refuse bad public URL" "A second backend started with a public image URL that is not an absolute HTTP(S) base URL (another scheme, no scheme, a query, a fragment, credentials) exits at startup and says so; it never starts serving."
+./mvnw -q -DskipTests compile dependency:build-classpath -DincludeScope=runtime "-Dmdep.outputFile=$EVIDENCE/classpath"
+bad_urls=('ftp://localhost:9000/skippit-media' '/skippit-media' 'http://localhost:9000/skippit-media?size=1' 'http://localhost:9000/skippit-media#top' 'http://user:secret@localhost:9000/skippit-media')
+for n in "${!bad_urls[@]}"; do
+  (
+    while IFS= read -r line; do export "$line"; done < "$VERIFY_RUN_DIR/stack.env"
+    export SKIPPIT_STORAGE_PUBLICURL=${bad_urls[$n]}
+    exec timeout 90 java -Dspring.devtools.restart.enabled=false -Xmx384m -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -cp "target/classes:$(cat "$EVIDENCE/classpath")" \
+      com.skippit.SkippitBackendApplication --spring.profiles.active=dev --server.address=127.0.0.1 --server.port=0 --management.server.port=-1
+  ) > "$EVIDENCE/bad-url-$n.log" 2>&1 &
+  pids+=($!)
+done
+for n in "${!bad_urls[@]}"; do
+  wait "${pids[$n]}" && status=0 || status=$?
+  unset 'pids[n]'
+  test "$status" = 1
+  grep -q 'skippit.storage.public-url must be an absolute HTTP(S) base URL' "$EVIDENCE/bad-url-$n.log"
+  if grep -q 'Started SkippitBackendApplication' "$EVIDENCE/bad-url-$n.log"; then false; fi
+done
