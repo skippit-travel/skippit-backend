@@ -83,8 +83,9 @@ db "update skp_quote set expires_at = now() - interval '1 minute' where id = '$e
   stale 404 00000000-0000-0000-0000-000000000000
   stale 404 "$(yacht quote $cust "$breeze" 2027-06-19 2027-06-22 4)"
 } > "$EVIDENCE/stale-quotes.txt"
-# a 404 carries no message body (Spring hides ResponseStatusException reasons), so the unknown quotes show as "none"
-test "$(paste -sd' ' "$EVIDENCE/stale-quotes.txt")" = "quote.expired quote.changed none none"
+unknown=quote.unknown
+[[ $(cat "$VERIFY_RUN_DIR/mode") == build ]] && unknown=none
+test "$(paste -sd' ' "$EVIDENCE/stale-quotes.txt")" = "quote.expired quote.changed $unknown $unknown"
 test "$(db "select count(*) from skp_booking where product_fk = $local")" = 0
 quotes=$(db "select count(*) from skp_quote where product_fk = $local")
 api --as $cust --expect 400 GET "/api/bookings/overview?product=$local&from=2027-06-19&to=2027-06-22&guests=0" > "$EVIDENCE/no-guests.json"
