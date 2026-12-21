@@ -8,7 +8,7 @@
 # expects: when Nausys refuses one company, the other companies are still read, the health names the failed year, and only dates in the affected years leave search once their reservations are older than two missed reads, while a live overview still quotes them (NausysOccupancy.java: coverage; AvailabilityFreshness.java: staleVessels; YachtOffers.java: find, searchable; ConnectionHealthService.java: health) -> One company refused
 # expects: days freed at Nausys are free here after the next read, a full read records the connection's calendar read, and a failed one clears it and shows the failure on the connection until a full read (NausysOccupancyStore.java: replace, recordRead) -> Freed at Nausys
 # expects: a reservation that starts and ends on the same day is skipped (NausysOccupancyStore.java: replace) -> Same-day reservation
-# shares: nausys-data: the stub's reservations and switches, and the days of its yachts
+# shares: marketplace: the stub's reservations and switches, and the days of its yachts
 
 p=verify-nausys-taken
 adm=$p-adm cust=$p-cust

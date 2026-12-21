@@ -1,4 +1,5 @@
 # A customer cancels their own booking until its check-in day comes: the card hold is released, the dates open again and the owner is told.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingRepository.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/booking/BookingDetailsResponse.java src/main/java/com/skippit/email/EmailFacade.java src/main/resources/db/migration/V17__booking_cancel_and_expiry_emails.sql
 # covers: PUT /api/bookings/{bookingId}/cancel, GET /api/bookings/{bookingId}
 # expects: the customer cancels a pending request: its card hold is voided, its dates can be booked again, and the customer and the owner each get an email (BookingService.java: cancel, voidPayment; EmailFacade.java: sendBookingCanceledBusiness) -> Cancel request

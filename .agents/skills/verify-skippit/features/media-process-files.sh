@@ -1,4 +1,5 @@
 # An upload becomes stored media: images are rotated and resized into five variants, documents keep their bytes, every upload gets its own url, and a corrupt image is refused.
+# shares: marketplace: uses the image bucket that media-upload checks for orphan objects
 # touches: src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/MediaProcessor.java src/main/java/com/skippit/storage/TransformFile.java src/main/java/com/skippit/storage/MediaKeys.java src/main/java/com/skippit/storage/MediaUrls.java src/main/java/com/skippit/storage/FileResponse.java
 # covers: POST /api/media
 # expects: a JPEG with orientation 6 is stored rotated 90 degrees (MediaProcessor.java: prepare) -> Orientation

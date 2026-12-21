@@ -9,7 +9,7 @@
 # expects: a booking made before the switch still acts through Nausys: an admin's check reads its option there, and canceling it releases the option there (YachtSupply.java: provider, lookup, release; NausysBookingProvider.java: lookup, release) -> Earlier booking stays with Nausys
 # expects: switching back to Nausys may resume only once Nausys blocks every later commitment made elsewhere, also across adjacent periods, and a second change during the pause keeps the source that sold before it (YachtListingService.java: update, resume; VesselOccupancyRepository.java: findOfVesselEndingAfter) -> Switch back
 # expects: a yacht Nausys books always needs approval, even when its listing still says instant booking from a local source (BookingService.java: yachtOverview, request; YachtSupply.java: books) -> Switch back
-# shares: nausys-data: Stub Breeze's source, its June 2027 days and the stub's reservations
+# shares: marketplace: Stub Breeze's source, its June 2027 days and the stub's reservations
 
 p=verify-yacht-switch-$$
 adm=$p-adm cust=$p-cust other=$p-other

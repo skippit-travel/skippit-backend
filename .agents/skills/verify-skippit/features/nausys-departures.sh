@@ -4,7 +4,7 @@
 # expects: a qualified port in a combined supplier region belongs to the named destination and stays distinct from a sibling marina (SupplierGeography.java: point, departureParent) -> Find the port
 # expects: a skipper covering the destination or region can sail from the port, but a sibling marina alone does not qualify (SkipperService.java: findForYachtTrip) -> Choose a skipper
 # expects: both bookings keep the imported departure point (BookingService.java: createTrip) -> Book the trip
-# shares: nausys-data: Stub Patchwork's November schedule
+# shares: marketplace: Stub Patchwork's November schedule
 
 p=verify-nausys-dep-$$
 customer=$p-guest

@@ -7,7 +7,7 @@
 # expects: deleting a proof removes every private object and its queue row (OwnershipReviewService.java: deleteProof; StorageDeletionListener.java: removed; StorageDeletionService.java: deletePending; S3ObjectStorage.java: deletePrivate) -> Delete a proof
 # expects: a proof whose review closes while it uploads is refused, and the objects it already wrote are removed from the private bucket (OwnershipReviewService.java: addProof; UploadFacade.java: upload) -> Failed attach
 # expects: a queued proof deletion whose file row is already gone is retried by the drain against the private bucket and never touches the public one (StorageDeletionDrain.java: drain; StorageDeletionService.java: deletePending) -> Retry a deletion
-# shares: nausys-data: the private bucket's ownership proofs, which the owner-yacht features also upload while this one compares the bucket's keys before and after
+# shares: marketplace: the private bucket's ownership proofs, which the owner-yacht features also upload while this one compares the bucket's keys before and after
 
 p=vops-$$
 own=$p-own other=$p-other adm=$p-adm

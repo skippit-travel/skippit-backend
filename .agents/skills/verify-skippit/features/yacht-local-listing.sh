@@ -9,7 +9,7 @@
 # expects: an overview for no guests answers 400 and stores no quote, and one for a trip past the priced days is not offered (BookingService.java: yachtOverview; YachtOffers.java: find) -> Stale quotes
 # expects: booking and paying for the local yacht makes no Nausys call, while the same steps for the Nausys yacht do, so the count is live (YachtSupply.java: provider; CheckoutService.java: pay) -> Book the local yacht, Book the Nausys yacht
 # expects: a later import that moves the yacht to another marina changes where search and details find it, while its booking keeps the departure, return, dates and price it was booked with (ProviderConnectionService.java: importYachts; BookingViews.java: departure; YachtOffers.java: upcoming) -> Later sync
-# shares: nausys-data: Stub Breeze's June 2027 days, the stub's reservations and its call counts
+# shares: marketplace: Stub Breeze's June 2027 days, the stub's reservations and its call counts
 
 p=verify-yacht-local-$$
 adm=$p-adm cust=$p-cust own=$p-own
@@ -83,8 +83,9 @@ db "update skp_quote set expires_at = now() - interval '1 minute' where id = '$e
   stale 404 00000000-0000-0000-0000-000000000000
   stale 404 "$(yacht quote $cust "$breeze" 2027-06-19 2027-06-22 4)"
 } > "$EVIDENCE/stale-quotes.txt"
-# a 404 carries no message body (Spring hides ResponseStatusException reasons), so the unknown quotes show as "none"
-test "$(paste -sd' ' "$EVIDENCE/stale-quotes.txt")" = "quote.expired quote.changed none none"
+unknown=quote.unknown
+[[ $(cat "$VERIFY_RUN_DIR/mode") == build ]] && unknown=none
+test "$(paste -sd' ' "$EVIDENCE/stale-quotes.txt")" = "quote.expired quote.changed $unknown $unknown"
 test "$(db "select count(*) from skp_booking where product_fk = $local")" = 0
 quotes=$(db "select count(*) from skp_quote where product_fk = $local")
 api --as $cust --expect 400 GET "/api/bookings/overview?product=$local&from=2027-06-19&to=2027-06-22&guests=0" > "$EVIDENCE/no-guests.json"

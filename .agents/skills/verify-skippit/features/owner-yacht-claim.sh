@@ -9,7 +9,7 @@
 # expects: once that earlier booking is paid and its trip has ended, the payout names no owner and no bank account although the new owner has one, the admin settles it by hand, and only the customer and staff see it (Booking.java: payee; PayoutService.java: findAll, account, markPaid) -> Pay the earlier week
 # expects: a later sync updates the synced specs and leaves the owner's uploaded photos untouched (YachtImporter.java: update; YachtPhotos.java: all) -> Second sync keeps photos
 # expects: an owner connects their own direct listing to a Nausys boat later through a claim (OwnerImportService.java: commit, target) -> Connect a direct listing
-# shares: nausys-data: the stub's owner fleet (Stub Harbour and Stub Cove) and the default connection's references to them
+# shares: marketplace: the stub's owner fleet (Stub Harbour and Stub Cove) and the default connection's references to them
 
 p=voyc-$$
 own=$p-own rival=$p-rival cust=$p-cust adm=$p-adm

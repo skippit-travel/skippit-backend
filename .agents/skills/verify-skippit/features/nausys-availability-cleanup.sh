@@ -3,7 +3,7 @@
 # covers: DELETE /api/admin/nausys/availabilities
 # expects: a non-admin account and an anonymous caller are refused the route (403, the app's Http403ForbiddenEntryPoint) -> Refuse others
 # expects: an admin deletes every availability date of the listings Nausys books, and leaves the dates of other listings (NausysRest.java: deleteAvailabilities; AvailabilityService.java: deleteDatesBookedThrough; AvailabilityDateRepository.java: deleteAllBookedThrough) -> Delete Nausys availabilities
-# shares: nausys-data: deleting the Nausys availability dates, which its cleanup syncs back
+# shares: marketplace: deleting the Nausys availability dates, which its cleanup syncs back
 
 account verify-nausys-clean-admin admin > /dev/null
 account verify-nausys-clean-business business > /dev/null

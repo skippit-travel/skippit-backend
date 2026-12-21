@@ -1,4 +1,5 @@
 # An admin lists, creates, changes and deletes the countries used for addresses, and opens or closes a country's marketplace.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/location/AdminCountriesRest.java src/main/java/com/skippit/location/AdminGeographyService.java src/main/java/com/skippit/location/AdminCountryDto.java src/main/java/com/skippit/location/AdminCountryResponse.java src/main/java/com/skippit/location/Country.java src/main/java/com/skippit/location/PlaceTree.java src/main/java/com/skippit/booking/BookingService.java
 # covers: GET /api/admin/countries, POST /api/admin/countries, PUT /api/admin/countries/{countryId}, DELETE /api/admin/countries/{countryId}
 # expects: only an admin may use the country routes: a business account and an anonymous caller get 403 (SecurityConfig: /api/admin/**) -> Refuse others

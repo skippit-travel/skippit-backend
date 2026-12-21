@@ -1,4 +1,5 @@
 # A customer whose payment went through at Braintree, but whose answer got lost on the way, pays again and is not charged twice.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/payment/CheckoutService.java src/main/java/com/skippit/payment/BraintreePaymentGateway.java src/main/java/com/skippit/payment/BrainTreeRest.java src/main/java/com/skippit/booking/BookingService.java local-stack/stubs/braintree/server.py
 # covers: POST /api/payments/braintree/checkout
 # expects: a checkout whose answer from Braintree is lost fails and leaves the booking unpaid, though the card is charged (CheckoutService.java: checkout; BraintreePaymentGateway.java: sell) -> Lose the reply

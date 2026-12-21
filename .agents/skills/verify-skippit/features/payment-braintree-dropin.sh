@@ -1,4 +1,5 @@
 # The Braintree fake serves the browser Drop-in: a client token whose configuration and card tokenization answer on a Braintree host name over TLS, so a payment form can be driven against the local stack.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: local-stack/stubs/braintree/server.py local-stack/stubs/braintree/Dockerfile local-stack/compose.yaml local-stack/stack.json
 # covers: GET /api/payments/braintree/client_token, POST /api/payments/braintree/checkout
 # expects: the client token names the configuration on https://stub.braintreegateway.com at the stub's client API port (server.py: client_token, CLIENT_API_URL) -> Client token

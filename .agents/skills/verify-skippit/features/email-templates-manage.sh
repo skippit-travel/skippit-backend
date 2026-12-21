@@ -13,7 +13,7 @@
 # expects: an update changes only the named template: the id of another template's translation in the body is ignored, and so is a missing id (EmailTemplateService.java: update, TransformEmailTemplate.java: fromDto) -> Ignore translation ids
 # expects: updating an unknown template answers 404 (EmailTemplateRest.java: put) -> Update unknown template
 # expects: an admin deletes the created template; it is marked deleted and leaves the list (EmailTemplateRest.java: delete) -> Delete created template
-# shares: email-templates: checks for a duplicate REGISTER template and replaces the booking cancellation template
+# shares: marketplace: checks for a duplicate REGISTER template and replaces the booking cancellation template
 
 admin=verify-email-templates-manage-admin
 freed=""

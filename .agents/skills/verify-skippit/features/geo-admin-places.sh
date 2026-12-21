@@ -1,4 +1,5 @@
 # An admin builds the place hierarchy below a country (regions, destinations, departure points), and is kept from moving or deleting places in use.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/location/AdminPlacesRest.java src/main/java/com/skippit/location/AdminGeographyService.java src/main/java/com/skippit/location/AdminPlaceDto.java src/main/java/com/skippit/location/AdminPlaceResponse.java src/main/java/com/skippit/location/PlaceKind.java src/main/java/com/skippit/location/PlaceRepository.java src/main/resources/db/migration/V28__shared_geography.sql
 # covers: GET /api/admin/places, POST /api/admin/places, PUT /api/admin/places/{placeId}, DELETE /api/admin/places/{placeId}
 # expects: only an admin may use the place routes: a business account and an anonymous caller get 403 (SecurityConfig: /api/admin/**) -> Refuse others

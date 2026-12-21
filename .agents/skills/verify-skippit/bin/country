@@ -20,7 +20,7 @@ for attempt in 1 2 3 4 5; do
     iso=$(for a in X Q Z {A..W} Y; do for b in {A..Z}; do echo "$a$b"; done; done | grep -vxF -f <(echo "$taken") | head -20 | shuf -n 1)
   fi
   body=$(jq -nc --arg name "$name" --arg iso "$iso" '{iso: $iso, nameTranslations: {textEN: $name, textEL: $name}}')
-  id=$("$VERIFY_SKILL/bin/api" --as verify-fixtures --json "$body" POST /api/admin/countries 2> /dev/null | jq -er .id) && break
+  id=$("$VERIFY_SKILL/bin/api" --as verify-fixtures --json "$body" POST /api/admin/countries | jq -er .id) && break
   ((attempt < 5)) || { echo "country: could not create $name" >&2; exit 1; }
 done
 tmp=$(mktemp "$VERIFY_RUN_DIR/fixtures/.country.XXXXXX")

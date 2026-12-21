@@ -1,4 +1,5 @@
 # An admin sees what each owner is owed for finished trips and to which bank account, marks a payout as paid after the bank transfer, and can undo that.
+# shares: marketplace: reads the site-wide payout delay
 # touches: src/main/java/com/skippit/payment/AdminPayoutsRest.java src/main/java/com/skippit/payment/PayoutService.java src/main/java/com/skippit/payment/AdminPayoutResponse.java src/main/java/com/skippit/payment/Payout.java src/main/java/com/skippit/payment/PayoutDto.java src/main/java/com/skippit/payment/PayoutOptionRepository.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/BookingRepository.java src/main/resources/db/migration/V22__owner_payouts.sql
 # covers: GET /api/admin/payouts, PUT /api/admin/payouts/{bookingId}, DELETE /api/admin/payouts/{bookingId}
 # expects: an anonymous caller and a business owner are refused the list and the change (403) (SecurityConfig.java: securityFilterChain) -> Refuse others

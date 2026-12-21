@@ -1,4 +1,5 @@
 # A booking request nobody answers within 24 hours expires: it is canceled, the card hold is released, the dates open again, and the customer and the owner get an email.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/booking/BookingRequestExpirer.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingRepository.java src/main/java/com/skippit/email/EmailFacade.java src/main/java/com/skippit/config/SkippitProperties.java src/main/resources/db/migration/V17__booking_cancel_and_expiry_emails.sql
 # covers: job BookingRequestExpirer.expireRequests
 # expects: a request unanswered for more than 24 hours is canceled, its card hold voided and its dates free again, and the customer and the owner each get an email (BookingRequestExpirer.java: expireRequests; BookingService.java: expireRequest) -> Expire

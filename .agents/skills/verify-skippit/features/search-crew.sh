@@ -1,4 +1,5 @@
 # A visitor searches the skippers and crew that are active, free and priced on every day of a trip, narrowed by type, licence, language, place, price and trip length.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/location/PlaceTree.java src/main/java/com/skippit/search/SearchFilters.java src/main/java/com/skippit/search/SearchProductPredicates.java src/main/java/com/skippit/search/PricedResults.java src/main/java/com/skippit/booking/BookingPredicates.java src/main/java/com/skippit/availability/AvailabilityDate.java src/main/java/com/skippit/booking/Offer.java src/main/java/com/skippit/skipper/SkipperSearchResultResponse.java
 # covers: GET /api/search/crew
 # expects: an anonymous visitor gets the active skippers that have a price on every day of the trip, each with the trip's offer summed over those days and labelled as the trip's price (SearchRest.java: searchProfiles; SkipperService.java: search, priced; SearchProductPredicates.java: availableFor, tripAmount) -> Search by dates

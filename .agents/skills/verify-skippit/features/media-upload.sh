@@ -16,7 +16,7 @@
 # expects: an admin USER upload for a missing user is refused with 404 and stores no row (UploadFacade.java: writeToDatabase, upload) -> Admin uploads for others
 # expects: an anonymous caller is refused with 403 (UploadRest.java: upload) -> Refuse foreign owners
 # expects: the objects of a failed database write are removed from storage (UploadFacade.java: upload) -> Failed save leaves no objects
-# alone: compares the bucket before and after an upload to detect orphan objects
+# shares: marketplace: compares the bucket before and after an upload to detect orphan objects
 
 tmp=$(mktemp -d)
 ids=()

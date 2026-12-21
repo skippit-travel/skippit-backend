@@ -2,8 +2,7 @@
 // stomp [--as <account> | --token <jwt>] [--subscribe <destination>]... [--send <destination> <json>]...
 //       [--frame <command> <destination> <json>]...
 //       [--receive <n>] [--expect-error <text>] [--timeout <seconds>] [--path <endpoint>] [--origin <origin>]
-// Opens the run's chat WebSocket (ws://<api>/chat, or the --path endpoint such as /chat/native, sending --origin as Origin), sends CONNECT with the bearer token, subscribes and waits for each
-// subscription's receipt, sends each frame (SEND, or the command --frame names), then prints every MESSAGE it receives as one JSON line
+// Opens the run's chat WebSocket (ws://<api>/chat, or the --path endpoint such as /chat/native, sending --origin as Origin), sends CONNECT with the bearer token, subscribes, sends each frame (SEND, or the command --frame names), then prints every MESSAGE it receives as one JSON line
 // {"destination", "body"} until it has <n> of them. Exits 1 with the server's ERROR frame on stderr, or after the timeout
 // (default 20 s) naming what it waited for. With --expect-error it exits 0 once an ERROR frame contains <text>.
 const { execFileSync } = require("node:child_process");
@@ -40,22 +39,11 @@ const socket = new WebSocket(apiUrl.replace(/^http/, "ws") + endpoint, origin ? 
 const frame = (command, headers, body = "") =>
   socket.send(`${command}\n${Object.entries(headers).map(([k, v]) => `${k}:${v}`).join("\n")}\n\n${body}\0`);
 
-const pending = new Set();
 let received = 0, buffer = "";
 
-function afterReceipts(next) {
-  if (pending.size === 0) next();
-}
-
-function sendAll() {
-  state = sends.length ? "sending" : "waiting for messages";
-  sends.forEach(([command, destination, body]) => frame(command, { destination, "content-type": "application/json" }, body));
-  waitForMessages();
-}
-
-function waitForMessages() {
-  state = `waiting for ${receive} message(s), ${received} so far`;
-  if (received >= receive && !expectError) setTimeout(() => { socket.close(); process.exit(0); }, receive ? 0 : 1500);
+function finish() {
+  socket.close();
+  process.exit(0);
 }
 
 function handle(raw) {
@@ -72,17 +60,22 @@ function handle(raw) {
   if (command === "CONNECTED") {
     state = "subscribing";
     subscriptions.forEach((destination, index) => frame("SUBSCRIBE", { id: `sub-${index}`, destination }));
-    setTimeout(sendAll, subscriptions.length ? 500 : 0);
-  } else if (command === "RECEIPT") {
-    pending.delete(headers["receipt-id"]);
-    if (state === "subscribing") afterReceipts(sendAll);
-    else if (state === "sending") afterReceipts(waitForMessages);
+    sends.forEach(([command, destination, body]) => frame(command, { destination, "content-type": "application/json" }, body));
+    if (expectError) state = `waiting for ERROR containing "${expectError}"`;
+    else if (receive) state = `waiting for ${receive} message(s)`;
+    else {
+      state = "waiting for DISCONNECT receipt";
+      frame("DISCONNECT", { receipt: "finished" });
+    }
+  } else if (command === "RECEIPT" && headers["receipt-id"] === "finished") {
+    finish();
   } else if (command === "MESSAGE") {
     let parsed = body;
     try { parsed = JSON.parse(body); } catch {}
     console.log(JSON.stringify({ destination: headers.destination, body: parsed }));
     received++;
-    if (state.startsWith("waiting")) waitForMessages();
+    if (receive && received >= receive && !expectError) finish();
+    if (receive) state = `waiting for ${receive} message(s), ${received} so far`;
   }
 }
 
