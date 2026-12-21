@@ -13,7 +13,7 @@
 # expects: confirming activates the account, clears the token, updates the last login, answers 200 with a bearer token and the refresh cookie (ConfirmRest.java: put) -> Confirm
 # expects: a confirmation token works once (ConfirmRest.java: put) -> Confirm
 # deadline: 90
-# shares: email-templates: disables the REGISTER template to simulate mail failure
+# shares: marketplace: disables the REGISTER template to simulate mail failure
 
 R=verify-auth-register-confirm-$RANDOM
 cleanup() {

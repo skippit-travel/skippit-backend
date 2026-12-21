@@ -19,7 +19,7 @@
 # expects: an owner who deletes an imported draft can import the boat again as new, and narrowing a grant keeps the owner's consent while widening it asks again; a boat the grant no longer covers loses the sync and booking that no other grant of the owner allows (OwnerYachtService.java: delete; OwnerImportService.java: match; ProviderGrantService.java: grant, withdraw) -> Import a deleted draft again
 # expects: staff resume a listing that lost access only once the owner has accepted booking access again, and the owner reconnects the listing to sync without a new listing (YachtListingService.java: resume; ProviderGrantService.java: permitsBooking; OwnerImportService.java: connect) -> Restore access
 # expects: a booking settled through Nausys, paid before the owner lost access, never routes to the owner's bank account in the admin's payouts, and its conversation stays with the customer and the owner (Booking.java: payee; PayoutService.java: findAll, account) -> Settle outside Skippit
-# shares: nausys-data: the stub's owner fleet (Stub Lagoon and Stub Cove), its reservations and the default connection's references to them
+# shares: marketplace: the stub's owner fleet (Stub Lagoon and Stub Cove), its reservations and the default connection's references to them
 
 p=voyi-$$
 own=$p-own rival=$p-rival cust=$p-cust adm=$p-adm

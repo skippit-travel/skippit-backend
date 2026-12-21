@@ -1,4 +1,5 @@
 # A business user uploads, replaces and removes a company logo, with or without attaching the new company to their skipper listing.
+# shares: marketplace: uses the image bucket that media-upload checks for orphan objects
 # touches: src/main/java/com/skippit/company/CompanyDetailsFacade.java src/main/java/com/skippit/company/CompanyDetailsRest.java src/main/java/com/skippit/listing/SkippersListingFacade.java src/main/java/com/skippit/storage/MediaUrls.java
 # touches: src/main/java/com/skippit/company/CompanyDetailsService.java src/main/java/com/skippit/company/TransformCompanyDetails.java
 # covers: POST /api/companies/logo, POST /api/companies/{id}/logo, DELETE /api/companies/{id}/logo

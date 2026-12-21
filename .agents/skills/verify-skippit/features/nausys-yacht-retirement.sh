@@ -8,7 +8,7 @@
 # expects: when a company answers an empty yacht list, its last copy is kept with its yachts while another company's missing yacht is withdrawn (SupplierCopy.java: publish; NausysApply.java: apply) -> Keep yachts of an empty company
 # expects: when a company's yacht list answers status ERROR, its last copy and yachts are kept even though the body still lists yachts, while another company's missing yacht is withdrawn (NausysDownload.java: validate; NausysApply.java: apply) -> Keep yachts of a failed company
 # expects: when the charter company list answers empty, its last copy is kept and no yacht is withdrawn (SupplierCopy.java: publish) -> Keep yachts when no company is listed
-# shares: nausys-data: the stub's switches, the Stub Breeze and Stub Gale listings and the Nausys references every Nausys feature reads
+# shares: marketplace: the stub's switches, the Stub Breeze and Stub Gale listings and the Nausys references every Nausys feature reads
 
 a=verify-nausys-retire-admin
 p=verify-nausys-yacht-retirement-

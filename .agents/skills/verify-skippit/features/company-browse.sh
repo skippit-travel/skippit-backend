@@ -1,4 +1,5 @@
 # A business user lists their companies, opens one and reads its name, and nobody else can see them.
+# shares: marketplace: uses the image bucket that media-upload checks for orphan objects
 # touches: src/main/java/com/skippit/company/CompanyDetails.java src/main/java/com/skippit/company/CompanyDetailsRest.java src/main/java/com/skippit/company/CompanyDetailsService.java src/main/java/com/skippit/security/utils/CurrentUser.java
 # covers: GET /api/companies, GET /api/companies/{id}, GET /api/companies/{id}/name
 # expects: a user without companies gets an empty list (CompanyDetailsRest.java: get; CompanyDetailsService.java: getAllForUser) -> List companies

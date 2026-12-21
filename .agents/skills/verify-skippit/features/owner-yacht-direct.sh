@@ -21,7 +21,7 @@
 # expects: the owner of a published listing renames it only through a reviewed proposal with a proof: the listing keeps its name and stays on sale until staff approve, a second proposal waits for the first, rate edits while it waits do not block the approval, and a review keeps at most ten proofs (OwnerYachtsRest.java: proposeIdentity; OwnerYachtService.java: proposeIdentity, saveRates; OwnershipReviewService.java: submit, approve, addProof) -> Rename
 # expects: the owner hides and relists the approved yacht, but cannot relist a yacht staff suspended, and an edit that leaves a yacht on sale incomplete is refused (OwnerYachtsRest.java: changeStatus; OwnerYachtService.java: changeStatus, changed) -> Hide and suspend
 # expects: an unsubmitted draft without bookings can be deleted by its owner (OwnerYachtsRest.java: delete; OwnerYachtService.java: delete) -> Create a draft
-# shares: nausys-data: the stub's call counts, which prove the owner's listing never calls Nausys
+# shares: marketplace: the stub's call counts, which prove the owner's listing never calls Nausys
 
 p=voyd-$$
 own=$p-own other=$p-other cust=$p-cust adm=$p-adm

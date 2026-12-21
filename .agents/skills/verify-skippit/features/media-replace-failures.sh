@@ -2,7 +2,7 @@
 # touches: src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/SkippitFileService.java src/main/java/com/skippit/storage/UploadRest.java
 # touches: src/main/java/com/skippit/storage/SkippitFileRepository.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/user/UserRepository.java src/main/java/com/skippit/config/rest/RestControllerValidationHandler.java
 # covers: POST /api/media
-# alone: stops the object storage while one upload fails, which fails every other upload at that moment
+# alone: restarts storage and checks all database sessions for idle transactions
 # expects: a new profile photo replaces the previous one: the old row and its objects are removed and the new one is the only row (UploadFacade.java: writeToDatabase) -> Replace photo
 # expects: parallel photo uploads by one user all succeed and leave exactly one photo, the last one saved, with the objects of the replaced ones removed before the uploads answer (UploadFacade.java: upload, writeToDatabase; UserService.java: findLockedById; SkippitFileService.java: deleteUserPhotos) -> Parallel replace
 # expects: an upload replaces only the uploader's own photo, found through their account's details, and never the photo of a user whose details id equals the uploader's user id (UploadFacade.java: writeToDatabase; SkippitFileService.java: deleteUserPhotos) -> Own photo only

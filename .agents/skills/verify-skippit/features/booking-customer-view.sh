@@ -1,4 +1,5 @@
 # A customer lists their own bookings and opens one, and anyone can ask whether they are the business behind a booking.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/booking/UserBookingsRest.java
 # covers: GET /api/bookings/{bookingId}, GET /api/bookings/{bookingId}/me-info, GET /api/user/bookings
 # expects: a customer lists only their own bookings, newest first by default, with the first page of ten (UserBookingsRest.java: get; BookingService.java: findForUser) -> List own bookings

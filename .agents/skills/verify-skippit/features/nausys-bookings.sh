@@ -17,7 +17,7 @@
 # expects: only an admin checks a booking with the supplier or acknowledges a cancellation, and an acknowledgement without a requested cancellation answers 409 (AdminBookingsRest.java: checkWithSupplier, acknowledgeSupplierCancellation) -> Refuse others
 # expects: a customer who cancels while the card is being captured gets the whole amount back, and the option is released; a booking Nausys refuses to book releases its option before it closes; a hold whose answer was lost and whose booking was then canceled ends released (SupplierWorkflow.java: captured, failed, record; BookingService.java: refundLateCapture) -> Canceled mid-way
 # expects: an approval while the supplier gate is full leaves the hold waiting for the next pass instead of marking it uncertain, and an option whose terms no longer match the booking is still released (SupplierWorkflow.java: execute, failed; ProviderGate.java: call; NausysBookingProvider.java: release, find) -> Supplier busy
-# shares: nausys-data: the stub's reservations and switches, and the days of its yachts
+# shares: marketplace: the stub's reservations and switches, and the days of its yachts
 
 p=verify-nausys-book-$$
 adm=$p-adm cust=$p-cust

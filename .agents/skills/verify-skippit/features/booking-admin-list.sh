@@ -1,4 +1,5 @@
 # An admin lists every customer's bookings, yachts and skippers alike, to see which await approval and which of those hold a card.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/booking/AdminBookingsRest.java src/main/java/com/skippit/booking/AdminBookingResponse.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Booking.java
 # covers: GET /api/admin/bookings
 # expects: an admin lists the bookings of every customer, for yachts and skippers alike, with the customer's full name and email, the product's name, dates, guests, total and statuses (AdminBookingsRest.java: get; BookingService.java: findAllForAdmin; AdminBookingResponse.java: from, productName) -> List bookings

@@ -1,4 +1,5 @@
 # A signed-in user reads their profile photo, or an empty answer when they have none.
+# shares: marketplace: uses the image bucket that media-upload checks for orphan objects
 # touches: src/main/java/com/skippit/user/UserPhotoRest.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/SkippitFileService.java
 # covers: GET /api/settings/image
 # expects: a user without a photo gets an empty image answer (UserPhotoRest.java: get; UserService.java: findPhoto) -> Read empty photo

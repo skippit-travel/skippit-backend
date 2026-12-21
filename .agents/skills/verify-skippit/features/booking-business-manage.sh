@@ -1,4 +1,5 @@
 # A business owner lists the bookings of their products with quick filters, opens one, and approves, rejects or cancels it.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/BookingsSpecs.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/booking/BusinessBookingsRest.java src/main/java/com/skippit/booking/BookingViews.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingAction.java src/main/java/com/skippit/booking/BookingDetailsResponse.java src/main/java/com/skippit/booking/BookingResponse.java
 # covers: GET /api/business/bookings, GET /api/business/bookings/{id}, PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel
 # expects: a business owner lists only the bookings of their own products, newest first, with the first page of ten (BusinessBookingsRest.java: get; BookingService.java: findForUser) -> List bookings

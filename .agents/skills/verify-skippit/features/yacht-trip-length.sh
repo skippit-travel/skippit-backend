@@ -1,4 +1,5 @@
 # Search, details, the calendar, the overview, a booking and a yacht-and-skipper trip agree on which yacht trips exist, at any length: the yacht's priced days, its own longest trip and its state decide, never a fixed cap.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/yacht/YachtOffers.java src/main/java/com/skippit/yacht/YachtService.java src/main/java/com/skippit/search/PricedResults.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/common/Trip.java
 # covers: GET /api/search/yachts, GET /api/product/yachts/{productId}, GET /api/product/yachts/{id}/calendar, GET /api/bookings/overview, POST /api/bookings, POST /api/bookings/trips, PUT /api/bookings/{bookingId}/cancel
 # expects: a yacht priced for the whole trip with no longest trip is offered for 90 and 91 nights by every path, at the price of its nights, and both trips can be booked alone or with a skipper (YachtOffers.java: matches, find, searchable, calendar, allows; YachtService.java: search, findDetails, calendar; BookingService.java: yachtOverview, yachtTerms, createTrip) -> Long trips

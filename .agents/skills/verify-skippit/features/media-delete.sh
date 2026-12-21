@@ -1,4 +1,5 @@
 # A user removes their own profile photo or a file of their own skipper listing, and cannot remove anyone else's.
+# shares: marketplace: uses the image bucket that media-upload checks for orphan objects
 # touches: src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/UploadRest.java src/main/java/com/skippit/storage/SkippitFileService.java
 # covers: DELETE /api/media/{id}
 # expects: another user's delete of a profile photo or a skipper file answers 200, keeps the row and keeps the objects downloadable (UploadRest.java: deletePhoto; UploadFacade.java: delete) -> Refuse other users

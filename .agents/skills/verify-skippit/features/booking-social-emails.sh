@@ -1,4 +1,5 @@
 # A customer or owner who signs in only with Google, Facebook, X or Apple gets the booking emails at that provider's email.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/user/Credentials.java src/main/java/com/skippit/email/EmailFacade.java
 # covers: POST /api/bookings, PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel
 # expects: a customer whose account has no email of its own gets the booking-request-sent email at their provider's email (BookingService.java: create; Credentials.java: findContactEmail) -> Request emails

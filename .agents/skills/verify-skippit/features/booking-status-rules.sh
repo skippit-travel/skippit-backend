@@ -1,4 +1,5 @@
 # A booking only moves from pending to approved, rejected or canceled, or from approved to canceled, and two requests never hold the same dates.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/BookStatus.java src/main/java/com/skippit/booking/BookingRepository.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/product/ProductService.java src/main/java/com/skippit/product/ProductRepository.java src/main/java/com/skippit/payment/CheckoutService.java src/main/java/com/skippit/payment/BraintreePaymentGateway.java src/main/resources/db/migration/V14__booking_overlap_constraint.sql
 # covers: POST /api/bookings, PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel, POST /api/payments/braintree/checkout
 # expects: a canceled booking cannot be approved, rejected or canceled again (409), so its reopened dates stay with the next customer (BookingService.java: changeStatus, BookStatus.java: canChangeTo) -> Canceled stays canceled

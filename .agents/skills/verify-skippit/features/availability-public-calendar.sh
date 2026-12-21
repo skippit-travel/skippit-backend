@@ -14,7 +14,7 @@
 # expects: a range with no open date gets no offer, and an unknown product or a yacht answers 404 (GenericAvailabilityService.java: pricedDates; AvailabilityRest.java: requireCrew; Offer.java: forDates) -> Quote gaps
 # expects: a range with a booked day gets no offer, while a free range beside it does (GenericAvailabilityService.java: pricedDates) -> Skip booked dates
 # expects: the check without from and to is refused with 400 (AvailabilityRest.java: get) -> Quote gaps
-# alone: changes the site-wide commission and VAT, which every offer reads
+# shares: marketplace: changes the site-wide commission and VAT, which every offer reads
 
 skipper=""
 before=""

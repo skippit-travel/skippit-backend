@@ -1,4 +1,5 @@
 # A business user creates a skipper listing draft, saves it step by step with validation feedback, and submits it for review.
+# shares: marketplace: uses the image bucket that media-upload checks for orphan objects
 # touches: src/main/java/com/skippit/listing/SkippersListingRest.java src/main/java/com/skippit/listing/SkippersListingFacade.java
 # touches: src/main/java/com/skippit/listing/SkipperListingDto.java src/main/java/com/skippit/skipper/TransformSkipper.java
 # covers: POST /api/business/listings/skippers, PUT /api/business/listings/skippers/{skipperId}, POST /api/business/listings/skippers/{skipperId}

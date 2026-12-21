@@ -72,7 +72,7 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
 - `bin/launch.sh` saves one baseline `skp_settings` row when the table is empty: VAT 24, commission 10 PERCENTAGE, high
   season 2027-07-01 to 2027-08-31, refund days 60/30/90/60. Without high-season dates `GET /api/bookings/overview` and
   `POST /api/bookings` answer 500 (`BookingService.isHighSeason`). Bookings in June 2027 are low season. Only recipes
-  marked `# alone` change the row, through `PUT /api/admin/settings` (the app does not see a `bin/db` change), and
+  in the `marketplace` group change the row, through `PUT /api/admin/settings` (the app does not see a `bin/db` change), and
   restore it in their cleanup.
 - `bin/launch.sh` imports the Nausys stub's catalogue once (`bin/yacht nausys-sync`) through the admin import, as an admin
   would. Greece is the only open market, so these yachts are searchable: `Stub Breeze` (4001) and `Stub Gale` (4002) at
@@ -86,7 +86,12 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
   `bin/yacht` finds and moves listings, creates connections (`yacht connection`) and removes them with what they imported
   (`yacht forget`); `bin/search-product yacht` makes a local listing with no connection. Yacht requests and trips need the
   `quote.id` of `GET /api/bookings/overview` with `guests`. A recipe that changes Stub Breeze's or Stub Gale's sources, or
-  adds a Nausys reference, shares `nausys-data` and puts them back in its cleanup.
+  adds a Nausys reference, shares `marketplace` and puts them back in its cleanup.
+
+The runner accepts one group per recipe. The `marketplace` group covers settings and their readers,
+the shared image bucket, Nausys data and registration templates. Yacht listings use both storage and
+Nausys, and the language recipe checks both registration and booking mail. These overlaps require
+the same group. The storage outage recipe runs alone because it also samples all database sessions.
 
 ## Timers
 
@@ -139,7 +144,7 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
   `yachtReservation/v6/occupancy/1001`, `drop/<path>` makes the call work but answer 504, and `reject/<path>` answers 400 without doing it. The run has booking at Nausys on
   (`skippit.nausys.bookings.enabled`, off in production), so a request for a stub yacht holds an option at the stub once
   the yacht side accepts, and books it once the payment is captured: reset it and read the reservations again in the cleanup, or its days stay taken. The switches live in the stub for the whole run, so only
-  recipes marked `# shares: nausys-data` use it, and reset it in their cleanup.
+  recipes marked `# shares: marketplace` use it, and reset it in their cleanup.
 - **braintree**: client token, sale, submit for settlement and void succeed; the nonce `stub-declined-nonce` makes the sale
   fail (`Result.isSuccess` false), and a transaction id that starts with `stubfail` makes submit for settlement, void and refund fail; one
   that starts with `stubnosettle` fails only submit for settlement; one that starts with `stubflaky` answers its first submit for settlement with a 500 and settles the next; one that starts with `stubheldsettle` holds its submit for settlement unanswered until `POST /release/<transaction id>` (at most 20 s). A
@@ -200,8 +205,8 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
 - `db "select status from skp_user where email = 'verify-x-owner@example.test'"` → rows as `a|b`, no header. 10 s connect limit.
 - `mail verify-x-owner@example.test 'Verify email'` → newest matching email as JSON `{Subject, To, Text, HTML}`; waits 20 s.
 - `stomp --as verify-x-owner --subscribe /topic/conversations/7/messages --send /app/chat/7 '{"content":"hi","uuid":"u1"}' --receive 1`
-  prints each MESSAGE as `{"destination","body"}`. The app sends no receipts, so it waits 500 ms after each SUBSCRIBE and
-  1.5 s after a SEND with `--receive 0`; 20 s limit (`--timeout`). `--expect-error 'not allowed'` passes when the
+  prints each MESSAGE as `{"destination","body"}`. It waits for the requested messages or, with `--receive 0`,
+  the DISCONNECT receipt. Check delivery separately in that case. The default timeout is 20 s (`--timeout`). `--expect-error 'not allowed'` passes when the
   server's ERROR frame says so. `--frame <command> <destination> <json>` sends a frame with another command, such as
   `MESSAGE`, in place of `SEND`.
 - `stomp-raw --as verify-x-a "STOMP|accept-version:1.2|host:localhost|Authorization:Bearer @token"` sends raw frames

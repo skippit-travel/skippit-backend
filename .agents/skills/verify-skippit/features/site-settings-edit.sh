@@ -9,7 +9,7 @@
 # expects: an id in the body is ignored, and so is a missing one: the save changes the one stored row and never adds another (SkippitSettingsService.java: update) -> Ignore body id
 # expects: a save without VAT, commission, its type, payment skipping or a refund window is refused with 400 and changes nothing (SkippitSettingsDto.java: SkippitSettingsDto) -> Refuse missing fields
 # expects: when the table holds several rows, the one saved last is the one in use, and saves keep changing it (SkippitSettingsService.java: findStored) -> Keep to the last saved row
-# alone: changes the one skp_settings row, which every price in search, product pages and bookings reads
+# shares: marketplace: changes the one skp_settings row, which every price in search, product pages and bookings reads
 
 before=""
 yacht=""

@@ -1,4 +1,5 @@
 # The app's users get a push through Expo when a chat message arrives and when a booking is requested, approved or canceled.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/push/PushNotifier.java src/main/java/com/skippit/push/ExpoPushProperties.java src/main/java/com/skippit/messaging/MessagingFacade.java src/main/java/com/skippit/booking/BookingService.java local-stack/stubs/expo/server.py
 # covers: STOMP SEND /app/chat/{conversationId}, POST /api/bookings, PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/cancel
 # expects: a chat message sends the recipient's devices a push titled with the sender's first name, with the message and data {type: message, conversationId}, and the sender gets none (PushNotifier.java: messageSent, send; MessagingFacade.java: MessagingFacade, MessagingFacade.java: saveMessage; PushDeviceRepository.java: findActiveTokensOf; PushDeviceService.java: tokensOf) -> Chat message push

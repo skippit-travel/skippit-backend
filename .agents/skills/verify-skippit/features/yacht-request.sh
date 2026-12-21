@@ -8,7 +8,7 @@
 # expects: the admins get the host's email when the customer cancels a yacht request (BookingService.java: cancel) -> Cancel
 # expects: the admins get the host's email when a yacht request expires unanswered (BookingService.java: expireRequest) -> Expire
 # expects: a skipper's request still goes to its owner alone, with its departure point as the marina and no message or operator in the admin's list (BookingService.java: emailHostsAfterCommit; AdminBookingResponse.java: from) -> Skipper's request
-# shares: nausys-data: Stub Breeze's June 2027 days
+# shares: marketplace: Stub Breeze's June 2027 days
 
 p=verify-yacht-request-$$
 adm=$p-adm cust=$p-cust own=$p-own

@@ -28,7 +28,7 @@
 # expects: checkout of an unknown booking answers 404 and charges nothing (CheckoutService.java: checkout) -> Refuse bad calls
 # expects: checkout of a rejected or canceled booking answers 409 and charges nothing (CheckoutService.java: checkout, isPayable) -> Refuse bad calls
 # expects: checkout without a nonce answers 400 (BrainTreeRest.java: checkOut) -> Refuse bad calls
-# alone: saves the one skp_settings row (high season dates and refund windows) that every booking and price reads
+# shares: marketplace: saves the one skp_settings row (high season dates and refund windows) that every booking and price reads
 
 settings_before=""
 own_yacht="" product=""

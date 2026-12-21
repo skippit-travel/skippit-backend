@@ -21,7 +21,7 @@
 # expects: a trip without guests answers 400 (CreateTripDto.java: CreateTripDto) -> Refuse
 # expects: the skippers offered for a yacht's trip are the active skippers free on those days who depart from the yacht's point or an area above it, priced for the trip, without deckhands, skippers of a sibling marina, skippers who only cruise there, and the caller's own listing (SkipperService.java: findForYachtTrip, priced, departsFromAny; YachtRest.java: skippers) -> Eligible skippers
 # expects: a yacht that comes with its own skipper is offered none, a trip the yacht cannot sail answers 404 and a region instead of a point 400 (SkipperService.java: findForYachtTrip) -> Eligible skippers
-# shares: nausys-data: Stub Breeze's June 2027 days and the stub's reservations
+# shares: marketplace: Stub Breeze's June 2027 days and the stub's reservations
 
 p=verify-trip-$$
 adm=$p-adm cust=$p-cust own=$p-own

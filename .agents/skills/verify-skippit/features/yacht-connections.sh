@@ -14,7 +14,7 @@
 # expects: an admin lists the connections with their switches; a connection that may no longer sync refuses a continuous import but takes a one-off one, a connection keeps its provider, and a disabled connection stops selling the yachts it books (AdminYachtConnectionsRest.java: get, put, delete; ProviderConnectionService.java: update, disable, importYachts; ProviderConnection.java: usableForBooking) -> Turn connections off
 # expects: an admin still edits a listing whose unchanged source was disabled (YachtListingService.java: update, source) -> Turn connections off
 # expects: the database refuses a second current listing of one boat (V29__yacht_listings_and_providers.sql: skp_yacht_current_vessel_key) -> One listing per boat
-# shares: nausys-data: a reference of the default Nausys connection in company 1002
+# shares: marketplace: a reference of the default Nausys connection in company 1002
 
 p=verify-yacht-connections-$$
 adm=$p-adm own=$p-own

@@ -1,4 +1,5 @@
 # Requests, trips and replaced listings that compete for one boat leave exactly one commitment for any night.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/yacht/YachtOffers.java src/main/java/com/skippit/booking/BookingRepository.java src/main/java/com/skippit/yacht/VesselRepository.java src/main/resources/db/migration/V29__yacht_listings_and_providers.sql
 # covers: POST /api/bookings, POST /api/bookings/trips, GET /api/bookings/overview
 # expects: requests for one boat and the same nights sent at once store exactly one booking; the others are refused (BookingService.java: request, yachtTerms, saveCommitment; VesselRepository.java: lockById) -> Race for one boat

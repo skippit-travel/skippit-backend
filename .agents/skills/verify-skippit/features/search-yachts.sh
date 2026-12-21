@@ -1,4 +1,5 @@
 # A visitor searches the active yachts that can sail a trip, narrowed by place, guests, boat type and the trip's price.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/search/SearchRest.java src/main/java/com/skippit/search/YachtSearchFilters.java src/main/java/com/skippit/search/PricedResults.java src/main/java/com/skippit/yacht/YachtService.java src/main/java/com/skippit/yacht/YachtOffers.java src/main/java/com/skippit/yacht/YachtSearchResultResponse.java src/main/java/com/skippit/yacht/YachtCategoriesRest.java src/main/java/com/skippit/yacht/YachtRepository.java src/main/java/com/skippit/location/PlaceTree.java src/main/java/com/skippit/common/Trip.java src/main/java/com/skippit/search/PriceBasis.java src/main/java/com/skippit/yacht/YachtCategoryResponse.java
 # covers: GET /api/search/yachts/nearby, GET /api/search/yachts, GET /api/commons/yacht-categories
 # expects: nearby dates respect the filters and weekly schedule and each suggestion finds a yacht (SearchRest.java: nearby; YachtService.java: nearby; YachtOffers.java: nearby) -> Nearby dates

@@ -1,4 +1,5 @@
 # The storage deletion queue empties itself: queued files lose their objects and rows, and one bad row never blocks the rest.
+# shares: marketplace: uses the image bucket that media-upload checks for orphan objects
 # touches: src/main/java/com/skippit/storage/StorageDeletionDrain.java src/main/java/com/skippit/storage/StorageDeletionService.java src/main/java/com/skippit/storage/StorageDeletionListener.java src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/SkippitFileService.java src/main/resources/db/migration/V3__storage_deletion.sql
 # covers: job StorageDeletionDrain.drain, DELETE /api/media/{id}
 # expects: the drain removes every queued file's objects and its queue row, each file in its own committed transaction (StorageDeletionDrain.java: drain; StorageDeletionService.java: deletePending) -> Drain queue

@@ -1,4 +1,5 @@
 # A customer books a listing whose owner takes instant bookings: the payment confirms it without the owner's approval, and an unpaid one gives its dates back after 30 minutes.
+# shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/booking/BookingRequestExpirer.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingRepository.java src/main/java/com/skippit/booking/BookingsSpecs.java src/main/java/com/skippit/payment/CheckoutService.java src/main/java/com/skippit/payment/BraintreePaymentGateway.java src/main/java/com/skippit/push/PushNotifier.java src/main/java/com/skippit/email/EmailFacade.java src/main/java/com/skippit/config/SkippitProperties.java src/main/resources/db/migration/V19__instant_booking.sql
 # covers: job BookingRequestExpirer.expireUnpaidInstantBookings
 # expects: an unpaid instant booking asks nobody for approval: it sends no email or push, and the owner's pending list leaves it out (BookingService.java: create; BookingsSpecs.java: pendingApproval) -> Book
