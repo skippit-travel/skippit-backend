@@ -9,8 +9,16 @@
 # expects: a signed-in user is refused a subscription to a conversation they are not in, and to a destination that is not a conversation topic (WebSocketConfig.java: preSend) -> Refuse subscriptions
 # expects: the /chat endpoint accepts a WebSocket upgrade and the SockJS info call from an allowed origin and refuses a foreign origin with 403 (WebSocketConfig.java: registerStompEndpoints) -> Endpoint origins
 # expects: a client that asks for heartbeats is promised one from the server every 10 s and asked for one every 25 s, and receives them; a client that asks for none gets none (WebSocketConfig.java: configureMessageBroker) -> Heartbeats
-# expects: a client that promised heartbeats and goes silent is disconnected by the server (WebSocketConfig.java: configureMessageBroker) -> not driven: the server waits 75 s of silence, longer than a step may take
+# expects: a client that promised heartbeats and goes silent is disconnected by the server (WebSocketConfig.java: configureMessageBroker) -> Heartbeats
 # expects: the authentication interceptor is installed on the inbound channel, so every frame passes it (WebSocketConfig.java: configureClientInboundChannel, authInterceptor) -> Refuse missing token, Refuse unauthenticated frames
+# alone: a second backend with an advanced clock runs scheduled jobs against the stack
+
+cleanup() {
+  if [[ -n ${clock_pid:-} ]]; then
+    kill "$clock_pid" 2>/dev/null || true
+    wait "$clock_pid" || true
+  fi
+}
 
 account verify-chat-stomp-connect-user user > /dev/null
 connect_headers='accept-version:1.2|host:localhost|heart-beat:0,0|Authorization:Bearer @token'
@@ -21,22 +29,74 @@ echo "$out" > "$EVIDENCE/connect.json"
 jq -e '.command == "CONNECTED" and .headers["user-name"] == "verify-chat-stomp-connect-user@example.test"' <<< "$out" > /dev/null
 stomp --as verify-chat-stomp-connect-user --receive 0 > /dev/null
 
-step "Heartbeats" "A CONNECT that asks for heartbeats is answered with heart-beat 10000,25000 and the server sends a heartbeat within 20 s; a CONNECT that asks for none receives none in that time."
-heartbeats() {
-  node -e '
-    const [url, token, ask] = process.argv.slice(1);
-    const socket = new WebSocket(url);
-    let connected = "", beats = 0;
-    socket.onopen = () => socket.send(`CONNECT\naccept-version:1.2\nhost:localhost\nheart-beat:${ask}\nAuthorization:Bearer ${token}\n\n\0`);
-    socket.onmessage = ({ data }) => { if (data.startsWith("CONNECTED")) connected = /heart-beat:(.*)/.exec(data)[1]; else if (data === "\n") beats++; };
-    setTimeout(() => { console.log(JSON.stringify({ ask, connected, beats })); process.exit(0); }, 20000);
-  ' "$(env-value SKIPPIT_API_URL | sed 's/^http/ws/')/chat" "$(signin verify-chat-stomp-connect-user)" "$1"
+step "Clock" "Start a loopback-only backend with its own clock and sign in." # slow: starts a second JVM
+clock=$VERIFY_RUN_DIR/chat-clock
+mkdir -p "$clock"
+library=$(find /usr/lib "$clock" -name libfaketime.so.1 -print -quit)
+if [[ -z $library ]]; then
+  (cd "$clock" && apt-get download libfaketime && dpkg-deb -x libfaketime_*.deb .)
+  library=$(find "$clock" -name libfaketime.so.1 -print -quit)
+fi
+test -n "$library"
+echo +0 > "$clock/offset"
+./mvnw -q -DskipTests compile dependency:build-classpath -DincludeScope=runtime "-Dmdep.outputFile=$clock/classpath"
+(
+  while IFS= read -r line; do export "$line"; done < "$VERIFY_RUN_DIR/stack.env"
+  classpath=$(cat "$clock/classpath")
+  export LD_PRELOAD="$library" FAKETIME_TIMESTAMP_FILE="$clock/offset" FAKETIME_CACHE_DURATION=1 FAKETIME_DONT_FAKE_MONOTONIC=1
+  exec java -Dspring.devtools.restart.enabled=false -Xmx512m -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -cp "target/classes:$classpath" \
+    com.skippit.SkippitBackendApplication --spring.profiles.active=dev --server.address=127.0.0.1 --server.port=0 --management.server.port=-1
+) > "$clock/app.log" 2>&1 &
+clock_pid=$!
+clock_ready() {
+  kill -0 "$clock_pid" && grep -q 'Started SkippitBackendApplication' "$clock/app.log" || { tail -5 "$clock/app.log"; return 1; }
 }
-heartbeats 10000,10000 > "$EVIDENCE/heartbeats.json" &
-heartbeats 0,0 > "$EVIDENCE/no-heartbeats.json" &
-wait
-jq -e '.connected == "10000,25000" and .beats >= 1' "$EVIDENCE/heartbeats.json" > /dev/null
-jq -e '.beats == 0' "$EVIDENCE/no-heartbeats.json" > /dev/null
+wait_for 60 clock_ready # slow: backend startup
+port=$(sed -n 's/.*Tomcat started on port \([0-9]*\).*/\1/p' "$clock/app.log" | head -1)
+token=$(signin verify-chat-stomp-connect-user)
+curl -fsS --max-time 10 -H "Authorization: Bearer $token" "http://127.0.0.1:$port/api/settings/personal" > /dev/null
+
+step "Heartbeats" "Only the client requesting heartbeats receives them in 20 seconds. Advancing the clock 90 seconds disconnects only that silent client."
+node --input-type=module - "$port" "$token" "$clock/offset" "$EVIDENCE" <<'JS'
+import { writeFileSync, renameSync } from "node:fs";
+import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
+import assert from "node:assert/strict";
+
+const [port, token, offset, evidence] = process.argv.slice(2);
+async function connect(ask) {
+  const socket = new WebSocket(`ws://127.0.0.1:${port}/chat`);
+  await once(socket, "open");
+  socket.send(`CONNECT\naccept-version:1.2\nhost:localhost\nheart-beat:${ask}\nAuthorization:Bearer ${token}\n\n\0`);
+  const [{ data }] = await once(socket, "message");
+  assert.match(data, /^CONNECTED\n/);
+  const state = { ask, connected: /heart-beat:(.*)/.exec(data)[1], beats: 0 };
+  socket.onmessage = ({ data }) => {
+    if (data === "\n") state.beats++;
+    else state.frame = data;
+  };
+  return { socket, state };
+}
+
+const deadline = setTimeout(() => { throw Error("Chat handshake or heartbeat timed out"); }, 30000);
+const [silent, control] = await Promise.all([connect("10000,10000"), connect("0,0")]);
+await delay(20000);
+clearTimeout(deadline);
+writeFileSync(evidence + "/heartbeats.json", JSON.stringify(silent.state));
+writeFileSync(evidence + "/no-heartbeats.json", JSON.stringify(control.state));
+assert.equal(silent.state.connected, "10000,25000");
+assert.ok(silent.state.beats >= 1);
+assert.equal(control.state.beats, 0);
+assert.equal(silent.socket.readyState, WebSocket.OPEN);
+const closed = once(silent.socket, "close", { signal: AbortSignal.timeout(20000) });
+writeFileSync(offset + ".next", "+90\n");
+renameSync(offset + ".next", offset);
+const [event] = await closed;
+assert.match(silent.state.frame, /^ERROR\nmessage:Session closed\./);
+assert.equal(control.socket.readyState, WebSocket.OPEN);
+writeFileSync(evidence + "/disconnect.json", JSON.stringify({ ...silent.state, code: event.code, controlOpen: true }));
+control.socket.close();
+JS
 
 step "Stomp frame" "A STOMP frame with the bearer token is answered with CONNECTED for the same user."
 out=$(stomp-raw --as verify-chat-stomp-connect-user "STOMP|$connect_headers")

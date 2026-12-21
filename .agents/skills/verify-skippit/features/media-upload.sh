@@ -15,7 +15,8 @@
 # expects: an admin uploads any category for any owner, a USER photo for another user shows on that user and a skipper file for a missing skipper stores no product (AuthUser.java: isAdmin; UploadRest.java: canUploadFor; UploadFacade.java: writeToDatabase) -> Admin uploads for others
 # expects: an admin USER upload for a missing user is refused with 404 and stores no row (UploadFacade.java: writeToDatabase, upload) -> Admin uploads for others
 # expects: an anonymous caller is refused with 403 (UploadRest.java: upload) -> Refuse foreign owners
-# expects: the objects of a failed database write are removed from storage (UploadFacade.java: upload) -> not driven: the abandoned objects have random UUID names that no response returns, and a bucket listing before and after would race the uploads of every other feature in the shared bucket
+# expects: the objects of a failed database write are removed from storage (UploadFacade.java: upload) -> Failed save leaves no objects
+# alone: compares the bucket before and after an upload to detect orphan objects
 
 tmp=$(mktemp -d)
 ids=()
@@ -143,3 +144,13 @@ ids+=("$(jq -er .id <<< "$resp")")
 before=$(db "select count(*) from skp_file where upload_type = 'USER' and user_details_fk is null")
 api --as $admin --expect 404 POST /api/media -F uploadType=USER -F "owner=999999999" -F "file=@$tmp/photo.png;type=image/png" > /dev/null
 test "$(db "select count(*) from skp_file where upload_type = 'USER' and user_details_fk is null")" = "$before"
+
+step "Failed save leaves no objects" "A 300-character filename fails at database save. No new row or object remains."
+image-keys > "$tmp/before"
+grep -Fq "$(basename "$(jq -er .original <<< "$resp")")" "$tmp/before"
+long=$(printf 'x%.0s' $(seq 300))
+api --as $owner --expect '5..' POST /api/media -F uploadType=USER -F "file=@$tmp/photo.jpg;type=image/jpeg;filename=$long.jpg" > "$EVIDENCE/failed-save-response.json"
+test "$(db "select count(*) from skp_file where original_filename = '$long.jpg'")" = 0
+image-keys > "$tmp/after"
+LC_ALL=C comm -13 "$tmp/before" "$tmp/after" > "$EVIDENCE/failed-save-objects.txt"
+test ! -s "$EVIDENCE/failed-save-objects.txt"

@@ -5,13 +5,15 @@
 # expects: a queued row that cannot be deleted stays queued, the files after it are still deleted, and the drain fails with the count of failed files (StorageDeletionDrain.java: drain) -> Bad row stays
 # expects: a row queued by a file deletion whose object cleanup did not happen is retried later by the drain, which removes its objects and queue row (StorageDeletionDrain.java: drain) -> Drain queue
 # expects: deleting a photo commits the row removal first, then removes the objects and leaves nothing queued (StorageDeletionListener.java: removed; StorageDeletionService.java: deletePending) -> Delete photo
-# expects: a failed object deletion right after the commit leaves the filename queued (StorageDeletionListener.java: removed) -> not driven: nothing the run owns can make one S3 delete fail without breaking the other features' uploads in the shared bucket
+# expects: a failed object deletion right after the commit leaves the filename queued (StorageDeletionListener.java: removed) -> Failed delete stays queued
 # expects: a user deletes their own profile photo, and the row and its objects are gone and GET /api/settings/image is empty, even when their account's details id differs from their user id, as it does for accounts registered while others register (SkippitFileService.java: deleteForOwner; UploadFacade.java: delete) -> Delete own user photo
 
 work=""
 bad=verify-media-deletion-drain-bad
+long=$(printf '%0252d' 0 | tr 0 a)
 cleanup() {
   db "delete from skp_storage_deletion where filename = '$bad'" > /dev/null || true
+  db "delete from skp_storage_deletion where filename = '$long'" > /dev/null || true
   db "delete from skp_file where original_filename like 'verify-media-deletion-drain-%'" > /dev/null || true
   [[ -z "$work" ]] || rm -rf "$work"
 }
@@ -85,3 +87,18 @@ mine=$(api --as verify-mdd-swap-a POST /api/media -F uploadType=USER -F 'meta={"
 api --as verify-mdd-swap-a DELETE "/api/media/$mine" > /dev/null
 test "$(db "select count(*) from skp_file where id = $mine")" = 0
 test "$(api --as verify-mdd-swap-a GET /api/settings/image)" = '{}'
+
+step "Failed delete stays queued" "A skipper's owner deletes a file whose 252-character name S3 refuses to delete; the row is gone at once, the filename stays queued, and the app logged the failed deletion right after the commit and again from the drain."
+long_id=$(db "insert into skp_file(id, filename, original_filename, content_type, upload_type, product_fk, status) values (nextval('skp_file_seq'), '$long', 'verify-media-deletion-drain-long.jpg', 'JPEG', 'GALLERY', $skipper, 'ACTIVE') returning id" | head -n 1)
+test -n "$long_id"
+failed_since=$EPOCHSECONDS
+api --as $owner DELETE "/api/media/$long_id" > /dev/null
+test "$(db "select count(*) from skp_file where id = $long_id")" = 0
+test "$(db "select content_type from skp_storage_deletion where filename = '$long'")" = JPEG
+logged_after_commit() { server-errors.sh "$failed_since" | grep -q "StorageDeletionListener .*Storage deletion remains pending for $long"; }
+logged_by_drain() { server-errors.sh "$failed_since" | grep -q "StorageDeletionDrain .*Storage deletion remains pending for $long"; }
+wait_for 30 logged_after_commit
+wait_for 30 logged_by_drain
+server-errors.sh "$failed_since" > "$EVIDENCE/failed-delete.txt"
+grep -q 'S3Exception: Object name contains unsupported characters' "$EVIDENCE/failed-delete.txt"
+test "$(db "select count(*) from skp_storage_deletion where filename = '$long'")" = 1

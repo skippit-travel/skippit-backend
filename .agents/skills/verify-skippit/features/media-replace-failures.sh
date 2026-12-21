@@ -2,12 +2,13 @@
 # touches: src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/SkippitFileService.java src/main/java/com/skippit/storage/UploadRest.java
 # touches: src/main/java/com/skippit/storage/SkippitFileRepository.java src/main/java/com/skippit/user/UserService.java src/main/java/com/skippit/user/UserRepository.java src/main/java/com/skippit/config/rest/RestControllerValidationHandler.java
 # covers: POST /api/media
+# alone: stops the object storage while one upload fails, which fails every other upload at that moment
 # expects: a new profile photo replaces the previous one: the old row and its objects are removed and the new one is the only row (UploadFacade.java: writeToDatabase) -> Replace photo
 # expects: parallel photo uploads by one user all succeed and leave exactly one photo, the last one saved, with the objects of the replaced ones removed before the uploads answer (UploadFacade.java: upload, writeToDatabase; UserService.java: findLockedById; SkippitFileService.java: deleteUserPhotos) -> Parallel replace
 # expects: an upload replaces only the uploader's own photo, found through their account's details, and never the photo of a user whose details id equals the uploader's user id (UploadFacade.java: writeToDatabase; SkippitFileService.java: deleteUserPhotos) -> Own photo only
 # expects: when removing a replaced photo's objects fails after the commit, the upload still answers 201, the failure is logged and the filename stays queued for the drain (UploadFacade.java: upload) -> Removal fails
 # expects: a row that another transaction deleted before this one wrote it answers 409, not 404 (RestControllerValidationHandler.java: processStaleRow) -> not driven: it takes a second request landing between two statements of the first, and the photo upload no longer lets one land there
-# expects: a replacement whose storage write fails rolls the row back and keeps the previous photo (UploadFacade.java: upload) -> not driven: nothing the run owns can make one object write fail in the shared bucket without failing the other features' uploads
+# expects: a replacement whose storage write fails answers an error, saves no row, keeps the previous photo and its objects, and writes no object (UploadFacade.java: upload) -> Storage write fails
 # expects: processing and storage writes hold no database transaction (UploadFacade.java: upload) -> No open transaction
 # expects: a database failure while saving the replacement keeps the previous photo and removes the objects just written (UploadFacade.java: upload) -> Database failure
 # expects: an upload for an owner that does not exist answers 404 and removes the objects it wrote (UploadFacade.java: writeToDatabase, upload) -> Unknown owner
@@ -17,7 +18,9 @@
 
 work=""
 pending=""
+stopped=""
 cleanup() {
+  [[ -z "$stopped" ]] || docker start "$stopped" > /dev/null || true
   [[ -z "$pending" ]] || db "update skp_storage_deletion set content_type = '${pending#*|}' where filename = '${pending%%|*}'" > /dev/null || true
   db "delete from skp_file where original_filename like 'verify-media-replace-failures-%'" > /dev/null || true
   [[ -z "$work" ]] || rm -rf "$work"
@@ -26,14 +29,6 @@ cleanup
 work=$(mktemp -d)
 
 code() { curl -s -o /dev/null -w '%{http_code}' "$1"; }
-keys() { curl -sf -G "$SKIPPIT_MEDIA_URL/" --data-urlencode list-type=2 --data-urlencode "prefix=$1" | grep -o '<Key>[^<]*' | sed 's/<Key>//' | sort; }
-wide_keys() {
-  local key
-  for key in $(keys images/); do
-    curl -sf -o "$work/k.jpg" "$SKIPPIT_MEDIA_URL/$key" || continue
-    identify -format "$key %w %h\n" "$work/k.jpg" 2> /dev/null || true
-  done | awk '$3 > 0 && $2 / $3 > 9 && $2 / $3 < 11 {print $1}' | sort
-}
 upload() {
   local who=$1 type=$2 file=$3 mime=$4 name=$5
   shift 5
@@ -69,16 +64,36 @@ wait_for 10 all_gone "${first_urls[@]}"
 test "$(code "$(jq -er .original <<< "$second")")" = 200
 
 step "Database failure" "An upload whose file name is 300 characters long fails when its row is saved; the answer is an error, the previous photo and its objects stay, and the objects just written are removed."
-before=$(wide_keys)
-test -z "$before"
+image-keys > "$work/before"
+grep -Fq "$(basename "$(jq -er .original <<< "$second")")" "$work/before"
 long=$(printf 'x%.0s' $(seq 300))
 api --as verify-media-replace-failures-user --expect '5..' POST /api/media -F uploadType=USER -F "file=@$work/wide.jpg;type=image/jpeg;filename=$long.jpg" > "$EVIDENCE/database-failure-response.json"
 test "$(db "select string_agg(id::text, ',') from skp_file where upload_type = 'USER' and user_details_fk = $details_id")" = "$second_id"
 test "$(code "$(jq -er .original <<< "$second")")" = 200
 test "$(code "$(jq -er .large <<< "$second")")" = 200
-after=$(wide_keys)
-echo "wide objects left: [$after]" > "$EVIDENCE/wide-objects.txt"
-test -z "$after"
+image-keys > "$work/after"
+LC_ALL=C comm -13 "$work/before" "$work/after" > "$EVIDENCE/wide-objects.txt"
+test ! -s "$EVIDENCE/wide-objects.txt"
+
+step "Storage write fails" "The object storage is down while the user uploads a replacement; the answer is an error, no row is saved, the previous photo and its objects stay, and no object of the replacement exists once the storage is back."
+storage=$(docker ps -q --filter "label=com.docker.compose.project=skippit-$VERIFY_RUN_ID" --filter label=com.docker.compose.service=minio)
+test -n "$storage"
+storage_ready() { curl -sf --max-time 3 -o /dev/null "http://127.0.0.1:$STORAGE_PORT/minio/health/ready"; }
+rows_before=$(db "select count(*) from skp_file where original_filename like 'verify-media-replace-failures-%'")
+stopped=$storage
+docker stop "$storage" > /dev/null
+api --as verify-media-replace-failures-user --expect '5..' POST /api/media -F uploadType=USER -F "file=@$work/wide.jpg;type=image/jpeg;filename=verify-media-replace-failures-storage-down.jpg" > "$EVIDENCE/storage-down-response.json"
+docker start "$storage" > /dev/null
+stopped=""
+wait_for 30 storage_ready
+test "$(db "select count(*) from skp_file where original_filename like 'verify-media-replace-failures-%'")" = "$rows_before"
+test "$(db "select count(*) from skp_file where original_filename = 'verify-media-replace-failures-storage-down.jpg'")" = 0
+test "$(db "select string_agg(id::text, ',') from skp_file where upload_type = 'USER' and user_details_fk = $details_id")" = "$second_id"
+test "$(code "$(jq -er .original <<< "$second")")" = 200
+test "$(code "$(jq -er .large <<< "$second")")" = 200
+image-keys > "$work/after"
+LC_ALL=C comm -13 "$work/before" "$work/after" > "$EVIDENCE/wide-objects-storage-down.txt"
+test ! -s "$EVIDENCE/wide-objects-storage-down.txt"
 
 step "Parallel replace" "The user sends 30 photo uploads at once; every one answers 201, the user is left with exactly one photo, the last one saved, and the replaced photos are already gone from storage."
 for i in $(seq 30); do
@@ -121,12 +136,13 @@ test "$(db "select count(*) from skp_storage_deletion where filename = '$old_nam
 server-errors.sh "$started" > "$EVIDENCE/removal-fails-errors.txt"
 grep -q "Storage deletion remains pending for $old_name; the deletion drain retries it" "$EVIDENCE/removal-fails-errors.txt"
 
+image-keys > "$work/before"
 step "Unknown owner" "An admin uploads a user photo for an owner id that does not exist; the answer is 404, no row is saved and the objects just written are removed."
 api --as verify-media-replace-failures-admin --expect 404 POST /api/media -F uploadType=USER -F owner=999999999 -F "file=@$work/wide.jpg;type=image/jpeg;filename=verify-media-replace-failures-ghost.jpg" > "$EVIDENCE/unknown-owner-response.json"
 test "$(db "select count(*) from skp_file where original_filename = 'verify-media-replace-failures-ghost.jpg'")" = 0
-after=$(wide_keys)
-echo "wide objects left: [$after]" > "$EVIDENCE/wide-objects-ghost.txt"
-test -z "$after"
+image-keys > "$work/after"
+LC_ALL=C comm -13 "$work/before" "$work/after" > "$EVIDENCE/wide-objects-ghost.txt"
+test ! -s "$EVIDENCE/wide-objects-ghost.txt"
 
 step "Upload types" "An admin uploads a CV, a qualification, a gallery image, an identity card and a company logo for an owner without a skipper; each row is stored with its type, the identity card hidden and the others active, none tied to a user."
 for type in CV QUALIFICATION GALLERY IDENTITY_CARD; do

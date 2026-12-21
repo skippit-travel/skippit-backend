@@ -19,6 +19,10 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
   `skippit-<run id>` with its containers, volumes and network, labeled with that project and with
   `com.docker.compose.project.working_dir` = this checkout's `local-stack/`. Its record files are
   `local-stack/.stack-<run id>.{json,lock,env}`.
+- `chat-stomp-connect` runs alone and starts a second dev JVM bound to loopback on a random port.
+  It uses this stack's services and stops the JVM in recipe cleanup. Only that JVM loads
+  `libfaketime` (Linux, installed under `/usr/lib` or unpacked locally with `apt-get download` and
+  `dpkg-deb`). The stack and host clocks keep real time.
 - With `VERIFY_APP=dev` the run also owns one host process group: `./mvnw spring-boot:run`, started through `bin/detach setsid`,
   whose leader's pid is in `.cache/runs/<run id>/app.pid` and whose environment holds `VERIFY_RUN_ID=<run id>`.
 - `--stubs` replaces every shared outside API with the stack's fake: Nausys, Braintree, Google, Facebook, Apple, X and
@@ -96,6 +100,7 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
 | `BookingRequestExpirer.expireRequests` (cancels booking requests unanswered for 24 hours) | every 1 min | every 1 s, still after 24 h: a recipe moves `skp_booking.inserted_at` back with `bin/db` | `SKIPPIT_BOOKING_REQUESTEXPIRY_CHECKINTERVAL` |
 | `BookingRequestExpirer.expireUnpaidInstantBookings` (cancels instant bookings unpaid for 30 minutes) | every 1 min | every 1 s, still after 30 min: the same way | the same |
 | `BookingRefunder.refundBookings` (returns the money of canceled and rejected paid bookings) | every 10 min | every 1 s | `SKIPPIT_BOOKING_REFUND_CHECKINTERVAL` |
+| Chat client heartbeat timeout | 75 s of silence (3 × 25 s) | advance the second JVM's wall clock 90 s after observing 20 s of traffic | `libfaketime` reads the recipe's offset file. The monotonic clock and the broker's polling interval stay unchanged. |
 | Access token lifetime | 600 s | 600 s | never waited out: `signin` signs in again after 480 s; an expired token is a JWT the recipe signs itself with the dev profile's `base64-secret` |
 | Refresh token lifetime | 604800 s | same | set `skp_refresh_token.expiration` in the past with `bin/db` |
 | Rate limit periods (`RateLimit`) and the cleanup of ended ones (`RateLimiter.removeEndedWindows`) | 15 min and 1 h, cleanup every 10 min | same | left undriven: a recipe takes a fresh address instead of waiting |

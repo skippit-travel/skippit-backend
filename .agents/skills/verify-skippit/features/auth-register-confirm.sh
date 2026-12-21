@@ -12,8 +12,8 @@
 # expects: a token that matches no account is refused with 404 CONFIRMATION_TOKEN_NOT_FOUND (ConfirmRest.java: put; UserService.java: findByConfirmationToken) -> Refuse unknown token
 # expects: confirming activates the account, clears the token, updates the last login, answers 200 with a bearer token and the refresh cookie (ConfirmRest.java: put) -> Confirm
 # expects: a confirmation token works once (ConfirmRest.java: put) -> Confirm
-# alone: switches the REGISTER email template off for one registration, and every other feature that registers needs its mail
 # deadline: 90
+# shares: email-templates: disables the REGISTER template to simulate mail failure
 
 R=verify-auth-register-confirm-$RANDOM
 cleanup() {

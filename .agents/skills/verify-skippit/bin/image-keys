@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+import os
+from urllib.parse import urlencode
+from urllib.request import urlopen
+from xml.etree import ElementTree
+
+params = {"list-type": 2, "prefix": "images/"}
+while True:
+    with urlopen(os.environ["SKIPPIT_MEDIA_URL"] + "/?" + urlencode(params), timeout=10) as response:
+        page = ElementTree.parse(response)
+    for key in page.findall(".//{*}Key"):
+        print(key.text)
+    if page.findtext("{*}IsTruncated") == "false":
+        break
+    params["continuation-token"] = page.find("{*}NextContinuationToken").text

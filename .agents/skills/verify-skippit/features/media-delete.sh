@@ -5,7 +5,7 @@
 # expects: a skipper's owner deletes a file of their skipper, and its row and every stored object are gone (UploadRest.java: deletePhoto; UploadFacade.java: delete) -> Delete skipper file
 # expects: a user deletes their own profile photo and not another user's, also when user ids and user details ids differ (UploadFacade.java: delete; SkippitFileService.java: deleteForOwner) -> Delete own photo
 # expects: a delete of an id that does not exist, or of a file with neither user nor product, answers 200 and changes nothing (UploadRest.java: deletePhoto; UploadFacade.java: delete) -> Delete missing and ownerless
-# expects: a delete rolled back after the row was removed keeps the row and the objects (UploadFacade.java: delete) -> not driven: nothing the run owns can roll back the database transaction of a delete after its statement ran
+# expects: a delete rolled back after the row was removed keeps the row and the objects (UploadFacade.java: delete) -> Roll back delete
 
 tmp=$(mktemp -d)
 ids=()
@@ -14,6 +14,8 @@ other=verify-media-delete-other
 sk=""
 swapped=""
 cleanup() {
+  db "drop trigger if exists verify_media_delete_rollback on skp_file" > /dev/null || true
+  db "drop function if exists verify_media_delete_rollback()" > /dev/null || true
   [[ -n "$swapped" ]] && db "update skp_user set user_details_fk = case id when $mid then $mdet when $oid then $odet end where id in ($mid, $oid)" > /dev/null || true
   [[ -n "$sk" ]] && db "update skp_product set status = 'DELETED' where id = $sk" > /dev/null || true
   ((${#ids[@]})) && db "delete from skp_file where id in ($(IFS=,; echo "${ids[*]}"))" > /dev/null || true
@@ -75,3 +77,21 @@ exists $moved_to_other
 api --as verify-mdel-$$-me DELETE /api/media/$moved_to_me > /dev/null
 if exists $moved_to_me; then false; fi
 test "$(api --as verify-mdel-$$-other GET /api/settings/image | jq -er .id)" = "$moved_to_other"
+
+step "Roll back delete" "A database trigger fails the commit of one gallery file's delete; the owner's delete answers an error, the row and every object stay and nothing is queued for deletion; without the trigger the same delete removes them."
+kept=$(api --as $owner POST /api/media -F uploadType=GALLERY -F "owner=$sk" -F "file=@$tmp/photo.png;type=image/png")
+kept_id=$(jq -er .id <<< "$kept")
+ids+=("$kept_id")
+mapfile -t kept_urls < <(jq -r '.original, .thumbnail, .small, .medium, .large' <<< "$kept")
+for url in "${kept_urls[@]}"; do test "$(code "$url")" = 200; done
+kept_name=$(db "select filename from skp_file where id = $kept_id")
+db 'create or replace function verify_media_delete_rollback() returns trigger language plpgsql as $$ begin raise exception '"'verify rollback'"'; end $$' > /dev/null
+db "create constraint trigger verify_media_delete_rollback after delete on skp_file deferrable initially deferred for each row when (old.id = $kept_id) execute function verify_media_delete_rollback()" > /dev/null
+api --as $owner --expect 5.. DELETE /api/media/$kept_id > "$EVIDENCE/rolled-back-delete.json"
+exists $kept_id
+for url in "${kept_urls[@]}"; do test "$(code "$url")" = 200; done
+test "$(db "select count(*) from skp_storage_deletion where filename = '$kept_name'")" = 0
+db "drop trigger verify_media_delete_rollback on skp_file" > /dev/null
+api --as $owner DELETE /api/media/$kept_id > /dev/null
+wait_for 30 all_gone "${kept_urls[@]}"
+if exists $kept_id; then false; fi
