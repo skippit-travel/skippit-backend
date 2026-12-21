@@ -98,8 +98,8 @@ the same group. The storage outage recipe runs alone because it also samples all
 | Timer | Production | In the run | How |
 | --- | --- | --- | --- |
 | `StorageDeletionDrain.drain` (retries S3 deletions that failed after commit) | first after 1 min, then every 10 min | 5 s, then every 5 s | `SKIPPIT_STORAGE_DELETIONDRAIN_{INITIALDELAY,DELAY}` (settings added for this skill, user's choice) |
-| `NausysSchedules` catalogue import | off (`skippit.nausys.scheduler.enabled=false`), nightly at 02:00 UTC+1 when on | on, same schedule | left undriven: recipes start the import through the admin route (`bin/yacht nausys-sync`) |
-| `NausysSchedules` occupancy read (which yachts are taken at Nausys) | off (`skippit.nausys.reservations.enabled=false`), every 1 h when on; a company unread for 2 h 5 min hides its dated availability | on, every 5 s, stale after 20 s | `SKIPPIT_NAUSYS_RESERVATIONS_{ENABLED,INTERVAL,STALEAFTER}` |
+| `NausysSchedules` catalogue import | nightly at 02:00 UTC+1; off by default, turned on in `yeet/compose.yml` | on, same schedule | left undriven: recipes start the import through the admin route (`bin/yacht nausys-sync`) |
+| `NausysSchedules` occupancy read (which yachts are taken at Nausys) | every 1 h; off by default, turned on in `yeet/compose.yml`; a company unread for 2 h 5 min hides its dated availability | on, every 5 s, stale after 20 s | `SKIPPIT_NAUSYS_RESERVATIONS_{ENABLED,INTERVAL,STALEAFTER}` |
 | `SupplierRecovery` (rechecks supplier work that is due or was interrupted) | every 2 min | every 2 s | `SKIPPIT_BOOKING_SUPPLIERRECOVERY_CHECKINTERVAL`; an option's deadline is moved with `bin/db` (`skp_booking.supplier_deadline`) |
 | `UnreadMessageEmailer.sendEmails` (emails people about unread chat messages) | every 1 min, for messages unread for 5 min | every 1 s, for messages unread for 5 s | `SKIPPIT_MESSAGING_UNREADEMAIL_{CHECKINTERVAL,DELAY}` |
 | `BookingRequestExpirer.expireRequests` (cancels booking requests unanswered for 24 hours) | every 1 min | every 1 s, still after 24 h: a recipe moves `skp_booking.inserted_at` back with `bin/db` | `SKIPPIT_BOOKING_REQUESTEXPIRY_CHECKINTERVAL` |
