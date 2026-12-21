@@ -145,8 +145,9 @@ Admin controllers (`/api/admin/**`) live in the feature they administer. Flyway 
 - `UploadFacade.upload` must run outside a transaction (`Propagation.NEVER`): it writes to S3
   before it saves the database row.
 - `/api/**` accepts only the bearer token. The refresh cookie alone never authenticates.
-- The Nausys sync runs only when `skippit.nausys.scheduler.enabled` is true. Production leaves it
-  off.
+- The nightly Nausys sync runs only when `skippit.nausys.scheduler.enabled` is true, and the hourly
+  availability refresh only when `skippit.nausys.reservations.enabled` is. Both are off by default;
+  production turns them on in `yeet/compose.yml`.
 - Spring ignores `Host` and `Forwarded` headers. Links and callbacks always come from
   configuration (`skippit.web.*`).
 
