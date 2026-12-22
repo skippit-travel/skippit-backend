@@ -11,6 +11,7 @@
 # expects: once the other side accepts too, the card is charged once for the whole trip, both sides are paid, the yacht is booked at Nausys, and the customer gets one email (BookingService.java: approve, settleApproval, confirmPayment; SupplierWorkflow.java: plan, captured) -> Both accept
 # expects: the payouts list each owner's own share of the one payment, and only the yacht's after the skipper canceled (PayoutService.java: findAll; Booking.java: ownerShare) -> Both accept, Cancel after the charge
 # expects: once the trip is charged, the skipper who cancels gives back only their share, as a partial refund, and the yacht stays booked (Booking.java: endsWithCompanion; BookingService.java: refund, totalRefund) -> Cancel after the charge
+# expects: when the other side is canceled after a partial refund, a second refund gives back only what is still missing (BookingService.java: refund, totalRefund; BraintreePaymentGateway.java: refundOnce) -> Cancel after the charge
 # expects: when both sides are canceled before the bank settles the charge, it is given back in one piece (BookingService.java: refund) -> Cancel after the charge
 # expects: a trip both sides accepted without a card asks the customer to pay within 24 hours (BookingService.java: requestMissingPayment, requestPayment) -> Pay in between
 # expects: a side that says no cancels the other one, voids the one hold once, releases its yacht at Nausys and tells its host (BookingService.java: changeStatus, emailHostsAfterCommit) -> One side refuses
@@ -127,7 +128,7 @@ owed() { api --as $adm GET /api/admin/payouts | jq -c --argjson y "$1" --argjson
 shares() { db "select json_agg(json_build_object('bookingId', id, 'amount', amount) order by id) from skp_booking where id in ($1)" | jq -c .; }
 owed "$y" "$s" | tee "$EVIDENCE/payouts.json" | grep -qxF "$(shares "$y, $s")"
 
-step "Cancel after the charge" "The skipper cancels their side of that trip: the yacht stays booked and paid, and once the bank settled the charge only the skipper's total is refunded; only the yacht's owner is still owed. Of another charged trip the customer cancels both sides before it settles: the charge is voided once and nothing is refunded."
+step "Cancel after the charge" "The skipper cancels their side of that trip: the yacht stays booked and paid, and once the bank settled the charge only the skipper's total is refunded; only the yacht's owner is still owed. Of another charged trip the customer cancels both sides before it settles: the charge is voided once and nothing is refunded. In a third the skipper cancels and is refunded, then the yacht is canceled too: a second refund gives back exactly the yacht's total."
 api --as $own PUT /api/bookings/$s/cancel > /dev/null
 test "$(stored "$y" "$s")" = "$paid CANCELED|PAYMENT_CONFIRMED"
 stub_cards "settled/$p-$y" -X POST > /dev/null
@@ -147,6 +148,17 @@ api --as $cust PUT /api/bookings/$y/cancel > /dev/null
 api --as $cust PUT /api/bookings/$s/cancel > /dev/null
 wait_for 20 refunded "$y" "$s"
 test "$(times voids "$p-$y") $(refunds_of "$p-$y")" = "1 []"
+read -r y s <<< "$(trip "$yid" 2027-06-05 2027-06-07)"
+pay "$y"
+approve $adm "$y"
+approve $own "$s"
+stub_cards "settled/$p-$y" -X POST > /dev/null
+api --as $own PUT /api/bookings/$s/cancel > /dev/null
+wait_for 20 refunded "$s"
+api --as $adm PUT /api/bookings/$y/cancel > /dev/null
+wait_for 20 refunded "$y"
+refunds_of "$p-$y" | tee "$EVIDENCE/two-refunds.json" | grep -qxF "[\"$(total "$s")\",\"$(total "$y")\"]"
+test "$(owed "$y" "$s")" = '[]'
 
 ended() { uncharged "$1"; test "$(times voids "$p-$1")" = 1; }
 
