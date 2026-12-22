@@ -83,6 +83,6 @@ public class PayoutService {
 
     private boolean isDue(Booking booking) {
         LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
-        return booking.getPayout() == null && booking.ownerShare() > 0 && !dueDate(booking).isAfter(today);
+        return booking.getPayout() == null && booking.ownerShare() > 0 && !booking.awaitsSettlement() && !dueDate(booking).isAfter(today);
     }
 }

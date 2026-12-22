@@ -121,6 +121,9 @@ public class Booking extends BaseModel {
     @Column(name = "failed_braintree_id")
     private String failedBraintreeId;
 
+    @Column(name = "payment_settled_at")
+    private LocalDateTime paymentSettledAt;
+
     @Column(name = "refund_amount")
     private Integer refundAmount;
 
@@ -232,8 +235,14 @@ public class Booking extends BaseModel {
         return isPayable() && bookStatus == BookStatus.APPROVED && paymentDueAt != null && !paymentDueAt.isAfter(now);
     }
 
+    public boolean awaitsSettlement() {
+        boolean returnsWholePayment = paymentSides().stream()
+                .allMatch(side -> side.refundAmount != null && side.refundAmount >= side.offer.getTotal());
+        return isPaid() && braintreeId != null && paymentSettledAt == null && !returnsWholePayment;
+    }
+
     public boolean awaitsRefund() {
-        return braintreeId != null && refundAmount != null && refundAmount > 0 && refundedAt == null;
+        return braintreeId != null && refundAmount != null && refundAmount > 0 && refundedAt == null && !awaitsSettlement();
     }
 
     public int customerRefund(LocalDate today) {

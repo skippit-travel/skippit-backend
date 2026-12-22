@@ -118,9 +118,12 @@ api --as $own --expect 404 PUT /api/bookings/$early/approve > /dev/null
 api --as $own GET /api/business/bookings | jq -e --argjson b "$early" 'all(.content[]; .id != $b)' > /dev/null
 echo "listing $harbour: $(state "$harbour"); references $(refs "$harbour")" > "$EVIDENCE/approved-claim.txt"
 
-step "Pay the earlier week" "Staff approve the week booked before the claim and the customer pays. The owner adds a bank account, yet once the trip has ended (its dates moved into the past) the admin's payouts list it with no owner and no account, and the admin settles it by hand; the customer still reads the booking, while the owner still gets 404 and gains no conversation of it, as the booking never had a host to message."
+step "Pay the earlier week" "Staff approve the week booked before the claim, the customer pays and Braintree settles the payment. The owner adds a bank account, yet once the trip has ended (its dates moved into the past) the admin's payouts list it with no owner and no account, and the admin settles it by hand; the customer still reads the booking, while the owner still gets 404 and gains no conversation of it, as the booking never had a host to message."
 api --as $adm PUT /api/bookings/$early/approve | jq -e '.bookStatus == "APPROVED"' > /dev/null
 api --as $cust POST "/api/payments/braintree/checkout?bookingId=$early&nonce=stub-tx-$p" > /dev/null
+curl -sf -X POST "localhost:$BRAINTREE_STUB_PORT/settled/$p" > /dev/null
+settled() { test "$(db "select payment_settled_at is not null from skp_booking where id = $early")" = t; }
+wait_for 20 settled
 db "update skp_booking set date_from = current_date - 9, date_to = current_date - 2 where id = $early" > /dev/null
 api --as $own --expect 201 --json '{"type":"BANK_ACCOUNT","holderName":"Claimant Holder","bankName":"Verify Bank","swift":"VRFYGRAA","iban":"GR1601101250000000012300695"}' POST /api/settings/payouts > /dev/null
 api --as $adm GET /api/admin/payouts | jq -c --argjson b "$early" '.[] | select(.bookingId == $b)' | tee "$EVIDENCE/earlier-payout.json" \

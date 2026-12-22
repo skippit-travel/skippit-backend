@@ -188,6 +188,8 @@ skippit:
       unpaid-instant-age: PT30M
     refund:
       check-interval: PT10M
+    settlement:
+      check-interval: PT1H
     supplier-recovery:
       check-interval: PT2M
     # Banks drop an uncaptured card hold after about 7 days, so an unconfirmed trip ends before that.

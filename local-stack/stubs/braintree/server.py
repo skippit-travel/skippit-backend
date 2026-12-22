@@ -36,6 +36,7 @@ COMMIT_FAIL_TRANSACTION_ID = "stubcommitfail"
 LOST_NONCE = "stub-lost-"
 PROCESSING_NONCE = "stub-lost-processing-"
 SETTLED = re.compile(r"/settled/([^/]+)")
+SETTLEMENT_DECLINED = re.compile(r"/declined/([^/]+)")
 RELEASE = re.compile(r"/release/([^/]+)")
 CONFIGURATION = re.compile(r"/merchants/([^/]+)/client_api/v1/configuration")
 TOKENIZE_CARD = re.compile(r"/merchants/[^/]+/client_api/v1/payment_methods/credit_cards")
@@ -233,6 +234,10 @@ class Handler(BaseHTTPRequestHandler):
         if settled:
             update(settled.group(1), status="settled")
             return self.reply(200, "<settled/>")
+        settlement_declined = SETTLEMENT_DECLINED.fullmatch(self.path)
+        if settlement_declined:
+            update(settlement_declined.group(1), status="settlement_declined")
+            return self.reply(200, "<declined/>")
         refund_payment = REFUND_PAYMENT.fullmatch(self.path)
         if refund_payment:
             transaction_id = refund_payment.group(1)

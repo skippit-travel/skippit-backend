@@ -106,6 +106,7 @@ the same group. The storage outage recipe runs alone because it also samples all
 | `BookingRequestExpirer.expireUnpaidInstantBookings` (cancels instant bookings unpaid for 30 minutes) | every 1 min | every 1 s, still after 30 min: the same way | the same |
 | `BookingRequestExpirer.expireUnpaidApprovals` (cancels approved bookings whose customer did not pay with another card in 24 hours) | every 1 min | every 1 s, still after 24 h: a recipe moves `skp_booking.payment_due_at` back | the same |
 | `BookingRefunder.refundBookings` (returns the money of canceled and rejected paid bookings) | every 10 min | every 1 s | `SKIPPIT_BOOKING_REFUND_CHECKINTERVAL` |
+| `PaymentSettlementChecker.checkSettlements` (asks Braintree whether charged payments were settled or refused) | every 1 h | every 1 s | `SKIPPIT_BOOKING_SETTLEMENT_CHECKINTERVAL` |
 | Chat client heartbeat timeout | 75 s of silence (3 × 25 s) | advance the second JVM's wall clock 90 s after observing 20 s of traffic | `libfaketime` reads the recipe's offset file. The monotonic clock and the broker's polling interval stay unchanged. |
 | Access token lifetime | 600 s | 600 s | never waited out: `signin` signs in again after 480 s; an expired token is a JWT the recipe signs itself with the dev profile's `base64-secret` |
 | Refresh token lifetime | 604800 s | same | set `skp_refresh_token.expiration` in the past with `bin/db` |
@@ -159,7 +160,7 @@ Google, Facebook, X and Nausys can fail on demand. A stub change takes effect af
   `stub-lost-processing-` also leaves the sale `authorizing`. `curl -s localhost:$BRAINTREE_STUB_PORT/transactions` lists
   every sale that went through with its `id`, `orderId`, `status` and `amount`, the search by order id answers from that
   list, `POST /refund/<transaction id>` marks one refunded, and `POST /settled/<transaction id>` marks one settled, as
-  Braintree does about a day after the charge. `curl -s localhost:$BRAINTREE_STUB_PORT/refunds` → `[{"id","amount"}]`
+  Braintree does about a day after the charge; `POST /declined/<transaction id>` marks one refused at settlement instead. `curl -s localhost:$BRAINTREE_STUB_PORT/refunds` → `[{"id","amount"}]`
   lists every refund the app asked for, refused ones included. Settlements and voids are kept too, refused ones included: `curl -s localhost:$BRAINTREE_STUB_PORT/settles`
   and `/voids` → `["<transaction id>"]`.
   The client token is a real one for the browser Drop-in: its configuration and card tokenization answer over TLS on
