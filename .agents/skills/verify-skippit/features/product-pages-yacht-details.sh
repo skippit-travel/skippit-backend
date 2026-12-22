@@ -11,13 +11,15 @@
 # expects: a yacht that departs from one marina until a date and another after it lists both departures, and a trip after that date is offered only from the second (YachtOffers.java: upcoming, matches) -> Two seasons
 # expects: the calendar of a departure lists the free arrival days its check-in days allow, and for a chosen arrival the returns its check-out days, minimum stay and weekly rates allow, as check-out dates (YachtRest.java: calendar; YachtOffers.java: calendar, returns, allows) -> Calendar
 # expects: the calendar needs a departure point: without one, or with a region, it answers 400 (YachtService.java: calendar; GeographyService.java: requireOpenPoint) -> Calendar
+# expects: a yacht whose model is unknown, or whose model has no category or builder, still answers 200 in the details and the search, without the missing part (YachtDetailsResponse.java: from; YachtModelResponse.java: from; YachtCategoryResponse.java: from; YachtSearchResultResponse.java: from) -> Unknown model
 # expects: a date that is not ISO is refused (400) (YachtRest.java: get) -> Bad date
 # expects: an unknown yacht id gives 404, and so does the id of a skipper (YachtRest.java: get; YachtService.java: findDetails) -> Unknown id
 
 p=verify-pp-yacht
-greek="" skipper=""
+greek="" skipper="" unknown=""
 cleanup() {
-  search-product --delete $greek $skipper || true
+  search-product --delete $greek $skipper $unknown || true
+  search-product --delete-category "$p" || true
   search-product --delete-geo "$p" || true
 }
 account $p-owner business > /dev/null
@@ -88,6 +90,20 @@ db "update skp_availability_date set date = date - interval '2 years' where avai
 test "$(status_of /api/product/yachts/$greek)" = 404
 yacht departure "$greek" none
 test "$(status_of /api/product/yachts/$greek)" = 404
+
+step "Unknown model" "A yacht whose model has no builder, then no category either, and then no model at all still opens, without the missing parts, and stays in the search."
+unknown=$(search-product yacht $p-unknown --category $p-type --days 2027-06-01..2027-06-30:100)
+model=$(db "select v.model_fk from skp_vessel v join skp_yacht y on y.vessel_fk = v.id where y.id = $unknown")
+parts() {
+  api GET "/api/search/yachts?size=100&from=2027-06-05&to=2027-06-12" | jq -e --argjson id "$unknown" 'any(.content[]; .id == $id)' > /dev/null
+  api GET "/api/product/yachts/$unknown" | jq -c '{name, category: .category.name, model: (.model | if . == null then null else {category: .category.name, builder} end)}' | tee -a "$EVIDENCE/unknown-model.jsonl"
+}
+db "update ycht_model set builder_fk = null where id = $model" > /dev/null
+parts | jq -e --arg n "$p" '. == {name: ($n + "-unknown"), category: ($n + "-type"), model: {category: ($n + "-type"), builder: null}}' > /dev/null
+db "update ycht_model set category_fk = null where id = $model" > /dev/null
+parts | jq -e '.category == null and .model == {category: null, builder: null}' > /dev/null
+db "update skp_vessel set model_fk = null where model_fk = $model; delete from ycht_model where id = $model" > /dev/null
+parts | jq -e '.category == null and .model == null' > /dev/null
 
 step "Bad date" "A from date that is not an ISO date gets 400."
 test "$(status_of "/api/product/yachts/$yacht?from=garbage")" = 400
