@@ -7,7 +7,6 @@ import com.skippit.user.User;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Set;
 
 @Service
 public class SkippitFileService extends AbstractService<SkippitFile, SkippitFileRepository> {
@@ -16,13 +15,14 @@ public class SkippitFileService extends AbstractService<SkippitFile, SkippitFile
     }
 
     public List<SkippitFile> findIdPhotos(Long productId) {
-        return repo.findAllByProductIdAndUploadTypeAndStatusNotOrderById(productId, UploadType.IDENTITY_CARD, Status.DELETED);
+        return repo.findAllByProductIdAndUploadTypeAndStatusOrderById(productId, UploadType.IDENTITY_CARD, Status.HIDDEN);
     }
 
-    public void retireIdPhotosExcept(Long productId, Set<Long> keptIds) {
-        findIdPhotos(productId).stream()
-                .filter(file -> !keptIds.contains(file.getId()))
+    public void submitIdPhotos(Long productId, List<SkippitFile> photos) {
+        repo.findAllByProductIdAndUploadTypeAndStatusNotOrderById(productId, UploadType.IDENTITY_CARD, Status.DELETED)
                 .forEach(file -> file.setStatus(Status.DELETED));
+        photos.forEach(photo -> photo.setStatus(Status.HIDDEN));
+        save(photos);
     }
 
     public List<String> deleteUserPhotos(Long userDetailsId) {

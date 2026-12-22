@@ -19,10 +19,10 @@ for path in /api/admin/email/events /api/admin/email/templates /api/admin/email/
   api --expect 403 GET "$path" > /dev/null
 done
 
-step "List events" "An admin lists the events; all twenty-two come back in the enum's order."
+step "List events" "An admin lists the events; all twenty-four come back in the enum's order."
 events=$(api --as verify-email-templates-browse-admin GET /api/admin/email/events)
 echo "$events" > "$EVIDENCE/events.json"
-jq -e '. == ["REGISTER","PASSWORD_FORGOT","PASSWORD_CHANGE","NEWSLETTER_CONFIRM","NEWSLETTER_SUBSCRIBE","NEWSLETTER_UNSUBSCRIBE","BOOKING_REQUEST_USER","BOOKING_REQUEST_BUSINESS","BOOKING_REQUEST_APPROVE","BOOKING_REQUEST_REJECT","BOOKING_REQUEST_EXPIRED","INSTANT_BOOKING_USER","INSTANT_BOOKING_BUSINESS","INSTANT_BOOKING_EXPIRED","BOOKING_PAYMENT_DUE","BOOKING_PAYMENT_DUE_BUSINESS","BOOKING_PAID_BUSINESS","BOOKING_CANCELED","BOOKING_CANCELED_BUSINESS","BOOKING_REFUNDED","BOOKING_PAYMENT_FAILED","NEW_MESSAGE"]' <<< "$events" > /dev/null
+jq -e '. == ["REGISTER","PASSWORD_FORGOT","PASSWORD_CHANGE","NEWSLETTER_CONFIRM","NEWSLETTER_SUBSCRIBE","NEWSLETTER_UNSUBSCRIBE","BOOKING_REQUEST_USER","BOOKING_REQUEST_BUSINESS","BOOKING_REQUEST_APPROVE","BOOKING_REQUEST_REJECT","BOOKING_REQUEST_EXPIRED","INSTANT_BOOKING_USER","INSTANT_BOOKING_BUSINESS","INSTANT_BOOKING_EXPIRED","BOOKING_PAYMENT_DUE","BOOKING_PAYMENT_DUE_BUSINESS","BOOKING_PAID_BUSINESS","BOOKING_CANCELED","BOOKING_CANCELED_BUSINESS","BOOKING_REFUNDED","BOOKING_PAYMENT_FAILED","LISTING_REJECTED","LISTING_APPROVED","NEW_MESSAGE"]' <<< "$events" > /dev/null
 
 step "Unknown filter" "A filter other than nonset returns the whole event list."
 filtered=$(api --as verify-email-templates-browse-admin GET '/api/admin/email/events?filter=verify-email-templates-browse-other')

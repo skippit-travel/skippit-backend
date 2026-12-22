@@ -37,7 +37,7 @@ subscribe() { api --json "{\"email\":\"$reader\",\"crewTypes\":[\"SKIPPER\"],\"l
 
 step "Seeded translations" "Every active email template has a Greek subject and body."
 db "select t.event, e.subject from skp_email_template t left join skp_email_translation e on e.email_template_fk = t.id and e.locale = 'el' where t.status = 'ACTIVE' order by t.event" > "$EVIDENCE/greek-subjects.txt"
-test "$(wc -l < "$EVIDENCE/greek-subjects.txt")" -ge 18
+test "$(wc -l < "$EVIDENCE/greek-subjects.txt")" -ge 24
 ! grep -q '|$' "$EVIDENCE/greek-subjects.txt"
 
 step "Register in Greek" "A visitor registers with locale el; the account stores el and the verification email is Greek, with a link to /el/auth/verify."

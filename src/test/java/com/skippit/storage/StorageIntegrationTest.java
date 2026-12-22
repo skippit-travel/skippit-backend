@@ -121,7 +121,7 @@ class StorageIntegrationTest {
                 assertThat(download.body()).isNotEmpty();
             }
             if (type == UploadType.IDENTITY_CARD) {
-                assertThat(files.findById(dto.get("id").asLong()).orElseThrow().getStatus().name()).isEqualTo("HIDDEN");
+                assertThat(files.findById(dto.get("id").asLong()).orElseThrow().getStatus().name()).isEqualTo("DRAFT");
             }
             var file = files.findById(dto.get("id").asLong()).orElseThrow();
             Path root = Path.of(".plans/scratch/media-snapshot");

@@ -9,6 +9,8 @@ import com.skippit.common.ListUtils;
 import com.skippit.common.PageFilters;
 import com.skippit.common.Status;
 import com.skippit.common.Trip;
+import com.skippit.email.EmailFacade;
+import com.skippit.email.Recipient;
 import com.skippit.listing.SkipperListingDto;
 import com.skippit.listing.SkipperListingSummaryResponse;
 import com.skippit.location.GeoRef;
@@ -24,6 +26,7 @@ import com.skippit.security.model.AuthUser;
 import com.skippit.settings.SkippitSettings;
 import com.skippit.settings.SkippitSettingsService;
 import com.skippit.storage.MediaUrls;
+import com.skippit.user.User;
 import com.skippit.yacht.CharterType;
 import com.skippit.yacht.Yacht;
 import com.skippit.yacht.YachtOffers;
@@ -35,22 +38,29 @@ import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQuery;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
 public class SkipperService extends AbstractService<Skipper, SkipperRepository> {
+    private final Logger logger = LoggerFactory.getLogger(SkipperService.class);
+
     private final MediaUrls mediaUrls;
 
     @PersistenceContext
@@ -60,6 +70,7 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
     private final SkippitSettingsService skippitSettingsService;
     private final GeographyService geographyService;
     private final YachtOffers yachtOffers;
+    private final EmailFacade emailFacade;
 
     public SkipperService(
             SkipperRepository repo,
@@ -67,13 +78,15 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
             MediaUrls mediaUrls,
             SkippitSettingsService skippitSettingsService,
             GeographyService geographyService,
-            YachtOffers yachtOffers) {
+            YachtOffers yachtOffers,
+            EmailFacade emailFacade) {
         super(repo);
         this.mediaUrls = mediaUrls;
         this.bookingRepository = bookingRepository;
         this.skippitSettingsService = skippitSettingsService;
         this.geographyService = geographyService;
         this.yachtOffers = yachtOffers;
+        this.emailFacade = emailFacade;
     }
 
     public Map<Long, Integer> getCompletedBookingCountsForSkippers(List<Long> skipperIds) {
@@ -155,9 +168,14 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
     }
 
     public Optional<SkipperListingSummaryResponse> changeStatus(Long skipperId, Status status) {
+        lock(skipperId);
         return findById(skipperId).map(skipper -> {
+            if (status == Status.ACTIVE && !skipper.anyStatus(Status.PENDING)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT);
+            }
             skipper.setStatus(status);
             if (status != Status.REJECTED) skipper.setRejectionReason(null);
+            if (status == Status.ACTIVE) emailOwner(skipper, to -> emailFacade.sendListingApproved(to, skipperId));
             return SkipperListingSummaryResponse.from(skipper);
         });
     }
@@ -171,7 +189,24 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
         }
         skipper.setStatus(Status.REJECTED);
         skipper.setRejectionReason(reason.trim());
+        emailOwner(skipper, to -> emailFacade.sendListingRejected(to, skipperId, skipper.getRejectionReason()));
         return SkipperListingSummaryResponse.from(skipper);
+    }
+
+    private void emailOwner(Skipper skipper, Consumer<Recipient> send) {
+        User owner = skipper.getUser();
+        Optional<Recipient> recipient = owner.findRecipient();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    recipient.ifPresent(send);
+                }
+                catch (Exception e) {
+                    logger.error("Could not send listing review email to user {}", owner.getId(), e);
+                }
+            }
+        });
     }
 
     public int deleteAllForUser(Long userId) {

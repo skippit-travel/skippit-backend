@@ -90,7 +90,7 @@ public class UploadFacade {
             case CV, QUALIFICATION -> file.setProduct(skipperService.findById(owner).orElse(null));
             case GALLERY -> file.setProduct(productRepository.findById(owner).orElse(null));
             case IDENTITY_CARD -> {
-                file.setStatus(Status.HIDDEN);
+                file.setStatus(Status.DRAFT);
                 file.setProduct(skipperService.findById(owner).orElse(null));
             }
             case OWNERSHIP_PROOF -> file.setStatus(Status.HIDDEN);

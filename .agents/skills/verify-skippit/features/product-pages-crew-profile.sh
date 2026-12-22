@@ -33,7 +33,10 @@ account $p-admin admin > /dev/null
 id=$(api --as $p-owner POST /api/business/listings/skippers | jq -er .id)
 ids+=("$id")
 api --as $p-owner --json '{"bio":"verify-product-pages-crew-profile bio"}' PUT /api/business/listings/skippers/$id/bio > /dev/null
-set_status() { api --as $p-admin PUT "/api/admin/listings/skippers/$id/status?status=$1" > /dev/null; }
+set_status() {
+  [[ $1 != ACTIVE ]] || set_status PENDING
+  api --as $p-admin PUT "/api/admin/listings/skippers/$id/status?status=$1" > /dev/null
+}
 profile() { api ${1:+--as $p-$1} --expect '.*' GET /api/product/crew/$id; }
 code() { api ${1:+--as $p-$1} --expect '.*' GET /api/product/crew/$id 2>&1 > /dev/null || true; }
 status_of() { curl -s -o /dev/null -w '%{http_code}' ${2:+-H "Authorization: Bearer $(signin $p-$2)"} -H 'X-Skippit-Request: 1' "$SKIPPIT_API_URL/api/product/crew/$1"; }
