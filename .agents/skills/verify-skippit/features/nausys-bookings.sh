@@ -6,7 +6,7 @@
 # expects: approving a paid request holds the yacht with Nausys, captures the authorized card once and books it, and the customer and the admin see it confirmed (SupplierWorkflow.java: advance, plan, record; NausysBookingProvider.java: hold, confirm; CheckoutService.java: pay) -> Approve a paid request
 # expects: an option the charter company must approve waits, uncharged, with a task naming the operator; once approved, a check captures and books it (SupplierWorkflow.java: observe; NausysBookingProvider.java: reply) -> Awaiting the charter company
 # expects: a hold or booking whose answer was lost is found again by lookup and finished without a second write or charge (SupplierWorkflow.java: failed, plan; NausysBookingProvider.java: lookup, hold; SupplierRecovery.java: recover) -> Lost answers
-# expects: a card that cannot be captured is voided while the option stays, and the customer pays again; a capture that fails without an answer keeps the authorization and is retried once; a capture that lands but whose answer is lost is read back as captured, never captured again or voided (SupplierWorkflow.java: captured, captureOnce, start; BookingService.java: releaseAuthorization; PaymentGatewayException.java: refused) -> Card not captured
+# expects: a card that cannot be captured is voided while the option stays, and the customer pays again; a capture that fails without an answer keeps the authorization and is retried once; a capture that lands but whose answer is lost is read back as captured, never captured again or voided (SupplierWorkflow.java: captured, start; BookingService.java: requestPayment; BraintreePaymentGateway.java: chargeHeld) -> Card not captured
 # expects: a boat agencies may not book fixed stays held with a task for the operator, and its card is not charged (SupplierWorkflow.java: observe, capture) -> Operator confirms
 # expects: an unpaid hold that passes its deadline is released and the booking closes (SupplierWorkflow.java: expire; NausysBookingProvider.java: release; BookingService.java: closeForSupplier) -> Hold expires
 # expects: Nausys refusing the hold, in its answer or with an HTTP 400, closes the booking and voids the authorization (SupplierWorkflow.java: failed; NausysBookingProvider.java: write; BookingService.java: closeForSupplier) -> Refused by Nausys
@@ -140,12 +140,12 @@ echo "createOption $options -> $(calls booking/v6/createOption), createBooking $
 test "$(calls booking/v6/createOption)" = $((options + 1))
 test "$(calls booking/v6/createBooking)" = $((bookings + 1))
 
-step "Card not captured" "The customer's card for 26 June - 3 July authorizes but cannot be captured: the authorization is voided, the option stays held, and the admin's task says the customer can pay again before the option's deadline, the one stored on the booking. A second card is captured once and the booking is confirmed. For 24-31 July the first capture gets no answer (HTTP 500): the authorization is kept, the recovery job captures it on its next pass, and the booking is confirmed without a void. For 21-28 August the capture goes through but its answer is lost: the card is read back as captured, so the booking is confirmed with one capture and no void."
+step "Card not captured" "The customer's card for 26 June - 3 July authorizes but cannot be captured: the authorization is voided, the option stays held, and the admin's task says the customer can pay again within 24 hours. A second card is captured once and the booking is confirmed. For 24-31 July the first capture gets no answer (HTTP 500): the authorization is kept, the recovery job captures it on its next pass, and the booking is confirmed without a void. For 21-28 August the capture goes through but its answer is lost: the card is read back as captured, so the booking is confirmed with one capture and no void."
 c=$(book 2027-06-26 2027-07-03)
 pay "$c" "stubnosettle$$x$c"
 approve "$c"
 wait_for 10 reaches "$c" "APPROVED|PAYMENT_PENDING|HELD"
-db "select to_char(supplier_deadline, 'YYYY-MM-DD HH24:MI:SS') || '|' || to_char(supplier_deadline, 'DD.MM.YYYY HH24:MI') from skp_booking where id = $c" | tee "$EVIDENCE/capture-failed-deadline.txt"
+db "select to_char(supplier_deadline, 'YYYY-MM-DD HH24:MI:SS') || '|' || to_char(least(supplier_deadline, payment_due_at), 'DD.MM.YYYY HH24:MI') from skp_booking where id = $c" | tee "$EVIDENCE/capture-failed-deadline.txt"
 IFS='|' read -r stored shown < "$EVIDENCE/capture-failed-deadline.txt"
 row "$c" | tee "$EVIDENCE/capture-failed-row.json" | jq -e --arg stored "$stored" --arg task "The card could not be charged; the customer can pay again before $shown" '.supplierDeadline == $stored and .supplierTask == $task' > /dev/null
 wait_for 10 shows 26.06.2027 '["OPTION"]'

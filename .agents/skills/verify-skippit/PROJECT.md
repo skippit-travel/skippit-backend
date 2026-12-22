@@ -61,7 +61,7 @@ Isolation level: full. `local-stack/stack` builds an isolated, disposable stack 
 - `verify-ready` (role user) exists in every run; `verify-fixtures` (admin) once `bin/country` ran. Check:
   `db "select email, status from skp_user where email like 'verify-%'"`.
 - Reference data from Flyway `V2__reference_data.sql`: roles 1 admin, 2 business, 3 user; 9 languages, 22
-  qualifications, 4 tags, 18 email templates.
+  qualifications, 4 tags, 21 email templates.
 - **Greece is seeded** by `V28__shared_geography.sql` with its market open: ISO `GR`, 10 regions, about 80 destinations and
   6 marinas (Kos, Rhodes, Alimos, Olympic, Lefkas, Gouvia), none with coordinates. Check:
   `db "select count(*) from skp_place where kind = 'DEPARTURE_POINT'"` → 6 before any drive. Never change a seeded place
@@ -104,6 +104,7 @@ the same group. The storage outage recipe runs alone because it also samples all
 | `UnreadMessageEmailer.sendEmails` (emails people about unread chat messages) | every 1 min, for messages unread for 5 min | every 1 s, for messages unread for 5 s | `SKIPPIT_MESSAGING_UNREADEMAIL_{CHECKINTERVAL,DELAY}` |
 | `BookingRequestExpirer.expireRequests` (cancels booking requests unanswered for 24 hours) | every 1 min | every 1 s, still after 24 h: a recipe moves `skp_booking.inserted_at` back with `bin/db` | `SKIPPIT_BOOKING_REQUESTEXPIRY_CHECKINTERVAL` |
 | `BookingRequestExpirer.expireUnpaidInstantBookings` (cancels instant bookings unpaid for 30 minutes) | every 1 min | every 1 s, still after 30 min: the same way | the same |
+| `BookingRequestExpirer.expireUnpaidApprovals` (cancels approved bookings whose customer did not pay with another card in 24 hours) | every 1 min | every 1 s, still after 24 h: a recipe moves `skp_booking.payment_due_at` back | the same |
 | `BookingRefunder.refundBookings` (returns the money of canceled and rejected paid bookings) | every 10 min | every 1 s | `SKIPPIT_BOOKING_REFUND_CHECKINTERVAL` |
 | Chat client heartbeat timeout | 75 s of silence (3 × 25 s) | advance the second JVM's wall clock 90 s after observing 20 s of traffic | `libfaketime` reads the recipe's offset file. The monotonic clock and the broker's polling interval stay unchanged. |
 | Access token lifetime | 600 s | 600 s | never waited out: `signin` signs in again after 480 s; an expired token is a JWT the recipe signs itself with the dev profile's `base64-secret` |
@@ -269,7 +270,7 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
 - Admin deletes of tags, languages and qualifications are soft (status `DELETED`), and `skp_tag.title` stays unique:
   give tag titles a per-drive suffix. Deletes of countries and places are hard, answer 404 for a missing one and 409
   while anything uses it: delete child places first.
-- Every one of the 18 email events has a seeded active template; a recipe that creates one soft-deletes the seeded one
+- Every one of the 21 email events has a seeded active template; a recipe that creates one soft-deletes the seeded one
   and restores it, marked `# shares:`. Mailpit keeps mail across drives: count mail only to a fresh recipient per drive.
 - Rate limits (429) never reach a recipe's own calls: the run's calls come from a private address, which has no limits
   per address. A recipe gets limited only by sending a public `X-Forwarded-For` (the `dev` profile trusts it), a fresh
