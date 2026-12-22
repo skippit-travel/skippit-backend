@@ -4,7 +4,7 @@
 # expects: the overview of a Nausys yacht quotes it live and shows the boat price, discount, what is paid now, what is included, what is paid at the base, the deposit and the departure times, and never the supplier's cost (NausysBookingProvider.java: quote; BookingService.java: quote; QuoteResponse.java: from) -> Live quote
 # expects: a quote whose live terms changed is refused with quote.changed, and the customer books on the new terms after seeing them (BookingService.java: freshQuote, yachtTerms; Quote.java: sameTerms) -> Changed terms
 # expects: approving a paid request holds the yacht with Nausys, captures the authorized card once and books it, and the customer and the admin see it confirmed (SupplierWorkflow.java: advance, plan, record; NausysBookingProvider.java: hold, confirm; CheckoutService.java: pay) -> Approve a paid request
-# expects: an option the charter company must approve waits, uncharged, with a task naming the operator; once approved, a check captures and books it (SupplierWorkflow.java: observe; NausysBookingProvider.java: reply) -> Awaiting the charter company
+# expects: an option the charter company must approve waits, uncharged, with a task naming the operator; once approved, a check captures and books it once, and answers with the progress so far, or 409 when it is already done, if the recovery job got there first (SupplierWorkflow.java: observe, plan; NausysBookingProvider.java: reply; BookingService.java: requireSupplierCheck) -> Awaiting the charter company
 # expects: a hold or booking whose answer was lost is found again by lookup and finished without a second write or charge (SupplierWorkflow.java: failed, plan; NausysBookingProvider.java: lookup, hold; SupplierRecovery.java: recover) -> Lost answers
 # expects: a card that cannot be captured is voided while the option stays, and the customer pays again; a capture that fails without an answer keeps the authorization and is retried once; a capture that lands but whose answer is lost is read back as captured, never captured again or voided (SupplierWorkflow.java: captured, start; BookingService.java: requestPayment; BraintreePaymentGateway.java: chargeHeld) -> Card not captured
 # expects: a boat agencies may not book fixed stays held with a task for the operator, and its card is not charged (SupplierWorkflow.java: observe, capture) -> Operator confirms
@@ -49,7 +49,7 @@ book() {
 pay() { api --as $cust POST "/api/payments/braintree/checkout?bookingId=$1&nonce=stub-tx-${2:-nb$$x$1}" > /dev/null; }
 approve() { api --as $adm PUT "/api/bookings/$1/approve" > /dev/null; }
 row() { api --as $adm GET /api/admin/bookings | jq -ec --argjson id "$1" '.[] | select(.id == $id)'; }
-check() { api --as $adm POST "/api/admin/bookings/$1/supplier-check"; }
+check() { api --as $adm --expect "${2:-200}" POST "/api/admin/bookings/$1/supplier-check"; }
 progress() { db "select book_status || '|' || payment_status || '|' || coalesce(supplier_status, '-') from skp_booking where id = $1"; }
 at_nausys() { curl -fsS "$stub/stub/reservations" | jq -c --arg from "$1" --argjson y "${2:-4001}" '[.[] | select(.from == $from and .yachtId == $y) | .reservationStatus]'; }
 settled() { curl -sf "localhost:$BRAINTREE_STUB_PORT/settles" | jq -e --arg id "$1" '[.[] | select(. == $id)] | length == 1' > /dev/null; }
@@ -102,7 +102,7 @@ row "$a" | tee "$EVIDENCE/admin-confirmed.json" | jq -e '.supplierProgress == "C
 db "select kind, state, attempts from skp_supplier_operation where booking_fk = $a order by inserted_at" | tee "$EVIDENCE/operations.txt"
 test "$(db "select string_agg(kind || ':' || state, ',' order by inserted_at) from skp_supplier_operation where booking_fk = $a")" = "HOLD:SUCCEEDED,CAPTURE:SUCCEEDED,CONFIRM:SUCCEEDED"
 
-step "Awaiting the charter company" "Stub Gale's charter company approves every option. After the admin approves a paid request for 19-26 June, the booking waits for the company with a task naming Stub Fleet and its phone, the card is not charged and the customer sees it pending. Once the company approves, a check captures the card and books it."
+step "Awaiting the charter company" "Stub Gale's charter company approves every option. After the admin approves a paid request for 19-26 June, the booking waits for the company with a task naming Stub Fleet and its phone, the card is not charged and the customer sees it pending. Once the company approves, one check gets it captured and booked within 10 s, with one charge and one reservation. The recovery job may be doing that work already: the check then answers HELD or CONFIRMING, or 409 when nothing is left to do."
 g=$(book 2027-06-19 2027-06-26 "$gale")
 pay "$g"
 approve "$g"
@@ -111,7 +111,10 @@ uncharged "nb$$x$g"
 row "$g" | tee "$EVIDENCE/awaiting-row.json" | jq -e '(.supplierTask | contains("Stub Fleet (+30 210 000 1002)")) and (.supplierDeadline | type) == "string"' > /dev/null
 api --as $cust GET "/api/bookings/$g" | jq -e '.confirmation == "PENDING"' > /dev/null
 post_stub "approve/$(row "$g" | jq -r .supplier.reference)"
-check "$g" | jq -e '.supplierProgress == "CONFIRMED"' > /dev/null
+check "$g" '200|409' | jq '{status, supplierProgress, paymentStatus, supplier, supplierCheckedAt}' | tee "$EVIDENCE/charter-check.json" | jq -e '.status == 409 or (.supplierProgress | IN("HELD", "CONFIRMING", "CONFIRMED"))' > /dev/null
+wait_for 10 reaches "$g" "APPROVED|PAYMENT_CONFIRMED|CONFIRMED" || true
+db "select kind, state, attempts, inserted_at, updated_at, detail from skp_supplier_operation where booking_fk = $g order by inserted_at" > "$EVIDENCE/charter-operations.txt"
+reaches "$g" "APPROVED|PAYMENT_CONFIRMED|CONFIRMED"
 settled "nb$$x$g"
 wait_for 10 shows 19.06.2027 '["RESERVATION"]' 4002
 
@@ -228,7 +231,8 @@ api --as $adm --expect 409 POST "/api/admin/bookings/$a/supplier-cancellation" >
 test "$(row "$a" | jq -r .supplierCancellationAcknowledgedAt)" = "$(jq -r .supplierCancellationAcknowledgedAt "$EVIDENCE/acknowledged.json")"
 check "$a" | jq -e '.supplierProgress == "CANCELLATION_REQUESTED" and (.supplierTask | contains("still shows reservation"))' > /dev/null
 post_stub "lapse/$(row "$a" | jq -r .supplier.reference)"
-check "$a" | tee "$EVIDENCE/released.json" | jq -e '.supplierProgress == "RELEASED" and .actions == []' > /dev/null
+check "$a" '200|409' > /dev/null
+row "$a" | tee "$EVIDENCE/released.json" | jq -e '.supplierProgress == "RELEASED" and .actions == []' > /dev/null
 api --as $adm --expect 409 POST "/api/admin/bookings/$a/supplier-check" > /dev/null
 test "$(row "$a" | jq -r .supplierProgress)" = RELEASED
 
