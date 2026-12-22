@@ -10,6 +10,7 @@ import com.skippit.yacht.OperatorResponse;
 import com.skippit.yacht.Yacht;
 
 import jakarta.validation.constraints.NotNull;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -29,6 +30,7 @@ public record AdminBookingResponse(
         PaymentStatus paymentStatus,
         Boolean requireApproval,
         boolean cardAuthorized,
+        Instant paymentDueAt,
         Integer refundAmount,
         LocalDateTime refundedAt,
         String message,
@@ -66,6 +68,7 @@ public record AdminBookingResponse(
                 booking.getPaymentStatus(),
                 booking.getRequireApproval(),
                 booking.awaitsApproval() && booking.holdsAuthorizedPayment(),
+                booking.paymentDueMoment(),
                 booking.getRefundAmount(),
                 booking.getRefundedAt(),
                 booking.getMessage(),

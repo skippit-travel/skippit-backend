@@ -10,6 +10,7 @@ import com.skippit.common.PageFilters;
 import com.skippit.common.RepositoryUtils;
 import com.skippit.common.Status;
 import com.skippit.common.Trip;
+import com.skippit.config.SkippitProperties;
 import com.skippit.email.EmailFacade;
 import com.skippit.email.Recipient;
 import com.skippit.location.GeoRef;
@@ -21,6 +22,7 @@ import com.skippit.messaging.Conversation;
 import com.skippit.messaging.MessagingFacade;
 import com.skippit.payment.PaymentGateway;
 import com.skippit.payment.PaymentGatewayException;
+import com.skippit.payment.PaymentRequest;
 import com.skippit.product.ProductService;
 import com.skippit.product.ProductTeaserResponse;
 import com.skippit.product.ProductType;
@@ -64,6 +66,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -102,6 +105,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     private final QuoteRepository quoteRepository;
     private final SkipperService skipperService;
     private final ApplicationEventPublisher events;
+    private final Duration paymentWindow;
 
     public BookingService(
             BookingRepository repo,
@@ -124,7 +128,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             VesselRepository vesselRepository,
             QuoteRepository quoteRepository,
             SkipperService skipperService,
-            ApplicationEventPublisher events
+            ApplicationEventPublisher events,
+            SkippitProperties skippitProperties
     ) {
         super(repo);
         this.validator = validator;
@@ -147,6 +152,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         this.quoteRepository = quoteRepository;
         this.skipperService = skipperService;
         this.events = events;
+        this.paymentWindow = skippitProperties.getBooking().getRequestExpiry().getAge();
     }
 
     @Transactional(readOnly = true)
@@ -184,7 +190,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     public Optional<Booking> findLockedForCustomer(Long id, Long userId) {
-        return repo.findLockedByIdAndUserId(id, userId);
+        return repo.lockTripWithoutWaiting(id, userId).stream().filter(booking -> booking.getId().equals(id)).findFirst();
     }
 
     public Optional<Booking> findByIdAndHost(Long orderId, Long hostId) {
@@ -561,8 +567,11 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         requireHostDecision(booking);
         changeStatus(booking, BookStatus.APPROVED, this::settleApproval);
         if (!booking.isUndecidedTrip()) {
-            emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestApprove);
-            Stream.of(booking, booking.getCompanion()).filter(Objects::nonNull).forEach(side -> pushNotifier.bookingChanged(side, actor.getId()));
+            List<Booking> approved = sidesOf(booking).filter(side -> side.getPaymentDueAt() == null).toList();
+            approved.forEach(side -> pushNotifier.bookingChanged(side, actor.getId()));
+            if (!approved.isEmpty()) {
+                emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestApprove);
+            }
         }
         return bookingViews.summary(booking, actor.getId(), locale);
     }
@@ -581,29 +590,84 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             if (yachtAccepted && yacht.getSupplierStatus() == null) {
                 yacht.setSupplierStatus(SupplierProgress.HOLDING);
             }
+            if (companion != null && companion.getBookStatus() == BookStatus.APPROVED) {
+                requestMissingPayment(yacht);
+            }
             requestSupplierWork(yacht);
             return;
         }
         if (companion == null) {
-            capturePayment(booking);
+            collectPayment(booking);
             return;
         }
         if (companion.getBookStatus() == BookStatus.APPROVAL_PENDING) {
             return;
         }
         Booking skipper = yacht == booking ? companion : booking;
-        capturePayment(yacht);
-        try {
-            capturePayment(skipper);
+        collectPayment(yacht);
+        if (yacht.isPaid() && !skipper.isPaid()) {
+            collectPayment(skipper);
         }
-        catch (ResponseStatusException e) {
-            if (!yacht.isPaid()) {
-                throw e;
+    }
+
+    private void collectPayment(Booking booking) {
+        if (!booking.holdsAuthorizedPayment()) {
+            requestMissingPayment(booking);
+            return;
+        }
+        switch (paymentGateway.chargeHeld(booking.getBraintreeId())) {
+            case CAPTURED -> confirmPayment(booking);
+            case UNPAID -> requestPayment(booking);
+            case AUTHORIZED -> throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not charge the payment, try again");
+        }
+    }
+
+    private void requestMissingPayment(Booking booking) {
+        if (booking.getCompanion() != null && booking.isPayable() && !isPaymentSkipped()) {
+            requestPayment(booking);
+        }
+    }
+
+    public void requestPayment(Booking booking) {
+        List<Booking> unpaid = sidesOf(booking).filter(side -> !side.isPaid() && side.getBookStatus().canChangeTo(BookStatus.CANCELED)).toList();
+        LocalDateTime dueAt = Stream.concat(Stream.of(LocalDateTime.now().plus(paymentWindow)), unpaid.stream().map(Booking::getSupplierDeadline))
+                .filter(Objects::nonNull)
+                .min(Comparator.naturalOrder())
+                .orElseThrow();
+        (booking.sharesPayment() ? List.of(booking) : unpaid).forEach(this::voidPayment);
+        for (Booking side : unpaid) {
+            if (side.getBraintreeId() != null) {
+                side.setFailedBraintreeId(side.getBraintreeId());
             }
-            // the yacht is already charged, so the trip stays approved and the customer can pay the skipper again
-            voidPayment(skipper);
-            skipper.setBraintreeId(null);
+            side.setBraintreeId(null);
+            side.setPaymentHeldAt(null);
+            side.setPaymentDueAt(dueAt);
+            pushNotifier.bookingChanged(side, null);
+            emailHostsAfterCommit(side, recipient -> emailFacade.sendBookingPaymentDueBusiness(recipient, side.getFrom(), side.getTo(), dueAt));
         }
+        emailAfterCommit(booking.getUser(), recipient -> emailFacade.sendBookingPaymentDue(recipient, booking.getId(), booking.getFrom(), booking.getTo(), dueAt));
+    }
+
+    public void confirmPayment(Booking booking) {
+        List<Booking> sides = booking.paymentSides();
+        List<Booking> awaited = sides.stream().filter(side -> side.getPaymentDueAt() != null).toList();
+        sides.forEach(side -> side.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED));
+        for (Booking side : awaited) {
+            side.setPaymentDueAt(null);
+            pushNotifier.bookingChanged(side, null);
+            emailHostsAfterCommit(side, recipient -> emailFacade.sendBookingPaidBusiness(recipient, side.getFrom(), side.getTo()));
+        }
+        if (!awaited.isEmpty()) {
+            emailAfterCommit(booking.getUser(), emailFacade::sendBookingRequestApprove);
+        }
+    }
+
+    private static Stream<Booking> sidesOf(Booking booking) {
+        return Stream.of(booking, booking.getCompanion()).filter(Objects::nonNull);
+    }
+
+    private boolean isPaymentSkipped() {
+        return Boolean.TRUE.equals(skippitSettingsService.settings().getSkipPayment());
     }
 
     public void closeForSupplier(Booking booking, String reason) {
@@ -662,13 +726,10 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     public void refundLateCapture(Booking booking) {
-        booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
-        returnWholePayment(booking);
-    }
-
-    public void releaseAuthorization(Booking booking) {
-        voidPayment(booking);
-        booking.setBraintreeId(null);
+        for (Booking side : booking.paymentSides()) {
+            side.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
+            returnWholePayment(side);
+        }
     }
 
     private void markSupplierRelease(Booking booking) {
@@ -729,7 +790,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         if (booking == null) {
             return;
         }
-        changeStatus(booking, BookStatus.CANCELED, this::voidPayment);
+        changeStatus(booking, BookStatus.CANCELED, this::returnWholePayment);
         if (expiredLongAgo(booking, age)) {
             return;
         }
@@ -758,6 +819,23 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         emailAfterCommit(booking.getUser(), recipient -> emailFacade.sendInstantBookingExpired(recipient, booking.getFrom(), booking.getTo()));
     }
 
+    @Transactional(readOnly = true)
+    public List<Long> findOverduePaymentIds() {
+        return repo.findOverduePaymentIds(LocalDateTime.now());
+    }
+
+    public Optional<Booking> findOverduePaymentForUpdate(Long bookingId) {
+        repo.lockTrip(bookingId);
+        return repo.findForUpdateById(bookingId).filter(booking -> booking.isPaymentOverdue(LocalDateTime.now()));
+    }
+
+    public void expirePayment(Booking booking) {
+        changeStatus(booking, BookStatus.CANCELED, this::voidPayment);
+        pushNotifier.bookingChanged(booking, null);
+        emailAfterCommit(booking.getUser(), emailFacade::sendBookingCanceled);
+        emailHostsAfterCommit(booking, recipient -> emailFacade.sendBookingCanceledBusiness(recipient, booking.getFrom(), booking.getTo()));
+    }
+
     private boolean expiredLongAgo(Booking booking, Duration age) {
         return booking.getInsertedAt().isBefore(LocalDateTime.now().minus(age).minus(MAX_ANNOUNCED_EXPIRY_DELAY));
     }
@@ -768,14 +846,21 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
     }
 
     public void refund(Long bookingId) {
+        repo.lockTrip(bookingId);
         Booking booking = repo.findForUpdateById(bookingId)
                 .filter(Booking::awaitsRefund)
                 .orElse(null);
-        if (booking == null || !paymentGateway.refundOnce(booking.getBraintreeId(), booking.getRefundAmount())) {
+        if (booking == null || !paymentGateway.refundOnce(booking.getBraintreeId(), totalRefund(booking.paymentSides()))) {
             return;
         }
-        booking.setRefundedAt(LocalDateTime.now());
-        emailAfterCommit(booking.getUser(), recipient -> emailFacade.sendBookingRefunded(recipient, booking.getFrom(), booking.getTo(), booking.getRefundAmount()));
+        List<Booking> refunded = booking.paymentSides().stream().filter(Booking::awaitsRefund).toList();
+        refunded.forEach(side -> side.setRefundedAt(LocalDateTime.now()));
+        int amount = totalRefund(refunded);
+        emailAfterCommit(booking.getUser(), recipient -> emailFacade.sendBookingRefunded(recipient, booking.getFrom(), booking.getTo(), amount));
+    }
+
+    private static int totalRefund(List<Booking> bookings) {
+        return bookings.stream().map(Booking::getRefundAmount).filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
     }
 
     private static void requireHostDecision(Booking booking) {
@@ -799,7 +884,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         if (status == BookStatus.APPROVED) {
             refuseIfDatesTaken(booking);
         }
-        boolean endsTrip = status != BookStatus.APPROVED && booking.isUndecidedTrip();
+        boolean endsTrip = status != BookStatus.APPROVED && booking.endsWithCompanion();
         settlePayment.accept(booking);
         booking.setBookStatus(status);
         if (status != BookStatus.APPROVED) {
@@ -807,7 +892,7 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
         if (endsTrip) {
             Booking companion = booking.getCompanion();
-            changeStatus(companion, BookStatus.CANCELED, this::voidPayment);
+            changeStatus(companion, BookStatus.CANCELED, booking.sharesPayment() ? alreadyReturned -> {} : this::returnWholePayment);
             pushNotifier.bookingChanged(companion, null);
             emailHostsAfterCommit(companion, recipient -> emailFacade.sendBookingCanceledBusiness(recipient, companion.getFrom(), companion.getTo()));
         }
@@ -837,14 +922,6 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         }
     }
 
-    private void capturePayment(Booking booking) {
-        if (!booking.holdsAuthorizedPayment()) {
-            return;
-        }
-        paymentGateway.chargeHeld(booking.getBraintreeId());
-        booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
-    }
-
     private void returnWholePayment(Booking booking) {
         returnPayment(booking, booking.getOffer().getTotal());
     }
@@ -857,7 +934,24 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             booking.setRefundAmount(refund);
             return;
         }
+        if (booking.isPayable() && !isPaymentSkipped()) {
+            returnLostPayment(booking);
+            return;
+        }
         voidPayment(booking);
+    }
+
+    private void returnLostPayment(Booking booking) {
+        List<Booking> sides = booking.paymentSides();
+        paymentGateway.findEarlier(PaymentRequest.of(sides, null)).ifPresent(payment -> {
+            sides.forEach(side -> side.setBraintreeId(payment.id()));
+            if (payment.charged()) {
+                refundLateCapture(booking);
+            }
+            else {
+                voidPayment(booking);
+            }
+        });
     }
 
     private void voidPayment(Booking booking) {

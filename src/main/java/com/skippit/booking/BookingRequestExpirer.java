@@ -37,6 +37,11 @@ public class BookingRequestExpirer {
         expire(bookingService.findUnpaidInstantIds(unpaidInstantAge), id -> checkoutService.expireUnpaidInstant(id, unpaidInstantAge));
     }
 
+    @Scheduled(fixedDelayString = "${skippit.booking.request-expiry.check-interval}")
+    public void expireUnpaidApprovals() {
+        expire(bookingService.findOverduePaymentIds(), checkoutService::expireUnpaidApproval);
+    }
+
     private void expire(List<Long> bookingIds, Consumer<Long> expire) {
         for (Long id : bookingIds) {
             try {

@@ -1,10 +1,13 @@
 package com.skippit.email;
 
+import com.skippit.common.ActiveTimezones;
 import com.skippit.config.SkippitProperties;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Locale;
@@ -23,6 +26,7 @@ public class EmailFacade {
     private final String newsletterConfirmPath;
     private final String newsLetterUnsubscribePath;
     private final String messagesPath;
+    private final String tripsPath;
 
     public EmailFacade(EmailService emailService, EmailTemplateService emailTemplateService,
                        SkippitProperties skippitProperties) {
@@ -36,6 +40,7 @@ public class EmailFacade {
         this.newsletterConfirmPath = web.getPaths().getNewsletterConfirm();
         this.newsLetterUnsubscribePath = web.getPaths().getNewsletterUnsubscribe();
         this.messagesPath = web.getPaths().getMessages();
+        this.tripsPath = web.getPaths().getTrips();
     }
 
     public void sendRegister(Recipient recipient, String name, String token) {
@@ -132,6 +137,23 @@ public class EmailFacade {
         sendBookingDates(EmailEvent.INSTANT_BOOKING_EXPIRED, recipient, from, to);
     }
 
+    public void sendBookingPaymentDue(Recipient recipient, Long bookingId, LocalDate from, LocalDate to, LocalDateTime dueAt) {
+        Map<String, Object> params = bookingDates(recipient.locale(), from, to);
+        params.put("dueTime", athensTime(recipient.locale(), dueAt));
+        params.put("bookingLink", webUrl(recipient.locale()) + tripsPath + "/" + bookingId);
+        emailService.send(noreply, recipient, emailTemplateService.findOneByEvent(EmailEvent.BOOKING_PAYMENT_DUE), params);
+    }
+
+    public void sendBookingPaymentDueBusiness(Recipient recipient, LocalDate from, LocalDate to, LocalDateTime dueAt) {
+        Map<String, Object> params = bookingDates(recipient.locale(), from, to);
+        params.put("dueTime", athensTime(recipient.locale(), dueAt));
+        emailService.send(noreply, recipient, emailTemplateService.findOneByEvent(EmailEvent.BOOKING_PAYMENT_DUE_BUSINESS), params);
+    }
+
+    public void sendBookingPaidBusiness(Recipient recipient, LocalDate from, LocalDate to) {
+        sendBookingDates(EmailEvent.BOOKING_PAID_BUSINESS, recipient, from, to);
+    }
+
     public void sendBookingCanceledBusiness(Recipient recipient, LocalDate from, LocalDate to) {
         sendBookingDates(EmailEvent.BOOKING_CANCELED_BUSINESS, recipient, from, to);
     }
@@ -173,6 +195,11 @@ public class EmailFacade {
         params.put("fromDate", formatter.format(from));
         params.put("toDate", formatter.format(to));
         return params;
+    }
+
+    private static String athensTime(Locale locale, LocalDateTime moment) {
+        return DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", locale)
+                .format(moment.atZone(ZoneId.systemDefault()).withZoneSameInstant(ZoneId.of(ActiveTimezones.EUROPE_ATHENS)));
     }
 
     private String webUrl(Locale locale) {

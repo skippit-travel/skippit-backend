@@ -16,7 +16,9 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -54,8 +56,7 @@ public class BraintreePaymentGateway implements PaymentGateway {
 
     @Override
     public Optional<Payment> findEarlier(PaymentRequest request) {
-        TransactionSearchRequest search = new TransactionSearchRequest().orderId().is(request.bookingId().toString());
-        for (Transaction sale : gateway.transaction().search(search)) {
+        for (Transaction sale : salesOf(request.bookingId().toString())) {
             if (!paysFor(sale, request)) {
                 continue;
             }
@@ -78,8 +79,15 @@ public class BraintreePaymentGateway implements PaymentGateway {
     }
 
     @Override
-    public void chargeHeld(String paymentId) {
-        succeed("charge", paymentId, () -> gateway.transaction().submitForSettlement(paymentId));
+    public PaymentState chargeHeld(String paymentId) {
+        try {
+            succeed("charge", paymentId, () -> gateway.transaction().submitForSettlement(paymentId));
+            return PaymentState.CAPTURED;
+        }
+        catch (PaymentGatewayException e) {
+            PaymentState state = state(paymentId);
+            return state == PaymentState.AUTHORIZED && e.refused() ? PaymentState.UNPAID : state;
+        }
     }
 
     @Override
@@ -114,6 +122,17 @@ public class BraintreePaymentGateway implements PaymentGateway {
         throw failure("read", paymentId, "status " + status, null);
     }
 
+    private List<Transaction> salesOf(String orderId) {
+        List<Transaction> sales = new ArrayList<>();
+        try {
+            gateway.transaction().search(new TransactionSearchRequest().orderId().is(orderId)).forEach(sales::add);
+            return sales;
+        }
+        catch (BraintreeException e) {
+            throw failure("search", "of order " + orderId, e.toString(), e);
+        }
+    }
+
     private Transaction find(String paymentId) {
         try {
             return gateway.transaction().find(paymentId);
@@ -136,6 +155,7 @@ public class BraintreePaymentGateway implements PaymentGateway {
         Instant earliest = request.bookedAt().minusDays(1).atZone(ZoneId.systemDefault()).toInstant();
         return sale.getType() == Transaction.Type.SALE
                 && !UNPAID_STATUSES.contains(sale.getStatus())
+                && !sale.getId().equals(request.failedPaymentId())
                 && sale.getRefundIds().isEmpty()
                 && sale.getAmount().compareTo(euros(request.amount())) == 0
                 && sale.getCreatedAt().toInstant().isAfter(earliest);

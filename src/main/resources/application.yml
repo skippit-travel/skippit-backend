@@ -103,6 +103,7 @@ skippit:
       newsletter-confirm: /newsletter/confirm
       newsletter-unsubscribe: /newsletter/unsubscribe
       messages: /messages
+      trips: /trips
   security:
     client-address-header:
     cors:
@@ -189,6 +190,8 @@ skippit:
       check-interval: PT10M
     supplier-recovery:
       check-interval: PT2M
+    # Banks drop an uncaptured card hold after about 7 days, so an unconfirmed trip ends before that.
+    trip-hold-cutoff: P6D
   push:
     expo:
       url: https://exp.host/--/api/v2/push/send

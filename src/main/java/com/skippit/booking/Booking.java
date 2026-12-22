@@ -19,13 +19,15 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.EnumSet;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
+import java.util.stream.Stream;
 
 @Getter
 @Setter
@@ -110,6 +112,15 @@ public class Booking extends BaseModel {
     @Column(name = "braintree_id")
     private String braintreeId;
 
+    @Column(name = "payment_held_at")
+    private LocalDateTime paymentHeldAt;
+
+    @Column(name = "payment_due_at")
+    private LocalDateTime paymentDueAt;
+
+    @Column(name = "failed_braintree_id")
+    private String failedBraintreeId;
+
     @Column(name = "refund_amount")
     private Integer refundAmount;
 
@@ -192,12 +203,33 @@ public class Booking extends BaseModel {
         return braintreeId != null && paymentStatus == PaymentStatus.PAYMENT_PENDING;
     }
 
+    public static int total(List<Booking> bookings) {
+        return bookings.stream().mapToInt(booking -> booking.offer.getTotal()).sum();
+    }
+
+    public boolean sharesPayment() {
+        return companion != null && braintreeId != null && braintreeId.equals(companion.braintreeId);
+    }
+
+    public List<Booking> paymentSides() {
+        boolean together = sharesPayment() || companion != null && isPayable() && companion.isPayable();
+        return together ? Stream.of(this, companion).sorted(Comparator.comparing(Booking::getId)).toList() : List.of(this);
+    }
+
     public boolean isPaid() {
         return paymentStatus == PaymentStatus.PAYMENT_CONFIRMED;
     }
 
     public boolean isPaidAndEnded(LocalDate today) {
         return isPaid() && to.isBefore(today);
+    }
+
+    public Instant paymentDueMoment() {
+        return paymentDueAt == null || !isPayable() ? null : paymentDueAt.atZone(ZoneId.systemDefault()).toInstant();
+    }
+
+    public boolean isPaymentOverdue(LocalDateTime now) {
+        return isPayable() && bookStatus == BookStatus.APPROVED && paymentDueAt != null && !paymentDueAt.isAfter(now);
     }
 
     public boolean awaitsRefund() {
@@ -284,9 +316,19 @@ public class Booking extends BaseModel {
     }
 
     public boolean isUndecidedTrip() {
-        if (companion == null) return false;
-        Set<BookStatus> statuses = EnumSet.of(bookStatus, companion.getBookStatus());
-        return statuses.contains(BookStatus.APPROVAL_PENDING) && statuses.stream().allMatch(status -> status.canChangeTo(BookStatus.CANCELED));
+        return isOpenTrip() && (bookStatus == BookStatus.APPROVAL_PENDING || companion.bookStatus == BookStatus.APPROVAL_PENDING);
+    }
+
+    public boolean endsWithCompanion() {
+        return isUndecidedTrip() || isOpenTrip() && isUnpaidTogether();
+    }
+
+    private boolean isUnpaidTogether() {
+        return sharesPayment() ? !isPaid() : paymentDueAt != null && isPayable() && companion.isPayable();
+    }
+
+    private boolean isOpenTrip() {
+        return companion != null && bookStatus.canChangeTo(BookStatus.CANCELED) && companion.bookStatus.canChangeTo(BookStatus.CANCELED);
     }
 
     public boolean awaitsApproval() {

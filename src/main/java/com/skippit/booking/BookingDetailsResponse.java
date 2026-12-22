@@ -15,6 +15,7 @@ import com.skippit.user.UserTeaserResponse;
 import jakarta.validation.constraints.NotNull;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -43,13 +44,15 @@ public record BookingDetailsResponse(
         Integer cancellationRefund,
         Integer refundAmount,
         LocalDateTime refundedAt,
+        Integer paymentTotal,
+        Instant paymentDueAt,
         CompanionBookingResponse companion,
         BookingConfirmation confirmation,
         LocalTime checkInTime,
         LocalTime checkOutTime,
         PriceBreakdown breakdown
 ) {
-    public static BookingDetailsResponse from(Booking booking, @Nullable PlaceResponse departure, List<BookingAction> actions, @Nullable Review review, MediaUrls mediaUrls) {
+    public static BookingDetailsResponse from(Booking booking, @Nullable PlaceResponse departure, List<BookingAction> actions, boolean viewedByCustomer, @Nullable Review review, MediaUrls mediaUrls) {
         if (booking == null) return null;
         LocalDate today = DateUtils.nowZoned(ActiveTimezones.EUROPE_ATHENS);
         return new BookingDetailsResponse(
@@ -74,6 +77,8 @@ public record BookingDetailsResponse(
                 booking.isCancelableByCustomer(today) && booking.isPaid() ? booking.customerRefund(today) : null,
                 booking.getRefundAmount(),
                 booking.getRefundedAt(),
+                viewedByCustomer && booking.getOffer() != null ? Booking.total(booking.paymentSides()) : null,
+                booking.paymentDueMoment(),
                 CompanionBookingResponse.from(booking.getCompanion(), mediaUrls),
                 booking.confirmation(),
                 booking.getCheckInTime(),

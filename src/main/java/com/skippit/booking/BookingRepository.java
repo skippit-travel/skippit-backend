@@ -46,7 +46,8 @@ public interface BookingRepository extends AbstractRepository<Booking> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "0"))
-    Optional<Booking> findLockedByIdAndUserId(Long id, Long userId);
+    @Query("SELECT b FROM #{#entityName} b WHERE (b.id = :id OR b.companion.id = :id) AND b.user.id = :userId ORDER BY b.id")
+    List<Booking> lockTripWithoutWaiting(@Param("id") Long id, @Param("userId") Long userId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT b FROM #{#entityName} b WHERE b.id = :id OR b.companion.id = :id ORDER BY b.id")
@@ -99,6 +100,17 @@ public interface BookingRepository extends AbstractRepository<Booking> {
         "AND b.insertedAt <= :latest"
     )
     List<Long> findUnpaidInstantIds(@Param("latest") LocalDateTime latest);
+
+    @Query(
+        "SELECT b.id " +
+        "FROM #{#entityName} b " +
+        "WHERE b.status = com.skippit.common.Status.ACTIVE " +
+        "AND b.bookStatus = com.skippit.booking.BookStatus.APPROVED " +
+        "AND b.paymentStatus = com.skippit.booking.PaymentStatus.PAYMENT_PENDING " +
+        "AND b.braintreeId IS NULL " +
+        "AND b.paymentDueAt <= :now"
+    )
+    List<Long> findOverduePaymentIds(@Param("now") LocalDateTime now);
 
     @Query(
         "SELECT b.id " +
