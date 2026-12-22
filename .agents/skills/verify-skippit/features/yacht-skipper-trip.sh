@@ -1,19 +1,29 @@
-# A customer asks for a yacht and a skipper as one trip. It stands only once both accept, and until then whatever ends one side ends the other.
-# touches: local-stack/stubs/braintree/server.py src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingRepository.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/booking/CreateTripDto.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/yacht/YachtRest.java src/main/java/com/skippit/booking/CompanionBookingResponse.java src/main/java/com/skippit/booking/BookingDetailsResponse.java src/main/java/com/skippit/booking/AdminBookingResponse.java src/main/java/com/skippit/payment/CheckoutService.java src/main/resources/db/migration/V25__yacht_skipper_trips.sql
-# covers: POST /api/bookings/trips, GET /api/product/yachts/{id}/skippers, GET /api/bookings/{bookingId}, GET /api/admin/bookings, PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel, POST /api/payments/braintree/checkout, job BookingRequestExpirer.expireRequests
+# A customer asks for a yacht and a skipper as one trip. It stands only once both accept, and until the one payment for both is charged, whatever ends one side ends the other.
+# touches: local-stack/stubs/braintree/server.py src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingRepository.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/booking/CreateTripDto.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/yacht/YachtRest.java src/main/java/com/skippit/booking/CompanionBookingResponse.java src/main/java/com/skippit/booking/BookingDetailsResponse.java src/main/java/com/skippit/booking/AdminBookingResponse.java src/main/java/com/skippit/payment/CheckoutService.java src/main/java/com/skippit/payment/PaymentRequest.java src/main/java/com/skippit/payment/BraintreePaymentGateway.java src/main/java/com/skippit/payment/PayoutService.java src/main/java/com/skippit/booking/SupplierWorkflow.java src/main/java/com/skippit/booking/BookingRequestExpirer.java src/main/java/com/skippit/email/EmailFacade.java src/main/resources/db/migration/V35__single_trip_payment.sql src/main/resources/db/migration/V25__yacht_skipper_trips.sql
+# covers: POST /api/bookings/trips, GET /api/product/yachts/{id}/skippers, GET /api/bookings/{bookingId}, GET /api/admin/bookings, PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/reject, PUT /api/bookings/{bookingId}/cancel, POST /api/payments/braintree/checkout, job BookingRequestExpirer.expireRequests, job BookingRequestExpirer.expireUnpaidApprovals
 # expects: one request makes a pending booking of the yacht and one of the skipper for the same dates and guests, also when the skipper takes instant bookings; both bookings store the yacht's departure point and both get the message (BookingService.java: createTrip, request; BookingsRest.java: createTrip) -> Request
 # expects: the customer gets one email, the admins and the skipper get the host's (BookingService.java: createTrip, announceRequest) -> Request
 # expects: each booking names the other one, what it booked, its status and whether they end together, and the admin's list names it too (CompanionBookingResponse.java: from; BookingDetailsResponse.java: from; AdminBookingResponse.java: from) -> Request
+# expects: one card pays for the trip: the first checkout of either side holds the sum of both totals once, under the yacht's booking, and both sides share it (CheckoutService.java: checkout, record; PaymentRequest.java: of; Booking.java: paymentSides) -> Both accept, Pay in between
+# expects: an installed app that then pays the other side too gets a success and no second hold (CheckoutService.java: checkout) -> Both accept
+# expects: the customer's details of either side say what the one payment comes to, and the skipper's owner does not see it (BookingDetailsResponse.java: from; Booking.java: total) -> Both accept
 # expects: after the yacht side accepts, the yacht is only held at Nausys, no card is charged, the customer hears nothing, and the admin sees it held for the skipper's answer (BookingService.java: approve, settleApproval; SupplierWorkflow.java: observe, chargeable) -> Both accept
-# expects: once the other side accepts too, the yacht's card is captured, the yacht is booked at Nausys, then the skipper's card is captured, and the customer gets one email (BookingService.java: approve, settleApproval; SupplierWorkflow.java: plan, companionCapture) -> Both accept
-# expects: a skipper's card given before a Nausys yacht is booked is only authorized, and is captured once the customer pays the yacht and Nausys books it (Booking.java: awaitsApproval; CheckoutService.java: checkout; SupplierWorkflow.java: companionCapture) -> Pay in between
-# expects: a Nausys yacht whose card cannot be captured stays held for another card, and the skipper's card is not charged (SupplierWorkflow.java: captured) -> Cards refused
-# expects: a skipper whose card cannot be charged leaves the trip approved when the yacht is paid, so that the customer can give another card, and otherwise refuses the last approval with 502 (BookingService.java: settleApproval) -> Cards refused
-# expects: a skipper's capture that gets no answer after the Nausys yacht is booked keeps the authorization, and the recovery job captures it on a later pass (SupplierWorkflow.java: captureOnce, companionCapture; BookingRepository.java: findIdsWithSupplierWork) -> Cards refused
-# expects: a side that says no cancels the other one, voids its card, releases its yacht at Nausys and tells its host (BookingService.java: changeStatus, emailHostsAfterCommit) -> One side refuses
+# expects: once the other side accepts too, the card is charged once for the whole trip, both sides are paid, the yacht is booked at Nausys, and the customer gets one email (BookingService.java: approve, settleApproval, confirmPayment; SupplierWorkflow.java: plan, captured) -> Both accept
+# expects: the payouts list each owner's own share of the one payment, and only the yacht's after the skipper canceled (PayoutService.java: findAll; Booking.java: ownerShare) -> Both accept, Cancel after the charge
+# expects: once the trip is charged, the skipper who cancels gives back only their share, as a partial refund, and the yacht stays booked (Booking.java: endsWithCompanion; BookingService.java: refund, totalRefund) -> Cancel after the charge
+# expects: when both sides are canceled before the bank settles the charge, it is given back in one piece (BookingService.java: refund) -> Cancel after the charge
+# expects: a trip both sides accepted without a card asks the customer to pay within 24 hours (BookingService.java: requestMissingPayment, requestPayment) -> Pay in between
+# expects: a card that cannot be charged leaves nobody paid: the hold is released once, both sides wait for another card for 24 hours, the customer gets an email with the deadline and a link to the booking, and both hosts one saying why; the next card pays for both and everybody hears it (BookingService.java: requestPayment, confirmPayment; SupplierWorkflow.java: captured; EmailFacade.java: sendBookingPaymentDue, sendBookingPaymentDueBusiness, sendBookingPaidBusiness, athensTime) -> Card refused
+# expects: a refused hold that cannot be released either is not taken over by the next checkout (BraintreePaymentGateway.java: paysFor) -> Card refused
+# expects: a trip not paid within those 24 hours is canceled on both sides and its yacht released (BookingRequestExpirer.java: expireUnpaidApprovals; CheckoutService.java: expireUnpaidApproval; BookingService.java: expirePayment) -> Not paid in time
+# expects: a payment whose reply was lost still pays the trip at the deadline, and is given back when the customer cancels instead (CheckoutService.java: recordEarlierOr; BookingService.java: returnLostPayment, refundLateCapture) -> Lost replies
+# expects: a capture that gets no answer keeps the hold, and the recovery job charges it on a later pass (SupplierWorkflow.java: captured; BraintreePaymentGateway.java: chargeHeld) -> Card refused
+# expects: a trip whose charter company has not confirmed 6 days after the card was held is canceled on both sides and the hold released (SupplierWorkflow.java: outlastsCardHold, endBeforeCardHold) -> Charter company too slow
+# expects: a trip both sides accepted but that is not charged yet still ends as one (Booking.java: endsWithCompanion) -> Charter company too slow
+# expects: a trip stored with a payment per side is charged, refunded and paid out per side; an installed app still pays its missing side alone; a skipper's card that is refused after the yacht was charged asks for that share alone, and unpaid it cancels only the skipper (BookingService.java: settleApproval, requestPayment, refund; SupplierWorkflow.java: companionCapture; Booking.java: paymentSides) -> Two payments from before
+# expects: a side that says no cancels the other one, voids the one hold once, releases its yacht at Nausys and tells its host (BookingService.java: changeStatus, emailHostsAfterCommit) -> One side refuses
 # expects: the customer who cancels one side before both accepted cancels both (BookingService.java: cancel, changeStatus) -> Customer cancels
 # expects: one side left unanswered for 24 hours cancels both, also when the other side accepted (BookingService.java: expireRequest, changeStatus) -> Unanswered
-# expects: once both accepted, canceling one side leaves the other (Booking.java: isUndecidedTrip) -> Cancel after both accepted
 # expects: a trip needs a yacht with a marina and a skipper, both free on its dates, and someone who is not the skipper; a refused one books neither (BookingService.java: createTrip) -> Refuse
 # expects: a trip whose skipper does not depart from the yacht's point, or whose crew member is not a skipper, answers 400 and books neither, also when the yacht's point is beside the skipper's area, when the skipper departs only from a sibling marina in the yacht's region, or when the skipper only cruises around it (BookingService.java: createTrip; GeographyService.java: requireCoveredPoint) -> Refuse
 # expects: the overview of a yacht with a chosen skipper quotes the yacht and that skipper's price for the trip together, and refuses a skipper who cannot sail it (BookingService.java: yachtOverview, tripSkipper, skipperOffer; SkipperService.java: isEligibleForYachtTrip; Quote.java: Quote) -> Consent
@@ -69,6 +79,19 @@ emails() { curl -sS --max-time 10 -G "$SKIPPIT_MAIL_UI_URL/api/v1/search" --data
 waiting="APPROVAL_PENDING|PAYMENT_PENDING"
 canceled="CANCELED|PAYMENT_PENDING"
 paid="APPROVED|PAYMENT_CONFIRMED"
+unpaid="APPROVED|PAYMENT_PENDING"
+stub_cards() { curl -sf "localhost:$BRAINTREE_STUB_PORT/$1" "${@:2}"; }
+times() { stub_cards "$1" | jq --arg id "$2" '[.[] | select(. == $id)] | length'; }
+euros() { awk '{ printf "%.2f", $1 / 100 }'; }
+total() { db "select sum(total) from skp_booking where id in ($(IFS=,; echo "$*"))" | euros; }
+sales_of() { stub_cards sales | jq -c --arg y "$1" --arg s "$2" '[.[] | select(.orderId == $y or .orderId == $s) | {orderId, amount}]'; }
+one_sale() { test "$(sales_of "$1" "$2")" = "[{\"orderId\":\"$1\",\"amount\":\"$(total "$1" "$2")\"}]"; }
+refunds_of() { stub_cards refunds | jq -c --arg id "$1" '[.[] | select(.id == $id) | .amount]'; }
+trip_is() { test "$(stored "$1" "$2")" = "$3"; }
+nausys_shows() { test "$(at_nausys "$1")" = "[\"$2\"]"; }
+due_moment() { details "$1" | jq -r .paymentDueAt; }
+due_in_a_day() { for side in "$@"; do test "$(( ($(date -d "$(due_moment "$side")" +%s) - $(date +%s)) / 60 ))" -ge 1435; test "$(date -d "$(due_moment "$side")" +%s)" -le "$(date -d '+24 hours' +%s)"; done; }
+overdue() { db "update skp_booking set payment_due_at = payment_due_at - interval '24 hours 1 minute' where id in ($1, $2)" > /dev/null; }
 
 step "Request" "The customer asks for Stub Breeze and a skipper who takes instant bookings, 5-7 June. Both bookings are pending and name each other, the skipper departs from the yacht's marina, the customer gets one email, and the admin and the skipper get the host's."
 read -r y s <<< "$(trip "$breeze" 2027-06-05 2027-06-07)"
@@ -86,134 +109,268 @@ mail $own@example.test "New Booking request" > /dev/null
 mail $cust@example.test "Booking request" > /dev/null
 test "$(emails $cust "Booking request")" = 1
 
-step "Both accept" "The customer gives a card for each side. The admin accepts the yacht: Nausys holds it, and nothing else happens. The skipper accepts: both cards are charged, Nausys books the yacht, and the customer gets one email."
+step "Both accept" "The customer pays the yacht's side: one hold for the trip's total covers both. An installed app pays the skipper's side too and is told it worked, without a second hold. The admin accepts the yacht: Nausys holds it, and nothing else happens. The skipper accepts: the card is charged once, both sides are paid, Nausys books the yacht, the customer gets one email, and each owner is owed their own price."
 pay "$y"
 pay "$s"
+one_sale "$y" "$s"
+sales_of "$y" "$s" > "$EVIDENCE/one-sale.json"
+test "$(db "select count(distinct braintree_id) || ' ' || count(braintree_id) from skp_booking where id in ($y, $s)")" = "1 2"
+for side in $y $s; do details "$side" | jq -e --arg total "$(total "$y" "$s")" '(.paymentTotal / 100) == ($total | tonumber)' > /dev/null; done
+api --as $own GET "/api/business/bookings/$s" | jq -e '.offer.total > 0 and .paymentTotal == null' > /dev/null
 approve $adm "$y"
-test "$(stored "$y" "$s")" = "APPROVED|PAYMENT_PENDING $waiting"
-test "$(at_nausys 05.06.2027)" = '["OPTION"]'
-uncharged "$y" "$s"
+wait_for 10 nausys_shows 05.06.2027 OPTION
+test "$(stored "$y" "$s")" = "$unpaid $waiting"
+uncharged "$y"
 row "$y" | jq -e '.cardAuthorized == true' > /dev/null
-row "$y" | tee "$EVIDENCE/held-for-skipper.json" | jq -e '.supplierProgress == "HELD" and (.supplierTask | contains("skipper"))' > /dev/null
+held_for_skipper() { row "$1" | tee "$EVIDENCE/held-for-skipper.json" | jq -e '.supplierProgress == "HELD" and (.supplierTask | contains("skipper"))' > /dev/null; }
+wait_for 10 held_for_skipper "$y"
 test "$(emails $cust "Booking request approved")" = 0
 approve $own "$s"
-trip_is() { test "$(stored "$1" "$2")" = "$3"; }
 wait_for 10 trip_is "$y" "$s" "$paid $paid"
-card settles "$y"
-card settles "$s"
-test "$(at_nausys 05.06.2027)" = '["RESERVATION"]'
+test "$(times settles "$p-$y")" = 1
+wait_for 10 nausys_shows 05.06.2027 RESERVATION
 mail $cust@example.test "Booking request approved" > "$EVIDENCE/mail-approved.json"
 test "$(emails $cust "Booking request approved")" = 1
 details "$y" | jq -e '.companion.bookStatus == "APPROVED" and .companion.endsWithThisBooking == false' > /dev/null
+owed() { api --as $adm GET /api/admin/payouts | jq -c --argjson y "$1" --argjson s "$2" '[.[] | select(.bookingId == $y or .bookingId == $s) | {bookingId, amount}] | sort_by(.bookingId)'; }
+shares() { db "select json_agg(json_build_object('bookingId', id, 'amount', amount) order by id) from skp_booking where id in ($1)" | jq -c .; }
+owed "$y" "$s" | tee "$EVIDENCE/payouts.json" | grep -qxF "$(shares "$y, $s")"
 
-step "Cancel after both accepted" "The skipper cancels their side of that trip: the yacht stays booked and paid."
+step "Cancel after the charge" "The skipper cancels their side of that trip: the yacht stays booked and paid, and once the bank settled the charge only the skipper's total is refunded; only the yacht's owner is still owed. Of another charged trip the customer cancels both sides before it settles: the charge is voided once and nothing is refunded."
 api --as $own PUT /api/bookings/$s/cancel > /dev/null
 test "$(stored "$y" "$s")" = "$paid CANCELED|PAYMENT_CONFIRMED"
-test "$(at_nausys 05.06.2027)" = '["RESERVATION"]'
+stub_cards "settled/$p-$y" -X POST > /dev/null
+refunded() { test "$(db "select count(*) from skp_booking where id in ($(IFS=,; echo "$*")) and refunded_at is not null")" = $#; }
+wait_for 20 refunded "$s"
+refunds_of "$p-$y" | tee "$EVIDENCE/partial-refund.json" | grep -qxF "[\"$(total "$s")\"]"
+test "$(times voids "$p-$y")" = 0
+test "$(db "select refund_amount is null and refunded_at is null from skp_booking where id = $y")" = t
+test "$(owed "$y" "$s")" = "$(shares "$y")"
+nausys_shows 05.06.2027 RESERVATION
+read -r y s <<< "$(trip "$yid" 2027-06-05 2027-06-07)"
+pay "$y"
+approve $adm "$y"
+approve $own "$s"
+test "$(stored "$y" "$s")" = "$paid $paid"
+api --as $cust PUT /api/bookings/$y/cancel > /dev/null
+api --as $cust PUT /api/bookings/$s/cancel > /dev/null
+wait_for 20 refunded "$y" "$s"
+test "$(times voids "$p-$y") $(refunds_of "$p-$y")" = "1 []"
 
-ended() { uncharged "$@"; for id in "$@"; do card voids "$id"; done; }
+ended() { uncharged "$1"; test "$(times voids "$p-$1")" = 1; }
 
-step "Pay in between" "The skipper accepts a second trip first. Only then does the customer give a card for the skipper, and it is not charged. The admin accepts the yacht without a card: Nausys holds it and the skipper's card waits. Once the customer pays the yacht, Nausys books it and both cards are charged."
+step "Pay in between" "The skipper accepts a second trip first. Only then does the customer give a card, from the skipper's side, and it is held for the whole trip. The admin accepts the yacht: Nausys books it and the card is charged. A third trip is accepted by both without a card: the customer has 24 hours, and pays."
 read -r y s <<< "$(trip "$breeze" 2027-06-07 2027-06-09)"
 approve $own "$s"
 test "$(at_nausys 07.06.2027)" = '[]'
 pay "$s"
+one_sale "$y" "$s"
 uncharged "$s"
-test "$(stored "$y" "$s")" = "$waiting APPROVED|PAYMENT_PENDING"
+test "$(stored "$y" "$s")" = "$waiting $unpaid"
 approve $adm "$y"
-wait_for 10 bash -c "test \"\$(curl -fsS $stub/stub/reservations | jq -c '[.[] | select(.from == \"07.06.2027\") | .reservationStatus]')\" = '[\"OPTION\"]'"
-uncharged "$s"
-test "$(stored "$y" "$s")" = "APPROVED|PAYMENT_PENDING APPROVED|PAYMENT_PENDING"
-pay "$y"
 wait_for 10 trip_is "$y" "$s" "$paid $paid"
-card settles "$s"
-test "$(at_nausys 07.06.2027)" = '["RESERVATION"]'
+test "$(times settles "$p-$s")" = 1
+wait_for 10 nausys_shows 07.06.2027 RESERVATION
+read -r y s <<< "$(trip "$yid" 2027-06-09 2027-06-10)"
+approve $adm "$y"
+test "$(db "select count(*) from skp_booking where id in ($y, $s) and payment_due_at is not null")" = 0
+approve $own "$s"
+test "$(stored "$y" "$s")" = "$unpaid $unpaid"
+due_in_a_day "$y" "$s"
+details "$s" | jq -e '.paymentDueAt != null and .companion.endsWithThisBooking and (.actions | index("PAY") != null)' > /dev/null
+pay "$y"
+test "$(stored "$y" "$s")" = "$paid $paid"
+one_sale "$y" "$s"
 
-step "Cards refused" "The Nausys yacht's card cannot be captured once both sides accept: Nausys still holds the yacht for another card and the skipper's card is not charged; canceling the yacht releases it. In another trip the skipper's card cannot be charged: the trip is approved, the yacht is paid, and the customer pays the skipper with another card. When the local yacht is not paid either, the last approval answers 502. In a Stub Breeze trip for 24-26 June the skipper's first capture gets no answer after Nausys books the yacht: the authorization is kept and the recovery job captures it later, without a void."
-read -r y s <<< "$(trip "$breeze" 2027-06-10 2027-06-12)"
+step "Card refused" "Both sides of a local trip accept, but the card cannot be charged and its hold cannot be released either: nobody is paid, both sides wait 24 hours for another card, and the customer and both hosts get an email that says so. The next card is sold afresh, charged for the whole trip, and the hosts hear that it is paid. The same happens for a Nausys trip, which stays held meanwhile. For 24-26 June the first capture gets no answer: the hold is kept and the recovery job charges it later, without a void."
+read -r y s <<< "$(trip "$yid" 2027-06-10 2027-06-12)"
+pay "$y" stubfail-$y
+approve $own "$s"
+approve $adm "$y"
+test "$(stored "$y" "$s")" = "$unpaid $unpaid"
+due_in_a_day "$y" "$s"
+test "$(db "select count(*) from skp_booking where id in ($y, $s) and failed_braintree_id = 'stubfail-$y'")" = 2
+test "$(times voids "stubfail-$y")" = 1
+details "$y" | tee "$EVIDENCE/card-refused-details.json" | jq -e '(.paymentDueAt | endswith("Z")) and .bookStatus == "APPROVED" and .paymentStatus == "PAYMENT_PENDING" and .companion.endsWithThisBooking' > /dev/null
+row "$y" | jq -e '.paymentDueAt != null' > /dev/null
+deadline=$(TZ=Europe/Athens date -d "$(due_moment "$y")" '+%-d %B %Y, %H:%M')
+mails_naming() { curl -sS --max-time 10 -G "$SKIPPIT_MAIL_UI_URL/api/v1/search" --data-urlencode "query=to:\"$1@example.test\" subject:\"$2\"" | jq -r '.messages[].ID' | while read -r id; do curl -sS "$SKIPPIT_MAIL_UI_URL/api/v1/message/$id" | jq -r --arg text "$3" '.HTML | select(contains($text))'; done | grep .; }
+wait_for 10 mails_naming $cust "Your booking still has to be paid" "/trips/$y\"" > "$EVIDENCE/mail-payment-due.html"
+mails_naming $cust "Your booking still has to be paid" "$(date -d 2027-06-10 '+%-d %B %Y') to 12 June 2027 was accepted, but we could not charge a card for it" > /dev/null
+grep -qF "$deadline" "$EVIDENCE/mail-payment-due.html"
+wait_for 10 mails_naming $own "A booking waits for the customer's payment" "10 June 2027 to 12 June 2027" > "$EVIDENCE/mail-payment-due-owner.html"
+wait_for 10 mails_naming $adm "A booking waits for the customer's payment" "10 June 2027 to 12 June 2027" > /dev/null
+pay "$y"
+test "$(stored "$y" "$s")" = "$paid $paid"
+test "$(sales_of "$y" "$s" | jq length)" = 2
+at_braintree() { stub_cards transactions | jq -e --arg id "$1" --arg s "$2" 'any(.[]; .id == $id and .status == $s)' > /dev/null; }
+at_braintree "$p-$y" submitted_for_settlement
+test "$(db "select count(*) from skp_booking where id in ($y, $s) and payment_due_at is null")" = 2
+wait_for 10 mails_naming $own "The customer paid the booking" "10 June 2027 to 12 June 2027" > /dev/null
+wait_for 10 mails_naming $adm "The customer paid the booking" "10 June 2027 to 12 June 2027" > /dev/null
+read -r y s <<< "$(trip "$breeze" 2027-06-12 2027-06-13)"
 pay "$y" stubnosettle-$y
-pay "$s"
 approve $adm "$y"
 approve $own "$s"
 held_again() { row "$1" | jq -e '.supplierProgress == "HELD" and (.supplierTask | contains("pay again"))' > /dev/null; }
 wait_for 10 held_again "$y"
-test "$(stored "$y" "$s")" = "APPROVED|PAYMENT_PENDING APPROVED|PAYMENT_PENDING"
-uncharged "$s"
-test "$(at_nausys 10.06.2027)" = '["OPTION"]'
-api --as $cust PUT /api/bookings/$y/cancel > /dev/null
-wait_for 10 bash -c "test \"\$(curl -fsS $stub/stub/reservations | jq -c '[.[] | select(.from == \"10.06.2027\") | .reservationStatus]')\" = '[\"STORNO\"]'"
-api --as $cust PUT /api/bookings/$s/cancel > /dev/null
-read -r y s <<< "$(trip "$yid" 2027-06-10 2027-06-12)"
-pay "$y"
-pay "$s" stubnosettle-$s
-approve $own "$s"
-approve $adm "$y"
-test "$(stored "$y" "$s")" = "$paid APPROVED|PAYMENT_PENDING"
-card voids "$s" stubnosettle-$s
-card settles "$y"
+test "$(stored "$y" "$s")" = "$unpaid $unpaid"
+test "$(times voids "stubnosettle-$y")" = 1
+nausys_shows 12.06.2027 OPTION
 pay "$s"
-test "$(stored "$y" "$s")" = "$paid $paid"
-read -r y s <<< "$(trip "$yid" 2027-06-20 2027-06-22)"
-pay "$s" stubnosettle-unpaid-$s
-approve $adm "$y"
-approve $own "$s" --expect 502
-test "$(stored "$y" "$s")" = "APPROVED|PAYMENT_PENDING $waiting"
-api --as $cust PUT /api/bookings/$s/cancel > /dev/null
+wait_for 10 trip_is "$y" "$s" "$paid $paid"
+wait_for 10 nausys_shows 12.06.2027 RESERVATION
 read -r y s <<< "$(trip "$breeze" 2027-06-24 2027-06-26)"
-pay "$y"
-pay "$s" stubflaky-$s
+pay "$y" stubflaky-$y
 approve $adm "$y"
 approve $own "$s"
 wait_for 20 trip_is "$y" "$s" "$paid $paid"
-test "$(curl -sf "localhost:$BRAINTREE_STUB_PORT/settles" | jq --arg id "stubflaky-$s" '[.[] | select(. == $id)] | length')" = 2
-! card voids "$s" stubflaky-$s
-db "select kind || ' ' || state from skp_supplier_operation where booking_fk = $y order by inserted_at" | tee "$EVIDENCE/skipper-capture-retried.txt"
+test "$(times settles "stubflaky-$y") $(times voids "stubflaky-$y")" = "2 0"
 
-step "One side refuses" "The admin accepts Stub Breeze and the skipper says no: the yacht is canceled too, both cards are given back uncharged, Nausys gets it back, and the admin gets an email. Then the skipper accepts a trip whose yacht the admin refuses: the skipper's side is canceled too and the skipper gets the email."
+step "Not paid in time" "The card of a Nausys trip is refused and the customer lets the 24 hours pass (moved back in the database): both sides are canceled, Nausys gets the yacht back, and the customer and the skipper are told."
 read -r y s <<< "$(trip "$breeze" 2027-06-13 2027-06-15)"
+pay "$y" stubnosettle-$y
+approve $adm "$y"
+approve $own "$s"
+wait_for 10 held_again "$y"
+told=$(emails $cust "canceled")
+overdue "$y" "$s"
+wait_for 20 trip_is "$y" "$s" "$canceled $canceled"
+wait_for 10 nausys_shows 13.06.2027 STORNO
+uncharged_again() { test "$(sales_of "$1" "$2" | jq length)" = 1; }
+uncharged_again "$y" "$s"
+wait_for 10 mails_naming $own "A booking was canceled" "2027-06-13 to 2027-06-15" > /dev/null
+echo "$told" > "$EVIDENCE/cancel-mails-before.txt"
+
+step "Lost replies" "The customer pays an accepted trip again after a refused card, but the reply is lost. At the deadline the payment is found and the trip stands. In another trip the customer cancels after the lost reply: both sides end and the whole charge is given back. In a third, still waiting for answers, the lost hold is released."
+lose() { api --as $cust --expect 500 POST "/api/payments/braintree/checkout?bookingId=$1&nonce=stub-lost-stub-tx-$p-$1" > /dev/null; }
+for after in deadline cancel; do
+  read -r y s <<< "$(trip "$yid" 2027-06-13 2027-06-15)"
+  approve $own "$s"
+  approve $adm "$y"
+  lose "$y"
+  test "$(stored "$y" "$s")" = "$unpaid $unpaid"
+  if [[ $after == deadline ]]; then
+    overdue "$y" "$s"
+    wait_for 20 trip_is "$y" "$s" "$paid $paid"
+    one_sale "$y" "$s"
+    api --as $adm PUT /api/bookings/$y/cancel > /dev/null
+    api --as $adm PUT /api/bookings/$s/cancel > /dev/null
+  else
+    api --as $cust PUT /api/bookings/$s/cancel > /dev/null
+    test "$(stored "$y" "$s")" = "CANCELED|PAYMENT_CONFIRMED CANCELED|PAYMENT_CONFIRMED"
+  fi
+  wait_for 20 refunded "$y" "$s"
+  test "$(times voids "$p-$y")" = 1
+done
+read -r y s <<< "$(trip "$yid" 2027-06-13 2027-06-15)"
+lose "$y"
+api --as $own PUT /api/bookings/$s/reject > /dev/null
+test "$(stored "$y" "$s")" = "$canceled REJECTED|PAYMENT_PENDING"
+ended "$y"
+
+step "Charter company too slow" "Stub Breeze's company now approves options itself. Both sides accept a paid trip for 15-16 June and the company does not answer: 6 days after the card was held (moved back in the database) both sides are canceled, the hold is released once and Nausys gets the yacht back. In a trip for 16-17 June in the same state the skipper cancels: the yacht's side ends too."
+curl -fsS -X POST "$stub/stub/unapproved" > /dev/null
+awaiting() { row "$1" | jq -e '.supplierProgress == "AWAITING_APPROVAL"' > /dev/null; }
+read -r y s <<< "$(trip "$breeze" 2027-06-15 2027-06-16)"
 pay "$y"
+approve $adm "$y"
+approve $own "$s"
+wait_for 10 awaiting "$y"
+db "update skp_booking set payment_held_at = payment_held_at - interval '5 days 23 hours' where id in ($y, $s)" > /dev/null
+api --as $adm POST "/api/admin/bookings/$y/supplier-check" | jq -e '.supplierProgress == "AWAITING_APPROVAL"' > /dev/null
+db "update skp_booking set payment_held_at = payment_held_at - interval '1 hour' where id in ($y, $s)" > /dev/null
+wait_for 20 trip_is "$y" "$s" "$canceled $canceled"
+row "$y" | tee "$EVIDENCE/too-slow-row.json" | jq -e '.supplierTask | contains("card ran out")' > /dev/null
+ended "$y"
+wait_for 10 nausys_shows 15.06.2027 STORNO
+read -r y s <<< "$(trip "$breeze" 2027-06-16 2027-06-17)"
+pay "$y"
+approve $adm "$y"
+approve $own "$s"
+wait_for 10 awaiting "$y"
+details "$s" | jq -e '.companion.endsWithThisBooking' > /dev/null
+api --as $own PUT /api/bookings/$s/cancel > /dev/null
+test "$(stored "$y" "$s")" = "$canceled $canceled"
+ended "$y"
+wait_for 10 nausys_shows 16.06.2027 STORNO
+curl -fsS -X POST "$stub/stub/reset" > /dev/null
+yacht nausys-occupancy > /dev/null
+
+step "Two payments from before" "Trips stored with a hold per side, as the app made them before. One is accepted: each hold is charged for its own total, and the skipper who cancels gets only that one refunded. In the second an installed app pays the missing skipper's side: a hold of that side's total only. In the third the skipper's hold is refused after the yacht was charged: only the skipper's share is asked for again, and unpaid it cancels only the skipper."
+hold_alone() {
+  curl -fsS -X POST "localhost:$BRAINTREE_STUB_PORT/merchants/verify/transactions" -d "<transaction><amount>$(total "$1")</amount><orderId>$1</orderId><paymentMethodNonce>stub-tx-$2</paymentMethodNonce></transaction>" > /dev/null
+  db "update skp_booking set braintree_id = '$2' where id = $1" > /dev/null
+}
+read -r y s <<< "$(trip "$yid" 2027-06-15 2027-06-16)"
+hold_alone "$y" "$p-$y"
+hold_alone "$s" "$p-$s"
+approve $own "$s"
+approve $adm "$y"
+test "$(stored "$y" "$s")" = "$paid $paid"
+test "$(times settles "$p-$y") $(times settles "$p-$s")" = "1 1"
+test "$(owed "$y" "$s")" = "$(shares "$y, $s")"
+api --as $own PUT /api/bookings/$s/cancel > /dev/null
+wait_for 20 refunded "$s"
+test "$(times voids "$p-$y") $(times voids "$p-$s")" = "0 1"
+read -r y s <<< "$(trip "$breeze" 2027-06-17 2027-06-18)"
+hold_alone "$y" "$p-$y"
 pay "$s"
+sales_of "$y" "$s" | jq -e --arg s "$s" --arg amount "$(total "$s")" '.[1] == {orderId: $s, amount: $amount}' > /dev/null
+approve $adm "$y"
+approve $own "$s"
+wait_for 20 trip_is "$y" "$s" "$paid $paid"
+test "$(times settles "$p-$y") $(times settles "$p-$s")" = "1 1"
+read -r y s <<< "$(trip "$yid" 2027-06-18 2027-06-19)"
+hold_alone "$y" "$p-$y"
+hold_alone "$s" "stubnosettle-$s"
+approve $own "$s"
+approve $adm "$y"
+test "$(stored "$y" "$s")" = "$paid $unpaid"
+details "$s" | jq -e '.paymentDueAt != null and .paymentTotal == .offer.total and (.companion.endsWithThisBooking | not)' > /dev/null
+overdue "$s" "$s"
+wait_for 20 trip_is "$y" "$s" "$paid $canceled"
+
+step "One side refuses" "The admin accepts Stub Breeze and the skipper says no: the yacht is canceled too, the hold on the card is released once, Nausys gets it back, and the admin gets an email. Then the skipper accepts a trip whose yacht the admin refuses: the skipper's side is canceled too and the skipper gets the email."
+read -r y s <<< "$(trip "$breeze" 2027-06-19 2027-06-21)"
+pay "$y"
 approve $adm "$y"
 api --as $own PUT /api/bookings/$s/reject > /dev/null
 test "$(stored "$y" "$s")" = "$canceled REJECTED|PAYMENT_PENDING"
-ended "$y" "$s"
-test "$(at_nausys 13.06.2027)" = '["STORNO"]'
+ended "$y"
+test "$(at_nausys 19.06.2027)" = '["STORNO"]'
 mail $adm@example.test "A booking was canceled" > "$EVIDENCE/mail-canceled.json"
-jq -e '.HTML | contains("The booking for 2027-06-13 to 2027-06-15 was canceled.")' "$EVIDENCE/mail-canceled.json" > /dev/null
-read -r y s <<< "$(trip "$yid" 2027-06-13 2027-06-15)"
+jq -e '.HTML | contains("The booking for 2027-06-19 to 2027-06-21 was canceled.")' "$EVIDENCE/mail-canceled.json" > /dev/null
+read -r y s <<< "$(trip "$yid" 2027-06-19 2027-06-21)"
 pay "$y"
-pay "$s"
 approve $own "$s"
 api --as $adm PUT /api/bookings/$y/reject > /dev/null
 test "$(stored "$y" "$s")" = "REJECTED|PAYMENT_PENDING $canceled"
-ended "$y" "$s"
+ended "$y"
 mail $own@example.test "A booking was canceled" > /dev/null
 
-step "Customer cancels" "The customer cancels the skipper's side of a trip nobody accepted yet, and of one the skipper accepted; then the skipper cancels one they accepted. The yacht's side is canceled too each time, and neither card is charged."
-read -r y s <<< "$(trip "$yid" 2027-06-13 2027-06-15)"
+step "Customer cancels" "The customer cancels the skipper's side of a trip nobody accepted yet, and of one the skipper accepted; then the skipper cancels one they accepted. The yacht's side is canceled too each time, and the card is not charged."
+read -r y s <<< "$(trip "$yid" 2027-06-19 2027-06-21)"
 pay "$y"
-pay "$s"
 api --as $cust PUT /api/bookings/$s/cancel > /dev/null
 test "$(stored "$y" "$s")" = "$canceled $canceled"
-ended "$y" "$s"
+ended "$y"
 for canceler in $cust $own; do
-  read -r y s <<< "$(trip "$yid" 2027-06-13 2027-06-15)"
+  read -r y s <<< "$(trip "$yid" 2027-06-19 2027-06-21)"
   pay "$y"
-  pay "$s"
-  approve $own "$s"
+    approve $own "$s"
   api --as $canceler PUT /api/bookings/$s/cancel > /dev/null
   test "$(stored "$y" "$s")" = "$canceled $canceled"
-  ended "$y" "$s"
+  ended "$y"
 done
 
 step "Unanswered" "The admin accepts the yacht of a trip and the skipper does not answer for 25 hours: both sides are canceled."
-read -r y s <<< "$(trip "$yid" 2027-06-16 2027-06-18)"
+read -r y s <<< "$(trip "$yid" 2027-06-21 2027-06-23)"
 pay "$y"
-pay "$s"
 approve $adm "$y"
 db "update skp_booking set inserted_at = inserted_at - interval '25 hours' where id in ($y, $s)" > /dev/null
 wait_for 20 eval 'test "$(stored "$y" "$s")" = "$canceled $canceled"'
-ended "$y" "$s"
+ended "$y"
 
 step "Refuse" "Trips with the two products swapped, an unknown yacht, a yacht without a marina or a side that is taken answer 404 (the taken skipper side with a real yacht quote), an expired quote 409, the skipper's own trip 403; one without guests, one with a yacht outside the skipper's departure area, one with a skipper who departs only from a sibling marina in the yacht's region, one with a skipper who only cruises around the yacht's region and one with a deckhand answer 400. None of them books anything."
 far=$(search-product yacht $p-far --region $p-reg --location $p-far-marina --days 2027-06-01..2027-06-30:200)
