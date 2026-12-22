@@ -10,8 +10,10 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class EmailFacade {
@@ -170,6 +172,14 @@ public class EmailFacade {
 
         Map<String, Object> params = bookingDates(recipient.locale(), from, to);
         params.put("amount", BigDecimal.valueOf(amount, 2));
+        emailService.send(noreply, recipient, template, params);
+    }
+
+    public void sendBookingPaymentFailed(Recipient recipient, List<Long> bookingIds, LocalDate from, LocalDate to) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.BOOKING_PAYMENT_FAILED);
+
+        Map<String, Object> params = bookingDates(recipient.locale(), from, to);
+        params.put("bookings", bookingIds.stream().map(String::valueOf).collect(Collectors.joining(", ")));
         emailService.send(noreply, recipient, template, params);
     }
 

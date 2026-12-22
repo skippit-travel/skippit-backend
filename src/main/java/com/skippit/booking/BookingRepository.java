@@ -54,6 +54,10 @@ public interface BookingRepository extends AbstractRepository<Booking> {
     List<Booking> lockTrip(@Param("id") Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM #{#entityName} b WHERE b.braintreeId = :paymentId ORDER BY b.id")
+    List<Booking> lockByPayment(@Param("paymentId") String paymentId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query(
         "SELECT other " +
         "FROM #{#entityName} other JOIN #{#entityName} booking ON booking.id = :id " +
@@ -120,6 +124,16 @@ public interface BookingRepository extends AbstractRepository<Booking> {
         "AND b.braintreeId IS NOT NULL"
     )
     List<Long> findAwaitingRefundIds();
+
+    @Query(
+        "SELECT DISTINCT b.braintreeId " +
+        "FROM #{#entityName} b " +
+        "WHERE b.paymentStatus = com.skippit.booking.PaymentStatus.PAYMENT_CONFIRMED " +
+        "AND b.braintreeId IS NOT NULL " +
+        "AND b.paymentSettledAt IS NULL " +
+        "AND (b.refundAmount IS NULL OR b.refundAmount < b.offer.total)"
+    )
+    List<String> findUnsettledPaymentIds();
 
     @Query(
         "SELECT b.product.id, COUNT(b) " +

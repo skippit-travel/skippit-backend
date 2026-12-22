@@ -41,8 +41,7 @@ public class BraintreePaymentGateway implements PaymentGateway {
             Transaction.Status.SUBMITTED_FOR_SETTLEMENT,
             Transaction.Status.SETTLING,
             Transaction.Status.SETTLEMENT_PENDING,
-            Transaction.Status.SETTLEMENT_CONFIRMED,
-            Transaction.Status.SETTLED
+            Transaction.Status.SETTLEMENT_CONFIRMED
     );
 
     public BraintreePaymentGateway(@Lazy BraintreeGateway gateway) {
@@ -96,6 +95,12 @@ public class BraintreePaymentGateway implements PaymentGateway {
     }
 
     @Override
+    public boolean wasRefused(String paymentId) {
+        Transaction.Status status = find(paymentId).getStatus();
+        return UNPAID_STATUSES.contains(status) && status != Transaction.Status.VOIDED;
+    }
+
+    @Override
     public boolean refundOnce(String paymentId, int amount) {
         Transaction sale = find(paymentId);
         BigDecimal missing = euros(amount).subtract(refundedAmount(sale));
@@ -119,6 +124,7 @@ public class BraintreePaymentGateway implements PaymentGateway {
         if (status == Transaction.Status.AUTHORIZED) return PaymentState.AUTHORIZED;
         if (UNPAID_STATUSES.contains(status)) return PaymentState.UNPAID;
         if (CAPTURED_STATUSES.contains(status)) return PaymentState.CAPTURED;
+        if (status == Transaction.Status.SETTLED) return PaymentState.SETTLED;
         throw failure("read", paymentId, "status " + status, null);
     }
 

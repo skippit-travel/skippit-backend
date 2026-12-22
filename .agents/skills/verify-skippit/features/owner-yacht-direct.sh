@@ -173,9 +173,12 @@ api --as $other --expect 404 GET /api/business/bookings/$booking > /dev/null
 test "$(supplier_calls)" = "$calls"
 echo "Nausys catalogue, quote and booking calls: before $calls, after $(supplier_calls)" > "$EVIDENCE/supplier-calls.txt"
 
-step "Approve and pay" "The owner approves and the customer pays; once the trip has ended (its dates moved into the past) the admin's payouts owe it to the owner's own bank account, and the admin marks it paid to that account."
+step "Approve and pay" "The owner approves, the customer pays and Braintree settles the payment; once the trip has ended (its dates moved into the past) the admin's payouts owe it to the owner's own bank account, and the admin marks it paid to that account."
 api --as $own PUT /api/bookings/$booking/approve | jq -e '.bookStatus == "APPROVED"' > /dev/null
 api --as $cust POST "/api/payments/braintree/checkout?bookingId=$booking&nonce=stub-tx-$p" > /dev/null
+curl -sf -X POST "localhost:$BRAINTREE_STUB_PORT/settled/$p" > /dev/null
+settled() { test "$(db "select payment_settled_at is not null from skp_booking where id = $booking")" = t; }
+wait_for 20 settled
 db "update skp_booking set date_from = current_date - 9, date_to = current_date - 2 where id = $booking" > /dev/null
 api --as $own --expect 201 --json '{"type":"BANK_ACCOUNT","holderName":"Owner Holder","bankName":"Verify Bank","swift":"VRFYGRAA","iban":"GR1601101250000000012300695"}' POST /api/settings/payouts > /dev/null
 api --as $adm GET /api/admin/payouts | jq -c --argjson b "$booking" '.[] | select(.bookingId == $b)' | tee "$EVIDENCE/payout.json" \

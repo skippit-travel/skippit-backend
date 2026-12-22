@@ -62,6 +62,11 @@ payments, remove the four `BRAINTREE_*` values from `yeet/compose.yml` and set t
 production account's `BRAINTREE_MERCHANTID`, `BRAINTREE_PUBLICKEY` and
 `BRAINTREE_PRIVATEKEY` as yeet secrets: without them every checkout fails.
 
+Every hour the backend asks Braintree about each charge that is not settled yet
+(`skippit.booking.settlement.check-interval`). A charge the bank refuses marks its
+bookings `PAYMENT_FAILED` and emails the admins. An owner's payout is due only after
+the charge is settled.
+
 To use another payment provider, write a class that implements `PaymentGateway`
 for it and delete `BraintreePaymentGateway`: bookings and checkout only know the
 interface. The website and the mobile app also need that provider's card form,

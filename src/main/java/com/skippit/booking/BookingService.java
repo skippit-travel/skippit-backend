@@ -856,7 +856,14 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         Booking booking = repo.findForUpdateById(bookingId)
                 .filter(Booking::awaitsRefund)
                 .orElse(null);
-        if (booking == null || !paymentGateway.refundOnce(booking.getBraintreeId(), totalRefund(booking.paymentSides()))) {
+        if (booking == null) {
+            return;
+        }
+        if (paymentGateway.wasRefused(booking.getBraintreeId())) {
+            failPayment(repo.lockByPayment(booking.getBraintreeId()));
+            return;
+        }
+        if (!paymentGateway.refundOnce(booking.getBraintreeId(), totalRefund(booking.paymentSides()))) {
             return;
         }
         List<Booking> refunded = booking.paymentSides().stream().filter(Booking::awaitsRefund).toList();
@@ -867,6 +874,37 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
 
     private static int totalRefund(List<Booking> bookings) {
         return bookings.stream().map(Booking::getRefundAmount).filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> findUnsettledPaymentIds() {
+        return repo.findUnsettledPaymentIds();
+    }
+
+    public void checkSettlement(String paymentId) {
+        List<Booking> bookings = repo.lockByPayment(paymentId).stream().filter(Booking::awaitsSettlement).toList();
+        if (bookings.isEmpty()) {
+            return;
+        }
+        PaymentState state = paymentGateway.state(paymentId);
+        if (state == PaymentState.SETTLED) {
+            LocalDateTime now = LocalDateTime.now();
+            bookings.forEach(booking -> booking.setPaymentSettledAt(now));
+        }
+        if (state == PaymentState.UNPAID) {
+            failPayment(bookings);
+        }
+    }
+
+    private void failPayment(List<Booking> bookings) {
+        bookings.forEach(booking -> {
+            booking.setPaymentStatus(PaymentStatus.PAYMENT_FAILED);
+            booking.setRefundAmount(null);
+        });
+        List<Long> ids = bookings.stream().map(Booking::getId).toList();
+        Booking first = bookings.getFirst();
+        userService.findAllAdmins().forEach(admin -> emailAfterCommit(admin,
+                recipient -> emailFacade.sendBookingPaymentFailed(recipient, ids, first.getFrom(), first.getTo())));
     }
 
     private static void requireHostDecision(Booking booking) {
