@@ -104,6 +104,7 @@ skippit:
       newsletter-unsubscribe: /newsletter/unsubscribe
       messages: /messages
       trips: /trips
+      skipper-listing: /listing/crew
   security:
     client-address-header:
     cors:

@@ -4,8 +4,9 @@
 # touches: src/main/java/com/skippit/company/CompanyDetailsService.java src/main/java/com/skippit/company/TransformCompanyDetails.java
 # covers: POST /api/companies/logo, POST /api/companies/{id}/logo, DELETE /api/companies/{id}/logo
 # expects: a logo uploaded without a skipper creates a DRAFT company owned by the caller, with the logo stored and its public image URLs returned (CompanyDetailsRest.java: uploadLogo; CompanyDetailsFacade.java: createCompanyAndUploadLogo; MediaUrls.java: url) -> Upload logo
-# expects: a logo uploaded with the caller's own crewId attaches the new company to that skipper and moves the listing to STEP_4 (CompanyDetailsRest.java: uploadLogo; SkippersListingFacade.java: isOwner, addCompany) -> Attach to skipper
-# expects: a crewId the caller does not own, or that does not exist, is refused with 404 and no company is created (CompanyDetailsRest.java: uploadLogo; SkippersListingFacade.java: isOwner) -> Refuse foreign skipper
+# expects: a logo uploaded with the caller's own crewId attaches the new company to that skipper and moves the listing to STEP_4 (CompanyDetailsRest.java: uploadLogo; SkippersListingFacade.java: requireEditable, addCompany) -> Attach to skipper
+# expects: a crewId the caller does not own, or that does not exist, is refused with 404 and no company is created (CompanyDetailsRest.java: uploadLogo; SkippersListingFacade.java: requireEditable) -> Refuse foreign skipper
+# expects: a logo uploaded with the crewId of a listing that is pending, active or hidden is refused with 409, creates no company and keeps the listing's company; a rejected listing takes the new one (CompanyDetailsRest.java: uploadLogo; SkippersListingFacade.java: requireEditable, addCompany) -> Keep submitted company
 # expects: a logo uploaded to an own company replaces its logo and returns the new image (CompanyDetailsRest.java: uploadLogo; CompanyDetailsFacade.java: uploadLogo) -> Replace logo
 # expects: the replaced logo's old file is removed from the database and from storage (CompanyDetailsFacade.java: uploadLogo) -> Replace logo
 # expects: uploading a logo to another user's or a missing company is refused with 404 and leaves its logo alone (CompanyDetailsRest.java: uploadLogo; CompanyDetailsFacade.java: uploadLogo) -> Refuse foreign company
@@ -93,6 +94,19 @@ step "Refuse foreign delete" "Another user, and a missing company id, get 404 wh
 api --as $other --expect 404 DELETE /api/companies/$company/logo > /dev/null
 api --as $owner --expect 404 DELETE /api/companies/999999999/logo > /dev/null
 test "$(db "select logo_fk from skp_company_details where id = $company")" = "$new_id"
+
+step "Keep submitted company" "The owner of a listing that is PENDING, ACTIVE and HIDDEN uploads a logo with its crewId; each gets 409, no company is created and the listing keeps its company. Once REJECTED it takes the new company."
+submitted=$(skipper $other --status PENDING)
+companies_of_other() { db "select c.company_fk, (select count(*) from skp_company_details d where d.user_fk = p.user_fk) from skp_crew c join skp_product p on p.id = c.id where c.id = $submitted"; }
+before=$(companies_of_other)
+for status in PENDING ACTIVE HIDDEN; do
+  db "update skp_product set status = '$status' where id = $submitted" > /dev/null
+  api --as $other --expect 409 POST /api/companies/logo -F "file=@$logo" -F "meta=$meta" -F "crewId=$submitted" > "$EVIDENCE/logo-$status.json"
+  test "$(companies_of_other)" = "$before"
+done
+db "update skp_product set status = 'REJECTED' where id = $submitted" > /dev/null
+replacement=$(api --as $other POST /api/companies/logo -F "file=@$logo" -F "meta=$meta" -F "crewId=$submitted" | jq -er .id)
+test "$(db "select company_fk from skp_crew where id = $submitted")" = "$replacement"
 
 step "Ignore logo in company save" "The owner saves companies naming another skipper's identity card file as logo; no company takes that file, the own logo stays, and a logo delete leaves the identity card."
 victim_skipper=$(skipper $other --status PENDING)

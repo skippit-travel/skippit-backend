@@ -19,7 +19,6 @@ import com.skippit.location.GeographyService;
 import com.skippit.reference.TransformLanguage;
 import com.skippit.reference.TransformQualification;
 import com.skippit.reference.TransformTag;
-import com.skippit.security.model.AuthUser;
 import com.skippit.skipper.AreaPurpose;
 import com.skippit.skipper.Skipper;
 import com.skippit.skipper.SkipperQualificationAssoc;
@@ -104,10 +103,6 @@ public class SkippersListingFacade {
         this.geographyService = geographyService;
     }
 
-    public boolean isOwner(AuthUser user, Long skipperId) {
-        return skipperService.isOwner(user, skipperId);
-    }
-
     public Status getStatus(Long userId, Long skipperId) {
         return skipperService.findByUserAndSkipper(userId, skipperId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN))
@@ -176,7 +171,7 @@ public class SkippersListingFacade {
 
     @Transactional
     public Optional<SkipperListingDto> saveDraft(Long userId, Long skipperId, SkipperDraftDto dto, Locale locale) {
-        var skipperOld = findEditable(userId, skipperId)
+        var skipperOld = lockEditable(userId, skipperId)
                 .orElse(null);
 
         if (skipperOld == null) {
@@ -240,8 +235,7 @@ public class SkippersListingFacade {
         SkippitFile backSkippitFile = uploadFacade.upload(skipperId, UploadType.IDENTITY_CARD, backFile, backMediaMeta);
 
         transaction.executeWithoutResult(status -> {
-            skipperService.lock(skipperId);
-            Skipper skipper = findEditable(userId, skipperId)
+            Skipper skipper = lockEditable(userId, skipperId)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT));
             CompanyDetails company = skipper.getCompany();
             if (company != null && Status.DRAFT.equals(company.getStatus())) {
@@ -251,9 +245,7 @@ public class SkippersListingFacade {
 
             skipper.setStatus(Status.PENDING);
             skipper.setRejectionReason(null);
-            skippitFileService.retireIdPhotosExcept(skipperId, Set.of(frontSkippitFile.getId(), backSkippitFile.getId()));
-            skipper.getFiles().add(frontSkippitFile);
-            skipper.getFiles().add(backSkippitFile);
+            skippitFileService.submitIdPhotos(skipperId, List.of(frontSkippitFile, backSkippitFile));
             skipperService.save(skipper);
         });
 
@@ -277,7 +269,7 @@ public class SkippersListingFacade {
         SkippitFile skippitFile = uploadFacade.upload(skipperId, UploadType.QUALIFICATION, file, mediaMeta);
 
         return transaction.execute(status -> {
-            Skipper skipperOld = findEditable(userId, skipperId)
+            Skipper skipperOld = lockEditable(userId, skipperId)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT));
             skipperOld.getQualifications()
                 .add(
@@ -299,7 +291,7 @@ public class SkippersListingFacade {
 
     @Transactional
     public void deleteQualification(Long userId, Long skipperId, Long id) {
-        var skipper = findEditable(userId, skipperId)
+        var skipper = lockEditable(userId, skipperId)
                 .orElse(null);
 
         if (skipper == null) {
@@ -310,16 +302,25 @@ public class SkippersListingFacade {
         skipperService.save(skipper);
     }
 
-    public void addCompany(Long skipperId, CompanyDetails company) {
-        Skipper skipper = skipperService.findById(skipperId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    @Transactional(readOnly = true)
+    public void requireEditable(Long userId, Long skipperId) {
+        if (!isEditable(findOwnedSkipper(userId, skipperId))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+    }
+
+    @Transactional
+    public void addCompany(Long userId, Long skipperId, CompanyDetails company) {
+        Skipper skipper = lockEditable(userId, skipperId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT));
         skipper.setStep(SkipperStep.STEP_4);
         skipper.setCompany(company);
         skipperService.save(skipper);
     }
 
+    @Transactional
     public void changeStatus(Long userId, Long skipperId, Status status) {
-        Skipper skipper = skipperService.findByUserAndSkipper(userId, skipperId)
+        Skipper skipper = lockOwned(userId, skipperId)
                 .filter(found -> found.anyStatus(Status.ACTIVE, Status.HIDDEN))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN));
         skipper.setStatus(status);
@@ -354,8 +355,20 @@ public class SkippersListingFacade {
     }
 
     private Optional<Skipper> findEditable(Long userId, Long skipperId) {
-        return skipperService.findByUserAndSkipper(userId, skipperId)
-                .filter(skipper -> skipper.anyStatus(Status.DRAFT, Status.REJECTED));
+        return skipperService.findByUserAndSkipper(userId, skipperId).filter(this::isEditable);
+    }
+
+    private Optional<Skipper> lockEditable(Long userId, Long skipperId) {
+        return lockOwned(userId, skipperId).filter(this::isEditable);
+    }
+
+    private Optional<Skipper> lockOwned(Long userId, Long skipperId) {
+        skipperService.lock(skipperId);
+        return skipperService.findByUserAndSkipper(userId, skipperId);
+    }
+
+    private boolean isEditable(Skipper skipper) {
+        return skipper.anyStatus(Status.DRAFT, Status.REJECTED);
     }
 
     private Skipper findOwnedSkipper(Long userId, Long skipperId) {
@@ -367,8 +380,9 @@ public class SkippersListingFacade {
         return skipperService.deleteSkipper(skipperId, userId) > 0;
     }
 
+    @Transactional
     public boolean editBio(Long skipperId, Long userId, String bio) {
-        return skipperService.findByUserAndSkipper(userId, skipperId)
+        return lockOwned(userId, skipperId)
                 .map(skipper -> {
                     skipper.setBio(bio.trim());
                     return skipperService.save(skipper);
@@ -376,8 +390,9 @@ public class SkippersListingFacade {
                 .isPresent();
     }
 
+    @Transactional
     public boolean editLanguages(Long skipperId, Long userId, List<EntityRef> languages) {
-        return skipperService.findByUserAndSkipper(userId, skipperId)
+        return lockOwned(userId, skipperId)
                 .map(skipper -> {
                     skipper.setLanguages(
                         languages
@@ -396,7 +411,7 @@ public class SkippersListingFacade {
         if (purpose == AreaPurpose.DEPARTURE && areas.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one departure area is required");
         }
-        return skipperService.findByUserAndSkipper(userId, skipperId)
+        return lockOwned(userId, skipperId)
                 .map(skipper -> {
                     skipperService.replaceAreas(skipper, purpose, areas);
                     return skipperService.save(skipper);
@@ -404,8 +419,9 @@ public class SkippersListingFacade {
                 .isPresent();
     }
 
+    @Transactional
     public boolean editTags(Long skipperId, Long userId, List<EntityRef> tags) {
-        return skipperService.findByUserAndSkipper(userId, skipperId)
+        return lockOwned(userId, skipperId)
                 .map(skipper -> {
                     skipper.setTags(
                         tags
@@ -419,8 +435,9 @@ public class SkippersListingFacade {
                 .isPresent();
     }
 
+    @Transactional
     public boolean editPhone(Long skipperId, Long userId, PhoneDto phone) {
-        return skipperService.findByUserAndSkipper(userId, skipperId)
+        return lockOwned(userId, skipperId)
                 .map(skipper -> {
                     skipper.setPhone(TransformPhone.fromDto(phone));
                     return skipperService.save(skipper);
@@ -428,8 +445,9 @@ public class SkippersListingFacade {
                 .isPresent();
     }
 
+    @Transactional
     public boolean editBirth(Long skipperId, Long userId, LocalDate birth) {
-        return skipperService.findByUserAndSkipper(userId, skipperId)
+        return lockOwned(userId, skipperId)
                 .map(skipper -> {
                     skipper.setBirthday(birth);
                     return skipperService.save(skipper);

@@ -1,0 +1,32 @@
+ALTER TABLE skp_email_template
+    DROP CONSTRAINT skp_email_template_event_check,
+    ADD CONSTRAINT skp_email_template_event_check CHECK (event IN (
+        'REGISTER', 'PASSWORD_FORGOT', 'PASSWORD_CHANGE',
+        'NEWSLETTER_CONFIRM', 'NEWSLETTER_SUBSCRIBE', 'NEWSLETTER_UNSUBSCRIBE',
+        'BOOKING_REQUEST_USER', 'BOOKING_REQUEST_BUSINESS', 'BOOKING_REQUEST_APPROVE', 'BOOKING_REQUEST_REJECT', 'BOOKING_REQUEST_EXPIRED',
+        'INSTANT_BOOKING_USER', 'INSTANT_BOOKING_BUSINESS', 'INSTANT_BOOKING_EXPIRED',
+        'BOOKING_CANCELED', 'BOOKING_CANCELED_BUSINESS', 'BOOKING_REFUNDED',
+        'LISTING_REJECTED',
+        'NEW_MESSAGE'
+    ));
+
+WITH template AS (
+    INSERT INTO skp_email_template (id, inserted_at, updated_at, status, event)
+    VALUES (nextval('skp_email_template_seq'), now(), now(), 'ACTIVE', 'LISTING_REJECTED')
+    RETURNING id
+)
+INSERT INTO skp_email_translation (id, inserted_at, updated_at, status, locale, subject, body, email_template_fk)
+SELECT nextval('skp_email_translation_seq'), now(), now(), 'ACTIVE', translation.locale, translation.subject, translation.body, template.id
+FROM template
+CROSS JOIN (VALUES
+    ('en', 'Your listing needs changes',
+     '<p>We reviewed your listing and could not approve it, for this reason:</p>
+<p style="white-space: pre-line" th:text="${reason}"></p>
+<p>Change what is needed, then submit it for review again.</p>
+<a th:href="${listingLink}">Edit your listing</a>'),
+    ('el', 'Η καταχώρισή σας χρειάζεται αλλαγές',
+     '<p>Ελέγξαμε την καταχώρισή σας και δεν μπορέσαμε να την εγκρίνουμε, για τον εξής λόγο:</p>
+<p style="white-space: pre-line" th:text="${reason}"></p>
+<p>Κάντε τις αλλαγές που χρειάζονται και υποβάλετέ την ξανά για έλεγχο.</p>
+<a th:href="${listingLink}">Επεξεργασία της καταχώρισης</a>')
+) AS translation (locale, subject, body);

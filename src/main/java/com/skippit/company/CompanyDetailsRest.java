@@ -81,11 +81,9 @@ public class CompanyDetailsRest {
             @RequestParam(value = "crewId", required = false) Long skipperId,
             @RequestParam String meta
     ) throws IOException {
-        if (skipperId != null && !skippersListingFacade.isOwner(user, skipperId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
+        if (skipperId != null) skippersListingFacade.requireEditable(user.getId(), skipperId);
         CompanyDetails company = companyDetailsFacade.createCompanyAndUploadLogo(user.getId(), file, meta);
-        if (skipperId != null) skippersListingFacade.addCompany(skipperId, company);
+        if (skipperId != null) skippersListingFacade.addCompany(user.getId(), skipperId, company);
         return CompanyDetailsResponse.from(company, mediaUrls);
     }
 
