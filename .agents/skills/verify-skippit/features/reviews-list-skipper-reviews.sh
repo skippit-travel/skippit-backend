@@ -1,9 +1,9 @@
 # Anyone opens the reviews customers gave a skipper after a trip, each with its rating, description, date and reviewer's name.
-# touches: src/main/java/com/skippit/review/ReviewRest.java src/main/java/com/skippit/review/ReviewService.java src/main/java/com/skippit/review/ReviewerResponse.java src/main/java/com/skippit/skipper/SkipperReviewRepository.java
+# touches: src/main/java/com/skippit/review/ReviewRest.java src/main/java/com/skippit/review/ReviewService.java src/main/java/com/skippit/review/ReviewerResponse.java src/main/java/com/skippit/review/ReviewRepository.java
 # covers: GET /api/reviews
 # expects: a skipper with no reviews lists an empty array (ReviewService.java: getReviewsBySkipper) -> List empty
 # expects: a skipper's reviews are listed newest first with id, rating, description, date and the reviewer's first name and last initial, and only that skipper's, without a token (ReviewRest.java: get; ReviewService.java: getReviewsBySkipper; ReviewerResponse.java: from) -> List reviews
-# expects: a review written before reviews needed a trip is not listed (SkipperReviewRepository.java: findAllBySkipperIdAndReviewBookingIsNotNullOrderByReviewInsertedAtDesc) -> Hide review without trip
+# expects: a review written before reviews needed a trip is not listed (ReviewRepository.java: findAllByBookingProductIdOrderByInsertedAtDesc) -> Hide review without trip
 # expects: a skipper id that does not exist lists an empty array (ReviewService.java: getReviewsBySkipper) -> List unknown
 # expects: a call without the crew parameter, or with a non-numeric one, is refused with 400 (ReviewRest.java: get) -> Refuse bad crew
 
@@ -41,10 +41,10 @@ jq -e 'length == 2 and ([.[].id | type] | all(. == "number")) and ([.[].inserted
   and (map({rating, description}) == [{rating: 2, description: "Late to the dock"}, {rating: 5, description: "Excellent skipper"}])
   and all(.[]; .user.firstName == "Verify" and .user.lastName == "v.")' <<< "$list" > /dev/null
 
-step "Hide review without trip" "A review row with no trip, as the app stored them before, is not in the list."
+step "Hide review without trip" "A review with no trip, linked to the skipper only through the old table, is not in the list."
 author=$(account verify-reviews-list-author)
 db "with old as (insert into skp_review (id, inserted_at, updated_at, rating, user_fk, description) values (nextval('skp_review_seq'), now(), now(), 1, $author, 'Never sailed with them') returning id) insert into skp_crew_review_assoc (crew_fk, review_fk) select $skipper, id from old" > /dev/null
-test "$(db "select count(*) from skp_crew_review_assoc where crew_fk = $skipper")" = 3
+test "$(db "select count(*) from skp_crew_review_assoc where crew_fk = $skipper")" = 1
 api GET "/api/reviews?crew=$skipper" | jq -e --argjson before "$list" '. == $before' > /dev/null
 
 step "List unknown" "A skipper id that does not exist answers an empty array."

@@ -1,7 +1,7 @@
 # A customer reviews the skipper of a completed trip, once per trip, with a rating from 1 to 5 and a description.
 # touches: src/main/java/com/skippit/review/ReviewRest.java src/main/java/com/skippit/review/ReviewService.java src/main/java/com/skippit/review/ReviewDto.java src/main/java/com/skippit/review/ReviewRepository.java src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingDetailsResponse.java src/main/resources/db/migration/V18__review_booking.sql
 # covers: POST /api/reviews
-# expects: a review of a completed trip is created (201) and returns its id, stored with the rating, the trimmed description, the customer as reviewer and the trip, and linked to the skipper (ReviewRest.java: post; ReviewService.java: createReview) -> Create review
+# expects: a review of a completed trip is created (201) and returns its id, stored with the rating, the trimmed description, the customer as reviewer and the trip, and listed for the skipper (ReviewRest.java: post; ReviewService.java: createReview) -> Create review
 # expects: the trip's details say it can be reviewed before the review, and show the review and no longer offer one after it (BookingDetailsResponse.java: from; Booking.java: actionsFor; BookingViews.java: details) -> Create review
 # expects: a second review of the same trip is refused with 409 (ReviewService.java: createReview) -> Refuse second review
 # expects: two reviews of one trip sent at the same time store one (ReviewService.java: createReview) -> Refuse second review
@@ -40,7 +40,7 @@ body() { jq -nc --argjson s "$1" --argjson b "$2" --argjson r "${3:-4}" --arg d 
 review() { api --as "$author" --expect "$1" --json "$2" POST /api/reviews; }
 stored() { db "select count(*) from skp_review where user_fk = $uid"; }
 
-step "Create review" "The customer of a completed trip sees it can be reviewed and posts a review; 201 with the new id, the row and the skipper link are stored with every field, and the trip's details show the review."
+step "Create review" "The customer of a completed trip sees it can be reviewed and posts a review; 201 with the new id, the row is stored with every field, the skipper's reviews list it, and the trip's details show the review."
 done_trip=$(trip $skipper '-20 days' '-18 days')
 api --as $author GET /api/bookings/$done_trip | jq -e '(.actions | index("REVIEW") != null) and has("review") == false' > /dev/null
 id=$(review 201 "$(body $skipper $done_trip 4 '  Calm and precise at the helm  ')")
@@ -49,7 +49,7 @@ test "$id" -gt 0
 row=$(db "select rating, user_fk, booking_fk, description from skp_review where id = $id")
 echo "$row" > "$EVIDENCE/review-row.txt"
 test "$row" = "4|$uid|$done_trip|Calm and precise at the helm"
-test "$(db "select crew_fk from skp_crew_review_assoc where review_fk = $id")" = "$skipper"
+api GET "/api/reviews?crew=$skipper" | jq -e --argjson id "$id" 'map(.id) == [$id]' > /dev/null
 details=$(api --as $author GET /api/bookings/$done_trip)
 echo "$details" > "$EVIDENCE/trip-details.json"
 jq -e --argjson id "$id" '(.actions | index("REVIEW") == null) and .review.id == $id and .review.rating == 4 and .review.description == "Calm and precise at the helm" and (.review.insertedAt | length) > 0' <<< "$details" > /dev/null
@@ -117,4 +117,4 @@ test "$(stored)" = 3
 
 step "Refuse anonymous" "A caller without a token gets 403 and no review is added."
 api --expect 403 --json "$good" POST /api/reviews > /dev/null
-test "$(db "select count(*) from skp_crew_review_assoc where crew_fk = $skipper")" = 3
+test "$(stored)" = 3
