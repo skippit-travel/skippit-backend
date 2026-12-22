@@ -324,7 +324,7 @@ public class Booking extends BaseModel {
     }
 
     private boolean isUnpaidTogether() {
-        return sharesPayment() ? !isPaid() : paymentDueAt != null && isPayable() && companion.isPayable();
+        return sharesPayment() ? holdsAuthorizedPayment() : paymentDueAt != null && isPayable() && companion.isPayable();
     }
 
     private boolean isOpenTrip() {

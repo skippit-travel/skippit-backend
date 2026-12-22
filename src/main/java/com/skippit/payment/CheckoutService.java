@@ -40,7 +40,7 @@ public class CheckoutService {
     public void checkout(Long userId, Long bookingId, String cardNonce) {
         Booking booking = lockedCustomerBooking(bookingId, userId);
         // installed apps still pay each side of a trip, and the first payment already covers both
-        if (booking.sharesPayment() && booking.getBookStatus().canChangeTo(BookStatus.CANCELED)) {
+        if (booking.sharesPayment() && (booking.holdsAuthorizedPayment() || booking.isPaid()) && booking.getBookStatus().canChangeTo(BookStatus.CANCELED)) {
             return;
         }
         if (!booking.isPayable()) {
@@ -96,7 +96,7 @@ public class CheckoutService {
             bookingService.requestSupplierWork(yachtSupply.books(booking) ? booking : booking.getCompanion());
             return;
         }
-        if (!payment.charged() && gateway.chargeHeld(payment.id()) != PaymentState.CAPTURED) {
+        if (!payment.charged() && !gateway.chargeHeld(payment.id()).isCharged()) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not charge the payment");
         }
         bookingService.confirmPayment(booking);

@@ -318,11 +318,11 @@ public class SupplierWorkflow {
             case COMPANION_CAPTURE -> {
                 Booking companion = booking.getCompanion();
                 boolean companionActive = companion.getBookStatus() == BookStatus.APPROVED;
-                operation.setState(outcome.payment() == PaymentState.CAPTURED ? State.SUCCEEDED : State.FAILED);
-                if (outcome.payment() == PaymentState.CAPTURED && !companionActive) {
+                operation.setState(outcome.payment().isCharged() ? State.SUCCEEDED : State.FAILED);
+                if (outcome.payment().isCharged() && !companionActive) {
                     bookingService.refundLateCapture(companion);
                 }
-                else if (outcome.payment() == PaymentState.CAPTURED) {
+                else if (outcome.payment().isCharged()) {
                     bookingService.confirmPayment(companion);
                 }
                 else if (outcome.payment() == PaymentState.AUTHORIZED) {
@@ -337,12 +337,12 @@ public class SupplierWorkflow {
 
     private void captured(Booking booking, SupplierOperation operation, PaymentState payment) {
         boolean active = booking.getBookStatus() == BookStatus.APPROVED;
-        operation.setState(payment == PaymentState.CAPTURED ? State.SUCCEEDED : State.FAILED);
-        if (payment == PaymentState.CAPTURED && !active) {
+        operation.setState(payment.isCharged() ? State.SUCCEEDED : State.FAILED);
+        if (payment.isCharged() && !active) {
             bookingService.refundLateCapture(booking);
             return;
         }
-        if (payment == PaymentState.CAPTURED) {
+        if (payment.isCharged()) {
             bookingService.confirmPayment(booking);
             booking.setSupplierStatus(SupplierProgress.CONFIRMING);
             return;

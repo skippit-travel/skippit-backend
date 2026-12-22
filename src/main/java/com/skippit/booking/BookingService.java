@@ -23,6 +23,7 @@ import com.skippit.messaging.MessagingFacade;
 import com.skippit.payment.PaymentGateway;
 import com.skippit.payment.PaymentGatewayException;
 import com.skippit.payment.PaymentRequest;
+import com.skippit.payment.PaymentState;
 import com.skippit.product.ProductService;
 import com.skippit.product.ProductTeaserResponse;
 import com.skippit.product.ProductType;
@@ -615,11 +616,15 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
             requestMissingPayment(booking);
             return;
         }
-        switch (paymentGateway.chargeHeld(booking.getBraintreeId())) {
-            case CAPTURED -> confirmPayment(booking);
-            case UNPAID -> requestPayment(booking);
-            case AUTHORIZED -> throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not charge the payment, try again");
+        PaymentState payment = paymentGateway.chargeHeld(booking.getBraintreeId());
+        if (payment == PaymentState.AUTHORIZED) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not charge the payment, try again");
         }
+        if (payment.isCharged()) {
+            confirmPayment(booking);
+            return;
+        }
+        requestPayment(booking);
     }
 
     private void requestMissingPayment(Booking booking) {
