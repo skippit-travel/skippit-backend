@@ -144,14 +144,14 @@ image-keys > "$work/after"
 LC_ALL=C comm -13 "$work/before" "$work/after" > "$EVIDENCE/wide-objects-ghost.txt"
 test ! -s "$EVIDENCE/wide-objects-ghost.txt"
 
-step "Upload types" "An admin uploads a CV, a qualification, a gallery image, an identity card and a company logo for an owner without a skipper; each row is stored with its type, the identity card hidden and the others active, none tied to a user."
+step "Upload types" "An admin uploads a CV, a qualification, a gallery image, an identity card and a company logo for an owner without a skipper; each row is stored with its type, the identity card as a draft and the others active, none tied to a user."
 for type in CV QUALIFICATION GALLERY IDENTITY_CARD; do
   upload verify-media-replace-failures-admin "$type" "$work/first.jpg" image/jpeg "$type.jpg" -F owner=999999999 > "$EVIDENCE/type-$type.json"
 done
 upload verify-media-replace-failures-admin COMPANY_LOGO "$work/first.jpg" image/jpeg COMPANY_LOGO.jpg -F owner=999999999 > "$EVIDENCE/type-COMPANY_LOGO.json"
 rows=$(db "select upload_type || '=' || status || ':' || coalesce(product_fk::text, '-') || ':' || coalesce(user_details_fk::text, '-') from skp_file where original_filename like 'verify-media-replace-failures-%.jpg' and upload_type <> 'USER' order by upload_type")
 echo "$rows" > "$EVIDENCE/type-rows.txt"
-test "$rows" = "$(printf '%s\n' 'COMPANY_LOGO=ACTIVE:-:-' 'CV=ACTIVE:-:-' 'GALLERY=ACTIVE:-:-' 'IDENTITY_CARD=HIDDEN:-:-' 'QUALIFICATION=ACTIVE:-:-')"
+test "$rows" = "$(printf '%s\n' 'COMPANY_LOGO=ACTIVE:-:-' 'CV=ACTIVE:-:-' 'GALLERY=ACTIVE:-:-' 'IDENTITY_CARD=DRAFT:-:-' 'QUALIFICATION=ACTIVE:-:-')"
 
 step "No open transaction" "While a large image is being processed and its five objects are written, no database session of the app sits idle inside a transaction."
 token=$(signin verify-media-replace-failures-user)

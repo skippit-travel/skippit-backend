@@ -2,7 +2,7 @@
 # touches: src/main/java/com/skippit/security/model/AuthUser.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/storage/UploadFacade.java src/main/java/com/skippit/storage/UploadRest.java
 # covers: POST /api/media
 # expects: every upload category stores five decodable image variants, each scaled one at most as wide as its size, twice as wide as tall, with the right edge colour kept (MediaProcessor.java: prepare) -> Upload every category
-# expects: a real HTTP upload of every category answers 201, anonymous downloads of every size (or the PDF url) give 200 with bytes, and an identity card is stored HIDDEN (UploadRest.java: upload) -> Upload every category
+# expects: a real HTTP upload of every category answers 201, anonymous downloads of every size (or the PDF url) give 200 with bytes, and an identity card is stored DRAFT until its listing is submitted (UploadRest.java: upload) -> Upload every category
 # expects: an upload without an owner belongs to the caller, answers 201 with an image response for images and a document response with a url for PDFs (UploadRest.java: upload) -> Upload every category
 # expects: a skipper owner uploads a CV, gallery, qualification and identity card for their skipper, which are stored on that product (UploadRest.java: canUploadFor, upload; UploadFacade.java: writeToDatabase; SkipperService.java: isOwner) -> Upload every category
 # expects: a USER upload replaces the previous profile photo, leaving one stored photo (UploadFacade.java: writeToDatabase) -> Replace profile photo
@@ -90,7 +90,7 @@ for type in GALLERY QUALIFICATION IDENTITY_CARD; do
   jq -e --arg t $type '.uploadType == $t' <<< "$resp" > /dev/null
   check_variants "$resp" "$type"
   expected=ACTIVE
-  [[ $type == IDENTITY_CARD ]] && expected=HIDDEN
+  [[ $type == IDENTITY_CARD ]] && expected=DRAFT
   test "$(db "select upload_type || '|' || status || '|' || product_fk from skp_file where id = ${ids[-1]}")" = "$type|$expected|$sk"
 done
 resp=$(upload $owner GALLERY "$tmp/photo.jpg" image/jpeg --form-string owner=$sk)
