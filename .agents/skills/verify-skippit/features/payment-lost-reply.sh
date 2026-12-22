@@ -1,16 +1,18 @@
 # A customer whose payment went through at Braintree, but whose answer got lost on the way, pays again and is not charged twice.
 # shares: marketplace: reads the site-wide pricing and payment settings
 # touches: src/main/java/com/skippit/payment/CheckoutService.java src/main/java/com/skippit/payment/BraintreePaymentGateway.java src/main/java/com/skippit/payment/BrainTreeRest.java src/main/java/com/skippit/booking/BookingService.java local-stack/stubs/braintree/server.py
-# covers: POST /api/payments/braintree/checkout
+# covers: POST /api/payments/braintree/checkout, PUT /api/bookings/{bookingId}/cancel, PUT /api/bookings/{bookingId}/reject, job BookingRequestExpirer.expireRequests
 # expects: a checkout whose answer from Braintree is lost fails and leaves the booking unpaid, though the card is charged (CheckoutService.java: checkout; BraintreePaymentGateway.java: sell) -> Lose the reply
 # expects: paying again takes over the sale Braintree already holds instead of selling twice, and answers 200 with an empty body (CheckoutService.java: checkout; BraintreePaymentGateway.java: findEarlier; BrainTreeRest.java: checkOut) -> Pay again
 # expects: the sale taken over is voided when the booking is rejected (BookingService.java: voidPayment) -> Reject after paying again
 # expects: paying again for a booking that skips approval confirms the payment and the booking without capturing it twice (CheckoutService.java: checkout) -> Pay again without approval
-# expects: paying again after the owner approved captures the sale taken over and confirms the payment (CheckoutService.java: checkout; BookingService.java: capturePayment) -> Pay again after approval
-# expects: when Braintree refuses to capture the sale taken over, the checkout answers 502 and voids it (CheckoutService.java: checkout, releaseIfRolledBack; BookingService.java: capturePayment) -> Capture refused
+# expects: paying again after the owner approved captures the sale taken over and confirms the payment (CheckoutService.java: checkout; BookingService.java: confirmPayment) -> Pay again after approval
+# expects: when Braintree refuses to capture the sale taken over, the checkout answers 502 and voids it (CheckoutService.java: checkout, releaseIfRolledBack) -> Capture refused
 # expects: a lost sale Braintree is still processing answers 503 and charges nothing (BraintreePaymentGateway.java: findEarlier) -> Still processing
 # expects: a voided or refunded sale is not taken over and the customer pays (BraintreePaymentGateway.java: paysFor) -> Sales that do not count
 # expects: a sale for another amount, or from before the booking was made, is not taken over and the customer pays (BraintreePaymentGateway.java: paysFor) -> Sales that do not count
+# expects: a hold whose reply was lost is released when the customer cancels, the owner rejects, or nobody answers within 24 hours (BookingService.java: returnLostPayment) -> End after a lost reply
+# expects: a charge whose reply was lost is given back in full when the customer cancels, and the customer is told (BookingService.java: returnLostPayment, refund) -> End after a lost reply
 
 p=verify-payment-lost-reply
 yacht=""
@@ -110,3 +112,29 @@ older=$(book 24 true)
 lose "$older" older
 db "update skp_booking set inserted_at = inserted_at + interval '3 days' where id = $older" > /dev/null
 sells_again "$older" older
+
+step "End after a lost reply" "The customer loses the reply and does not pay again. Canceling, rejecting and 24 hours without an answer (moved back in the database) each release the hold. An approved booking that was charged gives the whole charge back when the customer cancels."
+ended() { test "$(row "$1")" = "CANCELED|PAYMENT_PENDING|$2"; }
+quit=$(book 27 true)
+lose "$quit" quit
+api --as $customer PUT "/api/bookings/$quit/cancel" > /dev/null
+holds "$quit" "$(tx quit)" voided
+ended "$quit" "$(tx quit)"
+denied=$(book 30 true)
+lose "$denied" denied
+api --as $admin PUT "/api/bookings/$denied/reject" > /dev/null
+holds "$denied" "$(tx denied)" voided
+silent=$(book 33 true)
+lose "$silent" silent
+db "update skp_booking set inserted_at = inserted_at - interval '25 hours' where id = $silent" > /dev/null
+wait_for 10 ended "$silent" "$(tx silent)"
+holds "$silent" "$(tx silent)" voided
+charged=$(book 36 true)
+api --as $admin PUT "/api/bookings/$charged/approve" > /dev/null
+lose "$charged" charged
+holds "$charged" "$(tx charged)" submitted_for_settlement
+api --as $customer PUT "/api/bookings/$charged/cancel" > /dev/null
+test "$(row "$charged")" = "CANCELED|PAYMENT_CONFIRMED|$(tx charged)"
+given_back() { db "select refund_amount = total and refunded_at is not null from skp_booking where id = $1" | grep -qx t; }
+wait_for 20 given_back "$charged"
+holds "$charged" "$(tx charged)" voided

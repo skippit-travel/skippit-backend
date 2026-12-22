@@ -3,7 +3,6 @@ package com.skippit.payment;
 import com.skippit.booking.BookStatus;
 import com.skippit.booking.Booking;
 import com.skippit.booking.BookingService;
-import com.skippit.booking.PaymentStatus;
 import com.skippit.booking.SupplierProgress;
 import com.skippit.provider.YachtSupply;
 import org.slf4j.Logger;
@@ -17,6 +16,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class CheckoutService {
@@ -38,27 +39,37 @@ public class CheckoutService {
     @Transactional
     public void checkout(Long userId, Long bookingId, String cardNonce) {
         Booking booking = lockedCustomerBooking(bookingId, userId);
+        // installed apps still pay each side of a trip, and the first payment already covers both
+        if (booking.sharesPayment() && (booking.holdsAuthorizedPayment() || booking.isPaid()) && booking.getBookStatus().canChangeTo(BookStatus.CANCELED)) {
+            return;
+        }
         if (!booking.isPayable()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
-        bookingService.refuseIfDatesTaken(booking);
+        List<Booking> sides = booking.paymentSides();
+        sides.forEach(bookingService::refuseIfDatesTaken);
 
-        PaymentRequest request = PaymentRequest.of(booking, cardNonce);
+        PaymentRequest request = PaymentRequest.of(sides, cardNonce);
         Payment payment = gateway.findEarlier(request)
-                .orElseGet(() -> pay(booking, request));
-        record(booking, payment);
+                .orElseGet(() -> pay(sides.getFirst(), request));
+        record(sides, payment);
     }
 
     @Transactional
     public void expireUnpaidInstant(Long bookingId, Duration age) {
-        Booking booking = bookingService.findUnpaidInstantForUpdate(bookingId).orElse(null);
-        if (booking == null) {
-            return;
-        }
-        gateway.findEarlier(PaymentRequest.of(booking, null)).ifPresentOrElse(
-                payment -> record(booking, payment),
-                () -> bookingService.expireUnpaidInstant(booking, age)
-        );
+        bookingService.findUnpaidInstantForUpdate(bookingId)
+                .ifPresent(booking -> recordEarlierOr(booking, () -> bookingService.expireUnpaidInstant(booking, age)));
+    }
+
+    @Transactional
+    public void expireUnpaidApproval(Long bookingId) {
+        bookingService.findOverduePaymentForUpdate(bookingId)
+                .ifPresent(booking -> recordEarlierOr(booking, () -> bookingService.expirePayment(booking)));
+    }
+
+    private void recordEarlierOr(Booking booking, Runnable expire) {
+        List<Booking> sides = booking.paymentSides();
+        gateway.findEarlier(PaymentRequest.of(sides, null)).ifPresentOrElse(payment -> record(sides, payment), expire);
     }
 
     private Payment pay(Booking booking, PaymentRequest request) {
@@ -68,23 +79,27 @@ public class CheckoutService {
         return gateway.charge(request);
     }
 
-    private void record(Booking booking, Payment payment) {
+    private void record(List<Booking> sides, Payment payment) {
+        Booking booking = sides.getFirst();
         releaseIfRolledBack(payment.id(), booking.getId());
-        booking.setBraintreeId(payment.id());
+        for (Booking side : sides) {
+            side.setBraintreeId(payment.id());
+            side.setPaymentHeldAt(payment.charged() ? null : LocalDateTime.now());
+        }
         if (booking.awaitsApproval()) {
             return;
         }
         if (waitsForSupplier(booking)) {
             if (payment.charged()) {
-                booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
+                bookingService.confirmPayment(booking);
             }
             bookingService.requestSupplierWork(yachtSupply.books(booking) ? booking : booking.getCompanion());
             return;
         }
-        if (!payment.charged()) {
-            gateway.chargeHeld(payment.id());
+        if (!payment.charged() && !gateway.chargeHeld(payment.id()).isCharged()) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not charge the payment");
         }
-        booking.setPaymentStatus(PaymentStatus.PAYMENT_CONFIRMED);
+        bookingService.confirmPayment(booking);
         if (booking.getBookStatus() == BookStatus.APPROVAL_PENDING) {
             bookingService.confirmInstant(booking);
         }

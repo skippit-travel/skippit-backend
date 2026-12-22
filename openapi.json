@@ -6599,6 +6599,10 @@
           "operator" : {
             "$ref" : "#/components/schemas/OperatorResponse"
           },
+          "paymentDueAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
           "paymentStatus" : {
             "$ref" : "#/components/schemas/PaymentStatus"
           },
@@ -7642,8 +7646,16 @@
           "offer" : {
             "$ref" : "#/components/schemas/OfferResponse"
           },
+          "paymentDueAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
           "paymentStatus" : {
             "$ref" : "#/components/schemas/PaymentStatus"
+          },
+          "paymentTotal" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "product" : {
             "$ref" : "#/components/schemas/ProductTeaserResponse"
@@ -8558,7 +8570,7 @@
       },
       "EmailEvent" : {
         "type" : "string",
-        "enum" : [ "REGISTER", "PASSWORD_FORGOT", "PASSWORD_CHANGE", "NEWSLETTER_CONFIRM", "NEWSLETTER_SUBSCRIBE", "NEWSLETTER_UNSUBSCRIBE", "BOOKING_REQUEST_USER", "BOOKING_REQUEST_BUSINESS", "BOOKING_REQUEST_APPROVE", "BOOKING_REQUEST_REJECT", "BOOKING_REQUEST_EXPIRED", "INSTANT_BOOKING_USER", "INSTANT_BOOKING_BUSINESS", "INSTANT_BOOKING_EXPIRED", "BOOKING_CANCELED", "BOOKING_CANCELED_BUSINESS", "BOOKING_REFUNDED", "NEW_MESSAGE" ]
+        "enum" : [ "REGISTER", "PASSWORD_FORGOT", "PASSWORD_CHANGE", "NEWSLETTER_CONFIRM", "NEWSLETTER_SUBSCRIBE", "NEWSLETTER_UNSUBSCRIBE", "BOOKING_REQUEST_USER", "BOOKING_REQUEST_BUSINESS", "BOOKING_REQUEST_APPROVE", "BOOKING_REQUEST_REJECT", "BOOKING_REQUEST_EXPIRED", "INSTANT_BOOKING_USER", "INSTANT_BOOKING_BUSINESS", "INSTANT_BOOKING_EXPIRED", "BOOKING_PAYMENT_DUE", "BOOKING_PAYMENT_DUE_BUSINESS", "BOOKING_PAID_BUSINESS", "BOOKING_CANCELED", "BOOKING_CANCELED_BUSINESS", "BOOKING_REFUNDED", "NEW_MESSAGE" ]
       },
       "EmailTemplateDto" : {
         "type" : "object",

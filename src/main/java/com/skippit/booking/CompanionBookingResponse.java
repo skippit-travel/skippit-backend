@@ -18,7 +18,7 @@ public record CompanionBookingResponse(
                 booking.getId(),
                 ProductTeaserResponse.from(booking.getProduct(), mediaUrls),
                 booking.getBookStatus(),
-                booking.isUndecidedTrip()
+                booking.endsWithCompanion()
         );
     }
 }

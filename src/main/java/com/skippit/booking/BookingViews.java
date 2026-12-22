@@ -46,7 +46,7 @@ public class BookingViews {
 
     public BookingDetailsResponse details(Booking booking, Long viewerId, Locale locale) {
         View view = view(List.of(booking), locale);
-        return BookingDetailsResponse.from(booking, view.departure(booking), view.actions(booking, viewerId),
+        return BookingDetailsResponse.from(booking, view.departure(booking), view.actions(booking, viewerId), booking.getUser().getId().equals(viewerId),
                 reviewRepository.findByBookingId(booking.getId()).orElse(null), mediaUrls);
     }
 

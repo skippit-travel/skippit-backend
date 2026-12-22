@@ -38,6 +38,7 @@ public class SkippitProperties {
             private String newsletterConfirm;
             private String newsletterUnsubscribe;
             private String messages;
+            private String trips;
         }
     }
 

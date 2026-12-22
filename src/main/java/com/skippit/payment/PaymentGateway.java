@@ -11,7 +11,7 @@ public interface PaymentGateway {
 
     Payment charge(PaymentRequest request);
 
-    void chargeHeld(String paymentId);
+    PaymentState chargeHeld(String paymentId);
 
     void release(String paymentId);
 
