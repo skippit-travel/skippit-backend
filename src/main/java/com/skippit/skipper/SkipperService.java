@@ -53,6 +53,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -174,6 +175,7 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
             }
             skipper.setStatus(status);
             if (status != Status.REJECTED) skipper.setRejectionReason(null);
+            if (status == Status.ACTIVE) emailOwner(skipper, to -> emailFacade.sendListingApproved(to, skipperId));
             return SkipperListingSummaryResponse.from(skipper);
         });
     }
@@ -187,21 +189,21 @@ public class SkipperService extends AbstractService<Skipper, SkipperRepository> 
         }
         skipper.setStatus(Status.REJECTED);
         skipper.setRejectionReason(reason.trim());
-        emailRejection(skipper);
+        emailOwner(skipper, to -> emailFacade.sendListingRejected(to, skipperId, skipper.getRejectionReason()));
         return SkipperListingSummaryResponse.from(skipper);
     }
 
-    private void emailRejection(Skipper skipper) {
+    private void emailOwner(Skipper skipper, Consumer<Recipient> send) {
         User owner = skipper.getUser();
         Optional<Recipient> recipient = owner.findRecipient();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
                 try {
-                    recipient.ifPresent(to -> emailFacade.sendListingRejected(to, skipper.getId(), skipper.getRejectionReason()));
+                    recipient.ifPresent(send);
                 }
                 catch (Exception e) {
-                    logger.error("Could not send listing rejection email to user {}", owner.getId(), e);
+                    logger.error("Could not send listing review email to user {}", owner.getId(), e);
                 }
             }
         });

@@ -30,6 +30,7 @@ public class EmailFacade {
     private final String messagesPath;
     private final String tripsPath;
     private final String skipperListingPath;
+    private final String businessSkipperListingPath;
 
     public EmailFacade(EmailService emailService, EmailTemplateService emailTemplateService,
                        SkippitProperties skippitProperties) {
@@ -45,6 +46,7 @@ public class EmailFacade {
         this.messagesPath = web.getPaths().getMessages();
         this.tripsPath = web.getPaths().getTrips();
         this.skipperListingPath = web.getPaths().getSkipperListing();
+        this.businessSkipperListingPath = web.getPaths().getBusinessSkipperListing();
     }
 
     public void sendRegister(Recipient recipient, String name, String token) {
@@ -191,6 +193,14 @@ public class EmailFacade {
         Map<String, Object> params = new HashMap<>();
         params.put("reason", reason);
         params.put("listingLink", webUrl(recipient.locale()) + skipperListingPath + "/" + skipperId + "/personal");
+        emailService.send(noreply, recipient, template, params);
+    }
+
+    public void sendListingApproved(Recipient recipient, Long skipperId) {
+        EmailTemplate template = emailTemplateService.findOneByEvent(EmailEvent.LISTING_APPROVED);
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("listingLink", webUrl(recipient.locale()) + businessSkipperListingPath + "/" + skipperId);
         emailService.send(noreply, recipient, template, params);
     }
 

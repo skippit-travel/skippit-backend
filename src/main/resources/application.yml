@@ -105,6 +105,7 @@ skippit:
       messages: /messages
       trips: /trips
       skipper-listing: /listing/crew
+      business-skipper-listing: /business/listings/skippers
   security:
     client-address-header:
     cors:
