@@ -13,7 +13,7 @@
 # expects: a database failure while saving the replacement keeps the previous photo and removes the objects just written (UploadFacade.java: upload) -> Database failure
 # expects: an upload for an owner that does not exist answers 404 and removes the objects it wrote (UploadFacade.java: writeToDatabase, upload) -> Unknown owner
 # expects: a CV, qualification or gallery upload is stored as an active file of the owner's skipper (UploadFacade.java: writeToDatabase) -> Upload types
-# expects: an identity card is stored hidden (UploadFacade.java: writeToDatabase) -> Upload types
+# expects: an identity card is stored as a draft (UploadFacade.java: writeToDatabase) -> Upload types
 # expects: a company logo is stored without a user or skipper (UploadFacade.java: writeToDatabase) -> Upload types
 
 work=""
