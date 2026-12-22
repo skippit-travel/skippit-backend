@@ -1,7 +1,7 @@
 # A trip of a yacht and a skipper whose one payment goes wrong: the card is refused, nobody pays in time, the reply is lost, or the hold runs out. Trips stored with a payment per side keep working.
 # touches: src/main/java/com/skippit/email/EmailEvent.java src/main/resources/application.yml local-stack/stubs/braintree/server.py src/main/java/com/skippit/booking/BookingService.java src/main/java/com/skippit/booking/Booking.java src/main/java/com/skippit/booking/BookingRepository.java src/main/java/com/skippit/booking/BookingsRest.java src/main/java/com/skippit/booking/CreateTripDto.java src/main/java/com/skippit/skipper/SkipperService.java src/main/java/com/skippit/yacht/YachtRest.java src/main/java/com/skippit/booking/CompanionBookingResponse.java src/main/java/com/skippit/booking/BookingDetailsResponse.java src/main/java/com/skippit/booking/AdminBookingResponse.java src/main/java/com/skippit/payment/CheckoutService.java src/main/java/com/skippit/payment/PaymentRequest.java src/main/java/com/skippit/payment/BraintreePaymentGateway.java src/main/java/com/skippit/payment/PayoutService.java src/main/java/com/skippit/booking/SupplierWorkflow.java src/main/java/com/skippit/booking/BookingRequestExpirer.java src/main/java/com/skippit/email/EmailFacade.java src/main/resources/db/migration/V35__single_trip_payment.sql src/main/resources/db/migration/V25__yacht_skipper_trips.sql
 # covers: POST /api/payments/braintree/checkout, PUT /api/bookings/{bookingId}/approve, PUT /api/bookings/{bookingId}/cancel, PUT /api/bookings/{bookingId}/reject, GET /api/bookings/{bookingId}, GET /api/admin/bookings, POST /api/admin/bookings/{bookingId}/supplier-check, job BookingRequestExpirer.expireUnpaidApprovals
-# expects: a card that cannot be charged leaves nobody paid: the hold is released once, both sides wait for another card for 24 hours, the customer gets an email with the deadline and a link to the booking, and both hosts one saying why; the next card pays for both and everybody hears it (BookingService.java: requestPayment, confirmPayment; SupplierWorkflow.java: captured; EmailFacade.java: sendBookingPaymentDue, sendBookingPaymentDueBusiness, sendBookingPaidBusiness, athensTime) -> Card refused
+# expects: a card that cannot be charged leaves nobody paid: the hold is released once, both sides wait for another card for 24 hours, the customer gets an email with the deadline and a link to the booking and a push for each side, and both hosts one saying why; the next card pays for both and everybody hears it (BookingService.java: requestPayment, confirmPayment; SupplierWorkflow.java: captured; EmailFacade.java: sendBookingPaymentDue, sendBookingPaymentDueBusiness, sendBookingPaidBusiness, athensTime; PushNotifier.java: bookingChanged) -> Card refused
 # expects: a refused hold that cannot be released either is not taken over by the next checkout (BraintreePaymentGateway.java: paysFor) -> Card refused
 # expects: a trip not paid within those 24 hours is canceled on both sides and its yacht released (BookingRequestExpirer.java: expireUnpaidApprovals; CheckoutService.java: expireUnpaidApproval; BookingRepository.java: findOverduePaymentIds; Booking.java: isPaymentOverdue; BookingService.java: expirePayment) -> Not paid in time
 # expects: a payment whose reply was lost still pays the trip at the deadline, and is given back when the customer cancels instead (CheckoutService.java: recordEarlierOr; BookingService.java: returnLostPayment, refundLateCapture) -> Lost replies
@@ -14,13 +14,14 @@
 p=verify-ptf-$$
 adm=$p-adm cust=$p-cust own=$p-own
 stub="http://localhost:$NAUSYS_STUB_PORT"
-sid="" yid=""
+sid="" yid="" phone=""
 mine="select b.id from skp_booking b join skp_user u on u.id = b.user_fk where u.email = '$cust@example.test'"
 
 breeze=$(yacht nausys 4001)
 test -n "$breeze"
 
 cleanup() {
+  db "delete from skp_push_device where token = '$phone'" > /dev/null || true
   curl -fsS -X POST "$stub/stub/reset" > /dev/null || true
   yacht nausys-occupancy > /dev/null || true
   convs=$(db "select conversation_fk from skp_booking where product_fk = ${sid:-0} and conversation_fk is not null" || true)
@@ -34,6 +35,8 @@ cleanup() {
 account $adm admin > /dev/null
 account $cust user > /dev/null
 account $own business > /dev/null
+phone="ExponentPushToken[$p-cust]"
+api --as $cust --expect 204 --json "$(jq -nc --arg t "$phone" '{token: $t}')" POST /api/push-devices > /dev/null
 curl -fsS -X POST "$stub/stub/reset" > /dev/null
 yacht nausys-occupancy > /dev/null
 sid=$(search-product skipper $own --types SKIPPER --region Attica --days 2027-06-01..2027-06-30:100)
@@ -72,13 +75,15 @@ overdue() { db "update skp_booking set payment_due_at = payment_due_at - interva
 owed() { api --as $adm GET /api/admin/payouts | jq -c --argjson y "$1" --argjson s "$2" '[.[] | select(.bookingId == $y or .bookingId == $s) | {bookingId, amount}] | sort_by(.bookingId)'; }
 shares() { db "select json_agg(json_build_object('bookingId', id, 'amount', amount) order by id) from skp_booking where id in ($1)" | jq -c .; }
 refunded() { test "$(db "select count(*) from skp_booking where id in ($(IFS=,; echo "$*")) and refunded_at is not null")" = $#; }
+told_to_pay() { curl -sS --max-time 10 "localhost:$EXPO_STUB_PORT/stub/sent" | jq -c --arg t "$phone" --argjson y "$1" --argjson s "$2" '[.[].message | select(.to == $t and (.data.bookingId == $y or .data.bookingId == $s)) | {title, id: .data.bookingId, status: .data.status}] | sort_by(.id)' | tee "$EVIDENCE/payment-due-push.json" | jq -e --argjson y "$1" --argjson s "$2" '. == [{title: "Booking waits for payment", id: $y, status: "APPROVED"}, {title: "Booking waits for payment", id: $s, status: "APPROVED"}]' > /dev/null; }
 ended() { uncharged "$1"; test "$(times voids "$p-$1")" = 1; }
 
-step "Card refused" "Both sides of a local trip accept, but the card cannot be charged and its hold cannot be released either: nobody is paid, both sides wait 24 hours for another card, and the customer and both hosts get an email that says so. The next card is sold afresh, charged for the whole trip, and the hosts hear that it is paid. The same happens for a Nausys trip, which stays held meanwhile. For 24-26 June the first capture gets no answer: the hold is kept and the recovery job charges it later, without a void."
+step "Card refused" "Both sides of a local trip accept, but the card cannot be charged and its hold cannot be released either: nobody is paid, both sides wait 24 hours for another card, and the customer and both hosts get an email that says so, and the customer's phone a push for each side. The next card is sold afresh, charged for the whole trip, and the hosts hear that it is paid. The same happens for a Nausys trip, which stays held meanwhile. For 24-26 June the first capture gets no answer: the hold is kept and the recovery job charges it later, without a void."
 read -r y s <<< "$(trip "$yid" 2027-06-10 2027-06-12)"
 pay "$y" stubfail-$y
 approve $own "$s"
 approve $adm "$y"
+wait_for 10 told_to_pay "$y" "$s"
 test "$(stored "$y" "$s")" = "$unpaid $unpaid"
 due_in_a_day "$y" "$s"
 test "$(db "select count(*) from skp_booking where id in ($y, $s) and failed_braintree_id = 'stubfail-$y'")" = 2

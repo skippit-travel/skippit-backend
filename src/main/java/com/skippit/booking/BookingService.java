@@ -566,7 +566,8 @@ public class BookingService extends AbstractService<Booking, BookingRepository> 
         Booking booking = findForHostUpdate(actor, bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         requireHostDecision(booking);
-        changeStatus(booking, BookStatus.APPROVED, this::settleApproval);
+        changeStatus(booking, BookStatus.APPROVED, unsettled -> {});
+        settleApproval(booking);
         if (!booking.isUndecidedTrip()) {
             List<Booking> approved = sidesOf(booking).filter(side -> side.getPaymentDueAt() == null).toList();
             approved.forEach(side -> pushNotifier.bookingChanged(side, actor.getId()));
