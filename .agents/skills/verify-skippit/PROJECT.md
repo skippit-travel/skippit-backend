@@ -231,6 +231,34 @@ All are on `PATH` in a recipe and work by hand from the repository root (`.agent
   unique: it takes the first two letters of the last word when free, else a free code from `XA` on.
 - `env-value SKIPPIT_API_URL` prints one run value (also `SKIPPIT_MAIL_UI_URL`, `SKIPPIT_MEDIA_URL`, `DB_PORT`, `*_STUB_PORT`).
 
+## Quick look
+
+Run these from the repository root after `.agents/skills/verify-skippit/bin/verify up`. Each look replaces the previous look's evidence.
+
+Read personal settings with the cached `verify-ready` sign-in (under 1 s). Change the path and the `jq` check for another route.
+
+```bash
+.agents/skills/verify-skippit/bin/verify look <<'EOF'
+api --as verify-ready GET /api/settings/personal | tee "$EVIDENCE/settings.json" | jq -e 'select(.email == "verify-ready@example.test")'
+EOF
+```
+
+Run the stub catalogue import manually and check its three fleet runs (2 s). Use `yacht nausys-occupancy` and check its health response for an occupancy refresh.
+
+```bash
+.agents/skills/verify-skippit/bin/verify look <<'EOF'
+yacht nausys-sync | tee "$EVIDENCE/sync.json" | jq -e 'select(length == 3 and all(.[]; .kind == "FLEET" and .trigger == "MANUAL")) | map({kind, trigger})'
+EOF
+```
+
+Open chat with the same account and check the server's `CONNECTED` frame (under 1 s). Pass another frame to `stomp-raw` after `CONNECT` to check its reply.
+
+```bash
+.agents/skills/verify-skippit/bin/verify look <<'EOF'
+stomp-raw --as verify-ready 'CONNECT|accept-version:1.2|host:localhost|heart-beat:0,0|Authorization:Bearer @token' | tee "$EVIDENCE/connect.json" | jq -e 'select(.command == "CONNECTED" and .headers["user-name"] == "verify-ready@example.test")'
+EOF
+```
+
 ## Focused checks
 
 - Tests: `./mvnw test` (needs Docker; Testcontainers starts its own services). One class: `./mvnw -q -Dtest=<Class> test`.
